@@ -117,8 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LoginItem.ensureEnabled()
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
         startStaleWatch(version: bc.engine.app.version)
-        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= Preflight.minimumVotingOSMajor else {
-            let state = AppState.unsupported("macos_old")
+        // macOS < 27 yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1)
+        if let reason = Preflight.gate(osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                                       attestSupported: AppAttestService().isSupported) {
+            let state = AppState.unsupported(reason)
             let dk = ReasonCode.dk(state)
             bootTracker.fail(.check, dk: dk)
             m.update(state, dk: dk, reg: nil)

@@ -272,6 +272,10 @@ final class Audit2E2ETests: XCTestCase {
         XCTAssertNil(fb, "4xx manzil almashtirish hisobiga qo'shilmaydi")
         let h = await e.held
         XCTAssertEqual(h.url, gw.base.url + "/x")
+        // PROTOCOL §2.7.4 / client-rules.json: kodsiz 4xx (429 emas) = `ws_blocked` (DK-NET-5), oddiy backoff (4xx hold yo'q)
+        let le = await e.lastError
+        XCTAssertEqual(le, "ws_blocked")
+        XCTAssertEqual(e.linkBox.currentStatus.dk, "DK-NET-5")
         await e.shutdown()
     }
 
@@ -309,7 +313,7 @@ final class Audit2E2ETests: XCTestCase {
         let gw = try MockGateway()
         defer { gw.stop() }
         let http = FlakyHTTP(gw) { r, n in r.path.hasPrefix("/api/desktop/v1/vote/intent/") && n <= 2 ? .fail("network") : .pass }
-        let e = engine(gw, http: http) { $0.intentRetryDelayMs = 100 }
+        let e = engine(gw, http: http) { $0.intentRetryDelaysMs = [100, 100] }
         await e.start()
         await waitUntil(20, "online") { await e.state == .online }
         gw.sendOffer(deviceId: gw.connectedDevices.first!)
@@ -326,7 +330,7 @@ final class Audit2E2ETests: XCTestCase {
         let gw = try MockGateway()
         defer { gw.stop() }
         let http = FlakyHTTP(gw) { r, _ in r.path.hasPrefix("/api/desktop/v1/vote/intent/") ? .status(409, "offer_used", [:]) : .pass }
-        let e = engine(gw, http: http) { $0.intentRetryDelayMs = 50 }
+        let e = engine(gw, http: http) { $0.intentRetryDelaysMs = [50, 50] }
         await e.start()
         await waitUntil(20, "online") { await e.state == .online }
         gw.sendOffer(deviceId: gw.connectedDevices.first!)
@@ -337,7 +341,7 @@ final class Audit2E2ETests: XCTestCase {
         let gw2 = try MockGateway()
         defer { gw2.stop() }
         let http2 = FlakyHTTP(gw2) { r, _ in r.path.hasPrefix("/api/desktop/v1/vote/intent/") ? .fail("network") : .pass }
-        let e2 = engine(gw2, http: http2) { $0.intentRetryDelayMs = 50 }
+        let e2 = engine(gw2, http: http2) { $0.intentRetryDelaysMs = [50, 50] }
         await e2.start()
         await waitUntil(20, "online2") { await e2.state == .online }
         gw2.sendOffer(deviceId: gw2.connectedDevices.first!)

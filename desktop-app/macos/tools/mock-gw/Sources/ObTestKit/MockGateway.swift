@@ -94,6 +94,15 @@ public final class MockGateway: @unchecked Sendable {
     public private(set) var wsUpgradeRefused = 0
     /// register/begin ga shuncha marta 4xx (`registerRefuseStatus`, kod `quote_replay`) bilan javob beradi (P-17)
     public var registerRefusals = 0
+    /// 0-bosqich: register/begin yoki register/finish ga istalgan server xatosi (kod, `details`, tanadagi `retry_after`); bir martalik (nil bo'ladi)
+    public struct Fault: Sendable { public let status: Int; public let code: String; public let details: JSON?; public let retryAfter: Int?
+        public init(_ status: Int, _ code: String, details: JSON? = nil, retryAfter: Int? = nil) {
+            self.status = status; self.code = code; self.details = details; self.retryAfter = retryAfter } }
+    public var beginFault: Fault?
+    /// §2.7.5 sinovi: har GET /config da yangi seq bilan qayta imzolash
+    public var configSeqBumpOnGet = false
+    public var finishFault: Fault?
+    public private(set) var registerFinishCalls = 0
     public var registerRefuseStatus = 409
     public private(set) var registerBeginCalls = 0
     public private(set) var registerBeginTimes: [Int64] = []
@@ -184,6 +193,12 @@ public final class MockGateway: @unchecked Sendable {
 
     func ok(_ d: JSON, _ status: Int = 200) -> (Int, JSON) { (status, ["data": d]) }
     func fail(_ status: Int, _ code: String) -> (Int, JSON) { (status, ["error": ["code": .string(code), "message": .string(code)]]) }
+    func fail(_ f: Fault) -> (Int, JSON) {
+        var e: [String: JSON] = ["code": .string(f.code), "message": .string(f.code)]
+        if let d = f.details { e["details"] = d }
+        if let r = f.retryAfter { e["retry_after"] = .int(Int64(r)) }
+        return (f.status, ["error": .object(e)])
+    }
 
     func route(_ h: HTTPHead, _ body: Data) -> (Int, JSON) {
         let path = String(h.target.split(separator: "?").first ?? "")
@@ -229,7 +244,10 @@ public final class MockGateway: @unchecked Sendable {
         guard let dev = verifySigned(h, body) else { return fail(401, "bad_signature") }
         let (deviceId, device) = dev
         if killSwitch { return fail(503, "desktop_disabled") }
-        if path == "/api/desktop/v1/config" { return ok(configDoc()) }
+        if path == "/api/desktop/v1/config" {
+            if configSeqBumpOnGet { lock.withLock { cfgSeq += 1 } } // server qayta imzolaganda seq oshiradi (CRYPTO §8.2: teng seq + boshqa bayt = rad)
+            return ok(configDoc())
+        }
         if path == "/api/desktop/v1/diag" {
             guard diagEndpoint else { return fail(404, "bad_request") }
             if let f = lock.withLock({ diagFault }) {
@@ -286,6 +304,7 @@ public final class MockGateway: @unchecked Sendable {
             return false
         }
         if refuse { return fail(registerRefuseStatus, "quote_replay") }
+        if let f = lock.withLock({ () -> Fault? in defer { beginFault = nil }; return beginFault }) { return fail(f) }
         guard let j, j["proto"] == 1, let a = j["attestation"], a["kind"] == "apple_se", let ase = a["apple_se"],
               let spkiS = ase["dsk_spki"]?.string, let spki = B64U.decode(spkiS), let hw = ase["hw_model"]?.string, let os = ase["os"]?.string,
               let w = j["inventory"], let fpAll = j["fp"]?["all"]?.string else { check("register_begin_schema", false); return fail(422, "bad_schema") }
@@ -304,6 +323,8 @@ public final class MockGateway: @unchecked Sendable {
     }
 
     func registerFinish(_ j: JSON?) -> (Int, JSON) {
+        lock.withLock { registerFinishCalls += 1 }
+        if let f = lock.withLock({ () -> Fault? in defer { finishFault = nil }; return finishFault }) { return fail(f) }
         guard let j, let rs = j["reg_session"]?.string else { return fail(422, "bad_schema") }
         guard let s = lock.withLock({ sessions.removeValue(forKey: rs) }) else { return fail(410, "reg_session_gone") }
         guard let ase = j["apple_se"], let att = ase["attestation_b64"]?.string.flatMap(B64U.decode), let a = try? OBCJ1.parse(att),

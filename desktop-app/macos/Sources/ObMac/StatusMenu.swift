@@ -23,6 +23,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     /// 1.1.0: bosqich qatorlari (✓ 1/3 Qurilma tekshiruvi ...) va "keyingi qadam" matni: oyna emas, o'chirilgan menyu qatorlari
     let bootItems: [NSMenuItem] = (0..<3).map { _ in NSMenuItem(title: "", action: nil, keyEquivalent: "") }
     let nextItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// 0-bosqich (2026-12-02): macOS < 27 yoki server `apple_os_too_old`: "macOS'ni yangilash" -> System Settings > Software Update (oyna yo'q, tizim sozlamasi ochiladi)
+    let osUpdateItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let linkItem = NSMenuItem(title: "", action: nil, keyEquivalent: "") // 1.1.6: rad etilgan obvote havolasi (DK-LINK-1/2)
     /// 1.1.7 (M4): obvote:// ulash so'rovi tasdig'i — FAQAT menyu bandlari (oyna/dialog/bildirishnoma yo'q): sarlavha (o'chirilgan), Tasdiqlash, Rad etish
     let linkReqItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -81,6 +83,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         nextItem.isEnabled = false
         nextItem.isHidden = true
         menu.addItem(nextItem)
+        osUpdateItem.target = self
+        osUpdateItem.action = #selector(openSoftwareUpdate)
+        osUpdateItem.isHidden = true
+        menu.addItem(osUpdateItem)
         linkItem.isEnabled = false
         linkItem.isHidden = true
         menu.addItem(linkItem)
@@ -154,6 +160,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             if i < m.bootLines.count { it.title = m.bootLines[i]; it.isHidden = false } else { it.isHidden = true }
         }
         if let n = m.nextStep { nextItem.title = "→ " + n; nextItem.isHidden = false } else { nextItem.isHidden = true }
+        osUpdateItem.title = StatusText.text("os_update", lang: lang)
+        osUpdateItem.isHidden = !m.osUpdate
         // 1.1.6: havola rad etilsa jim qolmaymiz: menyuda "<matn> (DK-LINK-x)" (oyna/bildirishnoma yo'q, egasi qarori) + belgi izohi
         if let l = m.linkLine { linkItem.title = "⚠ " + l; linkItem.isHidden = false } else { linkItem.isHidden = true }
         item.button?.toolTip = m.linkLine ?? "Open Budget"
@@ -183,6 +191,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         retitle()
         update(last.state, dk: last.dk, reg: last.reg, latest: latest, updatePage: updatePage)
     }
+
+    /// Faqat Apple'ning qat'iy tizim sozlamasi URL'i (tashqi ma'lumotdan yasalmaydi).
+    static let softwareUpdateURL = URL(string: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension")!
+
+    @objc func openSoftwareUpdate() { NSWorkspace.shared.open(Self.softwareUpdateURL) }
 
     @objc func openUpdatePage() {
         // faqat https/http va ilova bergan rasmiy sahifa (ObCore.UpdatePage host tekshiruvi); boshqa ilovaga (brauzerdan boshqa) uzatilmaydi

@@ -64,10 +64,11 @@ public enum ReasonCode {
         case .unsupported(let r):
             if r.contains("vm") { return "DK-VM-1" }
             if r == "bootstrap" { return "DK-CFG-1" }
-            if r == "macos_old" || r == "os_too_old" || r == "os_unsupported" { return "DK-OS-1" }
+            if r == "macos_old" || r == "os_too_old" || r.hasPrefix("os_too_old:") || r == "os_unsupported" { return "DK-OS-1" }
             if r == "inventory" || r == "no_serial" { return "DK-APP-1" }
             // docs/14 (2026-11-28): macOS kodlari
-            if r == "apple_sip_off" { return "DK-MAC-2" }
+            // aclBlob = "SIP + Full Security" kalit siyosati (APPLE.md §6.1 #6): docs/14 DK-MAC-2
+            if r == "apple_sip_off" || r == "apple_attest_invalid:acl" { return "DK-MAC-2" }
             if r == "intel" || r == "app_attest" || r == "secure_enclave" || r == "apple_unsupported_hw"
                 || r == "attestation_kind_unsupported" || r.hasPrefix("apple_attest_invalid") { return "DK-MAC-1" }
             return "DK-TPM-3"

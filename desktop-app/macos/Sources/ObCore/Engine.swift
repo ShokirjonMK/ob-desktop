@@ -16,13 +16,16 @@ public struct EngineConfig: Sendable {
     /// P-17: ro'yxatdan o'tishda server 4xx rad etgach keyingi urinishgacha eng kam kutish (kodda; Windows `RegistrationRefusalMinMs`).
     public var registrationRefusalMinMs: Int64 = RegistrationRefusal.minMs
     /// audit2 M5: vote intent tarmoq/5xx xatosida (bir xil tana) jami urinishlar soni va ular orasidagi asos kutish (ms; urinishga ko'paytiriladi)
-    public var intentMaxAttempts = 3
-    public var intentRetryDelayMs: Int64 = 1000
+    /// §2.7.6 / client-rules.json `intent_retry`: qayta yuborish kechikishlari (ko'pi bilan 2 ta: 300, 1000 ms); jami urinish = count + 1
+    public var intentRetryDelaysMs: [Int64] = ClientRules.intentRetryDelaysMs
+    public var intentMaxAttempts: Int { intentRetryDelaysMs.count + 1 }
     /// audit2 M6: "Revoked"dan qo'lda qayta tekshirishlar orasidagi eng kam vaqt (har bosish config + WS hello, register EMAS)
     public var revokedRecheckMinMs: Int64 = 30_000
     /// audit2 M9: bad_signature ro'yxatni o'chirishdan oldin ketma-ket tasdiqlashlar soni va ular orasidagi eng kam kutish
     public var badSignatureConfirmations = 3
     public var badSignatureMinGapMs: Int64 = 10_000
+    /// §2.7.5 (client-rules.json `config_refresh`): ONLINE da har shuncha ms da `expires_at` tekshiriladi (3 soatdan kam qolsa GET /config)
+    public var configRefreshCheckMs: Int64 = ClientRules.configRefreshCheckMs
     /// audit2 M1: ketma-ket shuncha `pin_mismatch`dan keyin saqlangan base/pinlar bootstrap'ga qaytariladi
     public var pinMismatchResetAfter = 3
     /// 1.1.7 (M5, Windows 1.0.26 `BaseProbeRetryMs`): imzolangan config yangi base e'lon qildi, lekin sinov o'tmadi — shu orada jonli sessiyada har shuncha ms'da qayta sinaladi
@@ -214,6 +217,8 @@ public actor Engine {
     var hbSeq: Int64 = 0
     var hbS = 15
     var lastAck: Int64 = 0
+    var lastConfigCheck: Int64 = 0
+    var configRefreshing = false
     var currentOffer: String?
     var pendingClaim: (linkId: String, challenge: String, until: Int64)?
     /// 1.1.7 (M4): menyuda tasdiq kutayotgan havola (URL emas, faqat l/c); bitta, yangisi eskisini almashtiradi
@@ -769,7 +774,8 @@ public actor Engine {
                     // E-BASE-5: faqat ulanish xatolari (TLS/pin/tarmoq/taym-aut); server javob bergan xato (ApiError) hisoblanmaydi.
                     // WS upgrade'ga 5xx (`ws_unavailable`) ham server javobi: manzil almashtirish hisobiga qo'shilmaydi (P-19).
                     let code = (error as? TransportError)?.code ?? "network"
-                    if code != "ws_unavailable" { failures += 1 } // cf_edge (520..530) transport xatosi hisoblanadi (§2.4 band 6)
+                    // cf_edge (520..530) transport xatosi hisoblanadi (§2.4 band 6); ws_unavailable va javob bergan kodsiz 4xx (ws_blocked) — yo'q
+                    if code != "ws_unavailable", (error as? TransportError)?.answered != true { failures += 1 }
                     noteError(code)
                     consecutivePinMismatch = code == "pin_mismatch" ? consecutivePinMismatch + 1 : 0
                 }
@@ -788,19 +794,27 @@ public actor Engine {
                     if nx.url == cfg.bootstrap.url { st.pendingLockSeq = config?.seq ?? 0; bump("fallback_bootstrap") } else { bump("base_rotate") }
                     st.held = nx; failures = 0; reconnectAttempt = 0; save()
                 }
-                var delay = Backoff.delayMs(attempt: reconnectAttempt, retryAfterS: ra, capMs: cfg.backoffCapMs, baseMs: cfg.backoffBaseMs)
+                // client-rules.json (V27): backoff (to'liq jitter) + Retry-After [<= 1 soat] + jitter; ro'yxat 4xx = 5 daqiqa pol, `registration_paused` = 15 daq..6 soat
+                let backoff = Backoff.delayMs(attempt: reconnectAttempt, capMs: cfg.backoffCapMs, baseMs: cfg.backoffBaseMs)
+                let u = Double.random(in: 0..<1)
+                var delay = ClientRules.retryAfterWait(backoffMs: backoff, retryAfterS: ra, u: u)
+                var pausedHold = false
                 if st.deviceId == nil, let api = error as? ApiError {
-                    // P-17: server HAR register urinishini sanaydi; 4xx rad = kamida cfg.registrationRefusalMinMs (5 daqiqa) kutish
-                    let floored = RegistrationRefusal.delayMs(delay, status: api.status, floorMs: cfg.registrationRefusalMinMs)
-                    if floored != delay { bump("registration_refusal_floor") }
-                    delay = floored
+                    if api.code == "registration_paused" {
+                        delay = ClientRules.registrationPausedMs(retryAfterS: api.retryAfter); pausedHold = true
+                    } else {
+                        // P-17: server HAR register urinishini sanaydi; 4xx rad = kamida cfg.registrationRefusalMinMs (5 daqiqa) + jitter
+                        let w = ClientRules.registrationWait(status: api.status, retryAfterS: api.retryAfter, backoffMs: backoff, u: u, floorMs: cfg.registrationRefusalMinMs)
+                        if w.floored { bump("registration_refusal_floor") }
+                        delay = w.waitMs
+                    }
                 }
                 if let api = error as? ApiError {
                     // audit2 M9: bad_signature tasdiqlari orasida eng kam kutish
                     if api.code == "bad_signature" { delay = max(delay, cfg.badSignatureMinGapMs) }
                     // audit2 M3: HAR server 4xx (429 Retry-After, ro'yxat rad, WS upgrade 4xx): kutish tugaguncha na uyg'onish, na tarmoq signali,
                     // na "Qayta ulash" yangi urinish qilmaydi (har urinish server kvotasini yeydi: TPM/SE 5/kun, IP 10/soat)
-                    if (400..<500).contains(api.status) { setHold(localNow() + delay); bump("hold_4xx") }
+                    if (400..<500).contains(api.status) || pausedHold { setHold(localNow() + delay); bump("hold_4xx") }
                 }
                 if !(error is ApiError) { linkBox.setRetryAt(localNow() + delay); publishStatus(force: true) } // M-C: menyuda "Keyingi urinish: HH:mm"
                 try? await pause(delay)
@@ -977,22 +991,7 @@ public actor Engine {
 
     // MARK: ro'yxat (SPEC-QOSHIMCHA §3)
 
-    func mapPermanent(_ e: ApiError) -> AppState? {
-        switch e.code {
-        case "attestation_kind_unsupported", "vm_detected", "os_unsupported", "tpm_untrusted", "tpm_required",
-             "apple_unsupported_hw", "apple_vm", "apple_sip_off":
-            return .unsupported(e.code)
-        case "apple_os_too_old": return .unsupported("os_too_old")
-        case "device_revoked", "device_blocked": return .revoked
-        case "device_quarantined", "device_clone_suspect": return .quarantined
-        case "app_outdated", "app_version_blocked": return .outdated(e.details?["min_version"]?.string ?? e.code)
-        // CHANGELOG v2 o'tish davri: server `desktop.protocol.min_version = 2` (yoki v1 sunset) bo'lsa v1 so'rovga 400 proto_unsupported
-        // (katalog harakati `update`): cheksiz backoff emas, holat "Yangilash kerak"
-        case "proto_unsupported": return .outdated("proto")
-        case "desktop_disabled": return .disabled
-        default: return nil
-        }
-    }
+    func mapPermanent(_ e: ApiError) -> AppState? { ServerRefusal.permanentState(code: e.code, details: e.details) }
 
     func register() async throws {
         boot.start(.register, nowMs: localNow())
@@ -1056,7 +1055,7 @@ public actor Engine {
                     let reason = e.details?["reason"]?.string ?? ""
                     st.keyId = nil; save()
                     attestInvalid += 1
-                    if ["acl", "category", "rp_id", "aaguid", "chain", "root", "not_configured"].contains(reason) || attestInvalid >= 3 {
+                    if ServerRefusal.permanentAttestReasons.contains(reason) || attestInvalid >= 3 {
                         throw Stop.state(.unsupported("apple_attest_invalid" + (reason.isEmpty ? "" : ":" + reason)))
                     }
                 }
@@ -1198,11 +1197,13 @@ public actor Engine {
                     if st >= 500 { throw TransportError("ws_unavailable") }
                     if st == 407 { throw TransportError("proxy_auth") } // proksi autentifikatsiyasi (P-02), DK-NET-3
                     if (400..<500).contains(st) {
-                        // audit2 M2: 4xx = server (IP gate 429 + Retry-After, 400 + X-DK-Error: proto_unsupported; tana bo'sh) javob berdi: tarmoq xatosi
-                        // emas, manzil almashtirish hisobiga KIRMAYDI. Kod `X-DK-Error`dan, kutish `Retry-After`dan.
+                        // client-rules.json `ws_upgrade_reject` (V27): 429 va to'g'ri `X-DK-Error` li 4xx = server qarori (ApiError: manzil almashtirish
+                        // hisobiga KIRMAYDI, Retry-After hurmat qilinadi); kodsiz/noto'g'ri kodli 4xx = server qarori emas: `ws_blocked` (DK-NET-5).
                         let h = conn.upgradeFailureHeaders
-                        let xe = h["x-dk-error"].flatMap { ServerReject.sanitizeCode($0) }
-                        throw ApiError(status: st, code: xe ?? (st == 429 ? "rate_limited" : "ws_rejected"), retryAfter: ServerReject.retryAfter(h["retry-after"]), details: nil)
+                        let r = ClientRules.wsUpgradeReject(status: st, xDkError: h["x-dk-error"], retryAfter: h["retry-after"])
+                        if r.fail == "ws_blocked" { throw TransportError("ws_blocked", answered: true) }
+                        if r.action == "reregister" { self.st.deviceId = nil; self.st.keyId = nil; save() } // device_unknown: attestatsiyalangan kalit qayta ishlatilmaydi
+                        throw ApiError(status: st, code: r.fail, retryAfter: r.retryAfterS > 0 ? r.retryAfterS : nil, details: nil)
                     }
                 }
                 throw TransportError("ws_blocked")
@@ -1282,11 +1283,30 @@ public actor Engine {
         }
     }
 
+    /// §2.7.5: imzolangan config muddati tugashidan (< 3 soat) OLDIN yangilanadi; xato = keyingi tekshiruvda qayta (sessiya uzilmaydi).
+    func refreshConfigAhead() async {
+        guard !configRefreshing, st.deviceId != nil else { return }
+        configRefreshing = true
+        defer { configRefreshing = false }
+        do {
+            _ = try applyConfig(try await call("GET", "/api/desktop/v1/config", body: nil, signed: true))
+            noteAnswered()
+            bump("config_refresh_ahead")
+        } catch {
+            bump("config_refresh_failed")
+            log("config refresh failed: \(error)")
+        }
+    }
+
     func hbLoop(_ conn: WSConnection) async -> SessionEnd {
         while !Task.isCancelled {
             do { try await Task.sleep(nanoseconds: UInt64(Backoff.heartbeatMs(hbS: hbS)) * 1_000_000) } catch { return .closed(1000) }
             if localNow() - lastAck > Int64(2 * hbS) * 1000 { return .hbTimeout }
             kickBaseProbe()
+            if localNow() - lastConfigCheck >= cfg.configRefreshCheckMs, let c = config {
+                lastConfigCheck = localNow()
+                if ClientRules.configNeedsRefresh(now: now, expiresAt: c.expiresAt) { Task { await self.refreshConfigAhead() } }
+            }
             guard let id = st.deviceId else { return .closed(1000) }
             if fp == nil || localNow() - lastInventoryAt > Int64(config?.inventoryIntervalS ?? 86400) * 1000 {
                 let before = fp?.fpAll
@@ -1388,13 +1408,14 @@ public actor Engine {
     /// audit2 M5: tarmoq xatosi yoki 5xx da XUDDI SHU tana (bir xil imzo/assertion) offer muddati ichida qayta yuboriladi (PROTOCOL §4 r.12: bir xil intent
     /// qayta = oldingi natija; takror ovoz yaratmaydi). 4xx (server qarori) va offer bekor qilinganda qayta yuborilmaydi.
     func sendIntent(_ offer: Offer, _ body: JSON) async throws -> JSON {
-        var attempt = 0
+        var retries = 0
         while true {
             do { return try await call("POST", offer.intentURL, body: body, signed: true) } catch {
-                attempt += 1
-                let retryable = error is TransportError || ((error as? ApiError).map { $0.status >= 500 } ?? false)
-                let wait = cfg.intentRetryDelayMs * Int64(attempt)
-                guard retryable, attempt < cfg.intentMaxAttempts, currentOffer == offer.offerId, now + wait < offer.expiresAt else { throw error }
+                // client-rules.json `intent_retry`: status 0 (tarmoq) yoki 5xx, offer muddati ichida va bekor qilinmagan; 4xx (429 ham) hech qachon
+                let status = error is TransportError ? 0 : ((error as? ApiError)?.status ?? -1)
+                guard let wait = ClientRules.intentRetry(status: status, retriesDone: retries, now: now, offerExpires: offer.expiresAt,
+                                                         cancelled: currentOffer != offer.offerId, delays: cfg.intentRetryDelaysMs) else { throw error }
+                retries += 1
                 bump("intent_retry")
                 try? await Task.sleep(nanoseconds: UInt64(max(1, wait)) * 1_000_000)
             }

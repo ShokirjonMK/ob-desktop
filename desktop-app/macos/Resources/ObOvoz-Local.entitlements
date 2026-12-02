@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- FAQAT profilsiz mahalliy sinov (scripts/build-local.sh, ad-hoc imzo). TARQATILMAYDI.
+	     App Attest va keychain-access-groups cheklangan entitlement'lar: provisioning profile'siz macOS ilovani ishga tushirmaydi (AMFI),
+	     shuning uchun bu yerda yo'q. Natija: App Attest va data-protection Keychain ishlamaydi (selfcheck: keychain blocker).
+	     Haqiqiy yig'malar: ObOvoz-Dev.entitlements (Apple Development) va ObOvoz.entitlements (Developer ID) — ulardan hech narsa olib tashlanmaydi. -->
+</dict>
+</plist>

@@ -230,10 +230,13 @@ final class ReadinessTests: XCTestCase {
         XCTAssertEqual(g.map { String(format: "%02x", $0) }.joined(), "1f8b08000000000000ff010500faff68656c6c6f86a6103605000000")
     }
 
-    /// OB_GZIP_OUT=<katalog> bo'lsa: har vektor uchun <i>.gz va <i>.raw yoziladi; keyin `python gzip.decompress` bilan mustaqil tekshiriladi.
+    /// Har vektor uchun <i>.gz va <i>.raw yoziladi (OB_GZIP_OUT=<katalog> bo'lsa o'sha yerga, aks holda vaqtinchalik katalogga), so'ng
+    /// `scripts/verify_gzip_vectors.py` (Python gzip.decompress) mustaqil tekshiradi. Skip YO'Q (0-bosqich): python3 bo'lmasa test yiqiladi.
     func testWriteGzipVectorsForPython() throws {
-        guard let dir = ProcessInfo.processInfo.environment["OB_GZIP_OUT"] else { throw XCTSkip("OB_GZIP_OUT yo'q") }
+        let env = ProcessInfo.processInfo.environment["OB_GZIP_OUT"]
+        let dir = env ?? FileManager.default.temporaryDirectory.appendingPathComponent("ob-gzip-\(UUID().uuidString)").path
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        defer { if env == nil { try? FileManager.default.removeItem(atPath: dir) } }
         var rnd = SystemRandomNumberGenerator()
         let sizes = [0, 1, 5, 255, 256, 65534, 65535, 65536, 65537, 131070, 131071, 200_000]
         var vectors: [Data] = sizes.map { n in Data((0..<n).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ ($0 >> 8)) }) }
@@ -246,5 +249,20 @@ final class ReadinessTests: XCTestCase {
             try d.write(to: URL(fileURLWithPath: dir + "/\(i).raw"))
         }
         XCTAssertEqual(vectors.count, sizes.count + 3)
+
+        var script = URL(fileURLWithPath: #filePath)
+        for _ in 0..<3 { script.deleteLastPathComponent() }
+        script.appendPathComponent("scripts/verify_gzip_vectors.py")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        p.arguments = ["python3", "-I", script.path, dir]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = out
+        try p.run()
+        p.waitUntilExit()
+        let text = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertEqual(p.terminationStatus, 0, text)
+        XCTAssertTrue(text.contains("gzip vektorlari: OK"), text)
     }
 }

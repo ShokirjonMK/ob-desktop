@@ -56,7 +56,9 @@ public protocol WSConnector: Sendable {
 /// `tls_untrusted`, `tls`, `ws_blocked`). Server javob bergan xato = `ApiError`. E-BASE-5 hisoblagichi faqat shular bilan oshadi.
 public struct TransportError: Error, Equatable, Sendable, CustomStringConvertible {
     public let code: String
-    public init(_ code: String) { self.code = code }
+    /// Server HTTP javob qaytardi (masalan WS upgrade'ga kodsiz 4xx = `ws_blocked`): manzil almashtirish hisobiga KIRMAYDI (§2.4 band 6, E-BASE-5)
+    public let answered: Bool
+    public init(_ code: String, answered: Bool = false) { self.code = code; self.answered = answered }
     public var description: String { "transport:\(code)" }
 }
 

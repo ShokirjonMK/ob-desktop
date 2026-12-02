@@ -93,7 +93,7 @@ enum SelfCheck {
         out["keychain_rw"] = rw && gone
         if !(rw && gone) { blockers.append("keychain") }
 
-        // 6) paket sozlamasi va server aloqasi (bootstrap.json -> base_url: TCP + HTTP kodi)
+        // 6) paket sozlamasi va server aloqasi (bootstrap.json: base_url + alt_bases, har biri TCP + GET /time)
         let bundleID = Bundle.main.bundleIdentifier ?? ""
         out["bundle_id"] = bundleID
         out["bundle_id_ok"] = bundleID == "uz.openbudget.desktop"
@@ -103,15 +103,28 @@ enum SelfCheck {
         out["team_id_set"] = teamSet
         if !teamSet { warns.append("team_id_unset") }
         out["app_version"] = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        if let bc = BuildConfig.load(dev: true), let url = URL(string: bc.engine.bootstrap.url), let host = url.host {
-            out["base_host"] = host + (url.port.map { ":\($0)" } ?? "")
-            let port = UInt16(url.port ?? (url.scheme == "https" ? 443 : 80))
-            let tcp = tcpConnect(host: host, port: port, timeout: 5)
-            out["tcp_connect"] = tcp
-            if !tcp { blockers.append("server_unreachable") }
-            let code = httpCode(url.appendingPathComponent("api/desktop/v1/time"), timeout: 8)
-            out["time_http"] = code
-            if code != 200 { warns.append("time_endpoint_not_200") }
+        if let bc = BuildConfig.load(dev: true) {
+            // 0-bosqich: BARCHA bazalar (base_url, alt_bases = panel base_url_next tunneli) ketma-ket; HTTP ilovaning o'z transporti bilan (pinlar tekshiriladi)
+            let http = MacHTTP(policy: BuildPolicy(allowHTTP: bc.dev))
+            var probes = [BaseProbe]()
+            for (name, base) in SelfCheckBases.targets(bootstrap: bc.engine.bootstrap, alt: bc.engine.bootstrapAltBases) {
+                guard let url = URL(string: base.url), let host = url.host else {
+                    probes.append(BaseProbe(name: name, host: "?", tcp: false, http: 0, error: "bad_url")); continue
+                }
+                let port = UInt16(url.port ?? (url.scheme == "https" ? 443 : 80))
+                let tcp = tcpConnect(host: host, port: port, timeout: 5)
+                let (code, err) = tcp ? timeProbe(http, base: base, timeout: 10) : (0, "tcp")
+                probes.append(BaseProbe(name: name, host: host + (url.port.map { ":\($0)" } ?? ""), tcp: tcp, http: code, error: err))
+            }
+            out["bases"] = probes.map { p -> [String: Any] in
+                var d: [String: Any] = ["name": p.name, "host": p.host, "tcp": p.tcp, "time_http": p.http, "ok": p.ok]
+                if let e = p.error { d["error"] = e }
+                return d
+            }
+            let v = SelfCheckBases.evaluate(probes)
+            out["server_reachable_via"] = v.reachableVia ?? NSNull()
+            blockers += v.blockers
+            warns += v.warnings
         } else {
             out["bootstrap"] = "invalid"
             blockers.append("bootstrap")
@@ -151,17 +164,27 @@ enum SelfCheck {
         return r == .success && ok
     }
 
-    static func httpCode(_ url: URL, timeout: TimeInterval) -> Int {
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        req.httpMethod = "GET"
+    /// `GET /api/desktop/v1/time` ilova transporti orqali (https: SPKI pinlar). Natija: (HTTP kodi, transport xato kodi).
+    static func timeProbe(_ http: MacHTTP, base: BaseTarget, timeout: TimeInterval) -> (Int, String?) {
         let sem = DispatchSemaphore(value: 0)
-        var code = 0
-        URLSession(configuration: .ephemeral).dataTask(with: req) { _, resp, _ in
-            code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let box = ResultBox()
+        Task {
+            do {
+                let r = try await http.send(HTTPRequest(method: "GET", path: "/api/desktop/v1/time", headers: ["X-DK-Proto": "1"]), base: base)
+                box.set(r.status, nil)
+            } catch {
+                box.set(0, (error as? TransportError)?.code ?? "network")
+            }
             sem.signal()
-        }.resume()
-        _ = sem.wait(timeout: .now() + timeout + 2)
-        return code
+        }
+        guard sem.wait(timeout: .now() + timeout) == .success else { return (0, "timeout") }
+        return box.get()
+    }
+
+    final class ResultBox: @unchecked Sendable {
+        let lock = NSLock(); var code = 0; var err: String?
+        func set(_ c: Int, _ e: String?) { lock.lock(); code = c; err = e; lock.unlock() }
+        func get() -> (Int, String?) { lock.lock(); defer { lock.unlock() }; return (code, err) }
     }
 }
 #endif

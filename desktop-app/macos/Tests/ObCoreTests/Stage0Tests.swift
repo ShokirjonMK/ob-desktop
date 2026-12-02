@@ -1,0 +1,280 @@
+// 0-bosqich (MAC-JAVOBLAR 2026-12-02): macOS < 27 / App Attest yo'q = UNSUPPORTED (ro'yxat so'rovi YO'Q), server `apple_os_too_old`,
+// har server xato kodi uchun aniq UI holati (holat, DK kodi, "keyingi qadam" matni 5 tilda) va mock gateway bilan E2E.
+import Foundation
+import XCTest
+@testable import ObCore
+@testable import ObTestKit
+
+final class UnsupportedGateTests: XCTestCase {
+    func testGateBlocksOldOSAndMissingAppAttest() {
+        XCTAssertEqual(Preflight.gate(osMajor: 15, attestSupported: false), "macos_old")
+        XCTAssertEqual(Preflight.gate(osMajor: 15, attestSupported: true), "macos_old", "isSupported yolg'on true bo'lsa ham OS chegarasi")
+        XCTAssertEqual(Preflight.gate(osMajor: 26, attestSupported: true), "macos_old")
+        XCTAssertEqual(Preflight.gate(osMajor: 27, attestSupported: false), "app_attest")
+        XCTAssertNil(Preflight.gate(osMajor: 27, attestSupported: true))
+        XCTAssertNil(Preflight.gate(osMajor: 28, attestSupported: true))
+    }
+
+    func testRequiredOSNeverBelow27() {
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("macos_old")), "27")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old")), "27")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:27.0")), "27.0")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:28.1")), "28.1")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:15.0")), "27", "server qiymati faqat oshira oladi")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:abc")), "27")
+        XCTAssertNil(Preflight.requiredOS(.unsupported("app_attest")))
+        XCTAssertNil(Preflight.requiredOS(.online))
+    }
+
+    func testSanitizeOSVersion() {
+        for ok in ["27", "27.0", "27.1.2", "100.0"] { XCTAssertEqual(Preflight.sanitizeOSVersion(ok), ok) }
+        for bad in ["", "27.", ".1", "27.0.0.1", "27a", "١٢", "27 ", "<b>", "1234"] { XCTAssertNil(Preflight.sanitizeOSVersion(bad), bad) }
+    }
+
+    func testServerOsTooOldMapsToSameStateWithMinOS() {
+        let d: JSON = ["min_os": "27.0"]
+        XCTAssertEqual(ServerRefusal.permanentState(code: "apple_os_too_old", details: d), .unsupported("os_too_old:27.0"))
+        XCTAssertEqual(ServerRefusal.permanentState(code: "apple_os_too_old", details: nil), .unsupported("os_too_old"))
+        XCTAssertEqual(ServerRefusal.permanentState(code: "apple_os_too_old", details: ["min_os": "27.0; rm -rf"]), .unsupported("os_too_old"))
+    }
+
+    /// Menyu: 5 tilda "macOS N kerak" matni + "macOS'ni yangilash" bandi; mahalliy (macos_old) va server (os_too_old) holati bir xil ko'rinadi.
+    func testMenuShowsUpdateLinkInAllLanguages() {
+        for state in [AppState.unsupported("macos_old"), .unsupported("os_too_old:27.0"), .unsupported("os_too_old")] {
+            let dk = ReasonCode.dk(state)
+            XCTAssertEqual(dk, "DK-OS-1", state.code)
+            var texts = Set<String>(), buttons = Set<String>()
+            for l in StatusText.languages {
+                let m = MenuModel.build(state: state, dk: dk, reg: nil, lang: l, boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
+                XCTAssertTrue(m.osUpdate, "\(state.code) \(l)")
+                let t = m.nextStep ?? ""
+                XCTAssertTrue(t.contains("macOS 27"), "\(l): \(t)")
+                XCTAssertFalse(t.contains("{0}"))
+                texts.insert(t)
+                let b = StatusText.text("os_update", lang: l)
+                XCTAssertFalse(b.isEmpty || b == "os_update", l)
+                buttons.insert(b)
+            }
+            XCTAssertEqual(texts.count, 5)
+            XCTAssertEqual(buttons.count, 5)
+        }
+        // App Attest yo'q (OS yetarli) = qurilma mos emas: yangilash bandi YO'Q
+        let m = MenuModel.build(state: .unsupported("app_attest"), dk: ReasonCode.dk(.unsupported("app_attest")), reg: nil, lang: "uz",
+                                boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
+        XCTAssertFalse(m.osUpdate)
+        XCTAssertFalse(MenuModel.build(state: .online, dk: "DK-OK-0", reg: nil, lang: "uz", boot: BootProgress(), holdRemainingMs: 0, nowMs: 0).osUpdate)
+    }
+}
+
+/// Har server xato kodi -> (doimiy holat yoki vaqtinchalik), DK kodi, "keyingi qadam" matni 5 tilda (bo'sh/kalit emas).
+final class ServerErrorUITests: XCTestCase {
+    struct Row { let code: String; let details: JSON?; let state: AppState?; let dk: String }
+
+    static let rows: [Row] = [
+        Row(code: "attestation_kind_unsupported", details: nil, state: .unsupported("attestation_kind_unsupported"), dk: "DK-MAC-1"),
+        Row(code: "apple_sip_off", details: ["reason": "sip"], state: .unsupported("apple_sip_off"), dk: "DK-MAC-2"),
+        Row(code: "apple_vm", details: nil, state: .unsupported("apple_vm"), dk: "DK-VM-1"),
+        Row(code: "apple_unsupported_hw", details: ["reason": "intel"], state: .unsupported("apple_unsupported_hw"), dk: "DK-MAC-1"),
+        Row(code: "apple_os_too_old", details: ["min_os": "27.0"], state: .unsupported("os_too_old:27.0"), dk: "DK-OS-1"),
+        Row(code: "os_unsupported", details: nil, state: .unsupported("os_unsupported"), dk: "DK-OS-1"),
+        Row(code: "app_outdated", details: ["min_version": "1.2.0"], state: .outdated("1.2.0"), dk: "DK-VER-1"),
+        // vaqtinchalik: ro'yxat davom etadi (registering), kutish/backoff
+        Row(code: "rate_limited", details: nil, state: nil, dk: "DK-SRV-2"),
+        Row(code: "registry_unavailable", details: nil, state: nil, dk: "DK-SRV-2"),
+        Row(code: "apple_assertion_invalid", details: ["reason": "missing"], state: nil, dk: "DK-AUTH-1"),
+        Row(code: "apple_assertion_replay", details: nil, state: nil, dk: "DK-AUTH-1"),
+    ]
+
+    func testEveryCodeHasStateDkAndText() {
+        for r in Self.rows {
+            let got = ServerRefusal.permanentState(code: r.code, details: r.details)
+            XCTAssertEqual(got, r.state, r.code)
+            let shown = got ?? .registering
+            let dk = ReasonCode.dk(shown, lastError: got == nil ? r.code : nil)
+            XCTAssertEqual(dk, r.dk, r.code)
+            XCTAssertNotNil(ErrorCatalog.entry(r.code).action, r.code)
+            for l in StatusText.languages {
+                let m = MenuModel.build(state: shown, dk: dk, reg: nil, lang: l, boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
+                let t = m.nextStep ?? ""
+                XCTAssertFalse(t.isEmpty, "\(r.code) \(l)")
+                XCTAssertFalse(t.hasPrefix("next_") || t.contains("{"), "\(r.code) \(l): \(t)")
+                XCTAssertFalse(m.statusLine.isEmpty)
+            }
+        }
+    }
+
+    /// apple_attest_invalid: BARCHA §6.1 sabablari (+ server `key_reused`, `binding`, `identity`, `dsk`) — muhit/siyosat doimiy, qolgani qayta urinish.
+    func testAttestInvalidReasonsClassified() throws {
+        let v = try Vectors.load("apple.json")
+        let specReasons = Set((v["attestation_negative"]?.array ?? []).compactMap { $0["reason"]?.string ?? $0["expect"]?["reason"]?.string })
+        XCTAssertFalse(specReasons.isEmpty, "apple.json attestation_negative sabablari o'qilmadi")
+        let all = specReasons.union(["not_configured", "key_reused", "binding", "identity", "dsk", "x5c", "fmt", "cbor"])
+        let permanent = ServerRefusal.permanentAttestReasons
+        XCTAssertTrue(permanent.isSubset(of: all.union(["root"])), "\(permanent.subtracting(all))")
+        for reason in all.sorted() {
+            let st = AppState.unsupported("apple_attest_invalid:" + reason)
+            let dk = ReasonCode.dk(st)
+            XCTAssertEqual(dk, reason == "acl" ? "DK-MAC-2" : "DK-MAC-1", reason)
+            for l in StatusText.languages { XCTAssertNotNil(NextStep.text(dk: dk, lang: l)) }
+        }
+        XCTAssertFalse(permanent.contains("key_reused"), "key_reused: kalit tashlanib yangisi yaratiladi (bitta kalit = bitta kompyuter)")
+    }
+}
+
+final class Stage0E2ETests: XCTestCase {
+    func waitUntil(_ seconds: Double, _ what: String, _ cond: @escaping () async -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if await cond() { return }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTFail("timeout: \(what)")
+    }
+
+    func makeEngine(_ gw: MockGateway, attester: FakeAttester = FakeAttester(), probe: FakeProbe = FakeProbe()) -> Engine {
+        var cfg = EngineConfig(app: AppInfo(version: "1.0.0", build: "e2e"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
+                               srvKeys: [gw.srvKid: gw.srvPublic], relKeys: [gw.relKid: gw.relPublic], defaultOrigins: ["https://openbudget.test"],
+                               extendedTamperFlags: false)
+        cfg.backoffBaseMs = 50
+        return Engine(config: cfg, http: PosixHTTP(), ws: PosixWSConnector(), attester: attester, probe: probe, store: MemoryStore(), signer: SoftwareSigner())
+    }
+
+    /// macOS 15 (isSupported true bo'lsa ham) va macOS 27 + isSupported false: serverga HECH qanday so'rov ketmaydi.
+    func testNoRegistrationRequestBelow27OrWithoutAppAttest() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        let old = FakeProbe()
+        old.post = Posture(appleSilicon: true, osMajor: 15, vm: false, rosetta: false, sipEnabled: true, security: "full", hwModel: "Mac16,12", osVersion: "15.7.4")
+        let e1 = makeEngine(gw, attester: FakeAttester(supported: true), probe: old)
+        await e1.start()
+        await waitUntil(5, "macos_old") { await e1.state == .unsupported("macos_old") }
+        let e2 = makeEngine(gw, attester: FakeAttester(supported: false))
+        await e2.start()
+        await waitUntil(5, "app_attest") { await e2.state == .unsupported("app_attest") }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(gw.registerBeginCalls, 0)
+        XCTAssertEqual(gw.report.count, 0, "serverga hech narsa yuborilmasligi kerak")
+        await e1.shutdown(); await e2.shutdown()
+    }
+
+    func testServerOsTooOldStopsWithMinOS() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        gw.beginFault = .init(403, "apple_os_too_old", details: ["min_os": "27.0"])
+        let e = makeEngine(gw)
+        await e.start()
+        await waitUntil(10, "os_too_old") { await e.state == .unsupported("os_too_old:27.0") }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(gw.registerBeginCalls, 1, "terminal holat: qayta urinish yo'q")
+        await e.shutdown()
+    }
+
+    func testPermanentRegistrationCodesStop() async throws {
+        let cases: [(MockGateway.Fault, AppState)] = [
+            (.init(403, "apple_sip_off", details: ["reason": "sip"]), .unsupported("apple_sip_off")),
+            (.init(403, "apple_vm"), .unsupported("apple_vm")),
+            (.init(403, "apple_unsupported_hw", details: ["reason": "rosetta"]), .unsupported("apple_unsupported_hw")),
+            (.init(403, "os_unsupported"), .unsupported("os_unsupported")),
+            (.init(403, "attestation_kind_unsupported"), .unsupported("attestation_kind_unsupported")),
+            (.init(426, "app_outdated", details: ["min_version": "1.2.0"]), .outdated("1.2.0")),
+        ]
+        for (fault, want) in cases {
+            let gw = try MockGateway()
+            gw.beginFault = fault
+            let e = makeEngine(gw)
+            await e.start()
+            await waitUntil(10, fault.code) { await e.state == want }
+            XCTAssertEqual(gw.registerBeginCalls, 1, fault.code)
+            await e.shutdown()
+            gw.stop()
+        }
+    }
+
+    /// finish `apple_attest_invalid`: `acl` (SIP/Full Security) = doimiy DK-MAC-2; `key_reused` = kalit tashlanadi, ro'yxat davom etadi (4xx kutish bilan).
+    func testAttestInvalidOnFinish() async throws {
+        do {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            gw.finishFault = .init(403, "apple_attest_invalid", details: ["reason": "acl"])
+            let e = makeEngine(gw)
+            await e.start()
+            await waitUntil(10, "acl") { await e.state == .unsupported("apple_attest_invalid:acl") }
+            let dk = ReasonCode.dk(await e.state)
+            XCTAssertEqual(dk, "DK-MAC-2")
+            await e.shutdown()
+        }
+        do {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            gw.finishFault = .init(403, "apple_attest_invalid", details: ["reason": "key_reused"])
+            let e = makeEngine(gw)
+            await e.start()
+            await waitUntil(10, "key dropped") { await e.st.keyId == nil && gw.registerFinishCalls == 1 }
+            await waitUntil(5, "registering hold") { await e.state == .registering && e.linkBox.holdRemainingMs() > 0 }
+            let (s2, le2) = (await e.state, await e.lastError)
+            XCTAssertEqual(ReasonCode.dk(s2, lastError: le2), "DK-RUN-2")
+            await e.shutdown()
+        }
+    }
+
+    /// rate_limited (Retry-After) va registry_unavailable: holat `registering`, DK-SRV-2; 4xx = kutish (Retry-After va 5 daqiqalik pol), 5xx = backoff.
+    func testTransientRegistrationCodes() async throws {
+        do {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            gw.beginFault = .init(429, "rate_limited", retryAfter: 600)
+            let e = makeEngine(gw)
+            await e.start()
+            await waitUntil(10, "hold") { e.linkBox.holdRemainingMs() > 0 }
+            XCTAssertGreaterThanOrEqual(e.linkBox.holdRemainingMs(), 590_000, "Retry-After 600 s hurmat qilinadi")
+            let s = await e.state
+            XCTAssertEqual(s, .registering)
+            let le = await e.lastError
+            XCTAssertEqual(ReasonCode.dk(s, lastError: le), "DK-SRV-2")
+            XCTAssertEqual(gw.registerBeginCalls, 1, "kutish tugaguncha qayta urinish yo'q")
+            await e.shutdown()
+        }
+        do {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            gw.beginFault = .init(503, "registry_unavailable")
+            let e = makeEngine(gw)
+            await e.start()
+            await waitUntil(15, "online after 5xx") { await e.state == .online }
+            XCTAssertEqual(gw.registerBeginCalls, 2, "5xx: backoff bilan qayta urinish, kutish pol yo'q")
+            await e.shutdown()
+        }
+    }
+}
+
+final class SelfCheckBasesTests: XCTestCase {
+    let lan = BaseTarget(url: "http://172.28.83.82:8090", pins: [])
+    let tunnel = BaseTarget(url: "https://example.trycloudflare.com", pins: ["sha256/AAAA"])
+
+    func testTargetsInRingOrderWithoutDuplicates() {
+        let t = SelfCheckBases.targets(bootstrap: lan, alt: [tunnel, lan, tunnel])
+        XCTAssertEqual(t.map(\.name), ["base_url", "alt_bases[0]"])
+        XCTAssertEqual(t.map(\.base.url), [lan.url, tunnel.url])
+    }
+
+    func testTunnelWorksLanDown() {
+        let v = SelfCheckBases.evaluate([BaseProbe(name: "base_url", host: "172.28.83.82:8090", tcp: false, http: 0, error: "tcp"),
+                                         BaseProbe(name: "alt_bases[0]", host: "example.trycloudflare.com", tcp: true, http: 200, error: nil)])
+        XCTAssertEqual(v.reachableVia, "alt_bases[0]")
+        XCTAssertEqual(v.blockers, [])
+        XCTAssertEqual(v.warnings, ["base_unreachable:base_url"])
+    }
+
+    func testAllDownIsBlocker() {
+        let v = SelfCheckBases.evaluate([BaseProbe(name: "base_url", host: "h", tcp: false, http: 0, error: "tcp"),
+                                         BaseProbe(name: "alt_bases[0]", host: "t", tcp: true, http: 0, error: "pin_mismatch")])
+        XCTAssertNil(v.reachableVia)
+        XCTAssertEqual(v.blockers, ["server_unreachable"])
+        XCTAssertEqual(v.warnings.count, 2)
+    }
+
+    func testNon200IsNotReachable() {
+        XCTAssertFalse(BaseProbe(name: "base_url", host: "h", tcp: true, http: 502, error: nil).ok)
+        XCTAssertEqual(SelfCheckBases.evaluate([BaseProbe(name: "base_url", host: "h", tcp: true, http: 200, error: nil)]).reachableVia, "base_url")
+    }
+}

@@ -143,6 +143,60 @@ public enum Preflight {
         if !attestSupported { return fail("app_attest") }
         return PreflightResult(ok: true, reason: "", dk: "DK-OK-0")
     }
+
+    /// Ilova darvozasi (main.swift, Secure Enclave kaliti va dvigateldan OLDIN): macOS < 27 yoki App Attest yo'q = `unsupported` sababi,
+    /// ro'yxat oqimi umuman boshlanmaydi. nil = davom etish. OS va isSupported tashqaridan beriladi (unit test).
+    public static func gate(osMajor: Int, attestSupported: Bool, minOSMajor: Int = minimumVotingOSMajor) -> String? {
+        if osMajor < minOSMajor { return "macos_old" }
+        if !attestSupported { return "app_attest" }
+        return nil
+    }
+
+    /// macOS yangilash kerak bo'lgan holatlar: mahalliy `macos_old` va server `apple_os_too_old` (`os_too_old[:<min_os>]`).
+    /// Natija = ko'rsatiladigan eng kichik versiya (hech qachon 27 dan past emas: server qiymati faqat oshira oladi), aks holda nil.
+    public static func requiredOS(_ s: AppState) -> String? {
+        guard case .unsupported(let r) = s else { return nil }
+        let floor = String(minimumVotingOSMajor)
+        if r == "macos_old" || r == "os_too_old" { return floor }
+        guard r.hasPrefix("os_too_old:") else { return nil }
+        let v = String(r.dropFirst("os_too_old:".count))
+        guard let major = sanitizeOSVersion(v).flatMap({ Int($0.split(separator: ".")[0]) }), major >= minimumVotingOSMajor else { return floor }
+        return v
+    }
+
+    /// Server `details.min_os` (`NN.N[.N]`): faqat raqam va nuqta, <= 3 qism, har qism <= 3 raqam; aks holda nil (menyuga xom satr chiqmaydi).
+    public static func sanitizeOSVersion(_ v: String) -> String? {
+        let parts = v.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...3).contains(parts.count), parts.allSatisfy({ (1...3).contains($0.count) && $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }) else { return nil }
+        return v
+    }
+}
+
+/// Ro'yxat/so'rov javobidagi DOIMIY server kodlari -> terminal holat (PROTOCOL §7.1, APPLE.md §8). nil = vaqtinchalik (backoff, kutish).
+public enum ServerRefusal {
+    public static func permanentState(code: String, details: JSON?) -> AppState? {
+        switch code {
+        case "attestation_kind_unsupported", "vm_detected", "os_unsupported", "tpm_untrusted", "tpm_required",
+             "apple_unsupported_hw", "apple_vm", "apple_sip_off":
+            return .unsupported(code)
+        case "apple_os_too_old":
+            // details.min_os menyuda ko'rsatiladi (tozalangan); yo'q/yaroqsiz = 27
+            let v = details?["min_os"]?.string.flatMap(Preflight.sanitizeOSVersion)
+            return .unsupported(v.map { "os_too_old:" + $0 } ?? "os_too_old")
+        case "device_revoked", "device_blocked": return .revoked
+        case "device_quarantined", "device_clone_suspect": return .quarantined
+        case "app_outdated", "app_version_blocked": return .outdated(details?["min_version"]?.string ?? code)
+        // CHANGELOG v2 o'tish davri: server `desktop.protocol.min_version = 2` (yoki v1 sunset) bo'lsa v1 so'rovga 400 proto_unsupported
+        // (katalog harakati `update`): cheksiz backoff emas, holat "Yangilash kerak"
+        case "proto_unsupported": return .outdated("proto")
+        case "desktop_disabled": return .disabled
+        default: return nil
+        }
+    }
+
+    /// `apple_attest_invalid` sabablari: muhit/siyosat (aclBlob = SIP/xavfsizlik, kategoriya, RP ID, muhit, zanjir, server sozlanmagan) doimiy;
+    /// qolganlari (`key_reused`, nonce, cbor, ...) kalitni tashlab qayta urinish (§8 restart_registration), ketma-ket 3 tadan keyin doimiy.
+    public static let permanentAttestReasons: Set<String> = ["acl", "category", "rp_id", "aaguid", "chain", "root", "not_configured"]
 }
 
 // MARK: keyingi qadam matnlari
@@ -202,6 +256,8 @@ public struct MenuModel: Equatable, Sendable {
     public var nextStep: String?
     /// 1.1.6: rad etilgan obvote havolasi (DK-LINK-1/2) bildirishnoma qatori; yo'q = nil. Faqat matn + kod (URL/qiymat/manzil yo'q).
     public var linkLine: String?
+    /// 0-bosqich (2026-12-02): "macOS'ni yangilash" bandi (System Settings > Software Update) ko'rinsinmi: macOS < 27 yoki server `apple_os_too_old`.
+    public var osUpdate: Bool = false
 
     /// - hold > 0 va dk == DK-SRV-2 (rate_limited kabi server 4xx kutishi): holat matni o'rniga `hold_wait` (+ "(DK-SRV-2)").
     /// - boot qatorlari faqat ishga tushish/ro'yxat/oflayn/mos emas holatlarida va hamma bosqich tugamaganda.
@@ -231,8 +287,9 @@ public struct MenuModel: Equatable, Sendable {
         var showBoot = false
         switch state { case .starting, .registering, .offline, .unsupported: showBoot = !boot.isComplete; default: break }
         var next = NextStep.text(dk: dk, lang: lang)
-        if state == .unsupported("macos_old") {
-            next = StatusText.text("voting_os", lang: lang).replacingOccurrences(of: "{0}", with: String(Preflight.minimumVotingOSMajor))
+        let osReq = Preflight.requiredOS(state)
+        if let v = osReq {
+            next = StatusText.text("voting_os", lang: lang).replacingOccurrences(of: "{0}", with: v)
         }
         // 1.1.2: ovoz bloki (DK-VOTE-1): signal nomisiz yechim ("keyingi qadam") + "HH:MM gacha (qoldi m:ss)" (blok tugagan bo'lsa qo'shilmaydi)
         if dk == "DK-VOTE-1", let vb = voteBlock {
@@ -241,7 +298,7 @@ public struct MenuModel: Equatable, Sendable {
             if let w = l.wait { holdLine = w }
         }
         return MenuModel(statusLine: status, holdLine: holdLine, bootLines: showBoot ? boot.lines(lang: lang, tz: tz) : [],
-                         nextStep: next, linkLine: linkReject.flatMap { LinkReject.line(code: $0, lang: lang) })
+                         nextStep: next, linkLine: linkReject.flatMap { LinkReject.line(code: $0, lang: lang) }, osUpdate: osReq != nil)
     }
 }
 
