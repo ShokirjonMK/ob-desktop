@@ -3,6 +3,17 @@
 Qurilma: Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
 
+## 5-sinov — 2026-12-02, MAC-JAVOBLAR-2 (5 javob)
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| `swift test` | 266/266, skip yo‘q | Yangi: `ConfigSeqVectorTests` (6 holat), `ClientRulesEngineTests` (E-CFG-1: teng seq qayta imzo qabul, muddat uzaydi; teng seq + boshqa settings = `config_seq_conflict`, sessiya uzilmaydi), `ProtoWarnTests` (5 til, hb_ack -> menyu, tozalanadi), `ConsentPolicyTests` (consent.json 16 holat), `ConsentE2ETests` (site/off oynasiz; app_short/app_full: rozilikgacha `register/begin` 0, rad = kutadi, qabul = joriy versiya; versiya oshishi onlayn holatda qayta so‘raydi; `bad_schema $.consent` = qayta so‘rash), `Stage0E2ETests.testAttestInvalidOnFinish` (acl / key_reused / bundle_version: bitta begin + bitta finish, kalit tashlandi). |
+| Python | 31/31 | check_bootstrap 9, check_release 11 (build raqami monotonligi), verify_gzip_vectors 4, set_dev_base 7 (ildiz pin qoidasi). |
+| Spec vektorlari | Yashil | `node tools/gen_vectors.mjs --check`: faqat yangi `config-seq.json` qo‘shildi, qolgani o‘zgarmagan; `check_vectors.py` (mustaqil Python) “all vectors agree”. |
+| `set_dev_base.py` | O‘tdi | Joriy tunnel: CA pinlari mos, o‘zgarish yo‘q. example.com (SSL.com zanjiri): bitta `--root` = TO‘XTADI; ikki `--root` = tizim omboridan ildiz pinlari (SSL.com ildiz pini zanjirdagi bilan bir xil). |
+| Xcode mahalliy yig‘ma + `--selfcheck` | O‘tdi | `server_reachable_via = alt_bases[0]`; to‘siqlar faqat `app_attest_unsupported`, `keychain` (macOS 15, profilsiz — kutilgan). |
+| Rozilik oynasi (ko‘z bilan) | Tekshirilmadi | Dev/prod rejimi `site` (oyna chiqmaydi); oyna faqat mock E2E mantiqi bilan sinaldi. |
+
 ## 4-sinov — 2026-12-02, 1-bosqichga tayyorgarlik (MAC-JAVOBLAR 3)
 
 | Tekshiruv | Natija | Dalil / izoh |

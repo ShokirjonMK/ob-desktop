@@ -4,6 +4,14 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-02, server javoblari (MAC-JAVOBLAR-2) bo‘yicha
+
+- Server config’ni har kuni o‘sha `seq` bilan qayta imzolaydi. Endi ilova bunday yangilangan config’ni qabul qiladi (avval 24 soatdan keyin eskirgan config bilan qolardi). `seq` bir xil, lekin sozlamalari boshqa bo‘lsa, config rad etiladi va jurnalga yoziladi. Spec (CRYPTO §8.2) va yangi `config-seq.json` vektori ham shunga moslandi.
+- Rozilik: panelda `app_short` yoki `app_full` yoqilsa, ilova ro‘yxatdan oldin rozilik oynasini ko‘rsatadi va rozilikdan keyingina ro‘yxatdan o‘tadi. Versiya oshsa, rozilik qayta so‘raladi. Standart `site` va `off` rejimlarida oyna chiqmaydi.
+- Server protokol v1 ni yopish sanasini e’lon qilsa, menyuda “Ilovani yangilang” ogohlantirishi chiqadi.
+- Attestatsiya `bundle_version` sababli rad etilsa: “Yangilash kerak”. Boshqa sabablarda xato holati ko‘rsatiladi. Ikkala holatda ham avtomatik qayta urinish yo‘q. Build raqami har relizda oshishi `check-release.py` bilan tekshiriladi.
+- Nomli tunnelga o‘tishda `set_dev_base.py` kamida ikkita ildiz pin talab qiladi. Testlar: Swift 266/266 (skip yo‘q), Python 31/31.
+
 ### 1.1.8 (build 10) — 2026-12-02, 1-bosqichga tayyorgarlik (MAC-JAVOBLAR 3)
 
 - Dev server manzili endi faqat bitta faylda (`bootstrap.dev.json`). Tunnel almashsa `scripts/set_dev_base.py` bilan bitta buyruqda yangilanadi. Pinlar tekshiriladi, boshqa CA bo‘lsa skript to‘xtaydi.

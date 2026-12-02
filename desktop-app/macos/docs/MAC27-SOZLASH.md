@@ -49,7 +49,9 @@ python3 -I scripts/set_dev_base.py https://<yangi-host>             # yozadi
 ```
 
 - Pinlar leaf emas, zanjirdagi CA kalitlari (oraliq + ildiz). Yangi host joriy CA'lardan birida bo'lsa, pinlar avtomatik qoladi.
-- Boshqa CA bo'lsa skript **to'xtaydi** va yangi CA pinlarini ko'rsatadi. Tekshirib, `--accept-new-pins` bilan qayta ishga tushiring (fail-closed).
+- Boshqa CA bo'lsa (masalan nomli tunnel: Google Trust Services, Let's Encrypt yoki SSL.com) skript **to'xtaydi** va yangi zanjirni ko'rsatadi. O'tish faqat kamida **ikkita ildiz** pin bilan (joriy beruvchi + zaxira; MAC-JAVOBLAR-2 §5):
+  `python3 -I scripts/set_dev_base.py https://<host> --accept-new-pins --root "<joriy ildiz CA>" --root "<zaxira ildiz CA>"`.
+  Ildizlar macOS tizim ishonch omboridan olinadi va kamida bittasi zanjirga bog'langan bo'lishi kerak. Server panelida `desktop.client.base_pins_next` / `base_next_not_before` bilan almashuv oldindan e'lon qilinadi.
 - Natija `check-bootstrap.py dev` dan o'tmasa, fayl o'zgarmaydi. O'zgarishni commit qiling (`bootstrap.dev.json`).
 
 ## 4. Imzolangan Dev yig'ma
