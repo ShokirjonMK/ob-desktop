@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-02, 1-bosqichga tayyorgarlik (MAC-JAVOBLAR 3)
+
+- Dev server manzili endi faqat bitta faylda (`bootstrap.dev.json`). Tunnel almashsa `scripts/set_dev_base.py` bilan bitta buyruqda yangilanadi. Pinlar tekshiriladi, boshqa CA bo‘lsa skript to‘xtaydi.
+- Testlar va `field-test.sh` endi manzilni qattiq yozmaydi. `field-test.sh` dagi `sfltool` osilishi (administrator so‘rovi) 10 soniyalik cheklov bilan tuzatildi.
+- Ikkinchi (macOS 27) Mac uchun yo‘riqnoma `docs/MAC27-SOZLASH.md` va Apple Development imzosi uchun `scripts/build-dev-signed.sh` qo‘shildi. Bu Mac’da faqat sozlamalari tekshirildi (profil yaratilmadi).
+
 ### 1.1.8 (build 10) — 2026-12-02, 0-bosqich (server javobi bo‘yicha; versiya oshirilmadi)
 
 - macOS 27 dan past yoki App Attest yo‘q bo‘lsa ilova ro‘yxatdan o‘tishni umuman boshlamaydi. Menyuda 5 tilda “Ovoz berish uchun macOS 27 yoki yangiroq versiya kerak” va “macOS’ni yangilash” bandi chiqadi (System Settings > Software Update). Server `apple_os_too_old` qaytarsa ham shu holat ko‘rsatiladi.

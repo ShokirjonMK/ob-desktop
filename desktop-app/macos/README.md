@@ -216,3 +216,10 @@ Shuning uchun jurnalda va binarda sirli hech narsa yo'q, haqiqiy himoya serverda
 
 **Optimizatsiya.** Kutish sikli 250 ms o'rniga 1 s (idle uyg'onishlar 4x kam), `netstat` 60 s da bir, binar xeshi/imzo tekshiruvi fonda oldindan (tez birinchi hb),
 App Nap faqat faol ulanishda o'chiriladi (`PowerActivity`, tizim uyqusi ruxsat), oflayn holatda "Offline — ulanishni kutyapti" va jitterli backoff.
+
+## 0-bosqich (2026-12-02): dev manzil bitta joyda, 1-bosqich yo'riqnomasi
+
+- **Dev server manzili faqat `Resources/bootstrap.dev.json` da** (`base_url` = LAN, `alt_bases[0]` = Cloudflare tunnel). Ilova, `--selfcheck` (har bazani alohida tekshiradi), testlar (`Bootstrap115Tests` endi qiymatni emas, qoidani tekshiradi) va `field-test.sh` (`--base` berilmasa bootstrap'dan oladi) shu fayldan o'qiydi.
+- Tunnel almashsa: `python3 -I scripts/set_dev_base.py https://<host> [--dry-run]`. CA pinlarini (oraliq+ildiz) zanjirdan tekshiradi; boshqa CA bo'lsa to'xtaydi (`--accept-new-pins`); `check-bootstrap.py dev` dan o'tmasa yozmaydi.
+- Mahalliy (profilsiz) yig'ma: `scripts/build-local.sh` (`Resources/ObOvoz-Local.entitlements`, tarqatilmaydi). macOS 27 Mac'da Apple Development imzosi: `scripts/build-dev-signed.sh` (avtomatik imzolash, `ObOvoz-Dev.entitlements`, imzo va entitlement'lar fail-closed tekshiriladi).
+- Yo'riqnoma: [`docs/MAC27-SOZLASH.md`](docs/MAC27-SOZLASH.md). Gigiyena: `scripts/install-hooks.sh` (Package.resolved), `scripts/cleanup-local.sh` (login item).

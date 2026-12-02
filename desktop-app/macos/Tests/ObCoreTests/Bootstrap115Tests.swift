@@ -17,12 +17,13 @@ final class Bootstrap115Tests: XCTestCase {
         let j = try loadDev()
         // BuildConfig.load(dev: true) dagi qadamlar: parse(prod: false, allowHTTP: true), asosiy base `BaseURL.check` dan o'tadi (http, pinsiz)
         let r = try XCTUnwrap(BootstrapList.parse(j, prod: false, allowHTTP: true), "dev bootstrap yaroqsiz (ilova unsupported:bootstrap bo'lardi)")
-        XCTAssertEqual(r.primary.url, "http://172.28.83.82:8090")
+        // Manzillar faqat bootstrap faylida (tunnel almashsa: scripts/set_dev_base.py). Test qiymatni emas, qoidani tekshiradi.
+        XCTAssertTrue(r.primary.url.hasPrefix("http://"), "dev asosiy base = LAN http")
         XCTAssertEqual(BaseURL.check(r.primary.url, allowed: nil, prod: false, allowHTTP: true), "ok")
         XCTAssertEqual(r.alt.count, 1)
-        XCTAssertEqual(r.alt[0].url, "https://usa-buzz-reaction-because.trycloudflare.com")
-        XCTAssertEqual(r.alt[0].pins, ["sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa_A4", "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c"])
-        XCTAssertEqual(BaseURL.validPins(r.alt[0].pins).count, 2)
+        XCTAssertTrue(r.alt[0].url.hasPrefix("https://"), "tunnel = https")
+        XCTAssertGreaterThanOrEqual(BaseURL.validPins(r.alt[0].pins).count, 1, "https alt_bases >= 1 SPKI pin (§2.4 band 6)")
+        XCTAssertEqual(BaseURL.validPins(r.alt[0].pins).count, r.alt[0].pins.count, "har pin yaroqli")
         // halqa: [bootstrap(http), tunnel(https, pinli)]
         let ring = BaseRotation.candidates(bootstrap: r.primary, alt: r.alt, lastGood: nil, prod: false, allowHTTP: true)
         XCTAssertEqual(ring.map(\.url), [r.primary.url, r.alt[0].url])

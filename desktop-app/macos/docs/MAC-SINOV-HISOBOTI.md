@@ -3,6 +3,16 @@
 Qurilma: Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
 
+## 4-sinov — 2026-12-02, 1-bosqichga tayyorgarlik (MAC-JAVOBLAR 3)
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| `swift test` | 254/254, skip yo‘q | `Executed 254 tests, with 0 failures`. `Bootstrap115Tests` endi URL qiymatini emas, qoidani tekshiradi. |
+| Python | 25/25 | check_bootstrap 9, check_release 9, verify_gzip_vectors 4, set_dev_base 3. |
+| `set_dev_base.py` | O‘tdi | Joriy tunnel: CA zanjiri (GTS WE1 + GTS Root R4) joriy pinlar bilan mos, `/time` 200, qayta yozilganda fayl baytma-bayt o‘zgarmadi. Begona CA (example.com, SSL.com zanjiri): TO‘XTADI. `http://` URL: rad etildi. |
+| `field-test.sh` | O‘tdi (verdict FAIL — macOS 15, kutilgan) | `--base` siz bootstrap’dan tunnelni topdi: `server_http 200`. `sfltool` osilishi tuzatildi (10 s cheklov). |
+| `build-dev-signed.sh` | Faqat sozlamalar | `OB_CHECK_ONLY=1`: `PRODUCT_BUNDLE_IDENTIFIER = uz.openbudget.desktop`, `DEVELOPMENT_TEAM = V845339WXU`, `CODE_SIGN_STYLE = Automatic`, `CODE_SIGN_IDENTITY = Apple Development`, `CODE_SIGN_ENTITLEMENTS = Resources/ObOvoz-Dev.entitlements`, hardened runtime YES. To‘liq yig‘ma macOS 27 Mac’da (profil yaratish egasining hisobida). |
+
 ## 3-sinov — 2026-12-02, 0-bosqich (MAC-JAVOBLAR bo‘yicha)
 
 | Tekshiruv | Natija | Dalil / izoh |

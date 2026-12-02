@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Mac'da (Apple Silicon) ishga tushiriladigan maydon tekshiruvi. Hech narsa o'zgartirmaydi (faqat o'qiydi; `--selfcheck` Keychain'ga
 # vaqtinchalik yozuv yozib o'chiradi). Maxfiy qiymatsiz: serial/UUID/MAC/IP/token chop etilmaydi; faqat holatlar va qisqa xeshlar.
-#   bash field-test.sh [--app /Applications/ObOvoz.app] [--base http://172.28.83.82:8090] [--json]
+#   bash field-test.sh [--app /Applications/ObOvoz.app] [--base <url>] [--json]
+# --base berilmasa: ilova ichidagi bootstrap.json dagi bazalar (base_url, keyin alt_bases) ketma-ket, birinchi javob bergani (manzil faqat bootstrap faylida).
 # Natija: matn + oxirida bitta JSON qatori. Reg raqami (reg_number) menyu satri belgisi/panelda ko'rinadi: ilovada CLI yo'q (oyna yo'q qoidasi).
 set -u
-APP="/Applications/ObOvoz.app"; BASE="http://172.28.83.82:8090"; JSON_ONLY=0
+APP="/Applications/ObOvoz.app"; BASE=""; JSON_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --app) APP="$2"; shift 2;;
@@ -17,6 +18,14 @@ done
 say() { [ "$JSON_ONLY" = 1 ] || printf '%-36s %s\n' "$1" "$2"; }
 je() { local v="$1" b='\'; v="${v//$b/$b$b}"; v="${v//\"/$b\"}"; printf '%s' "$v"; }
 BIN="$APP/Contents/MacOS/ObOvoz"
+if [ -z "$BASE" ]; then
+  for b in $(/usr/bin/python3 -I -c 'import json,sys
+d=json.load(open(sys.argv[1]))
+print(" ".join([d.get("base_url","")]+[a.get("base_url","") for a in d.get("alt_bases") or []]))' "$APP/Contents/Resources/bootstrap.json" 2>/dev/null); do
+    [ "$(curl -s -o /dev/null -m 6 -w '%{http_code}' "${b%/}/api/desktop/v1/time" 2>/dev/null)" = "200" ] && { BASE="$b"; break; }
+    [ -z "$BASE" ] && BASE="$b"
+  done
+fi
 
 # 1) tizim
 os_ver="$(sw_vers -productVersion 2>/dev/null || echo ?)"; arch="$(uname -m)"
@@ -60,7 +69,7 @@ say "Jarayon ishlayapti (menyu satri belgisi)" "$running"
 login="unknown"
 if [ "$installed" = yes ]; then
   if launchctl print "gui/$(id -u)" 2>/dev/null | grep -q 'uz.openbudget.desktop'; then login=registered
-  elif sfltool dumpbtm 2>/dev/null | grep -q 'uz.openbudget.desktop'; then login=registered; fi
+  elif /usr/bin/perl -e 'alarm 10; exec @ARGV' /usr/bin/sfltool dumpbtm </dev/null 2>/dev/null | grep -q 'uz.openbudget.desktop'; then login=registered; fi
 fi
 say "Login item (SMAppService)" "$login   (Tizim sozlamalari > Umumiy > Kirish elementlari ham tekshiring)"
 
