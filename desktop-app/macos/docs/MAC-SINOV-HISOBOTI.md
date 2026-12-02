@@ -3,6 +3,24 @@
 Qurilma: Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
 
+## 3-sinov — 2026-12-02, 0-bosqich (MAC-JAVOBLAR bo‘yicha)
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| `swift test` | 254 tadan 254 o‘tdi, 0 skip | `Executed 254 tests, with 0 failures`. Yangi: `UnsupportedGateTests`, `ServerErrorUITests`, `Stage0E2ETests`, `SelfCheckBasesTests`, `ClientRulesVectorTests`, `ClientRulesEngineTests`, `VectorBuildersTests`. |
+| Gzip vektorlari | O‘tdi (skip yo‘q) | `testWriteGzipVectorsForPython` doim yozadi va `scripts/verify_gzip_vectors.py` ni chaqiradi: “gzip vektorlari: OK”. |
+| Python | 22 tadan 22 o‘tdi | check_bootstrap 9, check_release 9, verify_gzip_vectors 4. `check-release.py` Dev va Release: OK. |
+| macOS 15 da ro‘yxat so‘rovi | Ketmaydi | Unit/E2E: `registerBeginCalls == 0`, `report.count == 0` (OS 15, hamda OS 27 + isSupported false). Jonli: `open` dan 6 s keyin `lsof -i -c ObOvoz` — tarmoq ulanishi yo‘q. |
+| UNSUPPORTED menyu matni | Testda o‘tdi, ko‘z bilan tekshirilmadi | 5 tilda “macOS 27” matni va `os_update` bandi (`MenuModel.osUpdate`). Ekran qulflangan edi, menyuni egasi ko‘rib tasdiqlashi kerak. |
+| `--selfcheck` bazalar | O‘tdi | `base_url` (LAN): tcp yo‘q; `alt_bases[0]` (tunnel): tcp, HTTP 200 (ilova transporti, pinlar bilan); `server_reachable_via = alt_bases[0]`. Qolgan to‘siqlar: `app_attest_unsupported`, `keychain` (profilsiz yig‘ma). |
+| Server xato kodlari | Har biri uchun holat + test | `attestation_kind_unsupported`, `apple_attest_invalid` (spec’dagi 20 sabab + `key_reused`, `binding`, `identity`, `dsk`, `not_configured`), `apple_assertion_invalid/replay`, `apple_sip_off`, `apple_vm`, `apple_unsupported_hw`, `apple_os_too_old`, `os_unsupported`, `app_outdated`, `rate_limited` (Retry-After 600 s hurmat qilinadi), `registry_unavailable` (5xx: backoff, pol yo‘q). |
+| Mock oqimlar | O‘tdi | Ro‘yxat, hb + assertion counter, intent + assertion, link_claim, mahalliy port Origin/Host, qayta ulanish, tamper bloki, diagnostika, unregister: mavjud E2E/Audit testlari (SPEC-QOSHIMCHA §18 jadvali). |
+| Login item tozalash | O‘tdi | `scripts/cleanup-local.sh` → `--uninstall` (SMAppService unregister), ObOvoz to‘xtatildi. |
+| Package.resolved hook | O‘tdi | Ishchi nusxada o‘chsa qaytaradi; commit’da o‘chirilsa commit to‘xtaydi (ikkala holat sinaldi). |
+| Linux Docker | Bajarilmadi | colima ishlamayapti; `parse-mac-sources.sh` ham Docker talab qiladi (haqiqiy Xcode yig‘ma o‘tdi). |
+
+Mahalliy artefakt (TARQATILMAYDI): `dist/local/ObOvoz-1.1.8-macOS-dev-local-UNSIGNED.zip`, 740 KB, SHA-256 `a7279161f411e97c9c0f42014d22abaf078db0ddfc7ab6b534cc5f1aff0b2b4d`.
+
 ## 2-sinov — 2026-12-02, asosiy repo (`ob-desktop`, kod 2c4ce59 ustida)
 
 Avvalgi ish nusxasidagi 78e1d21 va 2c4ce59 commitlari asosiy `main` ga `--ff-only` bilan olib o‘tildi.

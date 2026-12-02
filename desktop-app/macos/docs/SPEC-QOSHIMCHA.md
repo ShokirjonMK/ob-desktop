@@ -198,3 +198,23 @@ Spec'ga o'zgartirish so'ralmaydi: PROTOCOL oxiridagi "obvote:// `b` tegi (1.0.23
    - Tasdiq oynasi ack kelgan paytdan `min(<so'rov muddati>, hozir + expires_in)`; Windows so'rov yaratilgan paytdan sanaydi.
 3. **Savol (server/spec uchun):** `rate_limited` hozir ikki ma'noda (limit VA hisobda manba yo'q); ilova ikkalasini bir xil ko'rsatkichsiz tasdiq deb biladi. Ajratish foydali bo'lsa alohida kod taklif qilinadi (hozir shart emas).
 4. **Cheklov:** `acct_hint` xotirada bayt massivi sifatida nollanadi, lekin Swift `String` nusxasi (menyu uchun) va AppKit'ning `NSMenuItem.title` matni ARC bilan bo'shaydi, ishonchli nollanmaydi; menyu bandi so'rov yopilganda bo'shatiladi.
+
+## 18. 0-bosqich (2026-12-02): konformans qamrovi va macOS uchun N/A ro'yxati
+
+Server sessiyasi javobi (MAC-JAVOBLAR 2026-12-02): spec o'zgarmaydi, macOS < 27 = `UNSUPPORTED` (ro'yxat so'rovi yo'q). Mac'dagi `swift test` qamrovi:
+
+| Talab | macOS | Test |
+|---|---|---|
+| V01, V02, V04, V05, V10, base.json | to'liq | `VectorTests` |
+| V03 fingerprint | to'liq (+ `default_signal`) | `VectorTests.testFingerprint`, `VectorBuildersTests.testFingerprintDefaultSignal` |
+| V07 signatures | `message_hex` ilova quruvchilari bilan (hello, hb, intent, link, http); Ed25519 server hujjatlari; `negative` ES256 analogi | `VectorTests.testSignatures`, `VectorBuildersTests` |
+| V11 errors | http/ws/retry/`app_action` 63 kod; har DK kodi uchun 5 tilda matn | `VectorTests.testErrors`, `ServerErrorUITests` |
+| V12 tamper | `signed` ilova quruvchilari bilan, `negative` hammasi (bad_signature ham) | `VectorTests.testTamper`, `VectorBuildersTests` |
+| V13 link | url_parse, `b`, claim | `VectorTests`, `Link116Tests`, `Link118Tests` |
+| V27 client-rules | 6 bo'lim, 54 holat (Engine shu funksiyalarga ulangan) | `ClientRulesVectorTests`, `ClientRulesEngineTests` |
+| apple.json | cbor (26, depth_8 tuzilmasi bilan), identity, registration (mijoz qismi), assertions | `VectorTests`, `VectorBuildersTests` |
+| E07 | `attestation_kind_unsupported` -> `UNSUPPORTED`, DK-MAC-1 | `E2ETests.testServerRejectsAppleSE`, `Stage0E2ETests` |
+
+**N/A (macOS):** V06 credential, V08 attestation (TPM quote/certify), V09 keys (TPMT_PUBLIC/AK) — macOS'da TPM yo'q, o'rnida App Attest + Secure Enclave DSK (APPLE.md §2). V07/V12 dagi RS256 imzo baytlari — macOS DSK = ES256 xom r||s (APPLE.md §3). `caller_windows` — Windows jadvali (macOS qarori OS faktlari, E-CALLER-*). apple.json `ca`, `attestation_negative`, `apple_doc_sample` — server (APPLE.md §10; mijoz qo'shimcha tekshiradi).
+
+**Ochiq (server sessiyasiga savol, SPEC-SAVOL.md):** V20–V26 (protokol v2) macOS'da amalga oshirilmagan (§7 band 5: v1); E-CONSENT-3 (ilovada rozilik oynasi yo'q, egasi qarori); V11 lokallashtirilgan matn har server kodi uchun emas, har DK kodi uchun.

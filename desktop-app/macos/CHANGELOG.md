@@ -4,6 +4,14 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-02, 0-bosqich (server javobi bo‘yicha; versiya oshirilmadi)
+
+- macOS 27 dan past yoki App Attest yo‘q bo‘lsa ilova ro‘yxatdan o‘tishni umuman boshlamaydi. Menyuda 5 tilda “Ovoz berish uchun macOS 27 yoki yangiroq versiya kerak” va “macOS’ni yangilash” bandi chiqadi (System Settings > Software Update). Server `apple_os_too_old` qaytarsa ham shu holat ko‘rsatiladi.
+- `--selfcheck` bootstrap’dagi hamma manzillarni alohida tekshiradi va qaysi biri ishlaganini yozadi (bu Mac’da LAN ishlamaydi, tunnel ishlaydi).
+- Kutish va qayta urinish qoidalari spec vektorlariga (client-rules.json, 54 holat) to‘liq moslandi: ro‘yxat rad etilganda kutish, `registration_paused`, intent qayta yuborish (300/1000 ms), WS rad javobi, config’ni muddatidan oldin yangilash.
+- Har server xato kodi uchun aniq menyu holati va test bor. SIP/Full Security sababli attestatsiya rad etilsa DK-MAC-2 ko‘rsatiladi.
+- Testlar: Swift 254/254 (skip yo‘q), Python 22/22. Mahalliy yig‘ma uchun alohida entitlement fayli, Package.resolved pre-commit tekshiruvi va login item tozalash skripti. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
+
 ### 1.1.8 (build 10) — 2026-12-02, Mac’da 2-sinov (asosiy repo)
 
 - Shu Mac’da lokal port ochildi: Swift sinovlaridan 223 tasi o‘tdi, 0 yiqildi (1 tasi muhit o‘zgaruvchisi kerakligi uchun tashlab ketildi). 18 ta Python sinovi ham o‘tdi.
