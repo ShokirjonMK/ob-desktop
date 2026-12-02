@@ -902,6 +902,27 @@ files['signatures.json'] = { ...meta('signatures.json', 'Signed documents. messa
     { name: 'wrong_label', alg: 'rs256', key: 'dsk', label: 'ob.dk.hb.v1', frame: sigCases[0].frame, expect: 'bad_signature' },
     { name: 'signed_by_ak_not_dsk', alg: 'rs256', key: 'dsk', label: 'ob.dk.ws.hello.v1', frame: { ...withoutSig(sigCases[0].frame), sig: b64u(signRs256(AK, M('ob.dk.ws.hello.v1', withoutSig(sigCases[0].frame)))) }, expect: 'bad_signature' }] };
 
+// ---- config seq rule (CRYPTO.md 8.2, 2026-12-02): the server re-signs GET /config with a new issued_at/expires_at and the SAME seq
+// while the settings are unchanged. Decision against the held config (server_config_base, seq 13): lower seq = stale_seq;
+// same seq + same canonical settings + newer issued_at = accept (only issued_at/expires_at refresh; byte-identical = accept);
+// same seq + same settings + issued_at not newer = stale_seq; same seq + different settings = seq_conflict (reject + log event); higher seq = accept.
+{
+  const sign = (doc) => ({ ...doc, sig: b64u(crypto.sign(null, M('ob.dk.config.v1', doc), edPriv)) });
+  const held = cfgBase;
+  const now = held.issued_at + 1000;
+  const later = { ...held, issued_at: held.issued_at + 86400000, expires_at: held.expires_at + 86400000 };
+  const cases = [
+    ['identical bytes', held, 'accept', held.expires_at],
+    ['re-signed: same seq, same settings, newer issued_at (E-CFG-1)', later, 'accept', later.expires_at],
+    ['same seq, same settings, older issued_at', { ...held, issued_at: held.issued_at - 1000, expires_at: held.expires_at + 1000 }, 'stale_seq', null],
+    ['same seq, different settings', { ...later, settings: { ...held.settings, heartbeat_s: 20 } }, 'seq_conflict', null],
+    ['lower seq', cfg, 'stale_seq', null],
+    ['higher seq, new settings', { ...later, seq: held.seq + 1, settings: { ...held.settings, heartbeat_s: 20 } }, 'accept', later.expires_at],
+  ].map(([name, doc, expect, expires_at]) => ({ name, frame: sign(doc), expect, expires_at_after: expires_at }));
+  files['config-seq.json'] = { ...meta('config-seq.json', 'CRYPTO.md 8.2 config seq rule (2026-12-02): decision on a signed config against the held one. held = signatures.json server_config_base (seq 13). expect: accept | stale_seq | seq_conflict (reject, journal event). expires_at_after = the held expires_at after the decision (accept only). now = verification time.'),
+    label: 'ob.dk.config.v1', held: sign(held), now, cases };
+}
+
 // ---- TPM attestation (quote + certify)
 const PCRS = Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i, hex(sha256(utf8('ob-dk-test|pcr|' + i)))]));
 const pcrDigest = sha256(cat(...Object.keys(PCRS).map((k) => Buffer.from(PCRS[k], 'hex'))));

@@ -2,6 +2,10 @@
 
 Har normativ o'zgarish: sana, band, fayl, mijozlar (Windows C#, Linux Rust, macOS Swift) uchun nima o'zgaradi. To'liq tarix README.md "O'zgarishlar" bo'limida.
 
+## 2026-12-02 (2): config `seq` qoidasi (CRYPTO §8.2 va E-CFG-1 ziddiyati tuzatildi)
+
+Server har `GET /config` da `seq` ni o'zgartirmasdan yangi `issued_at`/`expires_at` (+24 soat) bilan qayta imzolaydi (`seq` faqat `settings_hash` o'zgarganda oshadi). Avvalgi CRYPTO §8.2 matni ("teng `seq` faqat bayt-bayt bir xil bo'lsa qabul") bunday hujjatni rad etardi va ilova 24 soatdan keyin muddati o'tgan config bilan qolardi (E-CFG-1 ga zid). Yangi qoida: kichik `seq` rad; teng `seq` + kanonik bir xil `settings` + kattaroq `issued_at` = qabul (faqat `issued_at`/`expires_at` yangilanadi); teng `seq` + farqli `settings` = rad (`seq_conflict`) va jurnal hodisasi; katta `seq` qabul. Vektor `test-vectors/config-seq.json` (V28, `tools/gen_vectors.mjs`, `tools/check_vectors.py`). Wire o'zgarmagan. Mijozlar: Windows va Linux `ConfigRules` ni shu qoidaga moslashi kerak; macOS 2026-12-02 da moslandi.
+
 ## 2026-12-02: APPLE.md aniqlashtirish (wire o'zgarmagan)
 
 `APPLE.md` 3-qator: Apple moduli `RegistrationService` ga ulangan (server sessiyasi javobi, MAC-JAVOBLAR 2026-12-02). §4.2: transport xatolari (`bad_canonical`, tana hajmi) har qanday endpoint tekshiruvidan oldin qaytadi; spec'dagi tekshiruv tartibi ulardan keyingisiga tegishli. Normativ xulq o'zgarmagan. Mijozlar: o'zgarish yo'q. `APPLE.html` keyingi HTML yig'ishda yangilanadi.

@@ -513,6 +513,32 @@ for c in sv["cases"]:
 for c in sv["negative"]:
     check(verify(c["alg"], c["label"], c["frame"]) == c["expect"], f"negative {c['name']}")
 
+# ------------------------------------------------------------------ config seq rule (CRYPTO.md 8.2, 2026-12-02)
+cs = load("config-seq.json")
+
+
+def cfg_decide(held, new):
+    if new["seq"] < held["seq"]:
+        return "stale_seq"
+    if new["seq"] > held["seq"]:
+        return "accept"
+    if canon(new) == canon(held):
+        return "accept"
+    if canon(new["settings"]) != canon(held["settings"]):
+        return "seq_conflict"
+    return "accept" if new["issued_at"] > held["issued_at"] else "stale_seq"
+
+
+check(verify("ed25519", cs["label"], cs["held"]) == "ok", "config seq: held signature")
+held_doc = {k: v for k, v in cs["held"].items() if k != "sig"}
+check(len(cs["cases"]) == 6, "config seq: six cases")
+for c in cs["cases"]:
+    check(verify("ed25519", cs["label"], c["frame"]) == "ok", f"config seq signature {c['name']}")
+    doc = {k: v for k, v in c["frame"].items() if k != "sig"}
+    got = cfg_decide(held_doc, doc)
+    check(got == c["expect"], f"config seq {c['name']}: {got}")
+    check((c["expires_at_after"] == doc["expires_at"]) if got == "accept" else c["expires_at_after"] is None, f"config seq expires {c['name']}")
+
 # ------------------------------------------------------------------ attestation
 av = load("attestation.json")
 ak_t = parse_tpmt(b64u_dec(av["ak_tpmt_public_b64u"]))

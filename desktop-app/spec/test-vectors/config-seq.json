@@ -1,0 +1,372 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "config-seq.json",
+  "about": "CRYPTO.md 8.2 config seq rule (2026-12-02): decision on a signed config against the held one. held = signatures.json server_config_base (seq 13). expect: accept | stale_seq | seq_conflict (reject, journal event). expires_at_after = the held expires_at after the decision (accept only). now = verification time.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "label": "ob.dk.config.v1",
+  "held": {
+    "typ": "dk-config-1",
+    "kid": "dk-srv-test-1",
+    "seq": 13,
+    "issued_at": 1795654800000,
+    "expires_at": 1795741200000,
+    "scope": "global",
+    "settings": {
+      "heartbeat_s": 15,
+      "presence_ttl_s": 35,
+      "offline_grace_s": 0,
+      "clock_skew_s": 30,
+      "min_version": "1.0.0",
+      "kill_switch": false,
+      "local_origins": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "tls_pins": [
+        "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+        "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+      ],
+      "inventory": {
+        "peripherals": true,
+        "displays": true,
+        "lan": true
+      },
+      "vote_offer_ttl_s": 120,
+      "consent": {
+        "mode": "site",
+        "version": "2026-11-27"
+      },
+      "base": {
+        "url": "https://openbudget.uz",
+        "pins": [
+          "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+          "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+        ],
+        "next": {
+          "url": "https://vote.openbudget.uz/ob",
+          "pins": [
+            "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+            "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+          ],
+          "not_before": 1796256000000
+        }
+      }
+    },
+    "sig": "FLJgLzan3amr3eCyfSGzH7dRmlDnkiHyKVQCTLOo3OlTJv2nvqzJRS8Mxs9FqK9caHpn-QJSfD5ypJlLinntAw"
+  },
+  "now": 1795654801000,
+  "cases": [
+    {
+      "name": "identical bytes",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795654800000,
+        "expires_at": 1795741200000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "FLJgLzan3amr3eCyfSGzH7dRmlDnkiHyKVQCTLOo3OlTJv2nvqzJRS8Mxs9FqK9caHpn-QJSfD5ypJlLinntAw"
+      },
+      "expect": "accept",
+      "expires_at_after": 1795741200000
+    },
+    {
+      "name": "re-signed: same seq, same settings, newer issued_at (E-CFG-1)",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795741200000,
+        "expires_at": 1795827600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "xdsFVaBHXkWadH9NuE6QHkx80yqPOZeLPoxWZ1glTLxDH5Xtbte8wdN-mvmQiB2XJU0YQ95DNXKgZwC2YljOCg"
+      },
+      "expect": "accept",
+      "expires_at_after": 1795827600000
+    },
+    {
+      "name": "same seq, same settings, older issued_at",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795654799000,
+        "expires_at": 1795741201000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "kvImECh1t589CK7-vVcDL0q2SoNl_sjYqcoZQy1V_ycoxE9orgxfkfAPEqju5rrw1tdGXqpNRyqVzQplv00EBw"
+      },
+      "expect": "stale_seq",
+      "expires_at_after": null
+    },
+    {
+      "name": "same seq, different settings",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795741200000,
+        "expires_at": 1795827600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 20,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "j1wVyUtt7_ZBVTCNX2xMhvMf_X3UKbsilN-raY91Rr7KidktreSbNEx4NtXJbHc291RP6M5FBrERN_ewm_qpBA"
+      },
+      "expect": "seq_conflict",
+      "expires_at_after": null
+    },
+    {
+      "name": "lower seq",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 12,
+        "issued_at": 1795651200000,
+        "expires_at": 1795737600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120
+        },
+        "sig": "4O4JjLyTnpae11PLurQxi7NNPenhppFAJW2gmd5Q6X_XIz26Z-IdHMhhmy3TxaNMpKlhsgotvTFH6NvOtiUkDQ"
+      },
+      "expect": "stale_seq",
+      "expires_at_after": null
+    },
+    {
+      "name": "higher seq, new settings",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 14,
+        "issued_at": 1795741200000,
+        "expires_at": 1795827600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 20,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "IpQ28biSaRZhH3FJCfBWV_0RaFCCMN3fTBGDLVZ1gvclV0crzxLLOOPkx3_syJPddBf-Aws16oK6JEneVj8VCQ"
+      },
+      "expect": "accept",
+      "expires_at_after": 1795827600000
+    }
+  ]
+}

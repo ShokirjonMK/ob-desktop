@@ -234,7 +234,7 @@ Bu aynan mavjud `DeviceRegistry::regNumberOf`. `K_device` faqat serverda: **ilov
 
 ### 8.2. Server -> ilova (Ed25519)
 
-`config_doc`, `revoke_doc`, `offer_doc` (`dk-srv` kaliti) va `release_doc` (`dk-rel` kaliti). Ilova: `kid` pinlangan to'plamda bo'lishi SHART (build'dagi + imzolangan config'dagi `next_keys`, `not_before` o'tgan); imzo noto'g'ri bo'lsa hujjat e'tiborsiz, hodisa jurnalga. `config.seq` monoton (kichik yoki teng `seq` rad, faqat bayt-bayt bir xil bo'lsa jim qabul), `expires_at` o'tgan config ishlatilmaydi (ilova `GET /config` qiladi; olinmasa **eng qattiq** build standartlari bilan ishlaydi va ovoz bermaydi).
+`config_doc`, `revoke_doc`, `offer_doc` (`dk-srv` kaliti) va `release_doc` (`dk-rel` kaliti). Ilova: `kid` pinlangan to'plamda bo'lishi SHART (build'dagi + imzolangan config'dagi `next_keys`, `not_before` o'tgan); imzo noto'g'ri bo'lsa hujjat e'tiborsiz, hodisa jurnalga. `config.seq` monoton (2026-12-02 aniqlashtirish, vektor `config-seq.json`): kichik `seq` = rad (`stale_seq`); katta `seq` = qabul; **teng** `seq`: bayt-bayt bir xil = jim qabul, `settings` kanonik ko'rinishda bir xil va `issued_at` kattaroq = qabul (server har `GET /config` da `seq` ni o'zgartirmay `issued_at`/`expires_at` ni yangilab qayta imzolaydi; faqat shu ikki maydon yangilanadi, E-CFG-1), `settings` bir xil lekin `issued_at` katta emas = rad (`stale_seq`), `settings` farqli = rad (`seq_conflict`) va jurnalga hodisa (buzilish belgisi), `expires_at` o'tgan config ishlatilmaydi (ilova `GET /config` qiladi; olinmasa **eng qattiq** build standartlari bilan ishlaydi va ovoz bermaydi).
 
 ### 8.3. HTTP so'rov imzosi
 
