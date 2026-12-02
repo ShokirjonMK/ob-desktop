@@ -179,6 +179,10 @@ public enum ServerRefusal {
         case "attestation_kind_unsupported", "vm_detected", "os_unsupported", "tpm_untrusted", "tpm_required",
              "apple_unsupported_hw", "apple_vm", "apple_sip_off":
             return .unsupported(code)
+        case "apple_attest_invalid":
+            // MAC-JAVOBLAR-2 §4: bundle_version = "Yangilash kerak" (app_outdated UX); boshqa sabablar = xato holati. Ikkalasida avtomatik qayta urinish YO'Q.
+            let reason = details?["reason"]?.string.flatMap(ServerReject.sanitizeCode) ?? "unknown"
+            return reason == "bundle_version" ? .outdated("bundle_version") : .unsupported("apple_attest_invalid:" + reason)
         case "apple_os_too_old":
             // details.min_os menyuda ko'rsatiladi (tozalangan); yo'q/yaroqsiz = 27
             let v = details?["min_os"]?.string.flatMap(Preflight.sanitizeOSVersion)
@@ -194,9 +198,6 @@ public enum ServerRefusal {
         }
     }
 
-    /// `apple_attest_invalid` sabablari: muhit/siyosat (aclBlob = SIP/xavfsizlik, kategoriya, RP ID, muhit, zanjir, server sozlanmagan) doimiy;
-    /// qolganlari (`key_reused`, nonce, cbor, ...) kalitni tashlab qayta urinish (§8 restart_registration), ketma-ket 3 tadan keyin doimiy.
-    public static let permanentAttestReasons: Set<String> = ["acl", "category", "rp_id", "aaguid", "chain", "root", "not_configured"]
 }
 
 // MARK: keyingi qadam matnlari
@@ -221,6 +222,7 @@ public enum NextStep {
         case "DK-DEV-1", "DK-DEV-2", "DK-LIM-1": return "next_support"
         case "DK-AUTH-1": return "next_auth"
         case "DK-VOTE-1": return "next_vote"
+        case "DK-CFG-2": return "next_consent"
         case "DK-CFG-1", "DK-APP-1", "DK-TPM-3": return "next_reinstall"
         default: return "next_generic"
         }
@@ -258,13 +260,15 @@ public struct MenuModel: Equatable, Sendable {
     public var linkLine: String?
     /// 0-bosqich (2026-12-02): "macOS'ni yangilash" bandi (System Settings > Software Update) ko'rinsinmi: macOS < 27 yoki server `apple_os_too_old`.
     public var osUpdate: Bool = false
+    /// `hb_ack.proto_warn`: "Ilovani yangilang: ... {sana} da tugaydi" (sana mahalliy YYYY-MM-DD); yo'q = nil
+    public var protoWarnLine: String?
 
     /// - hold > 0 va dk == DK-SRV-2 (rate_limited kabi server 4xx kutishi): holat matni o'rniga `hold_wait` (+ "(DK-SRV-2)").
     /// - boot qatorlari faqat ishga tushish/ro'yxat/oflayn/mos emas holatlarida va hamma bosqich tugamaganda.
     /// - nextStep: onlayn bo'lmagan yoki ovoz bloki bor holatlarda DK kodiga mos qisqa matn.
     public static func build(state: AppState, dk: String, reg: String?, lang: String, boot: BootProgress, holdRemainingMs: Int64, nowMs: Int64,
                              tz: TimeZone = .current, voteBlock: VoteBlockInfo? = nil, retryRemainingMs: Int64 = 0,
-                             linkReject: String? = nil) -> MenuModel {
+                             linkReject: String? = nil, protoSunsetMs: Int64? = nil) -> MenuModel {
         var status = StatusText.statusLine(state, dk: dk, reg: reg, lang: lang)
         var holdLine: String?
         if holdRemainingMs > 0 && dk == "DK-SRV-2" {
@@ -298,7 +302,23 @@ public struct MenuModel: Equatable, Sendable {
             if let w = l.wait { holdLine = w }
         }
         return MenuModel(statusLine: status, holdLine: holdLine, bootLines: showBoot ? boot.lines(lang: lang, tz: tz) : [],
-                         nextStep: next, linkLine: linkReject.flatMap { LinkReject.line(code: $0, lang: lang) }, osUpdate: osReq != nil)
+                         nextStep: next, linkLine: linkReject.flatMap { LinkReject.line(code: $0, lang: lang) }, osUpdate: osReq != nil,
+                         protoWarnLine: protoSunsetMs.map { ProtoWarn.line(sunsetMs: $0, lang: lang, tz: tz) })
+    }
+}
+
+// MARK: protokol v1 tugashi (hb_ack.proto_warn)
+
+public enum ProtoWarn {
+    public static func date(ms: Int64, tz: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = tz
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+    public static func line(sunsetMs: Int64, lang: String, tz: TimeZone = .current) -> String {
+        StatusText.text("proto_warn", lang: lang).replacingOccurrences(of: "{0}", with: date(ms: sunsetMs, tz: tz))
     }
 }
 

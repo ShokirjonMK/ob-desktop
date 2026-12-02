@@ -25,6 +25,14 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     let nextItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// 0-bosqich (2026-12-02): macOS < 27 yoki server `apple_os_too_old`: "macOS'ni yangilash" -> System Settings > Software Update (oyna yo'q, tizim sozlamasi ochiladi)
     let osUpdateItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// hb_ack.proto_warn: "Ilovani yangilang: ... sanadan keyin ishlamaydi" (bosilsa rasmiy yangilash sahifasi, bo'lsa)
+    let protoWarnItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let protoSunset: () -> Int64?
+    /// PROTOCOL §2.5: kutilayotgan rozilik (app_short/app_full) — "Rozilik matnini ochish"
+    let consentItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let consentPending: () -> Bool
+    let onConsentOpen: () -> Void
+    let onLanguage: (String) -> Void
     let linkItem = NSMenuItem(title: "", action: nil, keyEquivalent: "") // 1.1.6: rad etilgan obvote havolasi (DK-LINK-1/2)
     /// 1.1.7 (M4): obvote:// ulash so'rovi tasdig'i — FAQAT menyu bandlari (oyna/dialog/bildirishnoma yo'q): sarlavha (o'chirilgan), Tasdiqlash, Rad etish
     let linkReqItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -57,7 +65,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
                 bootProvider: @escaping () -> BootProgress = { BootProgress() }, diagAvailable: @escaping () -> Bool = { false },
                 voteBlock: @escaping () -> VoteBlockInfo? = { nil }, retryRemainingMs: @escaping () -> Int64 = { 0 },
                 linkReject: @escaping () -> String? = { nil }, linkRequest: @escaping () -> LinkRequestView? = { nil },
-                onLinkApprove: @escaping () -> Void = {}, onLinkReject: @escaping () -> Void = {}) {
+                onLinkApprove: @escaping () -> Void = {}, onLinkReject: @escaping () -> Void = {}, protoSunset: @escaping () -> Int64? = { nil },
+                consentPending: @escaping () -> Bool = { false }, onConsentOpen: @escaping () -> Void = {}, onLanguage: @escaping (String) -> Void = { _ in }) {
+        self.protoSunset = protoSunset
+        self.consentPending = consentPending
+        self.onConsentOpen = onConsentOpen
+        self.onLanguage = onLanguage
         self.voteBlock = voteBlock
         self.linkReject = linkReject
         self.linkRequest = linkRequest
@@ -87,6 +100,13 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         osUpdateItem.action = #selector(openSoftwareUpdate)
         osUpdateItem.isHidden = true
         menu.addItem(osUpdateItem)
+        protoWarnItem.target = self
+        protoWarnItem.isHidden = true
+        menu.addItem(protoWarnItem)
+        consentItem.target = self
+        consentItem.action = #selector(openConsent)
+        consentItem.isHidden = true
+        menu.addItem(consentItem)
         linkItem.isEnabled = false
         linkItem.isHidden = true
         menu.addItem(linkItem)
@@ -137,6 +157,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc func reconnect() { onReconnect() }
+    @objc func openConsent() { onConsentOpen() }
+    public var language: String { lang }
     @objc func approveLinkRequest() { onLinkApprove() }
     @objc func rejectLinkRequest() { onLinkReject() }
     @objc func sendDiagnostics() { onDiagnostics() }
@@ -153,7 +175,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     func render() {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let m = MenuModel.build(state: last.state, dk: last.dk, reg: last.reg, lang: lang, boot: bootProvider(), holdRemainingMs: holdRemainingMs(), nowMs: nowMs,
-                                voteBlock: voteBlock(), retryRemainingMs: retryRemainingMs(), linkReject: linkReject())
+                                voteBlock: voteBlock(), retryRemainingMs: retryRemainingMs(), linkReject: linkReject(), protoSunsetMs: protoSunset())
         stateItem.title = m.statusLine
         if let t = m.holdLine { holdItem.title = t; holdItem.isHidden = false } else { holdItem.isHidden = true }
         for (i, it) in bootItems.enumerated() {
@@ -162,6 +184,14 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         if let n = m.nextStep { nextItem.title = "→ " + n; nextItem.isHidden = false } else { nextItem.isHidden = true }
         osUpdateItem.title = StatusText.text("os_update", lang: lang)
         osUpdateItem.isHidden = !m.osUpdate
+        if let p = m.protoWarnLine {
+            protoWarnItem.title = "⚠ " + p
+            protoWarnItem.action = updatePage != nil ? #selector(openUpdatePage) : nil
+            protoWarnItem.isEnabled = updatePage != nil
+            protoWarnItem.isHidden = false
+        } else { protoWarnItem.isHidden = true }
+        consentItem.title = "⚠ " + StatusText.text("consent_open", lang: lang)
+        consentItem.isHidden = !consentPending()
         // 1.1.6: havola rad etilsa jim qolmaymiz: menyuda "<matn> (DK-LINK-x)" (oyna/bildirishnoma yo'q, egasi qarori) + belgi izohi
         if let l = m.linkLine { linkItem.title = "⚠ " + l; linkItem.isHidden = false } else { linkItem.isHidden = true }
         item.button?.toolTip = m.linkLine ?? "Open Budget"
@@ -188,6 +218,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         guard let code = LanguageChoice.sanitize(sender.representedObject as? String) else { return }
         UserDefaults.standard.set(code, forKey: LanguageChoice.defaultsKey)
         lang = code
+        onLanguage(code)
         retitle()
         update(last.state, dk: last.dk, reg: last.reg, latest: latest, updatePage: updatePage)
     }

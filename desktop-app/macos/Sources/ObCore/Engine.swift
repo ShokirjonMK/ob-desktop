@@ -76,6 +76,12 @@ public final class LinkBox: @unchecked Sendable {
     var holdUntilMs: Int64 = 0
     var retryAtMs: Int64 = 0
     var voteBlockInfo: VoteBlockInfo?
+    /// `hb_ack.proto_warn.v1_sunset` (ms): protokol v1 tugash sanasi; menyuda "ilovani yangilang" (MAC-JAVOBLAR-2 §2)
+    var protoSunsetMs: Int64?
+    /// PROTOCOL §2.5: kutilayotgan rozilik so'rovi (app_short/app_full) va foydalanuvchi qarori; menyu/oyna tili
+    var consentInfo: ConsentInfo?
+    var consentDecision: Bool?
+    var uiLangCode = "uz"
     var appConfirmFlag = false
     var diagFlag = false
     var linkRejectCode = ""
@@ -138,6 +144,20 @@ public final class LinkBox: @unchecked Sendable {
     public var appConfirm: Bool { lock.lock(); defer { lock.unlock() }; return appConfirmFlag }
     /// 1.1.2: server ovoz bloki (signal ro'yxati + mahalliy tugash vaqti); nil = blok yo'q. Menyu ko'rsatadi (signal nomisiz).
     public var voteBlock: VoteBlockInfo? { lock.lock(); defer { lock.unlock() }; return voteBlockInfo }
+    public var protoSunset: Int64? { lock.lock(); defer { lock.unlock() }; return protoSunsetMs }
+    /// Ko'rsatilishi kerak bo'lgan rozilik (nil = yo'q)
+    public var consentRequest: ConsentInfo? { lock.lock(); defer { lock.unlock() }; return consentInfo }
+    func setConsentRequest(_ i: ConsentInfo?) { lock.lock(); consentInfo = i; consentDecision = nil; lock.unlock() }
+    /// UI: foydalanuvchi qarori (faqat so'rov ochiq bo'lsa)
+    public func answerConsent(_ accept: Bool) { lock.lock(); if consentInfo != nil { consentDecision = accept }; lock.unlock() }
+    func takeConsentDecision() -> Bool? { lock.lock(); defer { consentDecision = nil; lock.unlock() }; return consentDecision }
+    /// Menyu tili (rozilik matni shu tilda so'raladi)
+    public var uiLang: String {
+        get { lock.lock(); defer { lock.unlock() }; return uiLangCode }
+        set { lock.lock(); uiLangCode = ConsentPolicy.langs.contains(newValue) ? newValue : "uz"; lock.unlock() }
+    }
+    /// true = qiymat o'zgardi
+    func setProtoSunset(_ v: Int64?) -> Bool { lock.lock(); defer { lock.unlock() }; let c = protoSunsetMs != v; protoSunsetMs = v; return c }
     func setVoteBlock(_ v: VoteBlockInfo?) { lock.lock(); voteBlockInfo = v; lock.unlock() }
     func setHold(_ until: Int64) { lock.lock(); holdUntilMs = until; lock.unlock() }
     func setRetryAt(_ t: Int64) { lock.lock(); retryAtMs = t; lock.unlock() }
@@ -218,6 +238,7 @@ public actor Engine {
     var hbS = 15
     var lastAck: Int64 = 0
     var lastConfigCheck: Int64 = 0
+    var consentCheckRunning = false
     var configRefreshing = false
     var currentOffer: String?
     var pendingClaim: (linkId: String, challenge: String, until: Int64)?
@@ -255,7 +276,6 @@ public actor Engine {
     var helloAssertToken: Int?   // hello assertion ijarasi: `ready` kelganda
     var signedHb: Int64 = 0
     var consecutive4401 = 0
-    var attestInvalid = 0
 
     public init(config: EngineConfig, http: HTTPTransport, ws: WSConnector, attester: AppAttester, probe: PlatformProbe, store: StateStore,
                 signer: DeviceSigner, localNow: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
@@ -993,6 +1013,74 @@ public actor Engine {
 
     func mapPermanent(_ e: ApiError) -> AppState? { ServerRefusal.permanentState(code: e.code, details: e.details) }
 
+    // MARK: rozilik (PROTOCOL §2.5)
+
+    /// Ommaviy `GET /api/desktop/v1/consent?lang=` (imzosiz; ishonch = TLS/pin, qaror baribir serverda: `register/begin` consent'ni tekshiradi).
+    /// Javob `data` o'ramli yoki o'ramsiz bo'lishi mumkin. Yaroqsiz javob = vaqtinchalik xato (ro'yxat boshlanmaydi, backoff).
+    func fetchConsent(lang: String) async throws -> ConsentInfo {
+        let r = try await http.send(HTTPRequest(method: "GET", path: "/api/desktop/v1/consent?lang=" + lang,
+                                                headers: ["X-DK-Proto": "1", "X-DK-App": cfg.app.header, "Accept": "application/json"]), base: transportBase(held))
+        if r.status > 0, BaseRotation.isTransportFailure(status: r.status) { throw TransportError("cf_edge") }
+        let j = try? OBCJ1.parse(r.body)
+        guard (200...299).contains(r.status), let body = j, let info = ConsentPolicy.parsePublic(body["data"] ?? body, requestedLang: lang) else {
+            let e = j?["error"]
+            throw ApiError(status: r.status == 0 || (200...299).contains(r.status) ? 502 : r.status, code: e?["code"]?.string ?? "consent_unavailable",
+                           retryAfter: ServerReject.retryAfter(r.headers["retry-after"]), details: nil)
+        }
+        return info
+    }
+
+    /// Rozilik so'rovi ochiq turganda foydalanuvchi qarorini kutadi (oyna/menyu: Davom etish / Roziman / Rad etish). Rad = so'rov ochiq qoladi,
+    /// ro'yxat/yangilash bo'lmaydi (fail-closed). Qabul = holatda saqlanadi.
+    func awaitConsentDecision(_ info: ConsentInfo) async throws {
+        linkBox.setConsentRequest(info)
+        noteError("consent_required")
+        publishStatus(force: true)
+        bump("consent_prompt")
+        slog("consent.prompt", "consent")
+        defer { linkBox.setConsentRequest(nil) }
+        while true {
+            if Task.isCancelled || stopping { throw CancellationError() }
+            if let d = linkBox.takeConsentDecision() {
+                if d {
+                    st.consent = AcceptedConsent(version: info.version, lang: info.lang, acceptedAt: now)
+                    save()
+                    bump("consent_accepted")
+                    slog("consent.accepted", "consent")
+                    noteError(nil)
+                    publishStatus(force: true)
+                    return
+                }
+                bump("consent_declined")
+                slog("consent.declined", "consent")
+            }
+            try await Task.sleep(nanoseconds: 200_000_000)
+        }
+    }
+
+    /// Ro'yxatdan OLDIN: rejim `app_*` bo'lsa joriy versiyaga rozilik (yo'q bo'lsa so'raladi); `register/begin.consent` bloki yoki nil.
+    func ensureConsentForRegistration() async throws -> JSON? {
+        let info = try await fetchConsent(lang: linkBox.uiLang)
+        guard info.mode.needsApp else { return nil }
+        if ConsentPolicy.needsPrompt(mode: info.mode, currentVersion: info.version, accepted: st.consent) { try await awaitConsentDecision(info) }
+        return ConsentPolicy.beginBlock(mode: info.mode, currentVersion: info.version, accepted: st.consent)
+    }
+
+    /// Ro'yxatdan KEYIN: imzolangan config'da `app_*` va versiya qabul qilinganidan boshqa (oshgan) bo'lsa rozilik qayta so'raladi (sessiya uzilmaydi).
+    func checkConsentAfterConfig() async {
+        guard !consentCheckRunning, st.deviceId != nil, let c = config, c.consentMode.needsApp else { return }
+        if let v = c.consentVersion, !ConsentPolicy.needsPrompt(mode: c.consentMode, currentVersion: v, accepted: st.consent) { return }
+        consentCheckRunning = true
+        defer { consentCheckRunning = false }
+        do {
+            let info = try await fetchConsent(lang: linkBox.uiLang)
+            // config versiyasi ma'lum bo'lsa matn ham shu versiyada bo'lishi shart (aks holda keyingi config'da qayta)
+            guard info.mode.needsApp, c.consentVersion == nil || c.consentVersion == info.version,
+                  ConsentPolicy.needsPrompt(mode: info.mode, currentVersion: info.version, accepted: st.consent) else { return }
+            try await awaitConsentDecision(info)
+        } catch { log("consent check failed: \(error)") }
+    }
+
     func register() async throws {
         boot.start(.register, nowMs: localNow())
         set(.registering)
@@ -1003,6 +1091,7 @@ public actor Engine {
         guard let ident = AppleBinding.identity(wire: w) else { throw Stop.state(.unsupported("no_serial")) }
         let p = probe.posture()
         let block = AppleBinding.beginBlock(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, os: p.osVersion, posture: p)
+        let consentBlock = try await ensureConsentForRegistration()
         var regenerated = false
         while true {
             if st.keyId == nil {
@@ -1014,11 +1103,14 @@ public actor Engine {
                 save()
             }
             guard let keyStd = st.keyId, let keyB64U = B64U.fromStandard(keyStd) else { st.keyId = nil; continue }
-            let begin: JSON = ["proto": 1, "install_id": .string(st.installId), "app": cfg.app.json,
+            var begin: JSON = ["proto": 1, "install_id": .string(st.installId), "app": cfg.app.json,
                                "attestation": ["kind": "apple_se", "apple_se": block], "inventory": w, "fp": f.wire]
+            if let cb = consentBlock { begin = begin.setting("consent", cb) }
             let b: JSON
             do { b = try await call("POST", "/api/desktop/v1/register/begin", body: begin, signed: false) } catch let e as ApiError {
                 if let s = mapPermanent(e) { throw Stop.state(s) }
+                // E-CONSENT-3: server rozilikni rad etdi (versiya o'zgargan): saqlangan rozilik tashlanadi, keyingi urinishda qayta so'raladi
+                if ConsentPolicy.isConsentRefusal(code: e.code, details: e.details) { st.consent = nil; save(); bump("consent_refused") }
                 throw e
             }
             guard let rs = b["reg_session"]?.string, let nonce = b["nonce"]?.string else { throw ApiError(status: 0, code: "bad_schema", retryAfter: nil, details: nil) }
@@ -1049,23 +1141,20 @@ public actor Engine {
                                              "uuid_hash": .string(ident.uuid), "hw_model": .string(p.hwModel), "os": .string(p.osVersion), "dsk_sig": .string(dskSig)]]
             let r: JSON
             do { r = try await call("POST", "/api/desktop/v1/register/finish", body: finish, signed: false) } catch let e as ApiError {
-                if let s = mapPermanent(e) { throw Stop.state(s) }
                 if e.code == "apple_attest_invalid" {
-                    // §8 restart_registration: kalit tashlanadi. Muhit/siyosat sabablari (aclBlob = SIP/xavfsizlik, kategoriya, RP ID) doimiy.
-                    let reason = e.details?["reason"]?.string ?? ""
+                    // MAC-JAVOBLAR-2 §4: kalit tashlanadi (keyingi ishga tushishda yangisi), avtomatik qayta urinish YO'Q (har urinish server kvotasini yeydi):
+                    // bundle_version = "Yangilash kerak", boshqa sabab = xato holati (sabab kodi holat qatorida va diagnostikada)
                     st.keyId = nil; save()
-                    attestInvalid += 1
-                    if ServerRefusal.permanentAttestReasons.contains(reason) || attestInvalid >= 3 {
-                        throw Stop.state(.unsupported("apple_attest_invalid" + (reason.isEmpty ? "" : ":" + reason)))
-                    }
+                    bump("attest_invalid")
+                    slog("register.attest_invalid", "register")
                 }
+                if let s = mapPermanent(e) { throw Stop.state(s) }
                 throw e
             }
             guard let id = r["device_id"]?.string, id.count == 32, let reg = r["reg_number"]?.string, RegNumber.isValid(reg) else {
                 throw ApiError(status: 0, code: "bad_schema", retryAfter: nil, details: nil)
             }
             st.deviceId = id; st.regNumber = reg; save()
-            attestInvalid = 0
             linkBox.setDevice(id)
             if let c = r["config"] { _ = try? applyConfig(c) }
             bump("registered")
@@ -1080,7 +1169,13 @@ public actor Engine {
 
     @discardableResult
     func applyConfig(_ doc: JSON) throws -> AppConfig {
-        let c = try ConfigRules.accept(doc, held: config, keys: &keys, now: now, allowHTTPOrigins: cfg.allowHTTPOrigins)
+        let c: AppConfig
+        do { c = try ConfigRules.accept(doc, held: config, keys: &keys, now: now, allowHTTPOrigins: cfg.allowHTTPOrigins) } catch let e as DocError where e.code == "seq_conflict" {
+            // CRYPTO §8.2: teng seq + boshqa settings = buzilish belgisi: rad + jurnal hodisasi (qiymatlarsiz)
+            bump("config_seq_conflict")
+            slog("config.seq_conflict", "config")
+            throw e
+        }
         config = c
         st.configCanonical = c.canonical
         linkBox.lock.lock()
@@ -1092,6 +1187,7 @@ public actor Engine {
         boot.setTimeouts(c.bootTimeouts)
         save()
         if c.killSwitch { set(.disabled) }
+        if c.consentMode.needsApp { Task { await self.checkConsentAfterConfig() } }
         return c
     }
 
@@ -1362,6 +1458,9 @@ public actor Engine {
                 setVoteBlock(until: u, signals: vb["signals"]?.array?.compactMap { $0.string } ?? [])
             } else { setVoteBlock(until: nil, signals: []) }
             if vbBefore != voteBlockedUntil { publishStatus(force: false) }
+            // proto_warn {v1_sunset}: e'tiborsiz qoldirilmaydi — menyuda ko'rsatiladi (yo'q bo'lsa tozalanadi)
+            let sunset = f["proto_warn"]?["v1_sunset"]?.int.flatMap { $0 > 0 ? $0 : nil }
+            if linkBox.setProtoSunset(sunset) { if sunset != nil { slog("proto.warn", "ws") }; publishStatus(force: true) }
         case "vote_offer":
             guard let doc = f["offer"] else { return nil }
             Task { await self.handleOffer(doc) }

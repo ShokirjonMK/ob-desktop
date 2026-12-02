@@ -119,13 +119,15 @@ public struct PersistedState: Codable, Sendable, Equatable {
     public var lastGood: BaseTarget?
     public var revoked = false
     public var quarantined = false
+    /// PROTOCOL §2.5: `app_short`/`app_full` da qabul qilingan rozilik (versiya, til, vaqt)
+    public var consent: AcceptedConsent?
     public init(installId: String) { self.installId = installId }
 
     /// Upgrade-in-place (1.1.0): eski versiyaning Keychain yozuvida bo'lmagan kalitlar (yoki kelajakdagi ortiqcha kalitlar) dekodlashni
     /// BUZMASIN: avval sintezlangan dekoder har bir (standart qiymatli) maydon uchun kalit talab qilardi — yangi maydon qo'shilsa
     /// `load()` nil qaytarib, qurilma "yangi o'rnatilgan" deb qayta ro'yxatdan o'tardi. Faqat `installId` majburiy.
     enum CodingKeys: String, CodingKey {
-        case installId, deviceId, regNumber, keyId, configCanonical, invSeq, held, bootstrapLockSeq, pendingLockSeq, lastGood, revoked, quarantined
+        case installId, deviceId, regNumber, keyId, configCanonical, invSeq, held, bootstrapLockSeq, pendingLockSeq, lastGood, revoked, quarantined, consent
     }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -141,6 +143,7 @@ public struct PersistedState: Codable, Sendable, Equatable {
         lastGood = try c.decodeIfPresent(BaseTarget.self, forKey: .lastGood)
         revoked = try c.decodeIfPresent(Bool.self, forKey: .revoked) ?? false
         quarantined = try c.decodeIfPresent(Bool.self, forKey: .quarantined) ?? false
+        consent = try? c.decodeIfPresent(AcceptedConsent.self, forKey: .consent)
     }
 }
 

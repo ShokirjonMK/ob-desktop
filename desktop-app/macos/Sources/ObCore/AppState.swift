@@ -75,6 +75,7 @@ public enum ReasonCode {
         case .registering, .offline:
             switch lastError ?? "" {
             case "registration_paused": return "DK-REG-PAUSED"
+            case "consent_required": return "DK-CFG-2" // docs/14: rozilik kerak (PROTOCOL §2.5)
             case "device_account_limit", "device_limit": return "DK-LIM-1"
             case "clock_skew": return "DK-TIME-1"
             case "rate_limited", "internal_error", "registry_unavailable", "app_attest_unavailable": return "DK-SRV-2"

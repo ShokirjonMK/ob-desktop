@@ -80,10 +80,18 @@ public final class MockGateway: @unchecked Sendable {
     public var baseBlock: JSON?
     /// config'ni yangi seq bilan qayta e'lon qiladi (ilova keyingi config'da yangisini oladi)
     public func bumpConfig() { lock.withLock { cfgSeq += 1 } }
+    /// Panel o'zgarishi: seq oshadi va barcha ulangan qurilmalarga `config` freymi yuboriladi (PROTOCOL §5.4)
+    public func pushConfig() {
+        bumpConfig()
+        let doc = configDoc()
+        for p in lock.withLock({ Array(peers.values) }) { p.send(["t": "config", "config": doc]) }
+    }
     public var assertRuleBySeq = true
     public var advertiseAssertEvery = false
     /// 1.1.2: hb_ack ga qo'shiladigan `vote_block {until, signals}` (nil = yo'q); intent shu bo'lsa 403 tamper_blocked (details.signals/until)
     public var voteBlockDoc: JSON?
+    /// hb_ack.proto_warn.v1_sunset (ms); nil = yo'q
+    public var protoWarnSunset: Int64?
     /// ready'gacha shuncha WS ulanishini 4400 bilan yopadi (backoff testi)
     public var rejectHelloTimes = 0
     /// barcha /api so'rovlariga 400 proto_unsupported (server v1 ni o'chirgan: desktop.protocol.min_version = 2)
@@ -99,8 +107,15 @@ public final class MockGateway: @unchecked Sendable {
         public init(_ status: Int, _ code: String, details: JSON? = nil, retryAfter: Int? = nil) {
             self.status = status; self.code = code; self.details = details; self.retryAfter = retryAfter } }
     public var beginFault: Fault?
-    /// §2.7.5 sinovi: har GET /config da yangi seq bilan qayta imzolash
+    /// §2.7.5 sinovi: har GET /config da yangi seq bilan qayta imzolash (standart: server kabi teng seq, yangi issued_at/expires_at)
     public var configSeqBumpOnGet = false
+    /// CRYPTO §8.2 sinovi: teng seq bilan settings'ni o'zgartirish (buzilish belgisi: ilova rad etishi va jurnalga yozishi kerak)
+    public var configSettingsTamper = false
+    /// PROTOCOL §2.5: rozilik rejimi/versiyasi (ommaviy GET /consent va config `settings.consent`); nil = config'da consent YO'Q (spec: app_full)
+    public var consentMode: String? = "site"
+    public var consentVersion = "2026-11-27"
+    public private(set) var consentFetches = 0
+    public private(set) var lastBeginConsent: JSON?
     public var finishFault: Fault?
     public private(set) var registerFinishCalls = 0
     public var registerRefuseStatus = 409
@@ -171,6 +186,9 @@ public final class MockGateway: @unchecked Sendable {
         if let bb = baseBlock { s2 = s2.setting("base", bb) }
         if let ac = appConfirm { s2 = s2.setting("app_confirm", .bool(ac)) }
         if advertiseAssertEvery { s2 = s2.setting("apple_assert_every", .int(Int64(assertEvery))) }
+        if configSettingsTamper { s2 = s2.setting("heartbeat_s", .int(Int64(hbS + 1))) }
+        let (cm, cv) = lock.withLock { (consentMode, consentVersion) }
+        if let cm { s2 = s2.setting("consent", ["mode": .string(cm), "version": .string(cv)]) }
         let seq = lock.withLock { cfgSeq }
         return signDoc("ob.dk.config.v1", ["typ": "dk-config-1", "kid": .string(srvKid), "seq": .int(seq), "issued_at": .int(n), "expires_at": .int(n + 3_600_000),
                                            "scope": "global", "settings": s2], key: srvKey)
@@ -235,6 +253,10 @@ public final class MockGateway: @unchecked Sendable {
                                                    "latest": .string(minVersion), "min_version": .string(minVersion), "force": false,
                                                    "url": "https://download.example.invalid/ObOvoz-1.0.0.pkg", "sha256": .string(String(repeating: "0", count: 64)),
                                                    "size": 1, "published_at": .int(n), "expires_at": .int(n + 3_600_000)], key: relKey))
+        case "/api/desktop/v1/consent":
+            let (cm, cv) = lock.withLock { consentFetches += 1; return (consentMode ?? "app_full", consentVersion) }
+            return ok(["mode": .string(cm), "version": .string(cv), "lang": "uz", "short": "Kompyuter ma'lumotlari ovozni tekshirish uchun yuboriladi.",
+                       "full": "To'liq rozilik matni. Ma'lumotlar faqat ovozni tekshirish uchun ishlatiladi."])
         case "/api/desktop/v1/register/begin": return registerBegin(j)
         case "/api/desktop/v1/register/finish": return registerFinish(j)
         case "/api/desktop/v1/site/link/finish": return siteLinkFinish(j)
@@ -245,7 +267,7 @@ public final class MockGateway: @unchecked Sendable {
         let (deviceId, device) = dev
         if killSwitch { return fail(503, "desktop_disabled") }
         if path == "/api/desktop/v1/config" {
-            if configSeqBumpOnGet { lock.withLock { cfgSeq += 1 } } // server qayta imzolaganda seq oshiradi (CRYPTO §8.2: teng seq + boshqa bayt = rad)
+            if configSeqBumpOnGet { lock.withLock { cfgSeq += 1 } } // sinov: settings o'zgargandek seq oshadi (server odatda seq ni o'zgartirmay qayta imzolaydi)
             return ok(configDoc())
         }
         if path == "/api/desktop/v1/diag" {
@@ -315,7 +337,18 @@ public final class MockGateway: @unchecked Sendable {
         check("inventory_macos", w["schema"] == "dk-inv-1" && w["platform"]?["os"] == "macos" && w["platform"]?["arch"] == "arm64")
         let fp = try? Inventory.fingerprint(w)
         check("register_fp", fp?.fpAll == fpAll && j["fp"]?["components"]?.object?.count == 22)
-        check("no_consent_field", j["consent"] == nil)
+        // PROTOCOL §2.5 / E-CONSENT-3/4: app_* = joriy versiya + yaroqli til + accepted_at; site/off = consent YO'Q
+        let (cm, cv) = lock.withLock { (consentMode ?? "app_full", consentVersion) }
+        lock.withLock { lastBeginConsent = j["consent"] }
+        if cm == "app_short" || cm == "app_full" {
+            let c = j["consent"]
+            let okC = c?["version"]?.string == cv && ["uz", "oz", "ru", "en", "kp"].contains(c?["lang"]?.string ?? "") && c?["accepted_at"]?.int != nil
+                && c?.object?.keys.sorted() == ["accepted_at", "lang", "version"]
+            check("register_consent", okC)
+            if !okC { return (422, ["error": ["code": "bad_schema", "message": "bad_schema", "details": ["path": "$.consent"]]]) }
+        } else {
+            check("no_consent_field", j["consent"] == nil)
+        }
         if !appleSEAccepted { return fail(403, "attestation_kind_unsupported") }
         let rs = SecureRandom.nonce16(), nonce = SecureRandom.nonce32()
         lock.withLock { sessions[rs] = Session(nonce: nonce, wire: w, keySPKI: spki, hwModel: hw, os: os, fpAll: fpAll) }
@@ -555,6 +588,7 @@ public final class MockGateway: @unchecked Sendable {
                 p.seq = j["seq"]!.int!; p.nNext = SecureRandom.nonce32()
                 var ack: JSON = ["t": "hb_ack", "seq": .int(p.seq), "n_next": .string(p.nNext), "server_time": .int(now())]
                 if let vb = lock.withLock({ voteBlockDoc }) { ack = ack.setting("vote_block", vb) }
+                if let ps = lock.withLock({ protoWarnSunset }) { ack = ack.setting("proto_warn", ["v1_sunset": .int(ps)]) }
                 p.send(ack)
             case "link_claim":
                 guard let l = j["link_id"]?.string, let c = j["challenge"]?.string, let reg = j["reg"]?.string, let ts = j["ts"]?.int,

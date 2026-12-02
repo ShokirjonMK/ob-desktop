@@ -103,21 +103,29 @@ final class ServerErrorUITests: XCTestCase {
         }
     }
 
-    /// apple_attest_invalid: BARCHA §6.1 sabablari (+ server `key_reused`, `binding`, `identity`, `dsk`) — muhit/siyosat doimiy, qolgani qayta urinish.
+    /// apple_attest_invalid (MAC-JAVOBLAR-2 §4): BARCHA sabablar (spec §6.1 + server `key_reused`, `binding`, `identity`, `dsk`, `not_configured`) terminal;
+    /// `bundle_version` = "Yangilash kerak" (DK-VER-1, app_outdated UX), qolgani xato holati (DK-MAC-1, `acl` = DK-MAC-2). Qayta urinish sikli yo'q.
     func testAttestInvalidReasonsClassified() throws {
         let v = try Vectors.load("apple.json")
-        let specReasons = Set((v["attestation_negative"]?.array ?? []).compactMap { $0["reason"]?.string ?? $0["expect"]?["reason"]?.string })
+        let specReasons = Set((v["attestation_negative"]?.array ?? []).compactMap { $0["reason"]?.string })
         XCTAssertFalse(specReasons.isEmpty, "apple.json attestation_negative sabablari o'qilmadi")
-        let all = specReasons.union(["not_configured", "key_reused", "binding", "identity", "dsk", "x5c", "fmt", "cbor"])
-        let permanent = ServerRefusal.permanentAttestReasons
-        XCTAssertTrue(permanent.isSubset(of: all.union(["root"])), "\(permanent.subtracting(all))")
+        let all = specReasons.union(["not_configured", "key_reused", "binding", "identity", "dsk", "x5c", "fmt", "cbor", "bundle_version"])
         for reason in all.sorted() {
-            let st = AppState.unsupported("apple_attest_invalid:" + reason)
+            let st = try XCTUnwrap(ServerRefusal.permanentState(code: "apple_attest_invalid", details: ["reason": .string(reason)]), reason)
             let dk = ReasonCode.dk(st)
-            XCTAssertEqual(dk, reason == "acl" ? "DK-MAC-2" : "DK-MAC-1", reason)
+            if reason == "bundle_version" {
+                XCTAssertEqual(st, .outdated("bundle_version"))
+                XCTAssertEqual(dk, "DK-VER-1")
+            } else {
+                XCTAssertEqual(st, .unsupported("apple_attest_invalid:" + reason), reason)
+                XCTAssertEqual(dk, reason == "acl" ? "DK-MAC-2" : "DK-MAC-1", reason)
+            }
+            XCTAssertTrue(st.isTerminal || { if case .outdated = st { return true }; return false }(), reason)
             for l in StatusText.languages { XCTAssertNotNil(NextStep.text(dk: dk, lang: l)) }
         }
-        XCTAssertFalse(permanent.contains("key_reused"), "key_reused: kalit tashlanib yangisi yaratiladi (bitta kalit = bitta kompyuter)")
+        // sabab yo'q yoki yaroqsiz (katta harf, bo'sh joy) — "unknown", holat qatoriga begona matn o'tmaydi
+        XCTAssertEqual(ServerRefusal.permanentState(code: "apple_attest_invalid", details: nil), .unsupported("apple_attest_invalid:unknown"))
+        XCTAssertEqual(ServerRefusal.permanentState(code: "apple_attest_invalid", details: ["reason": "Bad Reason"]), .unsupported("apple_attest_invalid:unknown"))
     }
 }
 
@@ -190,30 +198,27 @@ final class Stage0E2ETests: XCTestCase {
         }
     }
 
-    /// finish `apple_attest_invalid`: `acl` (SIP/Full Security) = doimiy DK-MAC-2; `key_reused` = kalit tashlanadi, ro'yxat davom etadi (4xx kutish bilan).
+    /// finish `apple_attest_invalid` (MAC-JAVOBLAR-2 §4): `acl` = DK-MAC-2, `key_reused` = DK-MAC-1, `bundle_version` = "Yangilash kerak";
+    /// hammasida kalit tashlanadi va avtomatik qayta urinish YO'Q (bitta begin, bitta finish).
     func testAttestInvalidOnFinish() async throws {
-        do {
+        let cases: [(String, AppState, String)] = [("acl", .unsupported("apple_attest_invalid:acl"), "DK-MAC-2"),
+                                                   ("key_reused", .unsupported("apple_attest_invalid:key_reused"), "DK-MAC-1"),
+                                                   ("bundle_version", .outdated("bundle_version"), "DK-VER-1")]
+        for (reason, want, dk) in cases {
             let gw = try MockGateway()
-            defer { gw.stop() }
-            gw.finishFault = .init(403, "apple_attest_invalid", details: ["reason": "acl"])
+            gw.finishFault = .init(403, "apple_attest_invalid", details: ["reason": .string(reason)])
             let e = makeEngine(gw)
             await e.start()
-            await waitUntil(10, "acl") { await e.state == .unsupported("apple_attest_invalid:acl") }
-            let dk = ReasonCode.dk(await e.state)
-            XCTAssertEqual(dk, "DK-MAC-2")
+            await waitUntil(10, reason) { await e.state == want }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            let (s, key) = (await e.state, await e.st.keyId)
+            XCTAssertEqual(s, want, reason)
+            XCTAssertEqual(ReasonCode.dk(s), dk, reason)
+            XCTAssertNil(key, "\(reason): kalit tashlandi")
+            XCTAssertEqual(gw.registerBeginCalls, 1, "\(reason): qayta urinish yo'q")
+            XCTAssertEqual(gw.registerFinishCalls, 1, reason)
             await e.shutdown()
-        }
-        do {
-            let gw = try MockGateway()
-            defer { gw.stop() }
-            gw.finishFault = .init(403, "apple_attest_invalid", details: ["reason": "key_reused"])
-            let e = makeEngine(gw)
-            await e.start()
-            await waitUntil(10, "key dropped") { await e.st.keyId == nil && gw.registerFinishCalls == 1 }
-            await waitUntil(5, "registering hold") { await e.state == .registering && e.linkBox.holdRemainingMs() > 0 }
-            let (s2, le2) = (await e.state, await e.lastError)
-            XCTAssertEqual(ReasonCode.dk(s2, lastError: le2), "DK-RUN-2")
-            await e.shutdown()
+            gw.stop()
         }
     }
 

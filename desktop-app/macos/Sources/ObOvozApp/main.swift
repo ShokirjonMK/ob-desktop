@@ -32,6 +32,7 @@ final class LinkBoxRef: @unchecked Sendable { var box: LinkBox? }
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var engine: Engine?
     var menu: StatusMenu?
+    var consentWindow: ConsentWindow?
     var local: LocalListener?
     var events: SystemEvents?
     var pendingURLs: [String] = []
@@ -112,7 +113,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            linkReject: { [weak self] in self?.engine?.linkBox.linkReject() },
                            linkRequest: { [weak self] in self?.engine?.linkBox.linkRequestView() },
                            onLinkApprove: { [weak self] in Task { await self?.engine?.approveLink() } },
-                           onLinkReject: { [weak self] in Task { await self?.engine?.rejectLink() } })
+                           onLinkReject: { [weak self] in Task { await self?.engine?.rejectLink() } },
+                           protoSunset: { [weak self] in self?.engine?.linkBox.protoSunset },
+                           consentPending: { [weak self] in self?.engine?.linkBox.consentRequest != nil },
+                           onConsentOpen: { [weak self] in self?.showConsent(force: true) },
+                           onLanguage: { [weak self] l in self?.engine?.linkBox.uiLang = l })
         menu = m
         LoginItem.ensureEnabled()
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
@@ -169,10 +174,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            let reg = store.load()?.regNumber
                            // P-09: versiya qatori uchun imzolangan release_doc.latest va rasmiy sahifa (LinkBox'dan)
                            let lb = boxRef.box
-                           Task { @MainActor in m.update(s, dk: dk, reg: reg, latest: lb?.latest, updatePage: lb?.updatePage) }
+                           Task { @MainActor [weak self] in
+                               m.update(s, dk: dk, reg: reg, latest: lb?.latest, updatePage: lb?.updatePage)
+                               self?.showConsent(force: false)
+                           }
                        }, boot: bootTracker, guardian: guardian, secureLog: secureLog)
         engine = e
         boxRef.box = e.linkBox
+        e.linkBox.uiLang = m.language
         let ev = SystemEvents(engine: e)
         ev.start()
         events = ev
@@ -221,6 +230,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+    }
+
+    /// PROTOCOL §2.5: `app_short`/`app_full` so'rovi paydo bo'lsa oyna (bir marta; menyudan qayta ochiladi), yo'qolsa yopiladi.
+    func showConsent(force: Bool) {
+        guard let e = engine else { return }
+        guard let info = e.linkBox.consentRequest else { consentWindow?.requestGone(); return }
+        if consentWindow == nil { consentWindow = ConsentWindow(answer: { [weak e] a in e?.linkBox.answerConsent(a) }) }
+        consentWindow?.show(info, lang: menu?.language ?? "uz", force: force)
     }
 
     func quit() {

@@ -75,6 +75,13 @@ public struct AppConfig: Sendable, Equatable {
     /// panel `boot_timeout_s` (bosqich taymautlari); yo'q = standart
     public var bootTimeouts: BootTimeouts = BootTimeouts()
     public var canonical: String
+    /// CRYPTO §8.2 (2026-12-02): teng `seq` da qayta imzolangan hujjatni ajratish uchun
+    public var issuedAt: Int64 = 0
+    /// `settings` ning kanonik ko'rinishi (teng `seq` + farqli settings = `seq_conflict`)
+    public var settingsCanonical: String = ""
+    /// PROTOCOL §2.5 `settings.consent {mode, version}` (yo'q = app_full, versiya noma'lum)
+    public var consentMode: ConsentMode = .appFull
+    public var consentVersion: String?
 
     /// Eng qattiq standartlar (config yo'q yoki eskirgan: ovoz yo'q).
     public static func strictest(origins: [String]) -> AppConfig {
@@ -85,14 +92,22 @@ public struct AppConfig: Sendable, Equatable {
 }
 
 public enum ConfigRules {
-    /// config_doc qabul qilish: imzo, typ, muddat, seq monoton (teng seq faqat bayt-bayt bir xil bo'lsa jim qabul).
+    /// config_doc qabul qilish: imzo, typ, muddat, seq monoton (CRYPTO §8.2, 2026-12-02; vektor config-seq.json): kichik seq = `stale_seq`;
+    /// teng seq: bayt-bayt bir xil = qabul, settings bir xil + issued_at kattaroq = qabul (server qayta imzolagan: faqat issued_at/expires_at
+    /// yangilanadi), settings bir xil + issued_at katta emas = `stale_seq`, settings farqli = `seq_conflict` (chaqiruvchi jurnalga yozadi); katta seq = qabul.
     /// `allowHTTPOrigins`: faqat dev yig'ma (OB_DEV) — LAN dev sayti http:// Origin'i bilan (SPEC-QOSHIMCHA §6).
     public static func accept(_ doc: JSON, held: AppConfig?, keys: inout KeyRing, now: Int64, allowHTTPOrigins: Bool = false) throws -> AppConfig {
         try ServerDocs.verify(doc, expectTyp: "dk-config-1", keys: keys, now: now)
-        guard let seq = doc["seq"]?.int, let exp = doc["expires_at"]?.int, let s = doc["settings"]?.object else { throw DocError("bad_schema") }
+        guard let seq = doc["seq"]?.int, let exp = doc["expires_at"]?.int, let iat = doc["issued_at"]?.int, let sj = doc["settings"],
+              let s = sj.object else { throw DocError("bad_schema") }
         let canon = try doc.canonical()
+        let settingsCanon = try sj.canonical()
         if let held, held.seq > 0 {
-            if seq < held.seq || (seq == held.seq && canon != held.canonical) { throw DocError("stale_seq") }
+            if seq < held.seq { throw DocError("stale_seq") }
+            if seq == held.seq && canon != held.canonical {
+                if settingsCanon != held.settingsCanonical { throw DocError("seq_conflict") }
+                if iat <= held.issuedAt { throw DocError("stale_seq") }
+            }
         }
         if exp <= now { throw DocError("expired") }
         func i(_ k: String, _ d: Int, _ lo: Int, _ hi: Int) -> Int { min(hi, max(lo, Int(s[k]?.int ?? Int64(d)))) }
@@ -109,7 +124,8 @@ public enum ConfigRules {
                          voteOfferTTLS: i("vote_offer_ttl_s", 120, 30, 600), base: s["base"],
                          linkURLScheme: s["link_url_scheme"]?.bool ?? false, appleAssertEvery: i("apple_assert_every", 1, 1, 20),
                          appConfirm: s["app_confirm"]?.bool ?? false, diag: DiagSettings.parse(s),
-                         bootTimeouts: BootTimeouts(settings: s["boot_timeout_s"]), canonical: canon)
+                         bootTimeouts: BootTimeouts(settings: s["boot_timeout_s"]), canonical: canon, issuedAt: iat, settingsCanonical: settingsCanon,
+                         consentMode: ConsentPolicy.fromSettings(s["consent"]).mode, consentVersion: ConsentPolicy.fromSettings(s["consent"]).version)
     }
 }
 

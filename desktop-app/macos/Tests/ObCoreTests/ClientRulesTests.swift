@@ -105,11 +105,12 @@ final class ClientRulesEngineTests: XCTestCase {
         XCTFail("timeout: \(what)")
     }
 
+    /// E-CFG-1 + CRYPTO §8.2 (2026-12-02): server seq'ni o'zgartirmay yangi issued_at/expires_at bilan qayta imzolaydi = qabul (muddat uzayadi);
+    /// teng seq + boshqa settings = rad (`seq_conflict`) + jurnal hodisasi, sessiya uzilmaydi.
     func testConfigRefreshedAheadOfExpiryWhileOnline() async throws {
         let gw = try MockGateway()
         defer { gw.stop() }
         gw.hbS = 1
-        gw.configSeqBumpOnGet = true
         var cfg = EngineConfig(app: AppInfo(version: "1.0.0", build: "e2e"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
                                srvKeys: [gw.srvKid: gw.srvPublic], relKeys: [gw.relKid: gw.relPublic], defaultOrigins: ["https://openbudget.test"],
                                extendedTamperFlags: false)
@@ -117,15 +118,92 @@ final class ClientRulesEngineTests: XCTestCase {
         let e = Engine(config: cfg, http: PosixHTTP(), ws: PosixWSConnector(), attester: FakeAttester(), probe: FakeProbe(), store: MemoryStore(), signer: SoftwareSigner())
         await e.start()
         await waitUntil(20, "online") { await e.state == .online }
-        await waitUntil(15, "config refreshed ahead") { await e.stats["config_refresh_ahead"] ?? 0 >= 1 }
+        let exp0 = await e.config?.expiresAt ?? 0
+        let seq0 = await e.config?.seq ?? 0
+        await waitUntil(15, "config refreshed ahead (same seq)") { await e.stats["config_refresh_ahead"] ?? 0 >= 1 }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        let (exp1, seq1) = (await e.config?.expiresAt ?? 0, await e.config?.seq ?? 0)
+        XCTAssertEqual(seq1, seq0, "server seq'ni oshirmaydi")
+        XCTAssertGreaterThan(exp1, exp0, "muddat uzaydi")
+        let failed = await e.stats["config_refresh_failed"]
+        XCTAssertNil(failed)
+        // teng seq + boshqa settings
+        let hb0 = await e.config?.heartbeatS
+        gw.configSettingsTamper = true
+        await waitUntil(10, "seq_conflict") { await e.stats["config_seq_conflict"] ?? 0 >= 1 }
+        let (seq2, hb2) = (await e.config?.seq, await e.config?.heartbeatS)
+        XCTAssertEqual(seq2, seq0)
+        XCTAssertEqual(hb2, hb0, "settings o'zgarmadi")
         let s = await e.state
-        XCTAssertEqual(s, .online, "yangilash sessiyani uzmaydi")
-        // teng seq + boshqa baytlar (server seq oshirmasa) = rad (CRYPTO §8.2), holat mashinasiga ta'sir yo'q
-        gw.configSeqBumpOnGet = false
-        let failedBefore = await e.stats["config_refresh_failed"] ?? 0
-        await waitUntil(10, "stale_seq rejected") { await e.stats["config_refresh_failed"] ?? 0 > failedBefore }
-        let s2 = await e.state
-        XCTAssertEqual(s2, .online)
+        XCTAssertEqual(s, .online)
+        await e.shutdown()
+    }
+}
+
+/// CONFORMANCE V28: `config-seq.json` — har holat aynan `expect` va `expires_at_after` (CRYPTO §8.2, 2026-12-02).
+final class ConfigSeqVectorTests: XCTestCase {
+    func testConfigSeqVectors() throws {
+        let v = try Vectors.load("config-seq.json")
+        let keys = try Vectors.load("keys.json")
+        let kid = keys["server_ed25519"]!["kid"]!.string!, pub = keys["server_ed25519"]!["public_raw_b64u"]!.string!
+        let now = v["now"]!.int!
+        var ring = KeyRing(pinned: [kid: pub])
+        let held = try ConfigRules.accept(v["held"]!, held: nil, keys: &ring, now: now)
+        let cases = v["cases"]?.array ?? []
+        XCTAssertEqual(cases.count, 6)
+        var seen = Set<String>()
+        for c in cases {
+            let name = c["name"]!.string!, want = c["expect"]!.string!
+            var r = ring
+            do {
+                let got = try ConfigRules.accept(c["frame"]!, held: held, keys: &r, now: now)
+                XCTAssertEqual("accept", want, name)
+                XCTAssertEqual(got.expiresAt, c["expires_at_after"]?.int, name)
+            } catch let e as DocError {
+                XCTAssertEqual(e.code, want, name)
+                XCTAssertEqual(c["expires_at_after"], .null, name)
+            }
+            seen.insert(want)
+        }
+        XCTAssertEqual(seen, ["accept", "stale_seq", "seq_conflict"])
+    }
+}
+
+/// MAC-JAVOBLAR-2 §2: macOS faqat v1; `hb_ack.proto_warn {v1_sunset}` e'tiborsiz qoldirilmaydi — menyuda 5 tilda.
+final class ProtoWarnTests: XCTestCase {
+    func testMenuLineAllLanguages() {
+        let utc = TimeZone(identifier: "UTC")!
+        let sunset: Int64 = 1_798_761_600_000 // 2027-01-01T00:00:00Z
+        var lines = Set<String>()
+        for l in StatusText.languages {
+            let m = MenuModel.build(state: .online, dk: "DK-OK-0", reg: nil, lang: l, boot: BootProgress(), holdRemainingMs: 0, nowMs: 0, tz: utc, protoSunsetMs: sunset)
+            let t = try! XCTUnwrap(m.protoWarnLine)
+            XCTAssertTrue(t.contains("2027-01-01") && !t.contains("{0}") && !t.hasPrefix("proto_warn"), "\(l): \(t)")
+            lines.insert(t)
+        }
+        XCTAssertEqual(lines.count, 5)
+        XCTAssertNil(MenuModel.build(state: .online, dk: "DK-OK-0", reg: nil, lang: "uz", boot: BootProgress(), holdRemainingMs: 0, nowMs: 0).protoWarnLine)
+    }
+
+    func testHbAckProtoWarnReachesLinkBoxAndClears() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        gw.hbS = 1
+        gw.protoWarnSunset = 1_798_761_600_000
+        let cfg = EngineConfig(app: AppInfo(version: "1.0.0", build: "e2e"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
+                               srvKeys: [gw.srvKid: gw.srvPublic], relKeys: [gw.relKid: gw.relPublic], defaultOrigins: ["https://openbudget.test"],
+                               extendedTamperFlags: false)
+        let e = Engine(config: cfg, http: PosixHTTP(), ws: PosixWSConnector(), attester: FakeAttester(), probe: FakeProbe(), store: MemoryStore(), signer: SoftwareSigner())
+        await e.start()
+        let end = Date().addingTimeInterval(20)
+        while Date() < end, e.linkBox.protoSunset == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertEqual(e.linkBox.protoSunset, 1_798_761_600_000)
+        let st = await e.state
+        XCTAssertEqual(st, .online, "ogohlantirish ulanishni uzmaydi")
+        gw.protoWarnSunset = nil
+        let end2 = Date().addingTimeInterval(10)
+        while Date() < end2, e.linkBox.protoSunset != nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertNil(e.linkBox.protoSunset)
         await e.shutdown()
     }
 }
