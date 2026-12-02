@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platformadan mustaqil yadro: protokol, JSON, imzo tekshiruvi, holat mashinasi, WebSocket, mahalliy port mantiqi.
+       Ilovada (net48) manba sifatida bitta exe ichiga kompilyatsiya qilinadi; bu loyiha alohida test uchun. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>ObCompanion.Core</RootNamespace>
+    <AssemblyName>ObCompanion.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ObCompanion.Core.Tests" />
+  </ItemGroup>
+</Project>

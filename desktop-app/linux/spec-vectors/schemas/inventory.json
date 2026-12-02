@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/inventory.json",
+  "title": "dk-inv-1: full hardware inventory (wire form)",
+  "description": "R fields = display-normalised raw; *_h fields = client hash H(path,type,raw) or null; X-class data (hostname, user, paths, SSID, gateway, DNS, software list) has no field and is refused. Unknown fields are refused (allowlist). Max 64 KiB canonical.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "collected_at", "platform", "tpm", "firmware", "system", "board", "cpu", "storage", "virt"],
+  "properties": {
+    "schema": { "const": "dk-inv-1" },
+    "collected_at": { "$ref": "common.json#/$defs/ts_ms" },
+    "platform": {
+      "type": "object", "additionalProperties": false, "required": ["os", "arch", "os_version"],
+      "properties": {
+        "os": { "$ref": "common.json#/$defs/platform" },
+        "os_name": { "$ref": "common.json#/$defs/text" },
+        "os_version": { "$ref": "common.json#/$defs/text" },
+        "os_build": { "$ref": "common.json#/$defs/text" },
+        "arch": { "$ref": "common.json#/$defs/arch" },
+        "kernel": { "$ref": "common.json#/$defs/text" },
+        "distro_id": { "$ref": "common.json#/$defs/text" },
+        "distro_version": { "$ref": "common.json#/$defs/text" },
+        "distro_id_like": { "description": "optional: /etc/os-release ID_LIKE as sent (space separated, e.g. \"rhel centos fedora\" on Rocky / Alma): the server maps an unknown ID through it (PROTOCOL 4.3, PANEL-SETTINGS 2)", "$ref": "common.json#/$defs/text" }
+      }
+    },
+    "tpm": {
+      "type": "object", "additionalProperties": false, "required": ["present", "kind"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "spec": { "$ref": "common.json#/$defs/text" },
+        "manufacturer": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9]{1,4}$" },
+        "vendor_string": { "$ref": "common.json#/$defs/text" },
+        "fw_version": { "$ref": "common.json#/$defs/text" },
+        "kind": { "enum": ["discrete", "firmware", "virtual", "unknown"] }
+      }
+    },
+    "firmware": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "vendor": { "$ref": "common.json#/$defs/text" },
+        "version": { "$ref": "common.json#/$defs/text" },
+        "date": { "$ref": "common.json#/$defs/text" },
+        "uefi": { "type": ["boolean", "null"] },
+        "secure_boot": { "type": ["boolean", "null"] },
+        "smbios_uuid_h": { "$ref": "common.json#/$defs/hash_h" }
+      }
+    },
+    "system": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "manufacturer": { "$ref": "common.json#/$defs/text" },
+        "product": { "$ref": "common.json#/$defs/text" },
+        "family": { "$ref": "common.json#/$defs/text" },
+        "serial_h": { "$ref": "common.json#/$defs/hash_h" },
+        "chassis": { "enum": ["desktop", "laptop", "tablet", "server", "other", "unknown"] }
+      }
+    },
+    "board": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "vendor": { "$ref": "common.json#/$defs/text" },
+        "product": { "$ref": "common.json#/$defs/text" },
+        "version": { "$ref": "common.json#/$defs/text" },
+        "serial_h": { "$ref": "common.json#/$defs/hash_h" }
+      }
+    },
+    "cpu": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["model"],
+        "properties": {
+          "vendor": { "$ref": "common.json#/$defs/text" },
+          "model": { "$ref": "common.json#/$defs/text" },
+          "family": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
+          "model_id": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
+          "stepping": { "type": ["integer", "null"], "minimum": 0, "maximum": 255 },
+          "cores": { "type": ["integer", "null"], "minimum": 1, "maximum": 1024 },
+          "threads": { "type": ["integer", "null"], "minimum": 1, "maximum": 4096 },
+          "id_h": { "$ref": "common.json#/$defs/hash_h" }
+        }
+      }
+    },
+    "gpu": {
+      "type": "array", "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["vendor_id", "device_id"],
+        "properties": {
+          "vendor_id": { "type": "string", "pattern": "^[0-9a-f]{4}$" },
+          "device_id": { "type": "string", "pattern": "^[0-9a-f]{4}$" },
+          "subsys_id": { "type": ["string", "null"], "pattern": "^[0-9a-f]{8}$" },
+          "name": { "$ref": "common.json#/$defs/text" },
+          "vram_mb": { "type": ["integer", "null"], "minimum": 0, "maximum": 1048576 },
+          "serial_h": { "$ref": "common.json#/$defs/hash_h" }
+        }
+      }
+    },
+    "ram": {
+      "type": "object", "additionalProperties": false, "required": ["total_mb"],
+      "properties": {
+        "total_mb": { "type": "integer", "minimum": 256, "maximum": 16777216 },
+        "modules": {
+          "type": "array", "maxItems": 32,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "slot": { "$ref": "common.json#/$defs/text" },
+              "manufacturer": { "$ref": "common.json#/$defs/text" },
+              "part": { "$ref": "common.json#/$defs/text" },
+              "size_mb": { "type": ["integer", "null"], "minimum": 0, "maximum": 4194304 },
+              "speed_mts": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000 },
+              "serial_h": { "$ref": "common.json#/$defs/hash_h" }
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "array", "minItems": 1, "maxItems": 32,
+      "description": "Exactly one element has system=true (server rule).",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["system", "type"],
+        "properties": {
+          "system": { "type": "boolean" },
+          "type": { "enum": ["nvme", "ssd", "hdd", "usb", "virtual", "unknown"] },
+          "bus": { "$ref": "common.json#/$defs/text" },
+          "model": { "$ref": "common.json#/$defs/text" },
+          "size_gb": { "type": ["integer", "null"], "minimum": 0, "maximum": 1048576 },
+          "serial_h": { "$ref": "common.json#/$defs/hash_h" },
+          "wwn_h": { "$ref": "common.json#/$defs/hash_h" }
+        }
+      }
+    },
+    "network": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "adapters": {
+          "type": "array", "maxItems": 32,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["kind", "virtual"],
+            "properties": {
+              "kind": { "enum": ["ethernet", "wifi", "bluetooth", "cellular", "virtual", "vpn", "other"] },
+              "virtual": { "type": "boolean" },
+              "up": { "type": ["boolean", "null"] },
+              "mac_h": { "$ref": "common.json#/$defs/hash_h" },
+              "perm_mac_h": { "$ref": "common.json#/$defs/hash_h" }
+            }
+          }
+        },
+        "lan": {
+          "type": "array", "maxItems": 16,
+          "description": "Only internal addresses (10/8, 172.16/12, 192.168/16, 100.64/10, 169.254/16, fc00::/7, fe80::/10); gateway, DNS and SSID are never sent.",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["ip", "prefix"],
+            "properties": {
+              "ip": { "type": "string", "pattern": "^([0-9]{1,3}(\\.[0-9]{1,3}){3}|[0-9a-f:]{2,39})$" },
+              "prefix": { "type": "integer", "minimum": 0, "maximum": 128 }
+            }
+          }
+        }
+      }
+    },
+    "displays": {
+      "type": "array", "maxItems": 16,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "manufacturer": { "$ref": "common.json#/$defs/text" },
+          "product_code": { "$ref": "common.json#/$defs/text" },
+          "size_cm": { "type": ["array", "null"], "items": { "type": "integer", "minimum": 0, "maximum": 1000 }, "minItems": 2, "maxItems": 2 },
+          "resolution": { "type": ["string", "null"], "pattern": "^[0-9]{2,5}x[0-9]{2,5}$" },
+          "internal": { "type": ["boolean", "null"] },
+          "serial_h": { "$ref": "common.json#/$defs/hash_h" }
+        }
+      }
+    },
+    "peripherals": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["bus", "vid", "pid"],
+        "properties": {
+          "bus": { "enum": ["usb", "thunderbolt", "bluetooth", "other"] },
+          "class": { "type": ["string", "null"], "pattern": "^[0-9a-f]{2}$" },
+          "vid": { "type": "string", "pattern": "^[0-9a-f]{4}$" },
+          "pid": { "type": "string", "pattern": "^[0-9a-f]{4}$" },
+          "serial_h": { "$ref": "common.json#/$defs/hash_h" }
+        }
+      }
+    },
+    "virt": {
+      "type": "object", "additionalProperties": false, "required": ["hypervisor_bit", "vm_vendor_class", "remote_session"],
+      "properties": {
+        "hypervisor_bit": { "type": "boolean" },
+        "hv_root_partition": { "description": "optional (2026-11-27): CPUID leaf 0x40000000 max leaf >= 0x40000003 and leaf 0x40000003 EBX bit0 (CreatePartitions) = the OS runs in the Hyper-V root/host partition (VBS, Hyper-V, WSL2 on a physical PC), not a guest VM; absent = unknown. A signal for desktop.vm.policy (hypervisor_bit alone is a false positive on such hosts)", "type": "boolean" },
+        "hypervisor_vendor": { "$ref": "common.json#/$defs/text" },
+        "vm_vendor_class": { "enum": ["oem", "vm", "unknown"] },
+        "container": { "type": ["boolean", "null"] },
+        "wsl": { "type": ["boolean", "null"] },
+        "remote_session": { "type": "boolean" },
+        "emulation": { "enum": ["none", "rosetta", "prism", "other", null] }
+      }
+    },
+    "ids": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "machine_guid_h": { "$ref": "common.json#/$defs/hash_h" },
+        "machine_id_h": { "$ref": "common.json#/$defs/hash_h" }
+      }
+    }
+  }
+}

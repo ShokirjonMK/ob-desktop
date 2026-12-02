@@ -1,0 +1,8 @@
+# secret keys never enter the repository (RELEASE.md 4)
+*.secret.json
+*.pem
+*.key
+# build outputs of build-all.sh / make-manifest.mjs
+out/
+*.unsigned.json
+msg.bin

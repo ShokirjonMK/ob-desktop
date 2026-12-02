@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ObOvoz.exe: bitta fayl, .NET Framework 4.8 (Windows 10 1903+/11 da o'rnatilgan; runtime yuklanmaydi).
+    Core (netstandard2.0) va Windows (net48) manbalari shu exe ichiga kompilyatsiya qilinadi: qo'shimcha DLL yo'q.
+    Linux konteynerda Microsoft.NETFramework.ReferenceAssemblies bilan yig'iladi.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>ObOvoz</AssemblyName>
+    <RootNamespace>ObCompanion.App</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>..\..\assets\ObOvoz.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <AssemblyTitle>Open Budget Ovoz</AssemblyTitle>
+    <Description>Open Budget: kompyuterdan ovoz berish ilovasi</Description>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <!-- Yig'ish vaqtidagi bootstrap (server manzili, konfiguratsiya kaliti): build/bootstrap.json dan -->
+    <ObBootstrap Condition="'$(ObBootstrap)' == ''">$(MSBuildThisFileDirectory)..\..\build\bootstrap.dev.json</ObBootstrap>
+    <!-- OB_DEBUG: faqat dev/debug build (MSBuild ObDebug=true): fayl jurnali, diag, texnik ma'lumot. RELEASE'da bo'lmaydi (egasi talabi: mahalliy jurnal/diagnostika yo'q). -->
+    <DefineConstants Condition="'$(ObDebug)' == 'true'">$(DefineConstants);OB_DEBUG</DefineConstants>
+    <!-- OB_ALLOW_HTTP: faqat LAN/dev flavor (MSBuild ObAllowHttp=true): http:// base (bootstrap dev_allow_http). PROD exe da YO'Q: http rad. -->
+    <DefineConstants Condition="'$(ObAllowHttp)' == 'true'">$(DefineConstants);OB_ALLOW_HTTP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Numerics" />
+    <Reference Include="System.ServiceProcess" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ObCompanion.Core\**\*.cs" Exclude="..\ObCompanion.Core\obj\**;..\ObCompanion.Core\bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\ObCompanion.Windows\**\*.cs" Exclude="..\ObCompanion.Windows\obj\**;..\ObCompanion.Windows\bin\**" Link="Windows\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Strings\*.txt" LogicalName="ObOvoz.Strings.%(Filename).txt" />
+    <EmbeddedResource Include="$(ObBootstrap)" LogicalName="ObOvoz.bootstrap.json" />
+    <None Update="ObOvoz.exe.config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

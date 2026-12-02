@@ -1,0 +1,398 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>03. Arxitektura: kompyuter ilovasi va sayt (variantlar, tavsiya, oqimlar)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="03-arxitektura-kompyuter-ilovasi-va-sayt-variantlar-tavsiya-oqimlar">03. Arxitektura: kompyuter ilovasi va sayt (variantlar, tavsiya, oqimlar)</h1>
+<p>Sana: 2026-11-25. TADQIQOT/loyiha, kod yozilmagan. Belgilar: <strong>[K]</strong> kodda bor, <strong>[F]</strong> tashqi manba bilan, <strong>[T]</strong> taxmin/loyiha.</p>
+<p>Egasi talabi (mazmuni): ilova o'rnatiladi; kompyuter serverda ro'yxatdan o'tadi (reg raqami); ovoz FAQAT shu reg raqami bo'yicha; sayt ilova bilan doimiy aloqada; aloqa uzilsa ovoz imkoni yo'qoladi (serverda ham, frontdan ham hech qanday yo'l bilan); kompyuter to'liq server tomonda nazorat qilinadi.</p>
+<h2 id="1-eng-muhim-topilma-sayt-ilova-mahalliy-port-majburiy-emas-va-xavfsizlik-uchun-asos-bolmasligi-kerak">1. Eng muhim topilma: "sayt &lt;-&gt; ilova mahalliy port" majburiy EMAS va xavfsizlik uchun asos bo'lmasligi kerak</h2>
+<p>Egasi "sayt ilova bilan bir port orqali doimiy aloqada" degan. Tekshiruv natijasi:</p>
+<ol>
+<li>Brauzer (sayt) bilan ilova o'rtasidagi mahalliy aloqa <strong>soxtalashtirilishi mumkin va brauzer-turiga bog'liq</strong> (quyida 3-bo'lim): Safari <code>ws://127.0.0.1</code> ni bloklaydi, Chrome/Edge/Firefox foydalanuvchidan ruxsat so'raydi (LNA), korporativ siyosat uni o'chirishi mumkin. Bu muhim emas, chunki xavfsizlik uchun mahalliy kanal <strong>hech narsani isbotlamaydi</strong>: kompyuterdagi har qanday dastur (yoki skript) 127.0.0.1 portda "men ilovaman" deb javob bera oladi.</li>
+<li>Xavfsizlikning haqiqiy asosi <strong>ilova &lt;-&gt; server</strong> kanali: u qurilma kaliti (TPM) bilan imzolangan va mTLS. Sayt serverga "qurilma onlayn" holatini so'raydi, ilova bilan bevosita gaplashmaydi.</li>
+<li>Shuning uchun tavsiya: <strong>server asosiy (haqiqat manbai); mahalliy port faqat qulaylik</strong> (avtomatik juftlash, "ilova ishlayaptimi" ko'rsatkichi). Mahalliy port ishlamasa ham (Safari, LNA rad etilgan, firewall) tizim ishlaydi: foydalanuvchi 6 xonali kodni ilovaga kiritadi yoki deep link bilan ilovani ochadi.</li>
+</ol>
+<p>Bu egasi talabini bajaradi: sayt ilova bilan <strong>doimiy</strong> aloqada bo'lishi "qurilma onlayn" holatini server orqali oladi; aloqa uzilsa server holatni darhol o'zgartiradi (presence TTL).</p>
+<h2 id="2-variantlar">2. Variantlar</h2>
+<p><img alt="dk-01 umumiy arxitektura" src="chizmalar/dk-01-umumiy-arxitektura.png" /></p>
+<h3 id="a-faqat-mahalliy-port-brauzer-127001-ilova-ilova-serverga-sorov-yuboradi">A. Faqat mahalliy port (brauzer &lt;-&gt; 127.0.0.1 &lt;-&gt; ilova), ilova serverga so'rov yuboradi</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qanday</td>
+<td>Sayt JS <code>ws://127.0.0.1:47831</code>ga ulanadi, ilova javob beradi va ovoz tasdig'ini imzolab brauzerga qaytaradi; brauzer serverga yuboradi</td>
+</tr>
+<tr>
+<td>Afzallik</td>
+<td>o'rnatish oson ko'rinadi; server minimal o'zgaradi</td>
+</tr>
+<tr>
+<td>Kamchilik</td>
+<td>(1) tasdiq brauzer orqali o'tadi: relay/replay, "front orqali yuborish" mumkin; (2) Safari, LNA, mixed content; (3) ilova bilan server o'rtasida doimiy kanal yo'q =&gt; "uzilsa ovoz yo'q" talabi bajarilmaydi (server ilova tirikligini bilmaydi)</td>
+</tr>
+<tr>
+<td>Hukm</td>
+<td><strong>Rad.</strong> Egasi talabiga (server nazorati, uzilish) mos emas</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-faqat-server-kanali-ilova-server-doimiy-brauzer-ilova-aloqasi-yoq">B. Faqat server kanali (ilova &lt;-&gt; server doimiy, brauzer &lt;-&gt; ilova aloqasi yo'q)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qanday</td>
+<td>Ilova serverga doimiy wss+mTLS kanal ochadi (heartbeat). Brauzer faqat serverga gaplashadi. Juftlash: sayt bir martalik 6 xonali kod yoki QR/deep link (<code>obdesk://pair?code=...</code>) beradi, ilova serverga kodni imzo bilan yuboradi</td>
+</tr>
+<tr>
+<td>Afzallik</td>
+<td>brauzer cheklovlari (Safari, LNA, mixed content, sertifikat) <strong>yo'q</strong>; xavfsizlik to'liq server tomonida; mahalliy port hujumlari yo'q (DNS rebinding, soxta localhost)</td>
+</tr>
+<tr>
+<td>Kamchilik</td>
+<td>juftlash foydalanuvchi uchun bir qadam ko'p (kod kiritish yoki deep link bosish); "ilova ishlayaptimi" ni sayt faqat server orqali biladi (yaxshi)</td>
+</tr>
+<tr>
+<td>Hukm</td>
+<td><strong>Xavfsizlik uchun eng yaxshi.</strong> UX deep link bilan yaxshilanadi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c-gibrid-tavsiya-server-asosiy-mahalliy-port-qulaylik-uchun">C. Gibrid (TAVSIYA): server asosiy + mahalliy port qulaylik uchun</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qanday</td>
+<td>B ning hammasi + sayt JS mahalliy portni (Chrome/Edge/Firefox'da, ruxsat berilsa) <strong>faqat juftlash kodini avtomatik uzatish</strong> va "ilova topildi" ko'rsatish uchun ishlatadi. Mahalliy kanal orqali o'tgan hech narsa ishonchli emas: server hamma narsani ilovaning serverga kelgan imzolangan tasdig'idan oladi</td>
+</tr>
+<tr>
+<td>Afzallik</td>
+<td>qulaylik + xavfsizlik; mahalliy port ishlamasa B ga tushadi (graceful)</td>
+</tr>
+<tr>
+<td>Kamchilik</td>
+<td>ikki kanal = ko'proq kod va test (brauzer matritsasi); mahalliy portni xavfsiz qilish (Origin, token, Host)</td>
+</tr>
+<tr>
+<td>Hukm</td>
+<td><strong>Tavsiya.</strong> 1-reliz: B + deep link; 2-reliz: mahalliy port avto-juftlash</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-brauzer-cheklovlari-mahalliy-port-uchun">3. Brauzer cheklovlari (mahalliy port uchun)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mavzu</th>
+<th>Holat</th>
+<th>Manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Chrome Local/Loopback Network Access (LNA)</strong></td>
+<td>Chrome 142 da ruxsat so'rovi (prompt) ishga tushgan; 138 da faqat flag. Ikki ruxsat: <code>local-network</code> (RFC1918, <code>.local</code>) va <code>loopback-network</code> (127.0.0.0/8, ::1, localhost). Public sayt loopback'ga <code>loopback-network</code> ruxsati bilan ulanadi</td>
+<td>[F] developer.chrome.com/blog/local-network-access ; developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access</td>
+</tr>
+<tr>
+<td>WebSocket</td>
+<td><code>ws://</code> ni LNA prompt boshqaradi; mixed content istisnosi: localhost, <code>*.localhost</code>, loopback IP, <code>.local</code>. Boshqa nom uchun <code>wss://</code> kerak</td>
+<td>[F] shu manba</td>
+</tr>
+<tr>
+<td>Prompt faqat secure context'da</td>
+<td><code>http://</code> top-level avtomatik rad; iframe uchun Permissions-Policy</td>
+<td>[F] shu manba</td>
+</tr>
+<tr>
+<td><strong>PNA preflight</strong> (<code>Access-Control-Request-Private-Network</code>)</td>
+<td>eskirgan, hech qachon majburiy bloklovchi bo'lmagan; LNA uning o'rnini bosdi. Yangi kodga shart emas, lekin zarar ham bermaydi (javob sarlavhasini qo'shish)</td>
+<td>[F] shu manba</td>
+</tr>
+<tr>
+<td>Korporativ siyosat</td>
+<td>admin saytga oldindan ruxsat/taqiq bera oladi: prompt chiqmasligi mumkin</td>
+<td>[F] developer.chrome.com/blog/local-network-access</td>
+</tr>
+<tr>
+<td>Edge</td>
+<td>Chromium asosida, xuddi shunday bo'lishi kutiladi; Edge hujjati topilmadi</td>
+<td>[T]</td>
+</tr>
+<tr>
+<td><strong>Firefox</strong></td>
+<td>LNA prompt bor; <code>about:config</code>: <code>network.lna.enabled</code>, <code>network.lna.blocking</code>; admin siyosati <code>LocalNetworkAccess</code>; mixed content localhost uchun Firefox 55 dan olib tashlangan</td>
+<td>[F] support.mozilla.org/en-US/kb/control-personal-device-local-network-permissions-firefox ; firefox-admin-docs.mozilla.org/reference/policies/localnetworkaccess/ ; bugzilla.mozilla.org/show_bug.cgi?id=903966</td>
+</tr>
+<tr>
+<td><strong>Safari</strong></td>
+<td>https sahifadan <code>ws://127.0.0.1</code>/<code>ws://localhost</code> mixed content sifatida <strong>bloklanadi</strong>; self-signed <code>wss://</code> sertifikat xatosi beradi. WebKit bug 171934 (2026-03 holatida ochiq)</td>
+<td>[F] bugs.webkit.org/show_bug.cgi?id=171934 ; developer.apple.com/forums/thread/120869</td>
+</tr>
+<tr>
+<td>WebSocket <strong>Origin</strong></td>
+<td>brauzer WebSocket'ga CORS qo'llamaydi, <code>Origin</code> yuboradi: ilova <strong>Origin allowlist</strong> majburiy tekshirishi kerak</td>
+<td>[T] umumiy bilim</td>
+</tr>
+<tr>
+<td><strong>Host</strong> tekshiruvi (DNS rebinding)</td>
+<td>faqat <code>Host: 127.0.0.1:&lt;port&gt;</code> / <code>localhost:&lt;port&gt;</code> qabul qilish</td>
+<td>[T]</td>
+</tr>
+<tr>
+<td><strong>localhost HTTPS sertifikat</strong></td>
+<td>ommaviy CA <code>localhost</code>/IP uchun sertifikat bermaydi [T]. Plex usuli (<code>*.domen</code> -&gt; 127.0.0.1 + haqiqiy sertifikat): ilovaga <strong>private key tarqatiladi</strong> =&gt; ajratib olinib, boshqalar ham foydalana oladi, sertifikat bekor qilinadi; Plex forumlarida zanjir/"unknown CA" muammolari ko'p [F] forums.plex.tv/t/stuck-plex-direct-certificate-unknown-ca-on-all-https-connections-macos/940582 . <strong>Tavsiya etilmaydi</strong></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Zoom 2019 (CVE-2019-13450)</strong></td>
+<td>Zoom Mac mijozi localhost 19421 portida veb-server ishga tushirgan; istalgan sayt kamerani yoqishi mumkin edi; ilova o'chirilsa ham server qolgan; keyin olib tashlangan</td>
+<td>[F] rapid7.com/blog/post/2019/07/10/zoom-video-snooping-what-you-need-to-know/ ; nvd.nist.gov/vuln/detail/cve-2019-13450</td>
+</tr>
+<tr>
+<td><strong>Web eID (Estoniya)</strong> muqobili</td>
+<td>brauzer kengaytmasi + native messaging + native ilova; kengaytma ilovaga uzunlik-prefiksli JSON bilan ulanadi; Chrome <code>allowed_origins</code>, Firefox <code>allowed_extensions</code></td>
+<td>[F] github.com/web-eid/web-eid-system-architecture-doc ; github.com/web-eid/web-eid-webextension ; developer.mozilla.org/Add-ons/WebExtensions/Native_messaging</td>
+</tr>
+<tr>
+<td>Custom URL protocol (deep link)</td>
+<td>brauzer ilovani ishga tushiradi (foydalanuvchi "ochilsinmi" so'rovi), javob kanali yo'q =&gt; juftlash uchun mos</td>
+<td>[T]</td>
+</tr>
+<tr>
+<td>Port to'qnashuvi</td>
+<td>zaxira portlar (Zoom 19421/19424 misoli): ilova bir nechta port sinaydi, mijoz ketma-ket urinib ilovaning o'ziga xos handshake'i bilan tekshiradi</td>
+<td>[F] NVD + [T]</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mahalliy portni xavfsiz qilish qoidalari (C varianti uchun):</strong> (1) faqat <code>127.0.0.1</code> (IPv6 <code>::1</code> ham) ga bind, hech qachon <code>0.0.0.0</code>; (2) Origin allowlist (faqat rasmiy domenlar), Host tekshiruvi; (3) har ulanishda ilova tasodifiy <strong>sessiya tokeni</strong> bilan, token faqat ilova oynasida ko'rinadigan yoki server orqali beriladigan kod; (4) mahalliy kanal orqali faqat <code>pair_code</code> va <code>status</code> o'tadi: ovoz, kalit, tasdiq o'tmaydi; (5) rate limit va yopish: ilova yopilganda port ham yopiladi (Zoom saboqi); (6) versiyalash: <code>hello {proto: 1}</code>; (7) brauzer kengaytmasi talab qilinmaydi (Safari va hamma uchun mos).</p>
+<p><strong>Muqobil: Native messaging kengaytmasi (Web eID usuli).</strong> Afzallik: Origin kengaytma manifestida qat'iy cheklanadi, port yo'q, Safari'da ham ishlaydi (paketlangan). Kamchilik: har brauzer uchun alohida kengaytma (Chrome Web Store, AMO, Mac App Store), foydalanuvchi o'rnatadi, ishlab chiqish va nashr xarajati (+8-12 odam-hafta [T]). Hukm: 2-bosqich, agar deep link + kod UX yetarli bo'lmasa.</p>
+<h2 id="4-aloqa-uzilganda-nima-boladi-fail-closed-server-tomonida">4. Aloqa uzilganda nima bo'ladi (fail-closed, server tomonida)</h2>
+<p><img alt="dk-03 ovoz oqimi va uzilish" src="chizmalar/dk-03-ovoz-oqimi-va-uzilish.png" /></p>
+<p>Talab: aloqa uzilsa ovoz berish imkoniyati yo'qoladi, serverda ham, frontdan ham hech qanday yo'l bilan ovoz yuborib bo'lmaydi.</p>
+<p>Mexanizm (to'rt qatlam):</p>
+<ol>
+<li><strong>Presence (TTL):</strong> ilova gateway'ga har <code>heartbeat_interval</code> da imzolangan heartbeat yuboradi; gateway Redis'da <code>dk:pres:&lt;device_id&gt;</code> kalitini <code>presence_ttl</code> bilan yangilaydi. TCP uzilishi (FIN/RST) darhol ko'rinadi, "jim" uzilish TTL bilan.</li>
+<li><strong>Ovoz yo'li (vote_path) ack bilan bog'liq:</strong> mavjud <code>vote_paths</code> [K] (bir martalik, hisob+tashabbus+sessiya+qurilma+kalit, 10 daqiqa) desktop kanalida <strong>faqat ilova ack'i</strong> bilan yaratiladi (<code>dk_ack</code> yozuvi: session, device, nonce, imzo). Ack Redis'da, brauzerga ko'rinmaydi.</li>
+<li><strong>Iste'mol paytida qayta tekshirish:</strong> <code>vote_path</code> iste'mol qilinayotganda (atomik, mavjud <code>UPDATE ... WHERE used_at IS NULL</code>) server presence jonli ekanini va ack mavjudligini <strong>yana</strong> tekshiradi (Redis Lua). Uzilgan bo'lsa: <code>403 device_offline</code>, hisob o'zgarmaydi, <code>vote_path</code> bekor.</li>
+<li><strong>Gate:</strong> grant (<code>vote-gate</code>) faqat shu tekshiruvdan keyin yaratiladi/sarflanadi; presence yo'q bo'lsa grant berilmaydi. Core'ga yetgan qaror baribir imzolangan, Core'dagi mavjud himoyalar (UNIQUE, manifest, kill-switch) saqlanadi.</li>
+</ol>
+<p><strong>Front orqali aylanib bo'lmasligi:</strong> <code>POST /vote</code> so'rovi (brauzer yoki skript) <code>vote_path</code> ni tashiydi. <code>vote_path</code> ack bo'lmasa <strong>yaratilmagan</strong>; ack ilova imzosi (TPM kaliti) + tirik presence bilan bo'ladi; serverda desktop kanali ovozi <code>dk</code> isboti bo'lmasa qabul qilinmaydi (yo'l bo'yicha: <code>Channel = desktop</code>). Veb-ovoz (mavjud <code>web</code> kanali) kompyuterda panel rejimi <code>off</code> yoki <code>app_only</code> bo'lsa <strong>umuman rad</strong> (mavjud kanal siyosati [K] <code>VoteChannelPolicy</code>: <code>web</code> | <code>app_qr</code> | <code>off</code>). Yangi rejim <code>desktop_app</code> qo'shiladi: kompyuterda faqat ro'yxatdan o'tgan ilova.</p>
+<p><strong>Chegara holatlar:</strong>
+- <em>Ovoz yuborilgan, javob kelmasdan kanal uzildi:</em> ovoz Core'da saqlangan bo'lishi mumkin. Idempotentlik mavjud (<code>UNIQUE (seasonId, voterKey)</code> [K], qayta urinish bir xil kvitansiya beradi). Ilova qayta ulangach foydalanuvchiga holat ko'rsatiladi.
+- <em>Grace (kechirim):</em> <code>offline_grace</code> standart 10 s (paneldan 0-60). 0 qat'iy, lekin Wi-Fi uzilib-ulanishda ko'p rad beradi. Grace faqat <strong>ovoz POST'i</strong> uchun, <code>vote_path</code> yaratish uchun ack baribir tirik kanal talab qiladi.
+- <em>Reconnect:</em> ilova eksponentsial backoff + to'liq jitter, <code>retry_after</code> ga bo'ysunadi (01-hujjat 1.5).
+- <em>Server tomonda hammasi uzilsa (Redis yo'q):</em> <strong>fail-closed</strong>: presence tekshiruvi javob bermasa ovoz yo'q (mavjud qoida [M]: javob bermagan ombor = TRY_LATER, hech qachon "ha" emas).</p>
+<h2 id="5-royxatdan-otish-reg-oqimi">5. Ro'yxatdan o'tish (reg) oqimi</h2>
+<p><img alt="dk-02 reg" src="chizmalar/dk-02-royxatdan-otish-oqimi.png" /></p>
+<p>Qadamlar (to'liq protokol 05-hujjatda):
+1. Ilova o'rnatiladi; <strong>kalit</strong> TPM/Enclave'da yaratiladi (eksport qilinmaydi), parametrlar xeshlanadi (02-hujjat §6).
+2. <code>register/begin</code> -&gt; server <strong>EK zanjirini</strong> ishlab chiqaruvchi CA allowlist bilan tekshiradi, MakeCredential challenge yuboradi.
+3. Ilova ActivateCredential + Quote bilan javob beradi =&gt; AK shu EK'li TPM'da ekani isbotlandi.
+4. Server <code>DeviceRegistry::register()</code> ga o'xshash mantiq bilan <strong>o'zgarmas imzo</strong> (EK/kalit HMAC) -&gt; <code>device_id</code> (reg raqami, 32 hex) yaratadi. Idempotent: bir xil EK ikkinchi reg yaratmaydi. <code>vote_device_registry</code> jadvaliga desktop kanali qo'shiladi (migratsiya, trigger qoidalari mavjud: yozilgandan keyin o'zgarmaydi [K]).
+5. <strong>Hisobga bog'lash:</strong> sayt (OneID sessiyasi) 6 xonali bir martalik kod beradi (5 daqiqa); ilova kodni qurilma imzosi bilan serverga yuboradi; server hisob &lt;-&gt; qurilma bog'lanishini yozadi. Ilova hech qachon OneID parolini/tokenini ko'rmaydi.
+6. Kanal ochiladi, sozlamalar (heartbeat, min versiya) qaytariladi.</p>
+<p>Reg raqami <strong>qurilmaga</strong> tegishli, hisobga emas. Bir qurilmaga bir nechta hisob (oila): limit 5 ovoz/mavsum (mavjud <code>DeviceGuard</code> [K], panel). Ovoz esa hisobdan keladi (OneID).</p>
+<h2 id="6-hisob-oneid-qurilma-telefon-2fa-ozaro-boglanishi">6. Hisob (OneID) &lt;-&gt; qurilma &lt;-&gt; telefon 2FA o'zaro bog'lanishi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qatlam</th>
+<th>Nima isbotlaydi</th>
+<th>Holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OneID</td>
+<td>fuqaro shaxsi (PINFL)</td>
+<td>[K] mavjud</td>
+</tr>
+<tr>
+<td>Reg qilingan kompyuter (desktop ilova)</td>
+<td>"ovoz haqiqiy apparatdan va ilova orqali"</td>
+<td>yangi</td>
+</tr>
+<tr>
+<td>Telefon 2FA</td>
+<td>ovoz profilga ulangan telefonda tasdiqlanadi (biometrik/qulf)</td>
+<td>[K] mavjud (<code>PHONE_CONFIRM</code>)</td>
+</tr>
+<tr>
+<td>Qurilma limiti</td>
+<td>5 ovoz/qurilma/mavsum</td>
+<td>[K] mavjud</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tavsiya: <strong>hammasi saqlanadi</strong>. Kompyuter ilovasi telefon 2FA'ni <strong>almashtirmaydi</strong>: u "yig'ilgan OneID loginlari bilan ommaviy ovoz" ga qarshi qo'shimcha qatlam (firibgarga har ovoz uchun alohida haqiqiy kompyuter kerak), telefon 2FA esa "fuqaroning o'z telefoni" omili. Ikkalasi bo'lsa ommaviy hujum narxi ko'tariladi (har hisob uchun telefon + kompyuter). Qaror kutayotgan savol: kompyuterda ovoz uchun telefon 2FA majburiy qoladimi? (00-hujjat, savol 3). Tavsiya: ha, qoladi (egasining 2026-11-24 qarori [M]).</p>
+<h2 id="7-server-tomonda-nazorat">7. Server tomonda nazorat</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Imkoniyat</th>
+<th>Qanday</th>
+<th>Holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qurilma bo'yicha ovoz hisobi</td>
+<td><code>vote_device_votes</code>, <code>vote_device_accounts</code> + reg <code>device_id</code> bo'yicha jamlama (panel: har qurilma, nechta ovoz)</td>
+<td>[K] mavjud jadvallar + yangi ko'rinish</td>
+</tr>
+<tr>
+<td>Limit</td>
+<td>5/mavsum (panel <code>/control/vote/devices</code>), trust darajasi bo'yicha qo'shimcha kvota (<code>desktop_soft</code> past)</td>
+<td>[K] <code>DeviceRegistryLimits</code></td>
+</tr>
+<tr>
+<td>Bloklash/karantin</td>
+<td><code>status</code>: <code>active|revoked|blocked|quarantined</code></td>
+<td>[K]</td>
+</tr>
+<tr>
+<td>Masofadan bekor qilish</td>
+<td>panel -&gt; <code>status=revoked</code>; gateway kanalga <code>revoke</code> buyrug'i yuboradi, ilova kalitni o'chiradi (ixtiyoriy), kanal yopiladi; ochiq <code>vote_path</code>/grant bekor</td>
+<td>yangi (gateway)</td>
+</tr>
+<tr>
+<td>Kill-switch</td>
+<td>mavjud ovoz kill-switch [K] (<code>vote_killswitch_events</code>) + desktop kanalini alohida o'chirish (<code>desktop_enabled=false</code>)</td>
+<td>[K]+yangi</td>
+</tr>
+<tr>
+<td>Minimal versiya</td>
+<td><code>min_app_version</code>: eski ilova kanal ulanmaydi, "yangilang" xabari</td>
+<td>yangi</td>
+</tr>
+<tr>
+<td>Drift</td>
+<td>parametr o'zgarsa jurnal va (panel) karantin</td>
+<td>[K]</td>
+</tr>
+<tr>
+<td>Jurnal</td>
+<td>audit_log (<code>vote.desktop.*</code>), ulanish/uzilish jurnali (<code>desktop_session</code>), <code>vote:audit</code> ga qo'shimcha tekshiruv: desktop ovozida ack yo'qligi</td>
+<td>yangi</td>
+</tr>
+<tr>
+<td>Superadmin</td>
+<td>to'liq ko'radi, hech qanday ogohlantirish/limit/sabab so'ralmaydi (audit jim)</td>
+<td>[M] qaror</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-mavjud-tizim-bilan-integratsiya-nuqtalari">8. Mavjud tizim bilan integratsiya nuqtalari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nuqta</th>
+<th>Fayl/jadval [K]</th>
+<th>O'zgarish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qurilma registri</td>
+<td><code>src/Modules/Vote/Device/DeviceRegistry.php</code>, <code>vote_device_registry</code> (immutable_fingerprint, trust_level, param_snapshot, status)</td>
+<td><code>channel</code> ga desktop OS'lari; yangi trust qiymatlari; <code>HARD_DESKTOP</code>; fingerprint EK'dan</td>
+</tr>
+<tr>
+<td>Ovoz yo'li</td>
+<td><code>src/Modules/Vote/Device/VotePaths.php</code> (<code>vote.paths.ttl</code>, atomik iste'mol)</td>
+<td>desktop kanalida yaratish sharti: ack; iste'mol sharti: presence</td>
+</tr>
+<tr>
+<td>Qurilma qo'riqchisi</td>
+<td><code>DeviceGuard</code>, <code>DeviceGate</code>, <code>DeviceMiddleware</code></td>
+<td>desktop kanali uchun <code>DeviceFacts</code> ga <code>presence</code> maydoni</td>
+</tr>
+<tr>
+<td>Kanal siyosati</td>
+<td><code>src/Modules/Vote/Channel/VoteChannelPolicy.php</code> (<code>web|app_qr|off</code>)</td>
+<td>yangi rejim <code>desktop_app</code></td>
+</tr>
+<tr>
+<td>Telefon 2FA</td>
+<td><code>src/Modules/Vote/Phone/*</code></td>
+<td>o'zgarmaydi</td>
+</tr>
+<tr>
+<td>Qurilma limiti sozlamalari</td>
+<td><code>DeviceRegistryLimits</code></td>
+<td>yangi kalitlar (06-hujjat §6)</td>
+</tr>
+<tr>
+<td>Ovoz Gate / Core</td>
+<td><code>src/Modules/Vote/Gate/*</code>, <code>services/vote-core</code></td>
+<td>Gate: presence jonli sharti; Core o'zgarmaydi</td>
+</tr>
+<tr>
+<td><code>vote_citizen_state</code> va fuqaro ovoz holati</td>
+<td>fuqaro ovoz holati hisoblagichi (2026-11-25 hisobotlari)</td>
+<td>kanal belgisi <code>desktop</code> qo'shiladi</td>
+</tr>
+<tr>
+<td>Registr agenti</td>
+<td>ob-docs/hisobot/2026-11-25-qurilma-registri.md (hozir boshqa agent ustida; fayl hali yo'q edi)</td>
+<td><strong>bu hujjat unga moslashadi, takrorlamaydi</strong>: desktop = registrning yangi kanali</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-ilovaga-ovoz-tanlovi-bilan-nima-uzatiladi-ovoz-siri">9. Ilovaga ovoz tanlovi bilan nima uzatiladi, ovoz siri</h2>
+<p><strong>Ilovaga (mahalliy kanal yoki server kanali orqali) uzatiladi:</strong> faqat <code>initiative_id</code> (ko'rsatish uchun), nonce <code>N</code>, <code>pair_code</code>. <strong>Uzatilmaydi:</strong> OneID tokeni, PINFL, telefon, ism. Ilova hisob shaxsini bilmaydi: u faqat "qurilma + nonce + tashabbus" ni imzolaydi.</p>
+<p><strong>Ovoz siri (mavjud model saqlanadi [M]):</strong> ovoz yozuvi (Mongo <code>votes</code>) <code>voterKey</code> (HMAC) bilan bog'langan, qurilma yozuvi (<code>vote_device_votes</code>) "bu qurilmadan N ta hisob ovoz berdi" deb saqlaydi, lekin <strong>kim qaysi tashabbusga</strong> degan bog'lanish qurilma jadvalida kvitansiya tokenisiz saqlanmaydi. Desktop ack yozuvi (<code>dk_ack</code>) Redis'da qisqa TTL bilan turadi va <code>session + device + nonce</code> ni saqlaydi, tashabbus id'si ichida; ovozdan keyin (TTL yoki iste'moldan) o'chiriladi. Ulanish jurnali (<code>desktop_session</code>) faqat ulandi/uzildi, ovoz mazmuni va hisob havolasi <strong>yo'q</strong> (qurilma darajasi). <strong>Xavf:</strong> server (va superadmin) hisob + qurilma + vaqt bo'yicha bog'lashi mumkin; bu mavjud tizimda ham shunday (superadmin = to'liq ega [M]); tashqi hujumchi uchun ovoz siri DB'dan tashqari oshkor bo'lmasligi kerak (jurnalda hisob+tashabbus birgalikda yozilmasin).</p>
+<h2 id="10-ochiq-texnik-qarorlar">10. Ochiq texnik qarorlar</h2>
+<ol>
+<li>Presence'ni Redis'da (Cluster/Sentinel) saqlash yoki gateway xotirasida + Redis lease: 01-hujjat 1.4.</li>
+<li>Gateway tili: Go (go-attestation, go-tpm) yoki Rust: 06-hujjat.</li>
+<li>mTLS yoki imzolangan WebSocket: tavsiya <strong>mTLS emas, TLS 1.3 + qurilma kaliti imzosi</strong> (ilova-darajasidagi challenge), chunki client-cert boshqaruvi (CA, bekor qilish, 1-4 mln sertifikat) og'ir; ikkalasi ham mumkin [T]. 05-hujjatda ikki variant.</li>
+<li>HTTP/3 (QUIC) yoki WebSocket vs gRPC: WebSocket oddiy va keng qo'llab-quvvatlanadi; gRPC streaming ham mos: [T] tavsiya WebSocket + binar/JSON freymlar.</li>
+</ol>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Chrome LNA: https://developer.chrome.com/blog/local-network-access ; https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access</li>
+<li>Firefox LNA: https://support.mozilla.org/en-US/kb/control-personal-device-local-network-permissions-firefox ; https://firefox-admin-docs.mozilla.org/reference/policies/localnetworkaccess/ ; https://bugzilla.mozilla.org/show_bug.cgi?id=903966</li>
+<li>Safari: https://bugs.webkit.org/show_bug.cgi?id=171934 ; https://developer.apple.com/forums/thread/120869 ; https://developer.apple.com/forums/thread/727831</li>
+<li>Zoom: https://www.rapid7.com/blog/post/2019/07/10/zoom-video-snooping-what-you-need-to-know/ ; https://nvd.nist.gov/vuln/detail/cve-2019-13450 ; https://www.bankinfosecurity.com/zoom-reverses-course-removes-local-web-server-a-12760</li>
+<li>Web eID: https://github.com/web-eid/web-eid-system-architecture-doc ; https://github.com/web-eid/web-eid-webextension ; https://developer.mozilla.org/Add-ons/WebExtensions/Native_messaging</li>
+<li>Plex sertifikat tajribasi: https://forums.plex.tv/t/stuck-plex-direct-certificate-unknown-ca-on-all-https-connections-macos/940582</li>
+<li>Repo [K]: <code>src/Modules/Vote/Device/{DeviceRegistry,VotePaths,DeviceGuard,DeviceGate}.php</code>, <code>src/Modules/Vote/Channel/VoteChannelPolicy.php</code>, <code>src/Modules/Vote/Phone/*</code>, <code>ob-docs/vote/QURILMA-SIYOSATI.md</code> §2b-2c, §12-14, <code>ob-docs/api/mobil-deeplink.md</code>, <code>mobil-telefon-ulash.md</code>, <code>mobil-firebase-qurilma.md</code>, <code>ob-docs/arxitektura/MALUMOTLAR-ARXITEKTURASI.md</code> §2.2, <code>ob-docs/deploy/50-20MLN-VA-PROD-ARXITEKTURA.md</code> §3.2.</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>Edge LNA xulq-atvori Chrome bilan bir xil deb faraz qilingan; Edge hujjati topilmadi.</li>
+<li>Origin/Host tekshiruvi qoidalari, WebSocket CORS qo'llamasligi: umumiy bilim, alohida manba keltirilmagan.</li>
+<li>Public CA localhost/IP uchun sertifikat bermaydi: taxmin (CA/B talablari bo'yicha), tekshirilmagan.</li>
+<li>TLS+imzo vs mTLS tanlovi, gateway texnologiyasi: loyiha tavsiyasi, PoC bilan tasdiqlanadi.</li>
+<li><code>desktop_app</code> kanal rejimi, <code>dk_ack</code>, <code>desktop_session</code>: yangi, hali mavjud emas; nomlar shartli.</li>
+<li>Bu hujjat yozilganda <code>2026-11-25-qurilma-registri.md</code> hisoboti hali yo'q edi; registr kodi (<code>DeviceRegistry.php</code>) o'qildi, uning yakuniy shakli o'zgarishi mumkin.</li>
+</ol></main></body></html>

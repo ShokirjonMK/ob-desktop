@@ -1,0 +1,21 @@
+# yig'ish natijalari (Mac) va SwiftPM keshi (Linux testlari obmac-build volume'da)
+/build/
+/dist/
+/.build/
+/.swiftpm/
+/ObOvoz.xcodeproj/
+*.xcarchive
+# prod bootstrap (pinlar, kalitlar) repoga kirmaydi; namunasi: Resources/bootstrap.prod.json.example
+/Resources/bootstrap.prod.json
+*.p12
+*.p8
+*.cer
+*.provisionprofile
+*.mobileprovision
+*.keychain
+*.keychain-db
+.env
+.env.*
+# notarytool / App Store Connect API kalitlari
+AuthKey_*.p8
+/Resources/*.local.json

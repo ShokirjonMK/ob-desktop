@@ -1,0 +1,157 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "consent.json",
+  "about": "PROTOCOL.md 2.5: consent modes: consent modes. download_ok = POST download/token (site mode needs consent {version, lang}); register_ok = register/begin (app_short / app_full need the app consent object with the CURRENT version). Refusal: bad_schema $.consent. The link (site/link/begin) in site mode: only an account with a download row that carries consent.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "cases": [
+    {
+      "mode": "site",
+      "current": "2026-11-27",
+      "consent": null,
+      "download_ok": false,
+      "register_ok": true
+    },
+    {
+      "mode": "site",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "site",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-01-01",
+        "lang": "uz"
+      },
+      "download_ok": false,
+      "register_ok": true
+    },
+    {
+      "mode": "site",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "xx"
+      },
+      "download_ok": false,
+      "register_ok": true
+    },
+    {
+      "mode": "app_short",
+      "current": "2026-11-27",
+      "consent": null,
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "app_short",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "app_short",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-01-01",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "app_short",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "xx"
+      },
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "app_full",
+      "current": "2026-11-27",
+      "consent": null,
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "app_full",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "app_full",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-01-01",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "app_full",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "xx"
+      },
+      "download_ok": true,
+      "register_ok": false
+    },
+    {
+      "mode": "off",
+      "current": "2026-11-27",
+      "consent": null,
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "off",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "off",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-01-01",
+        "lang": "uz"
+      },
+      "download_ok": true,
+      "register_ok": true
+    },
+    {
+      "mode": "off",
+      "current": "2026-11-27",
+      "consent": {
+        "version": "2026-11-27",
+        "lang": "xx"
+      },
+      "download_ok": true,
+      "register_ok": true
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/common.json",
+  "title": "OB desktop v1: common definitions",
+  "$defs": {
+    "hex64": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "hash_h": { "description": "H-class field: client hash (64 lower hex) or null (value absent/invalid)", "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+    "device_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "reg_number": { "type": "string", "pattern": "^OB-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]$" },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})$" },
+    "consent_version": { "description": "YYYY-MM-DD or YYYY-MM-DD.n", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(\\.[0-9]{1,3})?$" },
+    "ts_ms": { "description": "Unix time, milliseconds (server-adjusted on the app)", "type": "integer", "minimum": 1600000000000, "maximum": 4102444800000 },
+    "b64u": { "description": "base64url without padding", "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 16384 },
+    "nonce16": { "description": "16 random bytes, base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{22}$" },
+    "nonce32": { "description": "32 random bytes, base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "token24": { "description": "24 random bytes (192 bit), base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{32}$" },
+    "sig_rs256": { "description": "RSASSA-PKCS1-v1_5/SHA-256, RSA-2048: 256 bytes, base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{342}$" },
+    "sig_es256": { "description": "ECDSA P-256/SHA-256, raw r||s (64 bytes), base64url: the Secure Enclave DSK of a Mac (APPLE.md)", "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "sig_dsk": { "description": "a DSK signature: RS256 (TPM computer) or ES256 (Mac, APPLE.md 7)", "oneOf": [ { "$ref": "#/$defs/sig_rs256" }, { "$ref": "#/$defs/sig_es256" } ] },
+    "apple_assertion": { "description": "macOS only (APPLE.md 7): App Attest assertion (CBOR, base64url) with clientDataHash = SHA-256 of the same M(label, doc) the DSK signs (doc without sig and assertion); absent on Windows / Linux", "type": "string", "pattern": "^[A-Za-z0-9_-]+$", "maxLength": 5462 },
+    "sig_ed25519": { "description": "Ed25519 signature: 64 bytes, base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "kid": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,40}$" },
+    "kid_v2": { "description": "v2 server key id (CRYPTO-v2.md 3.1): ShokirjonMK = prod build, MKdev = dev build; role root | srv | rel | upd; YYYY or YYYYMMDD, optional backup letter. v1 documents keep the v1 kid pattern", "type": "string", "pattern": "^(ShokirjonMK|MKdev)-(root|srv|rel|upd)-[0-9]{4}([0-9]{4})?[a-z]?$" },
+    "kch": { "description": "v2: hex(SHA-256(OB-CJ1(kcert with sig))) of the signing key's certificate", "$ref": "#/$defs/hex64" },
+    "x25519_pub": { "description": "v2: X25519 public key, 32 bytes, base64url (43 chars)", "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "proto": { "description": "protocol version: 1 (v1) or 2 (v2)", "type": "integer", "enum": [1, 2] },
+    "text": { "description": "R-class display text (INVENTORY.md 4.1): no control/line-separator characters", "type": ["string", "null"], "maxLength": 256, "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$" },
+    "platform": { "type": "string", "enum": ["windows", "linux", "macos"] },
+    "arch": { "type": "string", "enum": ["x64", "arm64"] },
+    "channel": { "type": "string", "enum": ["stable", "pilot"] },
+    "app": {
+      "type": "object", "additionalProperties": false, "required": ["version", "platform", "arch"],
+      "properties": {
+        "version": { "$ref": "#/$defs/semver" },
+        "build": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,40}$" },
+        "platform": { "$ref": "#/$defs/platform" },
+        "arch": { "$ref": "#/$defs/arch" },
+        "channel": { "$ref": "#/$defs/channel" }
+      }
+    },
+    "drift": {
+      "type": "object", "additionalProperties": false, "required": ["hard", "soft", "signal"],
+      "properties": {
+        "hard": { "type": "array", "items": { "$ref": "#/$defs/component" }, "maxItems": 32 },
+        "soft": { "type": "array", "items": { "$ref": "#/$defs/component" }, "maxItems": 32 },
+        "signal": { "type": "array", "items": { "$ref": "#/$defs/component" }, "maxItems": 32 }
+      }
+    },
+    "component": { "type": "string", "pattern": "^[a-z_]{1,16}$" },
+    "fp": {
+      "description": "Client-computed fingerprint (INVENTORY.md 6); the server recomputes and compares",
+      "type": "object", "additionalProperties": false, "required": ["v", "components", "all"],
+      "properties": {
+        "v": { "const": 1 },
+        "components": {
+          "type": "object", "additionalProperties": false,
+          "required": ["bios", "board", "cpu", "disk", "gpu", "lan", "machine_id", "manufacturer", "model", "net", "os", "os_build", "ram", "remote", "screen", "secure_boot", "serial", "sysdisk", "tpm_fw", "tpm_mfr", "usb", "virt"],
+          "patternProperties": { "^[a-z_]{1,16}$": { "$ref": "#/$defs/hash_h" } }
+        },
+        "all": { "$ref": "#/$defs/hex64" }
+      }
+    },
+    "quote": {
+      "description": "TPM2_Quote by the AK: attest = TPMS_ATTEST bytes, sig = raw RSA signature (from TPMT_SIGNATURE), pcr_values = SHA-256 bank values in the order of the requested PCR list",
+      "type": "object", "additionalProperties": false, "required": ["attest", "sig", "pcr_values"],
+      "properties": {
+        "attest": { "$ref": "#/$defs/b64u" },
+        "sig": { "$ref": "#/$defs/sig_rs256" },
+        "pcr_values": { "type": "array", "items": { "$ref": "#/$defs/hex64" }, "minItems": 1, "maxItems": 24 }
+      }
+    },
+    "tamper_name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+    "tamper": {
+      "description": "dk-tamper-1 (TAMPER.md 2): what the app observed about itself; advisory, the server decides. flags and mods sorted ascending (bytewise), unique.",
+      "type": "object", "additionalProperties": false, "required": ["v", "bin_sha256", "code_sig", "flags"],
+      "properties": {
+        "v": { "const": 1 },
+        "bin_sha256": { "$ref": "#/$defs/hex64" },
+        "code_sig": { "enum": ["valid", "untrusted_root", "invalid", "unsigned", "unsupported", "error"] },
+        "signer": { "$ref": "#/$defs/hex64" },
+        "flags": { "type": "array", "items": { "$ref": "#/$defs/tamper_name" }, "maxItems": 16, "uniqueItems": true },
+        "mods": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._+-]{0,63}$" }, "minItems": 1, "maxItems": 16, "uniqueItems": true }
+      }
+    },
+    "vote_block": {
+      "description": "TAMPER.md 5: the computer may not vote until `until` (server time, ms) because of these signals",
+      "type": "object", "additionalProperties": false, "required": ["signals", "until"],
+      "properties": {
+        "signals": { "type": "array", "items": { "$ref": "#/$defs/tamper_name" }, "minItems": 1, "maxItems": 32, "uniqueItems": true },
+        "until": { "$ref": "#/$defs/ts_ms" }
+      }
+    }
+  }
+}

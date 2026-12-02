@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="m0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0f766e"/></marker><marker id="m1d4ed8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1d4ed8"/></marker><marker id="mb91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#b91c1c"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker><marker id="mc2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c2410c"/></marker><marker id="m15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#15803d"/></marker></defs>
+<rect width="1600" height="1060" fill="#f8fafc"/>
+<text x="30" y="38" font-size="24" font-weight="700" fill="#0f172a">dk-01. Kompyuter ilovasi: umumiy arxitektura (tavsiya: gibrid C)</text>
+<text x="30" y="62" font-size="13" fill="#475569">Ovoz faqat ro&#x27;yxatdan o&#x27;tgan kompyuterdan, ilova bilan server o&#x27;rtasidagi tirik kanal bor paytda. Belgilar: [K] kodda bor, [T] yangi (loyiha).</text>
+<rect x="30" y="100" width="640" height="640" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.6" stroke-dasharray="7 4"/>
+<rect x="42.0" y="89" width="331" height="22" rx="11" fill="#334155"/>
+<text x="53.0" y="105.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="start">Fuqaro kompyuteri (Windows / macOS / Linux)</text>
+<rect x="50" y="130" width="600" height="150" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.7"/>
+<text x="60.0" y="151.5" font-size="13.5" font-weight="700" fill="#1d4ed8" text-anchor="start">Brauzer: ovoz sayti (HTTPS, OneID sessiyasi) [K]</text>
+<text x="60.0" y="170.4" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Fuqaro OneID bilan kiradi, tashabbusni tanlaydi.</text>
+<text x="60.0" y="186.2" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Sayt JS: ilovani topadi (127.0.0.1 portlar), &#x27;pair kod&#x27; beradi.</text>
+<text x="60.0" y="202.1" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Ovoz tugmasi faqat &#x27;qurilma onlayn&#x27; holatida faol (server aytadi).</text>
+<rect x="50" y="330" width="600" height="250" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+<text x="60.0" y="351.5" font-size="13.5" font-weight="700" fill="#0f766e" text-anchor="start">OB Desktop ilovasi [T] (fon xizmati + kichik oyna)</text>
+<text x="60.0" y="370.4" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Mahalliy server: 127.0.0.1:47831..47835 (WebSocket), Origin va token tekshiruvi.</text>
+<text x="60.0" y="386.2" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Server kanali: wss + mTLS (qurilma kaliti), heartbeat 20-30 s.</text>
+<text x="60.0" y="402.1" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Ro&#x27;yxatdan o&#x27;tish: kalit yaratish, EK sertifikati, attestatsiya (AK, quote).</text>
+<text x="60.0" y="418.0" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Parametrlar yig&#x27;ish: faqat xeshlanadi, xom ma&#x27;lumot ketmaydi.</text>
+<text x="60.0" y="433.9" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Ovoz tasdig&#x27;i: foydalanuvchi oynada bosadi (va OS qulfi/Hello/Touch ID).</text>
+<text x="60.0" y="449.7" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Avto-yangilash, versiya bildirish, kill-switch ga bo&#x27;ysunish.</text>
+<rect x="50" y="620" width="290" height="100" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.7"/>
+<text x="60.0" y="640.5" font-size="12.5" font-weight="700" fill="#7c3aed" text-anchor="start">OS xavfsizlik moduli</text>
+<text x="60.0" y="658.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">TPM 2.0 (Windows TBS/PCP, Linux tpm2-tss),</text>
+<text x="60.0" y="673.8" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Secure Enclave (macOS), Keychain</text>
+<rect x="360" y="620" width="290" height="100" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.7"/>
+<text x="370.0" y="640.5" font-size="12.5" font-weight="700" fill="#64748b" text-anchor="start">Qurilma parametrlari</text>
+<text x="370.0" y="658.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">SMBIOS, MachineGuid/IOPlatformUUID,</text>
+<text x="370.0" y="673.8" font-size="11" font-weight="400" fill="#334155" text-anchor="start">machine-id, disk, CPU, GPU, OS (xesh)</text>
+<rect x="700" y="100" width="160" height="640" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 4"/>
+<rect x="712.0" y="89" width="83" height="22" rx="11" fill="#b45309"/>
+<text x="723.0" y="105.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="start">Internet</text>
+<rect x="890" y="100" width="680" height="900" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6" stroke-dasharray="7 4"/>
+<rect x="902.0" y="89" width="307" height="22" rx="11" fill="#1d4ed8"/>
+<text x="913.0" y="105.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="start">Open Budget serveri (O&#x27;zbekiston DM, K8s)</text>
+<rect x="910" y="130" width="640" height="100" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.7"/>
+<text x="920.0" y="151.0" font-size="13" font-weight="700" fill="#b45309" text-anchor="start">nginx / WAF / CDN [K]</text>
+<text x="920.0" y="169.8" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">sayt va API trafigi; ilova kanali uchun ALOHIDA host (gw.&lt;domen&gt;), CDN&#x27;siz, L4/L7</text>
+<rect x="910" y="255" width="305" height="175" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.7"/>
+<text x="920.0" y="276.0" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="start">PHP sayt/API (Yii3) [K]</text>
+<text x="920.0" y="294.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">OneID kirish, kabinet, ovoz sahifasi,</text>
+<text x="920.0" y="309.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">eligibility, DeviceGuard, vote_paths,</text>
+<text x="920.0" y="324.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">yangi: desktop kanal + &#x27;presence&#x27; tekshiruvi [T]</text>
+<rect x="1245" y="255" width="305" height="175" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+<text x="1255.0" y="276.0" font-size="13" font-weight="700" fill="#0f766e" text-anchor="start">Presence/Gateway [T] (Go/Rust)</text>
+<text x="1255.0" y="294.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">wss + mTLS tugatadi, challenge,</text>
+<text x="1255.0" y="309.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">heartbeat, TTL; 250 k ulanish/tugun;</text>
+<text x="1255.0" y="324.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">buyruq kanali: bekor, kill, versiya</text>
+<rect x="910" y="460" width="305" height="150" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.7"/>
+<text x="920.0" y="481.0" font-size="13" font-weight="700" fill="#7c3aed" text-anchor="start">Qurilma registri (PG) [K]</text>
+<text x="920.0" y="499.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">vote_device_registry: o&#x27;zgarmas imzo,</text>
+<text x="920.0" y="514.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">param_snapshot (xesh), drift, status,</text>
+<text x="920.0" y="529.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">trust_level; + desktop_* darajalar [T]</text>
+<rect x="1245" y="460" width="305" height="150" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.7"/>
+<text x="1255.0" y="481.0" font-size="13" font-weight="700" fill="#b91c1c" text-anchor="start">Redis presence [T]</text>
+<text x="1255.0" y="499.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">dk:pres:&lt;device&gt;  TTL = 2.5 x heartbeat</text>
+<text x="1255.0" y="514.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">dk:nonce:&lt;n&gt;  bir martalik</text>
+<text x="1255.0" y="529.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">~200 B/qurilma (280 MB @1,4 mln)</text>
+<rect x="910" y="640" width="305" height="150" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.7"/>
+<text x="920.0" y="661.0" font-size="13" font-weight="700" fill="#c2410c" text-anchor="start">vote-gate + Vote Core [K]</text>
+<text x="920.0" y="679.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">grant (Redis), imzolangan qaror,</text>
+<text x="920.0" y="694.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Core: Mongo yozuvi, kvitansiya</text>
+<text x="920.0" y="709.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">Gate&#x27;ga yangi shart: presence jonli [T]</text>
+<rect x="1245" y="640" width="305" height="150" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.7"/>
+<text x="1255.0" y="661.0" font-size="13" font-weight="700" fill="#15803d" text-anchor="start">Panel (control/admin) [K+T]</text>
+<text x="1255.0" y="679.2" font-size="11" font-weight="400" fill="#334155" text-anchor="start">sozlamalar: heartbeat, TTL, grace, limit,</text>
+<text x="1255.0" y="694.4" font-size="11" font-weight="400" fill="#334155" text-anchor="start">qurilmalar ro&#x27;yxati, bekor qilish,</text>
+<text x="1255.0" y="709.6" font-size="11" font-weight="400" fill="#334155" text-anchor="start">kill-switch, min versiya, ommaviy holat</text>
+<rect x="910" y="820" width="640" height="150" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.7"/>
+<text x="920.0" y="841.0" font-size="13" font-weight="700" fill="#334155" text-anchor="start">Nazorat va jurnal [K+T]</text>
+<text x="920.0" y="859.8" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">audit_log, vote_device_events, vote_integrity_findings; yangi: desktop_session jurnali (ulanish/uzilish).</text>
+<text x="920.0" y="875.6" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Server qurilma bo&#x27;yicha: nechta ovoz, oxirgi ko&#x27;rinish, drift, versiya. Superadmin = to&#x27;liq ega (cheklovsiz ko&#x27;radi).</text>
+<path d="M350.0,280.0 L350.0,330.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)" marker-start="url(#m0f766e)"/>
+<rect x="436.2" y="300.0" width="127.7" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="500.0" y="312.0" font-size="11" font-weight="600" fill="#0f766e" text-anchor="middle">127.0.0.1 WS (mahalliy)</text>
+<path d="M650.0,190.0 L910.0,190.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#m1d4ed8)" marker-start="url(#m1d4ed8)"/>
+<rect x="691.7" y="166.0" width="176.6" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="780.0" y="178.0" font-size="11" font-weight="600" fill="#1d4ed8" text-anchor="middle">HTTPS: sayt, OneID, ovoz POST</text>
+<path d="M650.0,470.0 L1245.0,380.0" fill="none" stroke="#0f766e" stroke-width="2.6" marker-end="url(#m0f766e)" marker-start="url(#m0f766e)"/>
+<rect x="701.6" y="428.0" width="156.8" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="780.0" y="440.0" font-size="11" font-weight="600" fill="#0f766e" text-anchor="middle">wss + mTLS: DOIMIY kanal</text>
+<path d="M1397.0,430.0 L1397.0,460.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="1436.0" y="438.0" width="45.4" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1440.0" y="450.0" font-size="11" font-weight="600" fill="#b91c1c" text-anchor="start">SETEX</text>
+<path d="M1245.0,410.0 L1215.0,500.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="1127.2" y="443.0" width="66.8" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1190.0" y="455.0" font-size="11" font-weight="600" fill="#7c3aed" text-anchor="end">ro&#x27;yxat, drift</text>
+<path d="M1062.0,610.0 L1062.0,640.0" fill="none" stroke="#c2410c" stroke-width="1.7" marker-end="url(#mc2410c)"/>
+<rect x="989.9" y="616.0" width="144.2" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1062.0" y="628.0" font-size="11" font-weight="600" fill="#c2410c" text-anchor="middle">grant (presence jonli bo&#x27;lsa)</text>
+<path d="M1397.0,640.0 L1397.0,610.0" fill="none" stroke="#15803d" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m15803d)"/>
+<rect x="1436.0" y="616.0" width="72.2" height="18.3" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1440.0" y="628.0" font-size="11" font-weight="600" fill="#15803d" text-anchor="start">sozlama, kill</text>
+<rect x="30" y="770" width="640" height="230" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.7"/>
+<text x="40.0" y="791.5" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="start">Asosiy qoida</text>
+<text x="40.0" y="810.7" font-size="11.8" font-weight="400" fill="#334155" text-anchor="start">1. Kompyuterdan ovoz FAQAT ro&#x27;yxatdagi (reg), &#x27;active&#x27; qurilmadan.</text>
+<text x="40.0" y="827.0" font-size="11.8" font-weight="400" fill="#334155" text-anchor="start">2. Server ovozga ruxsatni (vote_path) faqat ilovaning server kanali orqali kelgan tasdiqdan keyin beradi.</text>
+<text x="40.0" y="843.2" font-size="11.8" font-weight="400" fill="#334155" text-anchor="start">3. Kanal uzilsa (TTL tugasa) ruxsat darhol o&#x27;chadi: ovoz yo&#x27;li, grant bekor.</text>
+<text x="40.0" y="859.5" font-size="11.8" font-weight="400" fill="#334155" text-anchor="start">4. Brauzerdan keladigan so&#x27;rov o&#x27;zi hech narsa isbotlamaydi: u faqat &#x27;tarjimon&#x27;.</text>
+<text x="40.0" y="875.8" font-size="11.8" font-weight="400" fill="#334155" text-anchor="start">5. Hamma raqamlar paneldan: heartbeat, TTL, grace, limit.</text>
+<circle cx="350" cy="280" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="350" y="284.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="650" cy="190" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="650" y="194.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="650" cy="470" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="650" y="474.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="1397" cy="430" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="1397" y="434.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="1245" cy="410" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="1245" y="414.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<circle cx="1062" cy="610" r="11" fill="#c2410c" stroke="#fff" stroke-width="2"/><text x="1062" y="614.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<circle cx="1397" cy="640" r="11" fill="#15803d" stroke="#fff" stroke-width="2"/><text x="1397" y="644.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+</svg>

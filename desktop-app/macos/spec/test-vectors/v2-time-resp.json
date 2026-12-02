@@ -1,0 +1,217 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 2,
+  "file": "v2-time-resp.json",
+  "about": "CRYPTO-v2.md 5 and 11. time: GET /api/desktop/v2/time?n=<16 B> answer, sig = Ed25519(srv) over M(L/time, {kch, kid, n, server_time}); time_cases: the app accepts the offset only with a valid signature, its own n and RTT <= 5 s (else E-TM-1, offset not applied). rest_request: REST v2 request signature, sig = RS256(DSK) over M(L/req, {v:2, d, m, p, ts, n, b, a, s, k}). rest_response: X-DK-Resp-Sig = Ed25519(srv) over M(L/resp, {n, st, b, t}).",
+  "generator": "spec/tools/gen_vectors_v2.mjs (run by gen_vectors.mjs)",
+  "kcert_ref": "v2-kcert.json#kcerts.srv_prod",
+  "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+  "time": {
+    "request_n": "wDw5Yx_M3ivgZsZMC27AGA",
+    "response": {
+      "server_time": 1796169600123,
+      "n": "wDw5Yx_M3ivgZsZMC27AGA",
+      "kid": "ShokirjonMK-srv-20261201",
+      "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+      "sig": "tbWDS_eTvK6G7_vaBuSxBIXFIO6v6a6WeEgfeild7myhAjOswNmij51r2w4WP6u-ptOkquwVQRVSVWEuOlBhBQ"
+    },
+    "message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f74696d65007b226b6368223a2263363636353061373866646233643239346464346432323830643437653661656266303430376537653763613662653232376537393862383466613038366632222c226b6964223a2253686f6b69726a6f6e4d4b2d7372762d3230323631323031222c226e223a227744773559785f4d336976675a735a4d433237414741222c227365727665725f74696d65223a313739363136393630303132337d"
+  },
+  "time_cases": [
+    {
+      "name": "ok_offset",
+      "input": {
+        "response": {
+          "server_time": 1796169600123,
+          "n": "wDw5Yx_M3ivgZsZMC27AGA",
+          "kid": "ShokirjonMK-srv-20261201",
+          "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+          "sig": "tbWDS_eTvK6G7_vaBuSxBIXFIO6v6a6WeEgfeild7myhAjOswNmij51r2w4WP6u-ptOkquwVQRVSVWEuOlBhBQ"
+        },
+        "sent_n": "wDw5Yx_M3ivgZsZMC27AGA",
+        "t_send": 1796169000000,
+        "t_recv": 1796169000240
+      },
+      "expect": {
+        "ok": true,
+        "offset": 600003
+      }
+    },
+    {
+      "name": "other_nonce",
+      "input": {
+        "response": {
+          "server_time": 1796169600123,
+          "n": "wDw5Yx_M3ivgZsZMC27AGA",
+          "kid": "ShokirjonMK-srv-20261201",
+          "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+          "sig": "tbWDS_eTvK6G7_vaBuSxBIXFIO6v6a6WeEgfeild7myhAjOswNmij51r2w4WP6u-ptOkquwVQRVSVWEuOlBhBQ"
+        },
+        "sent_n": "OYuZe6vty7dTSutmRqnk3A",
+        "t_send": 1796169000000,
+        "t_recv": 1796169000240
+      },
+      "expect": {
+        "ok": false,
+        "code": "E-TM-1",
+        "reason": "n_mismatch"
+      }
+    },
+    {
+      "name": "server_time_changed",
+      "input": {
+        "response": {
+          "server_time": 1795910400123,
+          "n": "wDw5Yx_M3ivgZsZMC27AGA",
+          "kid": "ShokirjonMK-srv-20261201",
+          "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+          "sig": "tbWDS_eTvK6G7_vaBuSxBIXFIO6v6a6WeEgfeild7myhAjOswNmij51r2w4WP6u-ptOkquwVQRVSVWEuOlBhBQ"
+        },
+        "sent_n": "wDw5Yx_M3ivgZsZMC27AGA",
+        "t_send": 1796169000000,
+        "t_recv": 1796169000240
+      },
+      "expect": {
+        "ok": false,
+        "code": "E-TM-1",
+        "reason": "E-KC-3"
+      }
+    },
+    {
+      "name": "rtt_over_5s",
+      "input": {
+        "response": {
+          "server_time": 1796169600123,
+          "n": "wDw5Yx_M3ivgZsZMC27AGA",
+          "kid": "ShokirjonMK-srv-20261201",
+          "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+          "sig": "tbWDS_eTvK6G7_vaBuSxBIXFIO6v6a6WeEgfeild7myhAjOswNmij51r2w4WP6u-ptOkquwVQRVSVWEuOlBhBQ"
+        },
+        "sent_n": "wDw5Yx_M3ivgZsZMC27AGA",
+        "t_send": 1796169000000,
+        "t_recv": 1796169005001
+      },
+      "expect": {
+        "ok": false,
+        "code": "E-TM-1",
+        "reason": "rtt"
+      }
+    }
+  ],
+  "rest_request": {
+    "headers": {
+      "X-DK-Proto": "2",
+      "X-DK-App": "windows/x64/1.3.0/stable",
+      "X-DK-Device": "1af48ff0deb8cf2eacaae322afc06376",
+      "X-DK-Ts": "1796169601000",
+      "X-DK-Nonce": "N6F78oMm3GEC12G62XqTrQ",
+      "X-DK-Sid": "7_VkNJuhYPme-MsC1LFhbQ",
+      "X-DK-Kid": "ShokirjonMK-srv-20261201",
+      "X-DK-Sig": "wABujkhMrzEyFm51I8cnTNzfChuvzepLGI9ydjl23aM2CInqo16pSHcReGaPbS5u7wOpsq0HHQ2OrrmKxp5YGk10VOmo5Rk1yixkLjFVZ5nOUUW4li51PXEWuwXoG7MDsSkmFnL4x58ViwM_dXMGhDBTQOSvKj6F6_5VjErKj2mlLYo3fTi3IC8PGEX2OxkqHkycg4jEa9XJTl1stCUHVBXyFJ62rvJBwdyK907JeqXmCMNWAbBsSrYO_cO9Gqd2I8zWTE72RDZfkBjByyFO2iwlmiHk0-_O9ghyz0xbiZpZvIP1m4T7yeM4X4ifPgcPqYm7ZnRYqyF49iNzmDBYjQ"
+    },
+    "body": "{\"platform\":\"windows\",\"arch\":\"x64\",\"channel\":\"stable\",\"current_version\":\"1.3.0\"}",
+    "doc": {
+      "v": 2,
+      "d": "1af48ff0deb8cf2eacaae322afc06376",
+      "m": "POST",
+      "p": "/api/desktop/v1/update/check",
+      "ts": 1796169601000,
+      "n": "N6F78oMm3GEC12G62XqTrQ",
+      "b": "82e9f672831a5fe99c503667b436a65775bee5aa722aefd2e579d0589dbdfc50",
+      "a": "windows/x64/1.3.0/stable",
+      "s": "7_VkNJuhYPme-MsC1LFhbQ",
+      "k": "ShokirjonMK-srv-20261201"
+    },
+    "canonical": "{\"a\":\"windows/x64/1.3.0/stable\",\"b\":\"82e9f672831a5fe99c503667b436a65775bee5aa722aefd2e579d0589dbdfc50\",\"d\":\"1af48ff0deb8cf2eacaae322afc06376\",\"k\":\"ShokirjonMK-srv-20261201\",\"m\":\"POST\",\"n\":\"N6F78oMm3GEC12G62XqTrQ\",\"p\":\"/api/desktop/v1/update/check\",\"s\":\"7_VkNJuhYPme-MsC1LFhbQ\",\"ts\":1796169601000,\"v\":2}",
+    "message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f726571007b2261223a2277696e646f77732f7836342f312e332e302f737461626c65222c2262223a2238326539663637323833316135666539396335303336363762343336613635373735626565356161373232616566643265353739643035383964626466633530222c2264223a223161663438666630646562386366326561636161653332326166633036333736222c226b223a2253686f6b69726a6f6e4d4b2d7372762d3230323631323031222c226d223a22504f5354222c226e223a224e364637386f4d6d3347454331324736325871547251222c2270223a222f6170692f6465736b746f702f76312f7570646174652f636865636b222c2273223a22375f566b4e4a756859506d652d4d7343314c46686251222c227473223a313739363136393630313030302c2276223a327d",
+    "sig_b64u": "wABujkhMrzEyFm51I8cnTNzfChuvzepLGI9ydjl23aM2CInqo16pSHcReGaPbS5u7wOpsq0HHQ2OrrmKxp5YGk10VOmo5Rk1yixkLjFVZ5nOUUW4li51PXEWuwXoG7MDsSkmFnL4x58ViwM_dXMGhDBTQOSvKj6F6_5VjErKj2mlLYo3fTi3IC8PGEX2OxkqHkycg4jEa9XJTl1stCUHVBXyFJ62rvJBwdyK907JeqXmCMNWAbBsSrYO_cO9Gqd2I8zWTE72RDZfkBjByyFO2iwlmiHk0-_O9ghyz0xbiZpZvIP1m4T7yeM4X4ifPgcPqYm7ZnRYqyF49iNzmDBYjQ"
+  },
+  "rest_request_negative": [
+    {
+      "name": "app_header_changed_after_signing",
+      "doc": {
+        "v": 2,
+        "d": "1af48ff0deb8cf2eacaae322afc06376",
+        "m": "POST",
+        "p": "/api/desktop/v1/update/check",
+        "ts": 1796169601000,
+        "n": "N6F78oMm3GEC12G62XqTrQ",
+        "b": "82e9f672831a5fe99c503667b436a65775bee5aa722aefd2e579d0589dbdfc50",
+        "a": "windows/x64/9.9.9/stable",
+        "s": "7_VkNJuhYPme-MsC1LFhbQ",
+        "k": "ShokirjonMK-srv-20261201"
+      },
+      "sig_b64u": "wABujkhMrzEyFm51I8cnTNzfChuvzepLGI9ydjl23aM2CInqo16pSHcReGaPbS5u7wOpsq0HHQ2OrrmKxp5YGk10VOmo5Rk1yixkLjFVZ5nOUUW4li51PXEWuwXoG7MDsSkmFnL4x58ViwM_dXMGhDBTQOSvKj6F6_5VjErKj2mlLYo3fTi3IC8PGEX2OxkqHkycg4jEa9XJTl1stCUHVBXyFJ62rvJBwdyK907JeqXmCMNWAbBsSrYO_cO9Gqd2I8zWTE72RDZfkBjByyFO2iwlmiHk0-_O9ghyz0xbiZpZvIP1m4T7yeM4X4ifPgcPqYm7ZnRYqyF49iNzmDBYjQ",
+      "expect": "bad_signature"
+    },
+    {
+      "name": "signed_with_v1_label",
+      "doc": {
+        "v": 2,
+        "d": "1af48ff0deb8cf2eacaae322afc06376",
+        "m": "POST",
+        "p": "/api/desktop/v1/update/check",
+        "ts": 1796169601000,
+        "n": "N6F78oMm3GEC12G62XqTrQ",
+        "b": "82e9f672831a5fe99c503667b436a65775bee5aa722aefd2e579d0589dbdfc50",
+        "a": "windows/x64/1.3.0/stable",
+        "s": "7_VkNJuhYPme-MsC1LFhbQ",
+        "k": "ShokirjonMK-srv-20261201"
+      },
+      "sig_b64u": "nptsvNj3FeYWInLj2ZMw1mpVtQhnMe36RnD1IxxLjEHgFWuiaxlmjX9qG2QhXxk71WlDrogX2NPu1a6TgEUzETsnMj4eHUfF3vx2IbZgYpgSIyw6vQxr5mAXj4XkbMbYRKKA9DI2wWV4xBvy19UgmpQ9rJ89Vo6qXkLZRUyj-aG0xaFmDHXZMcHkf9Ay1FsYv3xlAz6KSHJawtRXqrMSVS0AGwHSvXs01J75-vqYoVOcr33i_v_kGMS8CvcHh0ihV8SBAWI8eq_p9NxhQBonIsQRPmCexwiokXudyLwfTZLiSVA_JHXI90bGr6svRtJ8N3RGEGPodeZoZQdFTXXUxA",
+      "expect": "bad_signature"
+    }
+  ],
+  "rest_response": {
+    "headers": {
+      "X-DK-Server-Time": "1796169601100",
+      "X-DK-Kid": "ShokirjonMK-srv-20261201",
+      "X-DK-Resp-Sig": "_tmq4XNHySBjNK455ttmHFoPcMjkjX-Ck4KJIHAcLHtpPv-fG620ImT_ZYJKs3laLgiIFeqKN3BaH2JcEXsYCA"
+    },
+    "status": 200,
+    "body": "{\"data\":{\"server_time\":1796169600123}}",
+    "doc": {
+      "n": "N6F78oMm3GEC12G62XqTrQ",
+      "st": 200,
+      "b": "74629d2514f43c19f49844001228f52175de7fa445ee45940050f0c7a555706b",
+      "t": 1796169601100
+    },
+    "message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f72657370007b2262223a2237343632396432353134663433633139663439383434303031323238663532313735646537666134343565653435393430303530663063376135353537303662222c226e223a224e364637386f4d6d3347454331324736325871547251222c227374223a3230302c2274223a313739363136393630313130307d",
+    "sig_b64u": "_tmq4XNHySBjNK455ttmHFoPcMjkjX-Ck4KJIHAcLHtpPv-fG620ImT_ZYJKs3laLgiIFeqKN3BaH2JcEXsYCA"
+  },
+  "rest_response_negative": [
+    {
+      "name": "body_replaced",
+      "doc": {
+        "n": "N6F78oMm3GEC12G62XqTrQ",
+        "st": 200,
+        "b": "7fb9d166d1a15bce0b9f085f3818946fd9297e4513a4a034a0ceb749292b4c0d",
+        "t": 1796169601100
+      },
+      "sig_b64u": "_tmq4XNHySBjNK455ttmHFoPcMjkjX-Ck4KJIHAcLHtpPv-fG620ImT_ZYJKs3laLgiIFeqKN3BaH2JcEXsYCA",
+      "expect": "ignore"
+    },
+    {
+      "name": "answer_to_another_request",
+      "doc": {
+        "n": "5V2qetwJveQRpXjrc2sWOQ",
+        "st": 200,
+        "b": "74629d2514f43c19f49844001228f52175de7fa445ee45940050f0c7a555706b",
+        "t": 1796169601100
+      },
+      "sig_b64u": "_tmq4XNHySBjNK455ttmHFoPcMjkjX-Ck4KJIHAcLHtpPv-fG620ImT_ZYJKs3laLgiIFeqKN3BaH2JcEXsYCA",
+      "expect": "ignore"
+    },
+    {
+      "name": "status_changed",
+      "doc": {
+        "n": "N6F78oMm3GEC12G62XqTrQ",
+        "st": 403,
+        "b": "74629d2514f43c19f49844001228f52175de7fa445ee45940050f0c7a555706b",
+        "t": 1796169601100
+      },
+      "sig_b64u": "_tmq4XNHySBjNK455ttmHFoPcMjkjX-Ck4KJIHAcLHtpPv-fG620ImT_ZYJKs3laLgiIFeqKN3BaH2JcEXsYCA",
+      "expect": "ignore"
+    }
+  ]
+}

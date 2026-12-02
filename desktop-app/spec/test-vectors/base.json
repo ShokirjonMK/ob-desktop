@@ -1,0 +1,1285 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "base.json",
+  "about": "PROTOCOL.md 2.4: the ONE base URL. url_rules: canonical https base check (allowed_hosts null = client mode: no allowlist); ws_url / api_url derivation; pin_rules; config_decisions (the app on a signed config: E-BASE-1..4); ring (PROTOCOL 2.4 band 6: alt_bases parse, transport_failure, ring_rotation, ring_sequences; supersedes the old 3-failure E-BASE-5 fallback). The signed document with base: signatures.json -> server_config_base.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "url_rules": [
+    {
+      "url": "https://openbudget.uz",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://vote.openbudget.uz/ob",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://openbudget.uz:8443",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://openbudget.uz",
+      "allowed_hosts": null,
+      "prod": true,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "http://openbudget.uz",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_https"
+    },
+    {
+      "url": "HTTPS://openbudget.uz",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_https"
+    },
+    {
+      "url": "https://OpenBudget.uz",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://openbudget.uz/",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://openbudget.uz:443",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "bad_port"
+    },
+    {
+      "url": "https://openbudget.uz:0443",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "bad_port"
+    },
+    {
+      "url": "https://openbudget.uz:70000",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "bad_port"
+    },
+    {
+      "url": "https://user@openbudget.uz",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://openbudget.uz?x=1",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://openbudget.uz#f",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://openbudget.uz/a/../b",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "bad_prefix"
+    },
+    {
+      "url": "https://openbudget.uz/a/b/c/d/e",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://evil.example",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_not_allowed"
+    },
+    {
+      "url": "https://localhost",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://localhost",
+      "allowed_hosts": [],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_forbidden"
+    },
+    {
+      "url": "https://localhost",
+      "allowed_hosts": null,
+      "prod": false,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://127.0.0.1",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://127.0.0.1",
+      "allowed_hosts": [],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_forbidden"
+    },
+    {
+      "url": "https://10.0.0.5",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": false,
+      "expect": "host_forbidden"
+    },
+    {
+      "url": "https://[::1]",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": false,
+      "expect": "ok"
+    },
+    {
+      "url": "https://[fe80::1]",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "https://intranet",
+      "allowed_hosts": [],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_forbidden"
+    },
+    {
+      "url": "https://x.internal",
+      "allowed_hosts": [],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_forbidden"
+    },
+    {
+      "url": "https://openbudget.uz",
+      "allowed_hosts": [],
+      "prod": true,
+      "allow_http": false,
+      "expect": "host_not_allowed"
+    },
+    {
+      "url": null,
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_canonical"
+    },
+    {
+      "url": "",
+      "allowed_hosts": [
+        "openbudget.uz",
+        "vote.openbudget.uz"
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": "not_https"
+    },
+    {
+      "url": "http://172.28.83.82:8090",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": "ok"
+    },
+    {
+      "url": "http://172.28.83.82:8090",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": false,
+      "allow_http": false,
+      "expect": "not_https"
+    },
+    {
+      "url": "http://172.28.83.82:8090",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": true,
+      "allow_http": true,
+      "expect": "not_https"
+    },
+    {
+      "url": "http://172.28.83.82",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": "ok"
+    },
+    {
+      "url": "http://172.28.83.82:80",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": "bad_port"
+    },
+    {
+      "url": "http://172.28.83.82:8090",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": true,
+      "expect": "host_not_allowed"
+    },
+    {
+      "url": "http://localhost",
+      "allowed_hosts": [],
+      "prod": false,
+      "allow_http": true,
+      "expect": "ok"
+    },
+    {
+      "url": "https://172.28.83.82",
+      "allowed_hosts": [
+        "172.28.83.82"
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": "host_forbidden"
+    }
+  ],
+  "derive": [
+    {
+      "base": "https://openbudget.uz",
+      "api_time": "https://openbudget.uz/api/desktop/v1/time",
+      "ws": "wss://openbudget.uz/api/desktop/v1/ws"
+    },
+    {
+      "base": "https://vote.openbudget.uz/ob",
+      "api_time": "https://vote.openbudget.uz/ob/api/desktop/v1/time",
+      "ws": "wss://vote.openbudget.uz/ob/api/desktop/v1/ws"
+    },
+    {
+      "base": "https://openbudget.uz:8443",
+      "api_time": "https://openbudget.uz:8443/api/desktop/v1/time",
+      "ws": "wss://openbudget.uz:8443/api/desktop/v1/ws"
+    },
+    {
+      "base": "http://172.28.83.82:8090",
+      "api_time": "http://172.28.83.82:8090/api/desktop/v1/time",
+      "ws": "ws://172.28.83.82:8090/api/desktop/v1/ws"
+    }
+  ],
+  "config_decisions": [
+    {
+      "name": "E-BASE-1 unsigned or tampered config never moves the base",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": false,
+        "base": {
+          "url": "https://vote.openbudget.uz/ob",
+          "pins": [
+            "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+            "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+          ]
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "E-BASE-2 downgrade to http is refused",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "http://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_url"
+      }
+    },
+    {
+      "name": "E-BASE-2 a private address is refused",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://10.0.0.5",
+          "pins": [
+            "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+            "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+          ]
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_url"
+      }
+    },
+    {
+      "name": "E-BASE-3 the move waits for not_before",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1795651200000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ],
+          "next": {
+            "url": "https://vote.openbudget.uz/ob",
+            "pins": [
+              "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+              "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+            ],
+            "not_before": 1796256000000
+          }
+        }
+      },
+      "expect": {
+        "action": "update_pins",
+        "reason": "same_url"
+      }
+    },
+    {
+      "name": "E-BASE-3 the new base answers: switch",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ],
+          "next": {
+            "url": "https://vote.openbudget.uz/ob",
+            "pins": [
+              "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+              "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+            ],
+            "not_before": 1796256000000
+          }
+        }
+      },
+      "expect": {
+        "action": "switch",
+        "reason": "proven"
+      }
+    },
+    {
+      "name": "E-BASE-3 the new base does not answer: stay",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": false
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ],
+          "next": {
+            "url": "https://vote.openbudget.uz/ob",
+            "pins": [
+              "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+              "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+            ],
+            "not_before": 1796256000000
+          }
+        }
+      },
+      "expect": {
+        "action": "keep",
+        "reason": "probe_failed"
+      }
+    },
+    {
+      "name": "E-BASE-4 same address, pins rotated with one pin kept: accepted",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4",
+            "sha256/PNOJ203wZMKQfWWCRnMJkOlB9shiney1S7gUIB9__AI"
+          ]
+        }
+      },
+      "expect": {
+        "action": "update_pins",
+        "reason": "same_url"
+      }
+    },
+    {
+      "name": "E-BASE-4 same address, pins replaced with none kept: refused",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/5b09JfLUD8dYbVjDMAQP3uoivuiOcCc3iT0ZNwGzptQ",
+            "sha256/AChRRjSqLqUOQjXrAH477Kex1lCwlwA8oshmggu9jyA"
+          ]
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "pin_no_overlap"
+      }
+    },
+    {
+      "name": "E-BASE-4 fewer than two pins: refused",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "https://vote.openbudget.uz/ob",
+          "pins": [
+            "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M"
+          ]
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "few_pins"
+      }
+    },
+    {
+      "name": "http base on a LAN dev build (allow_http), no pins: switch when proven",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": false,
+        "allow_http": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "http://172.28.83.82:8090",
+          "pins": []
+        }
+      },
+      "expect": {
+        "action": "switch",
+        "reason": "proven"
+      }
+    },
+    {
+      "name": "http base without allow_http is a downgrade: ignored",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": false,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "http://172.28.83.82:8090",
+          "pins": []
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_url"
+      }
+    },
+    {
+      "name": "http base in a production build is ignored even with the flag",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "allow_http": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true,
+        "base": {
+          "url": "http://172.28.83.82:8090",
+          "pins": []
+        }
+      },
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_url"
+      }
+    },
+    {
+      "name": "a config without base keeps the base",
+      "state": {
+        "held": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "bootstrap": {
+          "url": "https://openbudget.uz",
+          "pins": [
+            "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+            "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+          ]
+        },
+        "now": 1796342400000,
+        "prod": true,
+        "probe": true
+      },
+      "config": {
+        "sig_ok": true
+      },
+      "expect": {
+        "action": "keep",
+        "reason": "no_base"
+      }
+    }
+  ],
+  "alt_bases": [
+    {
+      "name": "two valid entries keep their order",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://b.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": true,
+        "alternates": [
+          "https://pub.openbudget.uz",
+          "https://b.openbudget.uz"
+        ]
+      }
+    },
+    {
+      "name": "no alt_bases is valid and empty",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": true,
+        "alternates": []
+      }
+    },
+    {
+      "name": "duplicate of the bootstrap base and of an earlier entry is skipped",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "http://172.28.83.82:8090",
+          "tls_pins": []
+        },
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": true,
+        "alternates": [
+          "https://pub.openbudget.uz"
+        ]
+      }
+    },
+    {
+      "name": "five entries: whole bootstrap invalid",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://a.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://b.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://c.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://d.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://e.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "name": "four entries are the maximum",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://a.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://b.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://c.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://d.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": true,
+        "alternates": [
+          "https://a.openbudget.uz",
+          "https://b.openbudget.uz",
+          "https://c.openbudget.uz",
+          "https://d.openbudget.uz"
+        ]
+      }
+    },
+    {
+      "name": "https entry without a pin: whole bootstrap invalid",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": []
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "name": "https entry with only malformed pins: invalid",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": [
+            "sha256/short"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "name": "one bad entry invalidates the list",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "https://pub.openbudget.uz",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        },
+        {
+          "base_url": "https://10.0.0.5",
+          "tls_pins": [
+            "sha256/ZCnYKJ_dlcc4ChTHS2p1ZjP-pQ5BjY_ZhICe0crbwiM",
+            "sha256/lpkuU8SXRtIh0HDhi885MTdEIUupH_lD1txnl3Zm68M"
+          ]
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "name": "http entry in a production build: invalid",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "http://pub.openbudget.uz",
+          "tls_pins": []
+        }
+      ],
+      "prod": true,
+      "allow_http": false,
+      "expect": {
+        "valid": false
+      }
+    },
+    {
+      "name": "http entry in a LAN build needs no pin",
+      "bootstrap_base": "http://172.28.83.82:8090",
+      "alt_bases": [
+        {
+          "base_url": "http://172.28.83.83:8090",
+          "tls_pins": []
+        }
+      ],
+      "prod": false,
+      "allow_http": true,
+      "expect": {
+        "valid": true,
+        "alternates": [
+          "http://172.28.83.83:8090"
+        ]
+      }
+    }
+  ],
+  "transport_failure": [
+    {
+      "status": 0,
+      "expect": true
+    },
+    {
+      "status": 520,
+      "expect": true
+    },
+    {
+      "status": 521,
+      "expect": true
+    },
+    {
+      "status": 522,
+      "expect": true
+    },
+    {
+      "status": 523,
+      "expect": true
+    },
+    {
+      "status": 524,
+      "expect": true
+    },
+    {
+      "status": 525,
+      "expect": true
+    },
+    {
+      "status": 526,
+      "expect": true
+    },
+    {
+      "status": 527,
+      "expect": true
+    },
+    {
+      "status": 530,
+      "expect": true
+    },
+    {
+      "status": 200,
+      "expect": false
+    },
+    {
+      "status": 401,
+      "expect": false
+    },
+    {
+      "status": 404,
+      "expect": false
+    },
+    {
+      "status": 429,
+      "expect": false
+    },
+    {
+      "status": 500,
+      "expect": false
+    },
+    {
+      "status": 502,
+      "expect": false
+    },
+    {
+      "status": 503,
+      "expect": false
+    },
+    {
+      "status": 504,
+      "expect": false
+    },
+    {
+      "status": 519,
+      "expect": false
+    },
+    {
+      "status": 531,
+      "expect": false
+    }
+  ],
+  "ring_rotation": [
+    {
+      "name": "one failure: stay",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "http://172.28.83.82:8090",
+      "failures": 1,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "name": "two failures on the bootstrap base: next alternate",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "http://172.28.83.82:8090",
+      "failures": 2,
+      "expect": {
+        "action": "rotate",
+        "next": "https://pub.openbudget.uz"
+      }
+    },
+    {
+      "name": "two failures on the last entry: wrap to the bootstrap base",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "https://pub.openbudget.uz",
+      "failures": 2,
+      "expect": {
+        "action": "rotate",
+        "next": "http://172.28.83.82:8090"
+      }
+    },
+    {
+      "name": "more failures than needed still rotate once",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "http://172.28.83.82:8090",
+      "failures": 5,
+      "expect": {
+        "action": "rotate",
+        "next": "https://pub.openbudget.uz"
+      }
+    },
+    {
+      "name": "a single-entry ring never moves",
+      "ring": [
+        "http://172.28.83.82:8090"
+      ],
+      "held": "http://172.28.83.82:8090",
+      "failures": 9,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "name": "held outside the ring (config-moved): go to the bootstrap base",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "https://tun.openbudget.uz",
+      "failures": 2,
+      "expect": {
+        "action": "rotate",
+        "next": "http://172.28.83.82:8090"
+      }
+    }
+  ],
+  "ring_sequences": [
+    {
+      "name": "config-moved tunnel dies, LAN unreachable: the ring keeps cycling (the config seq lock does not stop it)",
+      "ring": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ],
+      "held": "https://tun.openbudget.uz",
+      "rotations": 5,
+      "expect_held_after_each_rotation": [
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz",
+        "https://tun.openbudget.uz",
+        "http://172.28.83.82:8090",
+        "https://pub.openbudget.uz"
+      ]
+    },
+    {
+      "name": "bootstrap-only: nothing to rotate to",
+      "ring": [
+        "http://172.28.83.82:8090"
+      ],
+      "held": "http://172.28.83.82:8090",
+      "rotations": 3,
+      "expect_held_after_each_rotation": []
+    }
+  ],
+  "rotate_after": 2,
+  "max_alt_bases": 4
+}

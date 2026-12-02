@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/server-docs.json",
+  "title": "Server-signed documents (Ed25519): config, revoke, vote offer, release manifest (v1); kcert, krl, config/revoke/offer/release v2, rollout, time (v2, 2026-11-27 (5))",
+  "description": "Signature = Ed25519 over M(label, document without \"sig\"). Labels: ob.dk.config.v1, ob.dk.revoke.v1, ob.dk.offer.v1, ob.dk.release.v1. The app verifies with a pinned key (kid) before acting.",
+  "$defs": {
+    "config_doc": {
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "seq", "issued_at", "expires_at", "scope", "settings", "sig"],
+      "properties": {
+        "typ": { "const": "dk-config-1" },
+        "kid": { "$ref": "common.json#/$defs/kid" },
+        "seq": { "description": "monotonic per scope; the app refuses a lower or equal seq than the one it holds (except equal + identical bytes)", "type": "integer", "minimum": 1 },
+        "issued_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "expires_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "scope": { "type": "string", "pattern": "^(global|device:[0-9a-f]{32})$" },
+        "settings": { "$ref": "#/$defs/settings" },
+        "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "base_url": { "description": "canonical base: https://host[:port][/prefix] (http:// ONLY on a dev / LAN server with desktop.client.allow_http, never in production), lower case, no trailing slash, no default port (443 / 80) (PROTOCOL.md 2.4; vectors base.json)", "type": "string", "maxLength": 300, "pattern": "^https?://(\\[::1\\]|[a-z0-9.-]+)(:[1-9][0-9]{0,4})?(/[A-Za-z0-9._~-]+){0,4}$" },
+    "base_pins": { "description": "sha256/<base64url SPKI hash>: the current one + at least one backup for an https base (rule, not schema); EMPTY for an http base (no TLS)", "type": "array", "items": { "type": "string", "pattern": "^sha256/[A-Za-z0-9_-]{43}$" }, "minItems": 0, "maxItems": 6, "uniqueItems": true },
+    "base_block": {
+      "description": "optional (desktop.client.*, PROTOCOL.md 2.4): THE address the app talks to and its pins; `next` stages a migration. The app moves only by these rules (CONFORMANCE E-BASE-1..5).",
+      "type": "object", "additionalProperties": false, "required": ["url", "pins"],
+      "properties": {
+        "url": { "$ref": "#/$defs/base_url" },
+        "pins": { "$ref": "#/$defs/base_pins" },
+        "next": { "type": "object", "additionalProperties": false, "required": ["url", "pins", "not_before"],
+          "properties": { "url": { "$ref": "#/$defs/base_url" }, "pins": { "$ref": "#/$defs/base_pins" }, "not_before": { "$ref": "common.json#/$defs/ts_ms" } } }
+      }
+    },
+    "settings": {
+      "description": "What the app must know of the panel (PANEL-SETTINGS.md, column 'app'). The server enforces everything again; these values only drive the app.",
+      "type": "object", "additionalProperties": false,
+      "required": ["heartbeat_s", "presence_ttl_s", "offline_grace_s", "clock_skew_s", "min_version", "kill_switch", "local_origins", "tls_pins", "inventory", "vote_offer_ttl_s"],
+      "properties": {
+        "heartbeat_s": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "presence_ttl_s": { "type": "integer", "minimum": 10, "maximum": 300 },
+        "offline_grace_s": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "clock_skew_s": { "type": "integer", "minimum": 10, "maximum": 300 },
+        "min_version": { "$ref": "common.json#/$defs/semver" },
+        "kill_switch": { "type": "boolean" },
+        "local_origins": { "type": "array", "items": { "type": "string", "pattern": "^https://[a-z0-9.-]+(:[0-9]{1,5})?$" }, "minItems": 1, "maxItems": 20 },
+        "tls_pins": { "description": "sha256/<base64url SPKI hash>: current + at least one backup", "type": "array", "items": { "type": "string", "pattern": "^sha256/[A-Za-z0-9_-]{43}$" }, "minItems": 2, "maxItems": 6 },
+        "inventory": {
+          "description": "optional sections the panel turned on (desktop.inventory.*); an unlisted section is not collected",
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "gpu": { "type": "boolean" }, "ram": { "type": "boolean" }, "network": { "type": "boolean" }, "lan": { "type": "boolean" },
+            "displays": { "type": "boolean" }, "peripherals": { "type": "boolean" }, "ids": { "type": "boolean" }
+          }
+        },
+        "vote_offer_ttl_s": { "type": "integer", "minimum": 30, "maximum": 600 },
+        "inventory_interval_s": { "type": "integer", "minimum": 3600, "maximum": 604800 },
+        "hb_sign_every": { "description": "optional (desktop.hb.sign_every): every Nth heartbeat is signed; absent = 1 (every one, the strictest)", "type": "integer", "minimum": 1, "maximum": 20 },
+        "app_confirm": { "description": "optional (desktop.vote.app_confirm, owner decision 2026-11-28: false): true = the app shows a short confirmation before signing a vote intent; absent/false = sign silently. Current apps ignore it", "type": "boolean" },
+        "diag_pubkey": { "description": "optional (desktop.diag, ob-docs/spec/desktop-diag-endpoint.md): base64url X25519 public key (32 bytes) for the encrypted diagnostics envelope; absent = the app does not send diagnostics", "type": "string" },
+        "diag_kid": { "description": "optional: identifier of the diag key (the envelope kid)", "type": "string" },
+        "apple_assert_every": { "description": "optional, macOS only (desktop.apple.assert_every, APPLE.md 9): an App Attest assertion on every Nth signed hb; absent = 1 (every one, the strictest). Windows/Linux apps ignore it", "type": "integer", "minimum": 1, "maximum": 20 },
+        "code_signers": { "description": "optional (desktop.tamper.signers, TAMPER.md 8): SHA-256 of the official Authenticode leaf certificates; the app only shows 'official copy' in its diagnostics", "type": "array", "maxItems": 10, "items": { "$ref": "common.json#/$defs/hex64" } }, "local_enabled": { "description": "optional (desktop.local.enabled): absent = true; the local port is opened only for local_origins", "type": "boolean" },
+        "link_url_scheme": { "description": "optional (2026-11-27 (4), desktop.link.url_scheme AND desktop.link.require_same_ip): the app handles obvote://link URLs and sends link_claim only when true; absent = false (an old server never gets link_claim)", "type": "boolean" },
+        "base": { "$ref": "#/$defs/base_block" },
+        "consent": { "description": "optional (desktop.consent.mode / version, PROTOCOL.md 2.5): absent = app_full (the long consent window, legacy)", "type": "object", "additionalProperties": false, "required": ["mode", "version"],
+          "properties": { "mode": { "enum": ["site", "app_short", "app_full", "off"] }, "version": { "$ref": "common.json#/$defs/consent_version" } } },
+        "protocol": { "description": "optional (2026-11-27 (5), desktop.protocol.*, PROTOCOL.md 11): min = the effective minimum (min_eff), max = desktop.protocol.max_version, sunset = desktop.protocol.v1_sunset (ms; only when set). A v1 app ignores it; a v2 app stores it and refuses ob-dk.v1 while max >= 2 (E-DG-1)", "type": "object", "additionalProperties": false, "required": ["min", "max"],
+          "properties": { "min": { "$ref": "common.json#/$defs/proto" }, "max": { "$ref": "common.json#/$defs/proto" }, "sunset": { "$ref": "common.json#/$defs/ts_ms" } } },
+        "user_presence": { "description": "optional (2026-11-27 (5), desktop.vote.user_presence): none (default, absent = none) | click (the person clicks in the tray before the v2 intent is signed) | hello (Windows Hello / OS user check)", "enum": ["none", "click", "hello"] },
+        "next_keys": { "description": "server keys announced for rotation", "type": "array", "maxItems": 4, "items": { "type": "object", "additionalProperties": false, "required": ["kid", "public_raw", "not_before"], "properties": { "kid": { "$ref": "common.json#/$defs/kid" }, "public_raw": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, "not_before": { "$ref": "common.json#/$defs/ts_ms" } } } }
+      }
+    },
+    "revoke_doc": {
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "device_id", "reason", "issued_at", "n", "sig"],
+      "properties": {
+        "typ": { "const": "dk-revoke-1" },
+        "kid": { "$ref": "common.json#/$defs/kid" },
+        "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "reason": { "enum": ["staff_revoked", "staff_blocked", "quarantined", "user_removed", "kill_switch"] },
+        "issued_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "n": { "description": "the current connection challenge (binds the document to this channel)", "$ref": "common.json#/$defs/nonce32" },
+        "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "offer_doc": {
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "offer_id", "device_id", "initiative_id", "season_id", "title", "intent_url", "n", "issued_at", "expires_at", "sig"],
+      "properties": {
+        "typ": { "const": "dk-vote-offer-1" },
+        "kid": { "$ref": "common.json#/$defs/kid" },
+        "offer_id": { "$ref": "common.json#/$defs/nonce16" },
+        "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "initiative_id": { "$ref": "common.json#/$defs/uuid" },
+        "season_id": { "$ref": "common.json#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$" },
+        "intent_url": { "description": "server-relative, one-time; the token part is 192 random bits", "type": "string", "pattern": "^/api/desktop/v1/vote/intent/[A-Za-z0-9_-]{32}$" },
+        "n": { "$ref": "common.json#/$defs/nonce32" },
+        "issued_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "expires_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "release_doc": {
+      "description": "GET /api/desktop/v1/version answer. Signed by the RELEASE key (offline, separate kid family), label ob.dk.release.v1.",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "seq", "platform", "arch", "channel", "latest", "min_version", "force", "url", "sha256", "size", "published_at", "expires_at", "sig"],
+      "properties": {
+        "typ": { "const": "dk-release-1" },
+        "kid": { "$ref": "common.json#/$defs/kid" },
+        "seq": { "type": "integer", "minimum": 1 },
+        "platform": { "$ref": "common.json#/$defs/platform" },
+        "arch": { "$ref": "common.json#/$defs/arch" },
+        "channel": { "$ref": "common.json#/$defs/channel" },
+        "latest": { "$ref": "common.json#/$defs/semver" },
+        "min_version": { "$ref": "common.json#/$defs/semver" },
+        "force": { "type": "boolean" },
+        "url": { "description": "only the official download host (desktop.download.host)", "type": "string", "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]{1,200}$" },
+        "sha256": { "$ref": "common.json#/$defs/hex64" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "published_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "expires_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "distro": { "description": "optional (per-OS policy, PROTOCOL.md 4.2): the policy row this manifest comes from: * or a Linux distro id", "enum": ["*", "ubuntu", "debian", "kali", "rhel"] },
+        "recommended_version": { "description": "optional: below it the app shows an update notice (still votes when >= min_version)", "$ref": "common.json#/$defs/semver" },
+        "blocked_versions": { "description": "optional: exact versions that are refused (app_version_blocked) whatever min_version says", "type": "array", "maxItems": 50, "items": { "$ref": "common.json#/$defs/semver" } },
+        "force_update": { "description": "optional, the same value as force (named as on the panel): true = min_version is the latest, update at once", "type": "boolean" },
+        "notes": {
+          "description": "optional: change notes per language, one string per line (OB-CJ1: no control characters)",
+          "type": "object", "additionalProperties": false,
+          "patternProperties": { "^(uz|oz|ru|en|kp)$": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$" } } }
+        },
+        "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "kcert": {
+      "description": "v2 (CRYPTO-v2.md 3.2): key certificate dk-kcert-2, signed by an offline ROOT: Ed25519 over M(L + \"/kcert\", doc without sig), L = ShokirjonMK/ob-desktop/v2 (prod) | MKdev/ob-desktop/v2 (dev). na - nb <= 30 days (srv, upd) / 400 days (rel)",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "role", "alg", "pub", "env", "nb", "na", "iss", "seq", "sig"],
+      "properties": {
+        "typ": { "const": "dk-kcert-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "role": { "enum": ["srv", "rel", "upd"] }, "alg": { "const": "ed25519" },
+        "pub": { "description": "Ed25519 public key, 32 bytes", "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" }, "env": { "enum": ["prod", "dev"] },
+        "nb": { "$ref": "common.json#/$defs/ts_ms" }, "na": { "$ref": "common.json#/$defs/ts_ms" }, "iss": { "$ref": "common.json#/$defs/kid_v2" },
+        "seq": { "type": "integer", "minimum": 1 }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "krl": {
+      "description": "v2 (CRYPTO-v2.md 3.3): key revocation list dk-krl-2, ROOT only (M(L/krl, ...)); the app keeps the highest seq and refuses a lower one (E-KC-6)",
+      "type": "object", "additionalProperties": false, "required": ["typ", "iss", "seq", "iat", "revoked", "sig"],
+      "properties": {
+        "typ": { "const": "dk-krl-2" }, "iss": { "$ref": "common.json#/$defs/kid_v2" }, "seq": { "type": "integer", "minimum": 1 }, "iat": { "$ref": "common.json#/$defs/ts_ms" },
+        "revoked": { "type": "array", "maxItems": 500, "items": { "$ref": "common.json#/$defs/kid_v2" } }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "config_doc_v2": {
+      "description": "v2: config signed by the ONLINE srv key, Ed25519 over M(L/config, doc without sig); the same settings as v1",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "kch", "seq", "issued_at", "expires_at", "scope", "settings", "sig"],
+      "properties": {
+        "typ": { "const": "dk-config-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" },
+        "seq": { "type": "integer", "minimum": 1 }, "issued_at": { "$ref": "common.json#/$defs/ts_ms" }, "expires_at": { "$ref": "common.json#/$defs/ts_ms" },
+        "scope": { "type": "string", "pattern": "^(global|device:[0-9a-f]{32})$" }, "settings": { "$ref": "#/$defs/settings" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "revoke_doc_v2": {
+      "description": "v2: revoke signed by srv, M(L/revoke, ...); bound to the WS connection (conn) instead of the v1 challenge nonce",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "kch", "device_id", "reason", "issued_at", "conn", "sig"],
+      "properties": {
+        "typ": { "const": "dk-revoke-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" },
+        "device_id": { "$ref": "common.json#/$defs/device_id" }, "reason": { "enum": ["staff_revoked", "staff_blocked", "quarantined", "user_removed", "kill_switch"] },
+        "issued_at": { "$ref": "common.json#/$defs/ts_ms" }, "conn": { "$ref": "common.json#/$defs/nonce16" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "offer_doc_v2": {
+      "description": "v2 (CRYPTO-v2.md 10.2): dk-vote-offer-2, srv key, M(L/offer, ...). No intent_url: the intent is accepted only on the encrypted connection conn. eb = hex(SHA-256(\"ve|\" + session_hash + \"|\" + initiative_id + \"|\" + entry_opened_at)); exp - iat = desktop.v2.offer_ttl (60 s)",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "kch", "offer_id", "device_id", "initiative_id", "season_id", "title", "n", "conn", "eb", "iat", "exp", "sig"],
+      "properties": {
+        "typ": { "const": "dk-vote-offer-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" },
+        "offer_id": { "$ref": "common.json#/$defs/nonce16" }, "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "initiative_id": { "$ref": "common.json#/$defs/uuid" }, "season_id": { "$ref": "common.json#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$" },
+        "n": { "$ref": "common.json#/$defs/nonce32" }, "conn": { "$ref": "common.json#/$defs/nonce16" }, "eb": { "$ref": "common.json#/$defs/hex64" },
+        "iat": { "$ref": "common.json#/$defs/ts_ms" }, "exp": { "$ref": "common.json#/$defs/ts_ms" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "release_doc_v2": {
+      "description": "v2 (CRYPTO-v2.md 12.1): dk-release-2, signed OFFLINE by the RELEASE key (kcert role rel), M(L/release, ...). Nothing that changes online (rollout, halt, deadline): that is dk-rollout-2",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "kch", "seq", "platform", "arch", "channel", "distro", "version", "min_version", "file", "sha256", "size", "signers", "nb", "na", "allow_downgrade", "sig"],
+      "properties": {
+        "typ": { "const": "dk-release-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" }, "seq": { "type": "integer", "minimum": 1 },
+        "platform": { "$ref": "common.json#/$defs/platform" }, "arch": { "$ref": "common.json#/$defs/arch" }, "channel": { "$ref": "common.json#/$defs/channel" },
+        "distro": { "enum": ["*", "ubuntu", "debian", "kali", "rhel"] }, "version": { "$ref": "common.json#/$defs/semver" }, "min_version": { "$ref": "common.json#/$defs/semver" },
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,120}$" }, "sha256": { "$ref": "common.json#/$defs/hex64" }, "size": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "signers": { "description": "Windows: Authenticode leaf certificate SHA-256 (hex); Linux: GPG fingerprints (40 hex, lower case); macOS: Team ID", "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "string", "pattern": "^([0-9a-f]{64}|[0-9a-f]{40}|[A-Z0-9]{10})$" } },
+        "nb": { "$ref": "common.json#/$defs/ts_ms" }, "na": { "$ref": "common.json#/$defs/ts_ms" }, "allow_downgrade": { "type": "boolean" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "rollout_doc": {
+      "description": "v2 (CRYPTO-v2.md 12.2): dk-rollout-2, ONLINE upd (or srv) key, M(L/rollout, ...); per device, short-lived",
+      "type": "object", "additionalProperties": false, "required": ["typ", "kid", "kch", "version", "force", "percent", "halted", "device_id", "iat", "exp", "sig"],
+      "properties": {
+        "typ": { "const": "dk-rollout-2" }, "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" }, "version": { "$ref": "common.json#/$defs/semver" },
+        "force": { "type": "boolean" }, "deadline": { "$ref": "common.json#/$defs/ts_ms" }, "percent": { "type": "integer", "minimum": 0, "maximum": 100 }, "halted": { "type": "boolean" },
+        "device_id": { "$ref": "common.json#/$defs/device_id" }, "iat": { "$ref": "common.json#/$defs/ts_ms" }, "exp": { "$ref": "common.json#/$defs/ts_ms" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "time_doc": {
+      "description": "v2 (CRYPTO-v2.md 5): GET /api/desktop/v2/time?n=<16 B b64u> answer (inside {\"data\": ...}); sig = Ed25519(srv) over M(L/time, {kch, kid, n, server_time})",
+      "type": "object", "additionalProperties": false, "required": ["server_time", "n", "kid", "kch", "sig"],
+      "properties": {
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" }, "n": { "$ref": "common.json#/$defs/nonce16" }, "kid": { "$ref": "common.json#/$defs/kid_v2" },
+        "kch": { "$ref": "common.json#/$defs/kch" }, "kc": { "description": "optional: the full kcert when the app may not have it", "$ref": "#/$defs/kcert" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Open Budget
+Comment=Open Budget desktop companion (tray)
+Exec=sh -c "systemctl --user start ob-companion.service 2>/dev/null || exec /usr/bin/ob-companion run"
+Icon=ob-companion
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=5
+X-KDE-autostart-after=panel

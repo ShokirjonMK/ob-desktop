@@ -1,0 +1,180 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>16. Ochiqlik: fuqarolar uchun &quot;Kompyuter ilovasi&quot; sahifasi matni (Y9)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="16-ochiqlik-fuqarolar-uchun-kompyuter-ilovasi-sahifasi-matni-y9">16. Ochiqlik: fuqarolar uchun "Kompyuter ilovasi" sahifasi matni (Y9)</h1>
+<p>Sana: 2026-11-27. Holat: <strong>qoralama</strong> (matn egasi, yurist va tarjimon tekshiruvidan keyin saytga). Maqsad: ishonch va soxta ilovalarga qarshi himoya (13-SENIOR-PM-TAHLIL Y9, DPIA R12). Til: asos <strong>uz</strong>; oz/ru/en/kp tarjimalari rozilik matni bilan bir tartibda (docs/15 §9). <code>{...}</code> = reliz manifestidan avtomatik to'ldiriladigan qiymatlar (release/MANIFEST-FORMAT.md): sahifa server import qilgan oxirgi <code>stable</code> manifestdan quriladi, qo'lda yozilmaydi.</p>
+<p>Sahifa manzili taklifi: <code>https://openbudget.uz/kompyuter-ilovasi</code> (ovoz blokidagi "Ilovani yuklab olish" yonida "Bu nima?" havolasi).</p>
+<hr />
+<h2 id="1-sahifa-matni-toliq">1. Sahifa matni (to'liq)</h2>
+<h3 id="kompyuterdan-ovoz-berish-rasmiy-ilova">Kompyuterdan ovoz berish: rasmiy ilova</h3>
+<p>Kompyuterdan ovoz berish faqat rasmiy <strong>Open Budget Ovoz</strong> ilovasi orqali mumkin. Ilova kompyuteringizning o'rnatilgan xavfsizlik modulidan (TPM 2.0) foydalanib, ovoz haqiqiy kompyuterdan berilayotganini tasdiqlaydi. Bu ovozlarni soxta "fermalar", virtual mashinalar va avtomatik dasturlardan himoya qiladi.</p>
+<h3 id="ilova-nima-qiladi">Ilova nima qiladi</h3>
+<ul>
+<li>Kompyuteringizni Open Budget registrida <strong>bir marta</strong> ro'yxatdan o'tkazadi va unga ro'yxat raqami beradi (masalan <code>OB-XXXX-XXXX-X</code>).</li>
+<li>Ovoz paytida saytdagi ovozingiz shu kompyuterdan ekanini TPM kaliti bilan tasdiqlaydi. Ovozni siz <strong>saytda</strong> berasiz; ilova oyna ochmaydi va hech narsa so'ramaydi.</li>
+<li>Server bilan doimiy xavfsiz aloqada turadi (internet uzilsa kompyuterdan ovoz berib bo'lmaydi: bu soxta ovozlarning oldini oladi).</li>
+<li>Kompyuterning apparat belgilarini (protsessor, anakart, disklar va hokazo) yig'adi; seriya raqamlari kompyuteringizda <strong>xeshlanadi</strong>, ya'ni asl qiymat yuborilmaydi. To'liq ro'yxat: "Ma'lumotlar va rozilik" bo'limi.</li>
+</ul>
+<h3 id="ilova-nima-qilmaydi">Ilova nima qilmaydi</h3>
+<ul>
+<li><strong>OneID parolingizni, SMS kodni, bank karta ma'lumotlarini hech qachon so'ramaydi.</strong> Bunday so'rov ko'rsangiz, bu soxta ilova.</li>
+<li>Fayllaringizni, dasturlar ro'yxatini, brauzer tarixini, ekran tasvirini, joylashuvingizni o'qimaydi va yubormaydi.</li>
+<li>Qaysi tashabbusga ovoz berganingizni kompyuter ma'lumotlari bilan birga saqlamaydi.</li>
+<li>Antivirusni o'chirishni, "administrator parolini" berishni yoki qo'shimcha dastur o'rnatishni so'ramaydi (o'rnatishda Windows faqat bir marta standart "Ha / Yo'q" (UAC) oynasini ko'rsatadi).</li>
+<li>Pul to'lashni talab qilmaydi: ilova bepul.</li>
+<li>Reklama ko'rsatmaydi, boshqa saytlarga ma'lumot yubormaydi.</li>
+</ul>
+<h3 id="qaysi-kompyuterlarda-ishlaydi">Qaysi kompyuterlarda ishlaydi</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tizim</th>
+<th>Talab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>Windows 11 (23H2 va yangiroq) yoki Windows 10 22H2; TPM 2.0 yoqilgan; 64-bit (x64)</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>Ubuntu 22.04 / 24.04, Debian 12, Kali, RHEL / Rocky / Alma 9; TPM 2.0</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>hozircha qo'llab-quvvatlanmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Virtual mashina, bulut serveri yoki TPM'siz kompyuterdan ovoz berib bo'lmaydi. Kompyuteringiz mos kelmasa, <strong>telefondagi rasmiy Open Budget ilovasi</strong> orqali ovoz bering. "Tekshirish" sahifasi kompyuteringiz mosligini bitta tugma bilan ko'rsatadi.</p>
+<h3 id="rasmiy-ilovani-qanday-tanish-mumkin">Rasmiy ilovani qanday tanish mumkin</h3>
+<ol>
+<li><strong>Faqat shu saytdan yuklab oling</strong>: <code>openbudget.uz</code>. Telegram, WhatsApp, elektron pochta, flesh-disk yoki "tanish yuborgan" fayl orqali kelgan ilovani o'rnatmang.</li>
+<li><strong>Fayl nomi va xeshini tekshiring.</strong> Joriy rasmiy fayllar:</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tizim</th>
+<th>Fayl</th>
+<th>Versiya</th>
+<th>Hajm</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td><code>{windows.file}</code></td>
+<td><code>{windows.version}</code></td>
+<td><code>{windows.size}</code></td>
+<td><code>{windows.sha256}</code></td>
+</tr>
+<tr>
+<td>Ubuntu / Debian / Kali</td>
+<td><code>{deb.file}</code></td>
+<td><code>{deb.version}</code></td>
+<td><code>{deb.size}</code></td>
+<td><code>{deb.sha256}</code></td>
+</tr>
+<tr>
+<td>RHEL / Rocky / Alma</td>
+<td><code>{rpm.file}</code></td>
+<td><code>{rpm.version}</code></td>
+<td><code>{rpm.size}</code></td>
+<td><code>{rpm.sha256}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Reliz: <code>{release_id}</code>, sana <code>{created_at}</code>. O'rnatilgan dastur fayli xeshi (ilg'or foydalanuvchilar uchun): Windows <code>ObOvoz.exe</code> = <code>{windows.bin_sha256}</code>, Linux <code>/usr/bin/ob-companion</code> = <code>{deb.bin_sha256}</code>.</p>
+<ol start="3">
+<li><strong>Raqamli imzoni tekshiring.</strong></li>
+</ol>
+<p><strong>Windows</strong>: faylni o'ng tugma bilan bosing -&gt; "Xususiyatlar" (Properties) -&gt; "Raqamli imzolar" (Digital Signatures). Imzolovchi: <strong>{windows.signer_name}</strong>, holati "Bu raqamli imzo yaroqli". Imzo yo'q yoki boshqa nom bo'lsa, o'rnatmang. PowerShell orqali:</p>
+<pre><code>Get-FileHash .\{windows.file} -Algorithm SHA256
+Get-AuthenticodeSignature .\{windows.file} | Format-List Status, SignerCertificate
+</code></pre>
+<p><code>Status</code> = <code>Valid</code>, <code>Hash</code> = yuqoridagi jadvaldagi SHA-256.</p>
+<p><strong>Ubuntu / Debian / Kali</strong>: rasmiy repozitoriy imzolangan (kalit barmoq izi <code>{gpg.fingerprint}</code>). Yuklab olingan fayl uchun:</p>
+<pre><code>sha256sum {deb.file}
+gpg --verify SHA256SUMS.asc        # &quot;Good signature&quot;, barmoq izi {gpg.fingerprint}
+</code></pre>
+<p><strong>RHEL / Rocky / Alma</strong>: <code>rpm -K {rpm.file}</code> -&gt; <code>digests signatures OK</code>.</p>
+<ol start="4">
+<li><strong>Ilova ichida</strong>: ilova belgisi (tray) menyusida "Ilova haqida" bo'limi versiya va "rasmiy nusxa" holatini ko'rsatadi.</li>
+</ol>
+<h3 id="soxta-ilovalardan-ehtiyot-boling">Soxta ilovalardan ehtiyot bo'ling</h3>
+<ul>
+<li>"Ovozni tezlashtiruvchi", "ko'p ovoz beruvchi", "VPN orqali ovoz", "telefonsiz ovoz" kabi dasturlar <strong>soxta</strong>: ular OneID ma'lumotlaringizni o'g'irlaydi yoki kompyuteringizni boshqalar uchun ovoz "fermasiga" aylantiradi.</li>
+<li>Kimdir sizdan ilovani o'rnatib, kompyuteringizni "ovoz uchun ijaraga" berishni so'rasa, bu qonunbuzarlik bo'lishi mumkin; kompyuteringiz karantinga tushadi va undan berilgan ovozlar tekshiriladi.</li>
+<li>Shubhali fayl yoki sayt haqida xabar bering: <code>{support.contact}</code>.</li>
+</ul>
+<h3 id="malumotlar-va-rozilik">Ma'lumotlar va rozilik</h3>
+<p>Ilova faqat ovoz yaxlitligi uchun kerakli apparat belgilarini yig'adi. To'liq ro'yxat, saqlash muddatlari va huquqlaringiz: <strong>rozilik matni</strong> (<code>{consent.full_url}</code>, versiya <code>{consent.version}</code>). Kabinetdagi "Mening kompyuterlarim" bo'limida kompyuteringiz holatini ko'rishingiz va uni hisobingizdan uzishingiz mumkin.</p>
+<h3 id="xavfsizlik-qanday-taminlanadi-qisqa">Xavfsizlik qanday ta'minlanadi (qisqa)</h3>
+<ul>
+<li>Kompyuter TPM 2.0 modulidagi, tashqariga chiqarib bo'lmaydigan kalit bilan tanib olinadi; ilova nusxasi boshqa kompyuterda ishlamaydi.</li>
+<li>Barcha qarorlar serverda qabul qilinadi; ilova faqat ko'rganini imzolab yuboradi.</li>
+<li>Ilova va uning yangilanishlari raqamli imzolangan; server faqat rasmiy relizdagi fayl xeshlarini qabul qiladi.</li>
+<li>Ilova bilan server o'rtasidagi aloqa shifrlangan va server sertifikati ilovaga "mahkamlangan" (soxta server bilan ishlamaydi).</li>
+</ul>
+<h3 id="xavfsizlik-zaifligini-topdingizmi">Xavfsizlik zaifligini topdingizmi?</h3>
+<p>Mas'uliyatli xabar berish: <code>{security.contact}</code>. Iltimos, zaiflikni ommaga e'lon qilishdan oldin bizga xabar bering va boshqa fuqarolarning hisoblari yoki ovozlari bilan sinab ko'rmang.</p>
+<h3 id="kop-soraladigan-savollar">Ko'p so'raladigan savollar</h3>
+<p><strong>Ilova kompyuterimni sekinlashtiradimi?</strong> Yo'q: ilova kichik (Windows'da ~0,3 MB), oynasiz ishlaydi va deyarli resurs ishlatmaydi.</p>
+<p><strong>Ilovani o'chirsam nima bo'ladi?</strong> Kompyuterdan ovoz bera olmaysiz; telefondagi ilova orqali ovoz berish mumkin. Qayta o'rnatsangiz, kompyuter o'sha ro'yxat raqami bilan taniladi.</p>
+<p><strong>Kompyuterimni almashtirsam yoki ta'mirlasam?</strong> Anakart yoki TPM almashsa, kompyuter "yangi" hisoblanishi yoki tekshiruvga (karantin) tushishi mumkin: kabinetdagi ko'rsatmaga amal qiling yoki qo'llab-quvvatlash xizmatiga murojaat qiling.</p>
+<p><strong>Bitta kompyuterdan nechta odam ovoz bera oladi?</strong> Belgilangan limit doirasida (mavsum qoidalarida e'lon qilinadi).</p>
+<p><strong>Manba kodi ochiqmi?</strong> {source.policy}</p>
+<hr />
+<h2 id="2-sayt-uchun-qisqa-versiya-ovoz-bloki-va-yuklab-olish-tugmasi-yonida">2. Sayt uchun qisqa versiya (ovoz bloki va yuklab olish tugmasi yonida)</h2>
+<blockquote>
+<p><strong>Rasmiy Open Budget Ovoz ilovasi.</strong> Kompyuterdan ovoz berish uchun kerak. Faqat openbudget.uz dan yuklab oling. Ilova OneID parolingizni, SMS kodni yoki pulni <strong>hech qachon</strong> so'ramaydi. Fayl imzolovchisi: {windows.signer_name}; SHA-256: <code>{windows.sha256_short}</code>. <a href="/kompyuter-ilovasi">Rasmiy ilovani qanday tekshirish</a></p>
+</blockquote>
+<p>Juda qisqa (banner, ~140 belgi):</p>
+<blockquote>
+<p>Kompyuterdan ovoz - faqat openbudget.uz dagi rasmiy ilova orqali. Ilova parol va SMS kod so'ramaydi. <a href="/kompyuter-ilovasi">Batafsil</a></p>
+</blockquote>
+<h2 id="3-sahifani-toldirish-qoidalari-texnik">3. Sahifani to'ldirish qoidalari (texnik)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qiymat</th>
+<th>Manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{*.file, version, size, sha256, bin_sha256}</code></td>
+<td>oxirgi import qilingan <code>env = prod</code>, <code>channel = stable</code> manifest yozuvlari (<code>desktop_release_manifests</code>, MANIFEST-FORMAT §6.2)</td>
+</tr>
+<tr>
+<td><code>{windows.signer_name}</code></td>
+<td>EV sertifikat egasi nomi (<code>signer.value</code> -&gt; panelda sertifikat subject'i saqlanadi)</td>
+</tr>
+<tr>
+<td><code>{gpg.fingerprint}</code></td>
+<td>Linux <code>signer.value</code> (40 hex, 4 belgidan bo'lib ko'rsatiladi)</td>
+</tr>
+<tr>
+<td><code>{consent.*}</code></td>
+<td><code>desktop.consent.version</code>, to'liq matn sahifasi</td>
+</tr>
+<tr>
+<td><code>{support.contact}</code>, <code>{security.contact}</code>, <code>{source.policy}</code></td>
+<td>egasi qarori (manba kodi ochiqligi: ochiq savol, 13-tahlil Y9)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoidalar: (1) sahifa faqat imzosi tekshirilgan manifestdan; (2) xesh to'liq 64 belgi, nusxa olish tugmasi bilan; (3) pilot fayllari bu sahifada ko'rsatilmaydi; (4) eski versiyalar ro'yxati (oxirgi 3 ta) "Avvalgi versiyalar" ostida, bloklanganlari belgilanib.</p></main></body></html>

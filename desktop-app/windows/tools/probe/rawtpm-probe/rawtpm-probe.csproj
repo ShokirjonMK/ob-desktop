@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Haqiqiy TPM probe (xom TBS, PCP'siz): AK/DSK, Certify, Quote, Sign, ActivateCredential. Faqat sinov, ilovaga kirmaydi.
+       Yig'ish (Docker): dotnet build tools/probe/rawtpm-probe -c Release -o tools/probe/rawtpm-probe/out -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>rawtpm-probe</AssemblyName>
+    <RootNamespace>ObCompanion.Probe</RootNamespace>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <NoWarn>$(NoWarn);CA1303;CA1031;CA2007;CA1305</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Numerics" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Faqat TPM qatlami va uning bog'liqliklari (ilovaning qolgan qismi probe'ga kirmaydi) -->
+    <Compile Include="..\..\..\src\ObCompanion.Core\Tpm\*.cs;..\..\..\src\ObCompanion.Core\Util\*.cs;..\..\..\src\ObCompanion.Core\Crypto\*.cs;..\..\..\src\ObCompanion.Core\Platform\Abstractions.cs;..\..\..\src\ObCompanion.Core\Tamper\*.cs;..\..\..\src\ObCompanion.Core\Json\*.cs" LinkBase="Core" />
+    <Compile Include="..\..\..\src\ObCompanion.Windows\Native.cs;..\..\..\src\ObCompanion.Windows\TbsTransport.cs;..\..\..\src\ObCompanion.Windows\TpmKeyStore.cs" LinkBase="Windows" />
+  </ItemGroup>
+</Project>

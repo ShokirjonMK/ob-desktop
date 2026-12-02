@@ -1,0 +1,275 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAMPER: buzishga qarshi signallar, release xeshlari, inson tasdig&#x27;i (v1, orqaga mos qo&#x27;shimcha)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="tamper-buzishga-qarshi-signallar-release-xeshlari-inson-tasdigi-v1-orqaga-mos-qoshimcha">TAMPER: buzishga qarshi signallar, release xeshlari, inson tasdig'i (v1, orqaga mos qo'shimcha)</h1>
+<p>Sana: 2026-11-27 (yangilangan 2026-11-27 (5): §4 <code>register_policy</code>, <code>blocked_signers</code>, <code>pcr_changed</code>; §6.2/§8 standartlari server bilan moslashtirildi). Holat: <strong>v1 qoralama, normativ</strong> (PROTOCOL.md v1 ga orqaga mos qo'shimcha; <code>proto</code> o'zgarmaydi). Asos va tahlil: <code>desktop-app/docs/10-BUZISHDAN-HIMOYA.md</code>.</p>
+<p>Belgilar: <strong>SHART</strong> / <strong>TAQIQ</strong> / <strong>TAVSIYA</strong> (CRYPTO.md bilan bir xil).</p>
+<h2 id="1-tamoyil">1. Tamoyil</h2>
+<ol>
+<li>Ilova <strong>ishonchsiz</strong> (PROTOCOL §1). Egasining kompyuterida to'liq nazorat hujumchida: ilova o'zini himoya qila olmaydi, faqat <strong>kuzatadi va xabar beradi</strong>. Ilova signal sababli o'zini bloklamaydi (bypass oson, yolg'on ijobiy foydalanuvchini jazolaydi): signallar imzolangan holda serverga boradi, <strong>qaror serverda</strong> (panel sozlamasi <code>desktop.tamper.&lt;signal&gt;</code>).</li>
+<li>Signallar faqat narxni oshiradi. Haqiqiy kafolat: kalitlar TPM ichida (eksport qilinmaydi), har ovozda TPM AK quote + DSK imzo, EK sertifikat zanjiri, VM/emulyator rad, klon aniqlash, telefon 2FA + raqam moslash (§7), qurilma limiti, server anomaliya qoidalari (§6).</li>
+<li>Signal yo'qligi = xavfsizlik isboti EMAS. Signal bori = server siyosati bo'yicha harakat. Hisobot umuman yo'qligi (<code>report_missing</code>) ham signal.</li>
+</ol>
+<h2 id="2-tamper-obyekti-dk-tamper-1">2. <code>tamper</code> obyekti (dk-tamper-1)</h2>
+<p><code>common.json#/$defs/tamper</code>. Ixtiyoriy maydon sifatida <strong><code>hb.tamper</code></strong> (har heartbeat) va <strong><code>intent_doc.tamper</code></strong> (har vote intent) ichida yuboriladi; ikkalasida ham imzo qamrovida (<code>sig</code> = RS256(DSK) over <code>M(label, freym sig'siz)</code>, maydon kanonik JSON ichida). Eski ilova maydonni yubormaydi: sxema bo'yicha qabul qilinadi, lekin server <code>report_missing</code> signalini qo'llaydi (standart <code>block_vote</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Tur</th>
+<th>Majburiy</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v</code></td>
+<td><code>1</code></td>
+<td>ha</td>
+<td>format versiyasi</td>
+</tr>
+<tr>
+<td><code>bin_sha256</code></td>
+<td>hex64</td>
+<td>ha</td>
+<td>ishlayotgan bajariladigan faylning (Windows: <code>GetModuleFileNameW(NULL)</code> dagi <code>.exe</code>; Linux: <code>/proc/self/exe</code>) diskdagi baytlari SHA-256. Ishga tushishda hisoblanadi, inventar oralig'ida qayta</td>
+</tr>
+<tr>
+<td><code>code_sig</code></td>
+<td>enum</td>
+<td>ha</td>
+<td>OS kod imzosi holati: <code>valid</code> (Windows: <code>WinVerifyTrust</code> = 0, zanjir ishonchli ildizga yetdi), <code>untrusted_root</code> (imzo kriptografik to'g'ri, lekin ildiz ishonchsiz: dev o'z-imzo), <code>invalid</code> (fayl o'zgargan / imzo buzuq / bekor qilingan), <code>unsigned</code>, <code>unsupported</code> (platformada ishga tushish vaqtidagi kod imzosi yo'q: Linux), <code>error</code> (tekshiruv bajarilmadi)</td>
+</tr>
+<tr>
+<td><code>signer</code></td>
+<td>hex64</td>
+<td>yo'q</td>
+<td>imzolovchi leaf sertifikat DER baytlari SHA-256 (o'qib bo'lsa; <code>valid</code>/<code>untrusted_root</code>/<code>invalid</code> da)</td>
+</tr>
+<tr>
+<td><code>flags</code></td>
+<td>string[]</td>
+<td>ha</td>
+<td>§3 katalogidagi mijoz signallari; <strong>o'sish tartibida, takrorsiz</strong> (bo'sh ro'yxat ruxsat)</td>
+</tr>
+<tr>
+<td><code>mods</code></td>
+<td>string[]</td>
+<td>yo'q</td>
+<td>ishonchli joylardan tashqaridan yuklangan modullar nomi (fayl nomi, kichik harf, yo'lsiz), o'sish tartibida, takrorsiz, &lt;= 16. Bo'sh bo'lsa maydon yuborilmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoidalar: <code>flags</code> va <code>mods</code> saralash bayt bo'yicha (OB-CJ1 kalit tartibi kabi). Server tartibsiz yoki takrorli ro'yxatni <code>bad_schema</code> bilan rad etadi (sxemada <code>uniqueItems</code>, tartibni server tekshiradi). Maydon nomlari va qiymatlarida maxfiy yoki shaxsiy ma'lumot TAQIQ (yo'l, foydalanuvchi nomi, jarayon ID).</p>
+<h2 id="3-mijoz-signallari-katalogi-v1">3. Mijoz signallari katalogi (v1)</h2>
+<p>Noma'lum nom (kelajakdagi ilova) serverda <code>unknown_flag</code> bo'ladi. Ilova faqat shu nomlarni yuboradi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Windows (C#)</th>
+<th>Linux (Rust)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>debugger</code></td>
+<td><code>IsDebuggerPresent</code>, <code>CheckRemoteDebuggerPresent</code>, <code>NtQueryInformationProcess</code>: <code>ProcessDebugPort</code> != 0, <code>ProcessDebugFlags</code> == 0, <code>ProcessDebugObjectHandle</code> mavjud</td>
+<td><code>/proc/self/status</code> <code>TracerPid</code> != 0</td>
+</tr>
+<tr>
+<td><code>hook</code></td>
+<td>kuzatiladigan API'lar (<code>WinVerifyTrust</code>, <code>NCryptSignHash</code>, <code>Tbsip_Submit_Command</code>, <code>NtQueryInformationProcess</code>, <code>IsDebuggerPresent</code>, <code>GetCurrentInputMessageSource</code>, <code>BCryptHash</code>) xotiradagi birinchi baytlarida inline hook naqshi (<code>E9</code>, <code>EB</code>, <code>FF 25</code>, <code>68 xx xx xx xx C3</code>, <code>48 B8 .. FF E0</code>, <code>CC</code>)</td>
+<td>(v1 da yo'q)</td>
+</tr>
+<tr>
+<td><code>preload</code></td>
+<td><code>HKLM\...\Windows NT\CurrentVersion\Windows</code> <code>LoadAppInit_DLLs</code> = 1 va <code>AppInit_DLLs</code> bo'sh emas</td>
+<td><code>LD_PRELOAD</code> yoki <code>LD_AUDIT</code> bo'sh emas, yoki <code>/etc/ld.so.preload</code> bo'sh emas</td>
+</tr>
+<tr>
+<td><code>remote_session</code></td>
+<td><code>GetSystemMetrics(SM_REMOTESESSION)</code> != 0 yoki <code>SM_REMOTECONTROL</code> (0x2001) != 0</td>
+<td><code>SSH_CONNECTION</code>/<code>SSH_CLIENT</code>/<code>SSH_TTY</code> o'rnatilgan, <code>DISPLAY</code> xost qismi bo'sh emas (<code>localhost:10.0</code> = X11 forwarding), <code>XRDP_SESSION</code> o'rnatilgan</td>
+</tr>
+<tr>
+<td><code>remote_control</code></td>
+<td>ishlayotgan jarayonlar ichida masofaviy boshqaruv dasturi (TeamViewer, AnyDesk, RustDesk, Ammyy, RMS <code>rutserv</code>, UltraVNC/TightVNC <code>winvnc</code>/<code>tvnserver</code>, ScreenConnect, Splashtop, <code>msra</code>)</td>
+<td><code>x11vnc</code>, <code>vino-server</code>, <code>krfb</code>, <code>rustdesk</code>, <code>anydesk</code>, <code>teamviewerd</code>, <code>xrdp</code> jarayonlari</td>
+</tr>
+<tr>
+<td><code>automation_tool</code></td>
+<td><code>AutoHotkey*</code>, <code>AutoIt3*</code>, <code>pyautogui</code>/<code>TinyTask</code>/<code>Macro Recorder</code> jarayonlari</td>
+<td><code>xdotool</code>, <code>ydotool</code>, <code>ydotoold</code>, <code>xte</code>, <code>autokey-*</code>, <code>actiona</code> jarayonlari</td>
+</tr>
+<tr>
+<td><code>injected_input</code></td>
+<td><strong>faqat intent</strong>: tasdiq tugmasini bosgan xabar uchun <code>GetCurrentInputMessageSource</code> <code>originId</code> = <code>IMO_INJECTED</code> yoki kirish xabari yo'q (<code>BM_CLICK</code>, UI Automation <code>Invoke</code>)</td>
+<td>v1 da aniqlanmaydi (tasdiq tashqi dialogda; §7 raqam moslash shu sababli)</td>
+</tr>
+<tr>
+<td><code>bin_location</code></td>
+<td>(v1 da yo'q: per-user o'rnatish)</td>
+<td><code>/proc/self/exe</code> != <code>/usr/bin/ob-companion</code>, yoki fayl egasi root emas, yoki joriy foydalanuvchi yozishi mumkin</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>mods</code> (ikkalasi): Windows: <code>EnumProcessModules</code> dagi modul <code>%SystemRoot%</code> (System32, SysWOW64, WinSxS, <code>Microsoft.NET</code>, <code>assembly</code>) va ilova papkasidan tashqarida; Linux: <code>/proc/self/maps</code> dagi bajariladigan xaritalangan <code>.so</code> <code>/usr/lib</code>, <code>/lib</code>, <code>/usr/lib64</code>, <code>/lib64</code> dan tashqarida. Server <code>desktop.tamper.modules_allowed</code> dan tashqaridagi har modul uchun <code>injected_module</code> qo'llaydi (antivirus/IME modullarini panel ruxsat ro'yxatiga qo'shadi).</p>
+<p>TAVSIYA (ilova): Linux'da ishga tushishda <code>prctl(PR_SET_DUMPABLE, 0)</code> (core dump va boshqa foydalanuvchi ptrace'i yopiladi); Windows'da maxfiy qiymat yo'q (kalitlar TPM'da), DPAPI holat; ikkalasida ham signal tekshiruvlari bitta qisqa funksiyada, AV yolg'on ijobiysiga olib keladigan usullar (anti-debug tuzoqlari, o'z kodini shifrlash, packer, <code>WH_*_LL</code> hook) TAQIQ.</p>
+<h2 id="4-server-signallari-ilova-yubormaydi">4. Server signallari (ilova yubormaydi)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Qayerda</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>report_missing</code></td>
+<td>hb, intent</td>
+<td><code>tamper</code> maydoni yo'q</td>
+</tr>
+<tr>
+<td><code>bin_unknown</code></td>
+<td>hb, intent</td>
+<td><code>(os, version, bin_sha256)</code> <code>desktop_release_bins</code> da yo'q yoki bekor qilingan (panel "Versiyalar" -&gt; "Ruxsat etilgan binar xeshlari")</td>
+</tr>
+<tr>
+<td><code>code_sig</code></td>
+<td>hb, intent</td>
+<td>Windows: <code>signer</code> <code>desktop.tamper.signers</code> da va (<code>code_sig</code> = <code>valid</code> yoki (<code>untrusted_root</code> va <code>desktop.tamper.dev_signing</code> = <code>allow</code>)) bo'lmasa. Linux/macOS: <code>code_sig</code> <code>unsupported</code> yoki <code>valid</code> bo'lmasa</td>
+</tr>
+<tr>
+<td><code>injected_module</code></td>
+<td>hb, intent</td>
+<td><code>mods</code> da <code>desktop.tamper.modules_allowed</code> dan tashqari nom bor</td>
+</tr>
+<tr>
+<td><code>unknown_flag</code></td>
+<td>hb, intent</td>
+<td><code>flags</code> da §3 katalogidan tashqari nom</td>
+</tr>
+<tr>
+<td><code>hb_rhythm</code></td>
+<td>hb</td>
+<td>§6.1</td>
+</tr>
+<tr>
+<td><code>vote_speed</code>, <code>vote_rhythm</code></td>
+<td>intent</td>
+<td>§6.2</td>
+</tr>
+<tr>
+<td><code>ip_crowd</code>, <code>ip_burst</code>, <code>asn_burst</code></td>
+<td>intent</td>
+<td>§6.3</td>
+</tr>
+<tr>
+<td><code>pcr_changed</code> (2026-11-27 (5))</td>
+<td>intent</td>
+<td>PCR0 (firmware) yoki PCR7 (Secure Boot siyosati) qiymati ro'yxatdagi bazaviy qiymatdan farq qiladi (<code>desktop_keys.pcr0/pcr7</code>); harakat <code>desktop.tamper.pcr_changed</code> (standart <strong>flag</strong>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ro'yxat paytidagi siyosat (2026-11-27 (5), <code>register/begin</code>).</strong> Ilova <code>begin_request.app_attest</code> (<code>tamper</code> shakli: <code>bin_sha256</code>, <code>code_sig</code>, <code>signer</code>, <code>flags</code>; ixtiyoriy) yuboradi. Server: <code>(platform, version, bin_sha256)</code> <code>desktop_release_bins</code> da yo'q yoki <code>signer</code> <code>desktop.tamper.signers</code> da yo'q (Windows) yoki <code>app_attest</code> umuman yo'q bo'lsa <code>desktop.tamper.register_policy</code> qo'llanadi: <code>flag</code> (standart <strong>v1 da</strong>, chunki eski ilovalar yubormaydi: faqat jurnal + panel signali) yoki <code>reject</code> (v2 ilovalar bilan tavsiya: <code>403 tamper_blocked</code>, <code>details.signals = [bin_unknown | code_sig | report_missing]</code>). Bloklangan binar (<code>desktop_blocked_bins</code>) yoki bloklangan imzolovchi (<code>desktop.tamper.blocked_signers</code>, Authenticode leaf SHA-256 / GPG barmoq izi) siyosatdan qat'i nazar rad + mavjud qurilma bo'lsa karantin.</p>
+<h2 id="5-hukm-normativ-test-vectorstamperjson-policy-server-shart">5. Hukm (normativ; <code>test-vectors/tamper.json -&gt; policy</code>, server SHART)</h2>
+<p>Kirish: <code>report</code> (obyekt yoki null), <code>ctx = {os, version, release_bins[{os,version,sha256}], signers[], dev_signing, modules_allowed[], server_signals[], actions{signal: action}}</code>.</p>
+<ol>
+<li><code>S</code> = bo'sh to'plam. <code>report</code> null -&gt; <code>report_missing</code>. Aks holda: har <code>flags</code> elementi katalogda -&gt; o'zi, yo'q -&gt; <code>unknown_flag</code>; release xeshi topilmasa <code>bin_unknown</code>; §4 qoidasi bo'yicha <code>code_sig</code>; ruxsatsiz modul -&gt; <code>injected_module</code>.</li>
+<li><code>S += server_signals</code>.</li>
+<li>Har signal harakati: <code>actions[s]</code> yoki standart (§8). Harakatlar qattiqlik tartibi: <code>quarantine</code> &gt; <code>block_vote</code> &gt; <code>flag</code> &gt; <code>ignore</code>. <code>ignore</code> signal natijadan chiqariladi.</li>
+<li>Natija: <code>signals</code> = <code>[{signal, action}]</code> signal nomi bo'yicha saralangan; <code>action</code> = eng qattiq harakat yoki <code>none</code>.</li>
+</ol>
+<p>Harakatlar: <code>quarantine</code> = registr holati <code>quarantined</code> (DeviceActions, sabab <code>tamper:&lt;signal&gt;</code>, ochiq takliflar bekor, WS <code>revoke</code> + 4030, ovozlari belgilanadi); <code>block_vote</code> = qurilma <code>desktop.tamper.block_hold</code> soniya ovozga yaroqsiz (offer, intent, path va iste'mol rad: <code>403 tamper_blocked</code>, <code>details.signals</code>, <code>details.until</code>); ulanish va holat oynasi ishlaydi; <code>flag</code> = faqat jurnal; <code>ignore</code> = hech narsa.</p>
+<p>Server <code>tamper</code> hodisalarini <code>desktop_tamper_events</code> jurnaliga yozadi (bir ulanishda signal to'plami o'zgargandagina; intentda har doim), sirsiz, hisob va tashabbussiz. <code>hb_ack</code> ixtiyoriy <code>vote_block {signals, until}</code> maydoni bilan ilovaga bloklanganini aytadi (ilova oynada ko'rsatadi; eski ilova e'tiborsiz qoldiradi).</p>
+<h2 id="6-anomaliya-qoidalari-server">6. Anomaliya qoidalari (server)</h2>
+<h3 id="61-heartbeat-ritmi-hb_rhythm">6.1. Heartbeat ritmi (<code>hb_rhythm</code>)</h3>
+<p>Ilova <strong>SHART</strong>: har keyingi heartbeat oralig'ini <code>hb_s * 1000 * U</code> ms qilib tanlaydi, <code>U</code> har safar <code>[0.80, 1.00]</code> oralig'ida tekis tasodifiy (oddiy PRNG yetarli). Server shu ulanishdagi oxirgi <code>desktop.anomaly.hb_window + 1</code> (standart 21) heartbeat kelish vaqtidan <code>hb_window</code> ta oraliqni oladi: populyatsion standart og'ish <code>&lt; desktop.anomaly.hb_min_jitter_ms</code> (standart 150; 0 = o'chiq) yoki o'rtacha <code>&lt; 0.70 * hb_s * 1000</code> bo'lsa <code>hb_rhythm</code>. To'g'ri ilovada kutilgan og'ish ~ <code>0.2 * hb_s / sqrt(12)</code> (15 s da ~866 ms); qat'iy taymerli o'z mijozi (teskari muhandislik) yoki skript ~0-20 ms. Kamida <code>hb_window</code> oraliq bo'lmaguncha hukm yo'q. Ilovaning <code>hb.ts</code> maydoni emas, server qabul vaqti ishlatiladi.</p>
+<h3 id="62-tasdiq-tezligi-vote_speed-vote_rhythm">6.2. Tasdiq tezligi (<code>vote_speed</code>, <code>vote_rhythm</code>)</h3>
+<p><code>confirm_ms</code> = server <code>vote_offer</code> yaratgan vaqtdan intent <strong>serverga kelgan</strong> vaqtgacha (server soati; ilova <code>ts</code> emas). <code>confirm_ms &lt; desktop.anomaly.min_confirm_ms</code> (standart <strong>0 = o'chiq</strong>, 2026-11-27 (5) da server va PANEL-SETTINGS bilan moslashtirildi: ilova oynasiz avtomatik imzolaydi, shuning uchun tez intent normal; <code>user_presence = click | hello</code> yoqilganda panelda masalan 1500 qo'yiladi) -&gt; <code>vote_speed</code>. Shu qurilmaning oxirgi <code>n</code> (3..5) intentidagi <code>confirm_ms</code> (joriysi bilan) populyatsion og'ishi <code>&lt; desktop.anomaly.confirm_rhythm_ms</code> (standart <strong>0 = o'chiq</strong>; tavsiya etilgan qiymat 150, shu shart bilan) va <code>n &gt;= 3</code> -&gt; <code>vote_rhythm</code>.</p>
+<h3 id="63-tarmoq-toplanishi-ip_crowd-ip_burst-asn_burst">6.3. Tarmoq to'planishi (<code>ip_crowd</code>, <code>ip_burst</code>, <code>asn_burst</code>)</h3>
+<p>IP = so'rov manzili HMAC'i (IPv6 /64). <code>ip_crowd</code>: shu IP'dan oxirgi 1 soatda intent yuborgan <strong>turli</strong> qurilmalar soni <code>desktop.anomaly.ip_devices_hour</code> (10) dan oshsa, <strong>oshgan</strong> qurilmalarning intenti (avvalgilar emas). <code>ip_burst</code>: shu IP'dan 60 s ichidagi intentlar <code>desktop.anomaly.ip_intents_min</code> (5) dan oshsa. <code>asn_burst</code>: ASN ma'lum bo'lsa, 60 s ichidagi intentlar <code>desktop.anomaly.asn_intents_min</code> (600) dan oshsa. Hisoblagich javob bermasa: <code>registry_unavailable</code> (fail-closed).</p>
+<h2 id="7-olib-tashlandi-2026-11-27-raqam-moslash-va-telefon-tasdigi-yoq">7. (olib tashlandi 2026-11-27) Raqam moslash va telefon tasdig'i yo'q</h2>
+<p>Ovoz telefon tasdig'isiz beriladi (PROTOCOL §2.6); inson tasdig'i saytda ovoz tugmasi bosilishi, ilova esa oynasiz imzolaydi. Himoya qatlami: signallar (§3-4), anomaliyalar (§6), qurilma limiti, bir manzil sharti.</p>
+<h2 id="8-panel-sozlamalari-standart-eng-qattiq">8. Panel sozlamalari (standart = ENG QATTIQ)</h2>
+<p>Har signal: <code>desktop.tamper.&lt;signal&gt;</code>, enum <code>quarantine | block_vote | flag | ignore</code>, <code>loosen: order</code>, <code>critical</code>. Standartlar:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Standart</th>
+<th>Signal</th>
+<th>Standart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>debugger</code></td>
+<td><strong>quarantine</strong></td>
+<td><code>report_missing</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>hook</code></td>
+<td><strong>quarantine</strong></td>
+<td><code>bin_unknown</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>preload</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>code_sig</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>remote_session</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>injected_module</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>remote_control</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>unknown_flag</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>automation_tool</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>hb_rhythm</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>injected_input</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>vote_speed</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>bin_location</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>vote_rhythm</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Boshqa kalitlar (2026-11-27 (5) da server va PANEL-SETTINGS §14-§15 bilan moslashtirildi): <code>desktop.tamper.block_hold</code> (3600 s, 0..86400, loosen down), <code>desktop.tamper.signers</code> (bo'sh = hech bir Windows ilovasi o'tmaydi; EV sertifikat leaf SHA-256), <code>desktop.tamper.dev_signing</code> (<code>reject</code> | <code>allow</code>, standart <code>reject</code>), <code>desktop.tamper.modules_allowed</code> (bo'sh), <code>desktop.tamper.pcr_changed</code> (<strong>flag</strong>), <code>desktop.tamper.register_policy</code> (<code>flag</code> v1 da, v2 bilan <code>reject</code>; <code>loosen: order</code>), <code>desktop.tamper.blocked_signers</code> (bo'sh; olib tashlash yumshatadi), <code>desktop.anomaly.hb_window</code> (20), <code>.hb_min_jitter_ms</code> (150), <code>.min_confirm_ms</code> (<strong>0</strong>), <code>.confirm_rhythm_ms</code> (<strong>0</strong>), <code>.ip_devices_hour</code> (10), <code>.ip_intents_min</code> (5), <code>.asn_intents_min</code> (600), <code>.new_account_gap_s</code> (86400). (<code>desktop.vote.match_code</code> 2026-11-27 (3) da olib tashlangan.) Imzolangan <code>config_doc.settings</code> ga ixtiyoriy <code>code_signers</code> (= <code>desktop.tamper.signers</code>): ilova faqat diagnostikada "rasmiy nusxa" deb ko'rsatadi.</p>
+<h2 id="9-yangi-xato-kodi">9. Yangi xato kodi</h2>
+<p><code>tamper_blocked</code>: HTTP 403, WS -, qayta urinish yo'q, ilova harakati <code>show_tamper</code>. <code>details.signals</code> (nomlar), <code>details.until</code> (ms). Ilova matni signal bo'yicha yo'riqnoma beradi (masofaviy boshqaruvni yoping, debuggerni uzing va h.k.).</p>
+<h2 id="10-moslik">10. Moslik</h2>
+<ul>
+<li>Hammasi ixtiyoriy maydonlar: eski ilova -&gt; server qabul qiladi (<code>report_missing</code> siyosati bilan); yangi ilova -&gt; eski server: <code>hb.tamper</code> noma'lum maydon sifatida rad bo'lardi, shu sababli <strong>server avval</strong> yangilanadi (reliz tartibi: server -&gt; ilova).</li>
+<li>Vektorlar: <code>test-vectors/tamper.json</code> (imzolangan hb/intent <code>tamper</code> bilan; hukm; ritm; tezlik). CONFORMANCE V12, E46-E55.</li>
+</ul></main></body></html>

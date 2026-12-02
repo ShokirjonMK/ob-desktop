@@ -1,0 +1,540 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRYPTO-v2: protokol v2 kriptografiyasi (kalit ierarxiyasi, sessiya qatlami, vaqt, ovoz intenti, yangilanish)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="crypto-v2-protokol-v2-kriptografiyasi-kalit-ierarxiyasi-sessiya-qatlami-vaqt-ovoz-intenti-yangilanish">CRYPTO-v2: protokol v2 kriptografiyasi (kalit ierarxiyasi, sessiya qatlami, vaqt, ovoz intenti, yangilanish)</h1>
+<p>Sana: 2026-11-27. Holat: <strong>v2 qoralama, normativ</strong> (xavfsizlik auditi spec patch S-1, <code>ob-docs/xavfsizlik/desktop/05</code> §9; dizayn asosi <code>03-KRIPTO-PROTOKOL-v2.md</code>). v1 (CRYPTO.md) o'zgarmaydi va o'tish davrida parallel ishlaydi: <code>desktop.protocol.min_version</code> standarti <strong>1</strong> (PROTOCOL §11). Bu hujjat va <code>tools/gen_vectors_v2.mjs</code> bir-birining aksi; vektorlar <code>test-vectors/v2-*.json</code>, mustaqil tekshiruvchi <code>tools/check_vectors.py</code> (v2 qismi).</p>
+<p>Belgilar: <strong>SHART</strong> / <strong>TAQIQ</strong> / <strong>TAVSIYA</strong> (CRYPTO.md bilan bir xil). base64 = base64url paddingsiz, hex = kichik harf, vaqt = Unix ms. <code>M(label, doc) = UTF8(label) || 0x00 || UTF8(OB-CJ1(doc))</code> (CRYPTO §2.4, o'zgarmagan).</p>
+<h2 id="1-v2-nima-qoshadi-va-nima-qilmaydi">1. v2 nima qo'shadi va nima qilmaydi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qo'shadi</th>
+<th>Qayerda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offline ROOT -&gt; qisqa muddatli ONLINE kalitlar (kcert), offline RELEASE kaliti, KRL; prod (<code>ShokirjonMK</code>) va dev (<code>MKdev</code>) kriptografik ajratilgan</td>
+<td>§3</td>
+</tr>
+<tr>
+<td>Har WS ulanishda ephemeral X25519 + HKDF-SHA256 + AES-256-GCM sessiya qatlami (TLS ustidan), TPM DSK bilan bog'langan handshake, rekey</td>
+<td>§7, §8</td>
+</tr>
+<tr>
+<td>Imzolangan <code>/time</code>, heartbeat xesh zanjiri <code>hc</code>, epoch kalitlari</td>
+<td>§5, §9</td>
+</tr>
+<tr>
+<td>Ovoz intenti shifrlangan sessiya ichida, offer <code>conn</code> va VoteEntry (<code>eb</code>) ga bog'langan, TTL 60 s</td>
+<td>§10</td>
+</tr>
+<tr>
+<td>REST so'rov imzosida <code>X-DK-App</code>, javob imzosi</td>
+<td>§11</td>
+</tr>
+<tr>
+<td>Offline imzolangan release manifest + alohida onlayn rollout</td>
+<td>§12</td>
+</tr>
+<tr>
+<td>Versiya muzokarasi, pasaytirishdan himoya</td>
+<td>PROTOCOL §11, <code>v2-negotiation.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>v2 <strong>qilmaydi</strong>: ilova binarining haqiqiyligini isbotlamaydi (haqiqiy TPM'li kompyuterdagi patchlangan ilova v2 ni ham bajaradi). Ishonch langari baribir TPM (EK/AK/DSK, CRYPTO §4-§6) + server qarori. TPM qismi (MakeCredential, ActivateCredential, Certify, Quote; yorliqlar <code>ob.dk.reg.v1</code>, <code>ob.dk.certify.v1</code>) v2 da <strong>o'zgarmaydi</strong>.</p>
+<h2 id="2-primitivlar">2. Primitivlar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Vazifa</th>
+<th>Algoritm</th>
+<th>Standart</th>
+<th>Platformalar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server imzosi (root, srv, rel, upd)</td>
+<td>Ed25519</td>
+<td>RFC 8032</td>
+<td>Windows: mavjud managed <code>Ed25519.cs</code>; Linux <code>ring::signature::ED25519</code>; macOS <code>Curve25519.Signing</code></td>
+</tr>
+<tr>
+<td>Qurilma imzosi</td>
+<td>RSA-2048 RSASSA-PKCS1-v1_5 / SHA-256 (DSK); AK quote <strong>faqat SHA-256</strong> (CRYPTO §5.3)</td>
+<td>RFC 8017</td>
+<td>TPM</td>
+</tr>
+<tr>
+<td>Kalit kelishuvi</td>
+<td>X25519</td>
+<td>RFC 7748</td>
+<td>Windows CNG <code>BCRYPT_ECDH_ALGORITHM</code> + <code>BCRYPT_ECC_CURVE_25519</code>; Linux <code>ring::agreement::X25519</code>; macOS <code>Curve25519.KeyAgreement</code></td>
+</tr>
+<tr>
+<td>KDF</td>
+<td>HKDF-SHA256 (Extract + Expand alohida)</td>
+<td>RFC 5869</td>
+<td>Windows: <code>HMACSHA256</code> bilan; Linux <code>ring::hkdf</code>; macOS <code>HKDF&lt;SHA256&gt;</code></td>
+</tr>
+<tr>
+<td>AEAD</td>
+<td>AES-256-GCM, nonce 96 bit, teg 128 bit</td>
+<td>NIST SP 800-38D</td>
+<td>Windows CNG <code>BCRYPT_CHAIN_MODE_GCM</code> (<code>BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO</code>, padding yo'q, bitta freym = bitta chaqiruv); Linux <code>ring::aead::AES_256_GCM</code>; macOS <code>AES.GCM</code></td>
+</tr>
+<tr>
+<td>Xesh</td>
+<td>SHA-256</td>
+<td>FIPS 180-4</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>ChaCha20-Poly1305 zaxira nom (<code>c20p</code>), v2 da ishlatilmaydi. <strong>Windows CNG X25519 bayt tartibi [T]</strong>: <code>BCryptDeriveKey(BCRYPT_KDF_RAW_SECRET)</code> natijasi little-endian qaytishi mumkin; implementatsiya <code>v2-session.json -&gt; prod.shared_hex</code> bilan bayt-bayt mos kelguncha tekshiradi (kerak bo'lsa teskari aylantiradi).</p>
+<h2 id="3-server-kalitlari-ierarxiyasi">3. Server kalitlari ierarxiyasi</h2>
+<h3 id="31-rollar-va-kid">3.1. Rollar va <code>kid</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>kid (prod)</th>
+<th>kid (dev)</th>
+<th>Qayerda</th>
+<th>Umr (<code>na - nb</code> chegarasi)</th>
+<th>Imzolaydi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROOT</td>
+<td><code>ShokirjonMK-root-&lt;YYYY&gt;</code>, zaxira <code>...&lt;YYYY&gt;b</code></td>
+<td><code>MKdev-root-&lt;YYYY&gt;</code></td>
+<td><strong>offline</strong> (HSM yoki havo bo'shlig'i; Shamir 3-of-5)</td>
+<td>3-5 yil (sertifikatsiz, build'da pin)</td>
+<td>faqat <code>kcert</code>, <code>krl</code></td>
+</tr>
+<tr>
+<td>ONLINE <code>srv</code></td>
+<td><code>ShokirjonMK-srv-&lt;YYYYMMDD&gt;</code></td>
+<td><code>MKdev-srv-&lt;YYYYMMDD&gt;</code></td>
+<td>server xotirasi (Vault/KMS yoki shifrlangan secret)</td>
+<td><code>desktop.v2.srv_key_days</code> (14), <strong>&lt;= 30 kun</strong></td>
+<td>config, revoke, offer, <code>/time</code>, WS challenge, REST javobi, <code>register/begin</code> <code>srv</code> bloki</td>
+</tr>
+<tr>
+<td>RELEASE <code>rel</code></td>
+<td><code>ShokirjonMK-rel-&lt;YYYY&gt;</code></td>
+<td><code>MKdev-rel-&lt;YYYY&gt;</code></td>
+<td><strong>offline</strong>, ikki kishilik marosim</td>
+<td><strong>&lt;= 400 kun</strong></td>
+<td><code>dk-release-2</code></td>
+</tr>
+<tr>
+<td>UPDATE <code>upd</code> (ixtiyoriy)</td>
+<td><code>ShokirjonMK-upd-&lt;YYYYMMDD&gt;</code></td>
+<td><code>MKdev-upd-&lt;YYYYMMDD&gt;</code></td>
+<td>server</td>
+<td><strong>&lt;= 30 kun</strong></td>
+<td><code>dk-rollout-2</code> (bo'lmasa <code>srv</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>kid naqshi (v2, SHART; <code>common.json#/$defs/kid_v2</code>): <code>^(ShokirjonMK|MKdev)-(root|srv|rel|upd)-[0-9]{4}([0-9]{4})?[a-z]?$</code>. v1 hujjatlari (<code>dk-*-1</code>) v1 naqshida qoladi (<code>^[a-z0-9][a-z0-9-]{2,40}$</code>). Prefiks <strong>sir emas</strong>: build kanalini ajratadi (prod build faqat <code>ShokirjonMK-root-*</code> ni, dev build faqat <code>MKdev-root-*</code> ni o'z ichiga oladi; CI tekshiradi), jurnal va panelda kelib chiqishni ko'rsatadi, domen yorlig'iga kiradi (§4).</p>
+<h3 id="32-kalit-sertifikati-dk-kcert-2">3.2. Kalit sertifikati <code>dk-kcert-2</code></h3>
+<p><code>server-docs.json#/$defs/kcert</code>: <code>{typ: "dk-kcert-2", kid, role (srv|rel|upd), alg: "ed25519", pub (32 B), env (prod|dev), nb, na, iss (ROOT kid), seq, sig}</code>; <code>sig = Ed25519_ROOT(M(L/kcert, kcert sig'siz))</code>. Sertifikat xeshi: <code>kch = hex(SHA-256(OB-CJ1(kcert, sig bilan)))</code>. ONLINE/RELEASE kalit bilan imzolangan har hujjat <code>kid</code> va <code>kch</code> ni o'z ichiga oladi (imzo ostida).</p>
+<h3 id="33-bekor-qilish-royxati-dk-krl-2">3.3. Bekor qilish ro'yxati <code>dk-krl-2</code></h3>
+<p><code>{typ: "dk-krl-2", iss, seq, iat, revoked: [kid...], sig}</code>, faqat ROOT (<code>M(L/krl, ...)</code>): buzilgan ONLINE kalit o'zini "tiklay" olmaydi. Server KRL'ni v2 <code>config</code> freymi bilan (<code>krl</code>) va <code>GET /api/desktop/v2/krl</code> da beradi. Ilova eng katta <code>seq</code> ni diskda saqlaydi; teng <code>seq</code> qabul, kichigi rad (<code>E-KC-6</code>).</p>
+<h3 id="34-ilova-tekshiruvi-shart-tartib-normativ-birinchi-xato-bilan-toxtaydi-v2-kcertjson-cases-krl_cases">3.4. Ilova tekshiruvi (SHART, tartib normativ, birinchi xato bilan to'xtaydi; <code>v2-kcert.json -&gt; cases</code>, <code>krl_cases</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Tekshiruv</th>
+<th>Xato (ilova diagnostikasi)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>sxema: <code>typ</code>, <code>alg</code>, <code>kid</code>/<code>iss</code> v2 naqshi</td>
+<td><code>bad_schema</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>kid</code> prefiksi, <code>env</code> va <code>iss</code> prefiksi build kanaliga teng (prod build: <code>ShokirjonMK</code> + <code>prod</code>)</td>
+<td><code>E-KC-2</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>iss</code> build'da pinlangan ROOT'lardan biri (joriy + zaxira) va <code>sig</code> shu ROOT bilan, <strong>kanal yorlig'i</strong> bilan (<code>ShokirjonMK/ob-desktop/v2/kcert</code>) to'g'ri</td>
+<td><code>E-KC-1</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>role</code> kid'dagi rolga teng va hujjat turiga mos (config/revoke/offer/time/challenge/resp/reg = <code>srv</code>; release = <code>rel</code>; rollout = <code>upd</code> yoki <code>srv</code>)</td>
+<td><code>E-KC-5</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>nb &lt; na</code>, <code>na - nb</code> &lt;= rol chegarasi (§3.1); <code>nb &lt;= now &lt; na</code> (<code>now</code> = imzolangan vaqt bilan tuzatilgan soat, §5)</td>
+<td><code>E-KC-3</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>kid</code> saqlangan KRL'da emas</td>
+<td><code>E-KC-4</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>(hujjat) <code>doc.kid == kcert.kid</code>, <code>doc.kch == kch</code>, Ed25519 imzo <code>kcert.pub</code> bilan, hujjat yorlig'i bilan</td>
+<td><code>bad_signature</code> (hujjat e'tiborsiz, jurnal)</td>
+</tr>
+</tbody>
+</table></div>
+<p>KRL: kanal (<code>E-KC-2</code>) -&gt; ROOT imzosi (<code>E-KC-1</code>) -&gt; <code>seq &gt;= saqlangan</code> (<code>E-KC-6</code>). Ilova <code>kcert</code> ni <code>kid</code> bo'yicha keshlaydi, muddati o'tganini o'chiradi. Server ham shu qoidalar bilan ishga tushadi: prod'da <code>MKdev-*</code> kalit yoki <code>env = dev</code> sertifikat yuklangan bo'lsa ishga tushmaydi (preflight FAIL).</p>
+<h3 id="35-aylanish-v2">3.5. Aylanish (v2)</h3>
+<ol>
+<li>ROOT marosimi (oyiga bir, 2 kishi): navbatdagi 3 ta <code>srv</code> kalit (har biri 14 kun, 3 kun ustma-ust) yaratiladi, <code>kcert</code> lari imzolanadi, seed'lar serverning maxfiy omboriga shifrlangan holda yuklanadi. ROOT doim offline; server ~6 hafta mustaqil ishlaydi.</li>
+<li>Server imzolash uchun <code>nb &lt;= now &lt; na - overlap</code> bo'lgan eng yangi kalitni tanlaydi; har hujjatda <code>kid</code> + <code>kch</code>, WS challenge'da va <code>register/begin</code> <code>srv</code> blokida to'liq <code>kc</code>.</li>
+<li>Buzilgan <code>srv</code> kaliti: yangi KRL (ROOT), keyingi kalitga o'tish; KRL ilovalarga config bilan darhol.</li>
+<li>ROOT zaxirasi (<code>...b</code>) build'da pinlangan; asosiy ROOT yo'qolsa yoki buzilsa zaxira bilan yangi sertifikatlar, keyingi ilova relizida yangi ROOT jufti.</li>
+<li><code>rel</code> kaliti faqat ilova yangilanishi bilan almashadi (build'da ROOT pin, <code>rel</code> esa kcert orqali: ROOT o'zgarmasa ilova yangi <code>rel</code> ni qabul qiladi).</li>
+<li>v1 o'tish: <code>dk-srv-1</code> (v1 kid) v1 hujjatlari uchun saqlanadi (CRYPTO §10); v1 config'ga <code>next_keys</code> chiqariladi.</li>
+</ol>
+<h2 id="4-domen-yorliqlari">4. Domen yorliqlari</h2>
+<p><code>L = "ShokirjonMK/ob-desktop/v2"</code> (prod) yoki <code>"MKdev/ob-desktop/v2"</code> (dev); yorliq = <code>L + "/" + nom</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Kim</th>
+<th>Algoritm</th>
+<th>Hujjat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kcert</code>, <code>krl</code></td>
+<td>ROOT</td>
+<td>Ed25519</td>
+<td>§3.2, §3.3</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>srv</td>
+<td>Ed25519</td>
+<td>§5</td>
+</tr>
+<tr>
+<td><code>config</code>, <code>revoke</code>, <code>offer</code></td>
+<td>srv</td>
+<td>Ed25519</td>
+<td><code>config_doc_v2</code>, <code>revoke_doc_v2</code>, <code>offer_doc_v2</code></td>
+</tr>
+<tr>
+<td><code>ws/challenge</code></td>
+<td>srv</td>
+<td>Ed25519</td>
+<td>§7.2</td>
+</tr>
+<tr>
+<td><code>resp</code></td>
+<td>srv</td>
+<td>Ed25519</td>
+<td>§11.2</td>
+</tr>
+<tr>
+<td><code>reg/begin</code></td>
+<td>srv</td>
+<td>Ed25519</td>
+<td>§11.3</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td>rel</td>
+<td>Ed25519</td>
+<td>§12.1</td>
+</tr>
+<tr>
+<td><code>rollout</code></td>
+<td>upd / srv</td>
+<td>Ed25519</td>
+<td>§12.2</td>
+</tr>
+<tr>
+<td><code>req</code></td>
+<td>DSK</td>
+<td>RS256</td>
+<td>§11.1</td>
+</tr>
+<tr>
+<td><code>ws/hello</code></td>
+<td>DSK</td>
+<td>RS256</td>
+<td>§7.2</td>
+</tr>
+<tr>
+<td><code>ws/transcript</code></td>
+<td>-</td>
+<td>SHA-256</td>
+<td>§7.3</td>
+</tr>
+<tr>
+<td><code>hb</code></td>
+<td>DSK</td>
+<td>RS256</td>
+<td>§9</td>
+</tr>
+<tr>
+<td><code>vote</code></td>
+<td>DSK + AK quote</td>
+<td>RS256 + TPM2_Quote</td>
+<td>§10</td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>DSK</td>
+<td>RS256</td>
+<td>LOCAL-PORT §5 (v2)</td>
+</tr>
+<tr>
+<td><code>session</code>, <code>key/c2s</code>, <code>key/s2c</code>, <code>iv/c2s</code>, <code>iv/s2c</code>, <code>rekey</code></td>
+<td>-</td>
+<td>HKDF info</td>
+<td>§7.3</td>
+</tr>
+<tr>
+<td><code>frame</code></td>
+<td>-</td>
+<td>AEAD AAD</td>
+<td>§8</td>
+</tr>
+</tbody>
+</table></div>
+<p>O'zgarmaydi (v2 ichida ham): <code>ob.dk.reg.v1</code>, <code>ob.dk.certify.v1</code> (TPM tuzilmalari), <code>ob.dk.link.claim.v1</code> (<code>link_claim</code> v2 sessiyada ichki freym sifatida, yorlig'i o'zgarmagan). Prod va dev yorliqlari farq qilgani uchun noto'g'ri serverga ulangan ilova birinchi freymda <code>aead_failed</code> bilan to'xtaydi (<code>v2-frames.json -&gt; negative.dev_keys_on_prod_session</code>).</p>
+<h2 id="5-imzolangan-vaqt">5. Imzolangan vaqt</h2>
+<pre><code>GET /api/desktop/v2/time?n=&lt;16 B b64u&gt;
+-&gt; {&quot;data&quot;: {&quot;server_time&quot;, &quot;n&quot;, &quot;kid&quot;, &quot;kch&quot;, &quot;kc&quot;?, &quot;sig&quot;}}      sig = Ed25519_srv(M(L/time, {kch, kid, n, server_time}))
+</code></pre>
+<p>Ilova: <code>n</code> o'ziniki, imzo (§3.4) to'g'ri va <code>RTT = t_recv - t_send &lt;= 5000</code> bo'lsagina <code>offset = server_time - floor((t_send + t_recv) / 2)</code>; aks holda offset <strong>qo'llanmaydi</strong> (<code>E-TM-1</code>). Sabab: <code>kcert nb/na</code>, offer <code>exp</code>, KRL vaqti ilova soatiga bog'liq; imzosiz vaqt bilan hujumchi ilovani "o'tmishga" qaytarib eski sertifikatni qabul qildirishi mumkin edi. Vektor: <code>v2-time-resp.json -&gt; time_cases</code>.</p>
+<h2 id="6-vaqt-qoidalari-v2">6. Vaqt qoidalari (v2)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qoida</th>
+<th>Qiymat (panel)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Har imzolangan mijoz xabarida <code>|ts - server_now| &lt;= desktop.clock.skew</code></td>
+<td>30 s (v1 bilan bir xil)</td>
+</tr>
+<tr>
+<td>AEAD sanagich <code>q</code> qat'iy +1 (§8)</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Heartbeat xesh zanjiri <code>hc</code> (§9)</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Offer TTL</td>
+<td><code>desktop.v2.offer_ttl</code> 60 s (30..120)</td>
+</tr>
+<tr>
+<td>Rekey</td>
+<td><code>desktop.v2.rekey_s</code> 600 s (60..3600)</td>
+</tr>
+<tr>
+<td>Sessiya maksimal umri (to'liq qayta handshake)</td>
+<td><code>desktop.v2.session_max_s</code> 21600</td>
+</tr>
+<tr>
+<td>ONLINE kalit umri</td>
+<td><code>desktop.v2.srv_key_days</code> 14 (7..30)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-ws-handshake-v2">7. WS handshake v2</h2>
+<h3 id="71-ketma-ketlik">7.1. Ketma-ketlik</h3>
+<ol>
+<li>Ilova: <code>GET /api/desktop/v1/ws</code>, <code>Sec-WebSocket-Protocol: ob-dk.v2, ob-dk.v1</code>, <code>X-DK-Proto: 2</code>. Server muzokara qiladi (PROTOCOL §11); <code>ob-dk.v2</code> tanlansa davom etadi.</li>
+<li>Server: <code>conn</code> (16 B), <code>n_s</code> (32 B), ephemeral <code>(e_s, E_s)</code>; ochiq <code>challenge</code> freymi.</li>
+<li>Ilova: <code>kc</code> ni (§3.4) va <code>sig</code> ni tekshiradi; <code>(e_c, E_c)</code>, <code>n_c</code> (16 B); <code>chh</code>; ochiq <code>hello</code> (DSK imzosi).</li>
+<li>Server: v1 hello tekshiruvlari + <code>chh</code> (o'zi yuborgan challenge'dan qayta hisoblaydi) + <code>versions</code> (PROTOCOL §11) + <code>eph</code>; <code>shared</code>; kalitlar; birinchi shifrlangan freym <code>ready</code> (s2c, e=0, q=0).</li>
+<li>Ilova: <code>ready</code> ni ochadi (kalitlar ikki tomonda bir xil ekanining isboti), birinchi shifrlangan <code>hb</code> (c2s, e=0, q=0). <strong>Presence faqat shu birinchi to'g'ri shifrlangan <code>hb</code> dan keyin yoziladi.</strong></li>
+</ol>
+<h3 id="72-freymlar-schemasws-frames-v2json">7.2. Freymlar (<code>schemas/ws-frames-v2.json</code>)</h3>
+<p><code>challenge</code> (server, ochiq): <code>{t, proto: 2, conn, n, eph, server_time, kid, kch, kc, sig}</code>, <code>sig = Ed25519_srv(M(L/ws/challenge, {conn, eph, kch, kid, n, proto, server_time}))</code>. <code>kc</code> har doim yuboriladi.</p>
+<p><code>hello</code> (ilova, ochiq): <code>{t, proto: 2, versions, device_id, app, cfg_seq, local_port?, n, nc, eph, chh, ts, tamper?, sig}</code>; <code>versions</code> = ilova qo'llaydigan versiyalar o'sish tartibida (masalan <code>[1, 2]</code>), DSK imzosi ostida; <code>chh = hex(SHA-256(OB-CJ1(challenge)))</code> (challenge freymi qabul qilingan ko'rinishda, <code>t</code>, <code>kc</code> va <code>sig</code> bilan); <code>sig = RS256_DSK(M(L/ws/hello, hello sig'siz))</code>.</p>
+<p>Server tekshiruvi (birinchi xato bilan to'xtaydi): sxema -&gt; <code>n</code> -&gt; <code>chh</code> -&gt; <code>ts</code> -&gt; qurilma va joriy DSK -&gt; imzo -&gt; <code>versions</code> va <code>proto</code> (PROTOCOL §11; <code>v2-negotiation.json -&gt; hello</code>) -&gt; <code>eph</code> 32 B -&gt; X25519 natijasi nol emas (<code>4401</code>) -&gt; rate limit -&gt; registr holati -&gt; versiya siyosati -&gt; kill switch.</p>
+<h3 id="73-kalit-jadvali">7.3. Kalit jadvali</h3>
+<pre><code>shared = X25519(e_s, E_c) = X25519(e_c, E_s)       // 0^32 bo'lsa: yopish 4401 (past tartibli nuqta; v2-session.json -&gt; low_order)
+TH     = SHA-256(M(L/ws/transcript, {&quot;ch&quot;: chh, &quot;he&quot;: hex(SHA-256(OB-CJ1(hello, sig bilan)))}))
+salt   = n_s (32 B) || n_c (16 B)
+PRK    = HKDF-Extract(SHA-256, salt, shared)                       // = HMAC-SHA256(salt, shared)
+S_0    = HKDF-Expand(PRK, UTF8(L/session) || 0x00 || TH, 32)
+epoch e (S_e dan):
+  k_c2s  = HKDF-Expand(S_e, UTF8(L/key/c2s) || 0x00 || u32be(e), 32)
+  k_s2c  = HKDF-Expand(S_e, UTF8(L/key/s2c) || 0x00 || u32be(e), 32)
+  iv_c2s = HKDF-Expand(S_e, UTF8(L/iv/c2s)  || 0x00 || u32be(e), 12)
+  iv_s2c = HKDF-Expand(S_e, UTF8(L/iv/s2c)  || 0x00 || u32be(e), 12)
+rekey:  S_{e+1} = HKDF-Expand(S_e, UTF8(L/rekey) || 0x00 || u32be(e+1), 32); S_e o'chiriladi
+</code></pre>
+<p><code>e_s</code>, <code>e_c</code>, <code>shared</code>, <code>PRK</code>, <code>S_e</code> va AEAD kalitlari faqat jarayon xotirasida, ishlatilgach tozalanadi (C#: pinned buffer + <code>Array.Clear</code>, CNG handle <code>BCryptDestroyKey</code>; Rust <code>zeroize</code>; Swift <code>memset_s</code>); diskka/jurnalga hech qachon. Vektor: <code>v2-session.json</code> (prod va dev: bir xil kirish, turli chiqish).</p>
+<h2 id="8-shifrlangan-freym">8. Shifrlangan freym</h2>
+<pre><code>{&quot;t&quot;: &quot;x&quot;, &quot;e&quot;: &lt;epoch&gt;, &quot;q&quot;: &lt;sanagich&gt;, &quot;c&quot;: &quot;&lt;b64u(ciphertext || tag16)&gt;&quot;}
+nonce = iv_dir XOR (0x00000000 || u64be(q))
+aad   = M(L/frame, {&quot;conn&quot;: conn, &quot;dir&quot;: &quot;c2s&quot; | &quot;s2c&quot;, &quot;e&quot;: e, &quot;q&quot;: q})
+c     = AES-256-GCM(k_dir, nonce, plaintext = OB-CJ1(ichki freym), aad)
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qoida (SHART)</th>
+<th>Buzilsa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>q</code> har yo'nalish va epoch uchun 0 dan, qat'iy +1 (takror yoki sakrash rad)</td>
+<td>yopish <code>4421 aead_failed</code></td>
+</tr>
+<tr>
+<td>Teg xatosi (qayta urinish yo'q, sabab jurnalda)</td>
+<td><code>4421</code></td>
+</tr>
+<tr>
+<td>Qabul qiluvchi faqat joriy epoch'ni (rekey o'tishida <code>e</code> yoki <code>e+1</code>) qabul qiladi</td>
+<td><code>4421</code></td>
+</tr>
+<tr>
+<td>Bitta epoch'da &lt;= 2^20 freym; oshsa server majburiy rekey, ilova javob bermasa</td>
+<td><code>4422 rekey_required</code></td>
+</tr>
+<tr>
+<td>Ichki freym &lt;= 16 KiB, OB-CJ1 qat'iy</td>
+<td><code>4400</code></td>
+</tr>
+<tr>
+<td>Handshake'dan keyin ochiq matnli freym (<code>t != "x"</code>)</td>
+<td><code>4400</code></td>
+</tr>
+<tr>
+<td>Rekey: server ichki <code>rekey {e: e+1, server_time}</code> ni epoch <code>e</code> da yuboradi va o'zi <code>e+1</code> ga o'tadi; ilova o'qiganda o'tadi</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>Vektorlar: <code>v2-frames.json</code> (<code>frames</code>: s2c <code>ready</code>, <code>hb_ack</code>, <code>rekey</code>; c2s <code>hb</code>; rekey'dan keyin e=1; <code>negative</code>: teg, <code>q</code> takror/sakrash, eski epoch, <code>dir</code> almashgan, dev kalitlari, ochiq matn).</p>
+<h2 id="9-ichki-freymlar-va-heartbeat-zanjiri">9. Ichki freymlar va heartbeat zanjiri</h2>
+<p>Ichki freymlar: <code>ready</code> (s2c, birinchi; <code>n_next</code> yo'q), <code>hb</code> (c2s), <code>hb_ack</code> (s2c; <code>n_next</code> yo'q, ixtiyoriy <code>vote_block</code>, <code>proto_warn</code>), <code>vote_offer</code> (<code>dk-vote-offer-2</code>), <code>intent</code> (c2s, <strong>yangi</strong>), <code>intent_result</code> (s2c), <code>rekey</code> (s2c), <code>config</code> (<code>config_doc_v2</code> + ixtiyoriy <code>kc</code>, <code>krl</code>), <code>revoke</code> (<code>revoke_doc_v2</code>, <code>conn</code> ga bog'langan), hamda v1 dagi <code>offer_cancel</code>, <code>update_required</code>, <code>inventory_request</code>, <code>bye</code>, <code>error</code>, <code>link_claim</code>, <code>link_claim_ack</code> (o'zgarmagan sxemalar).</p>
+<p><code>hb</code> = <code>{t, device_id, seq, ts, state, fp_all, tamper?, hc, sig?}</code> (v1 dagi <code>n</code> o'rniga <code>hc</code>):</p>
+<pre><code>hc_0 = hex(TH)
+hc_k = hex(SHA-256( raw(hc_{k-1}) || u64be(seq_k) || SHA-256(M(L/hb, hb_k sig'siz va hc'siz)) ))
+hb_k.sig = RS256_DSK(M(L/hb, hb_k sig'siz, hc bilan))        // desktop.hb.sign_every (standart 1 = har biri)
+</code></pre>
+<p>Nega AEAD bo'lsa ham DSK imzosi: AEAD kalitlari ilova xotirasida (patchlangan ilova ularni chiqarib sessiyani TPM'siz mashinaga uzatishi mumkin); har heartbeat'dagi DSK imzosi TPM hozir ham sessiya ortida turganini isbotlaydi. Qoldiq: TPM relay (shu qurilma). Vektor: <code>v2-frames.json -&gt; hb_chain</code> (3 qadam).</p>
+<h2 id="10-ovoz-oqimi-v2">10. Ovoz oqimi v2</h2>
+<h3 id="101-qisqa-ketma-ketlik">10.1. Qisqa ketma-ketlik</h3>
+<p>Sayt <code>desktop/start</code> -&gt; server: <code>VoteEntry::opened(session, initiative, browser_device)</code> SHART (aks holda <code>entry_required</code>), presence (<strong>shu</strong> <code>conn</code>), holat, limit, tamper, ulash -&gt; <code>vote_offer {offer}</code> shu shifrlangan ulanishda -&gt; ilova offer'ni tekshiradi (§3.4 + <code>device_id</code> + <code>conn</code> + <code>exp</code>) -&gt; <code>intent {intent, sig, quote}</code> shu ulanishda -&gt; server <code>intent_result</code> -&gt; sayt <code>ELIGIBLE</code> + <code>confirm</code> (vote path, mavjud oqim, PROTOCOL §6).</p>
+<h3 id="102-dk-vote-offer-2-server-docsjsondefsoffer_doc_v2">10.2. <code>dk-vote-offer-2</code> (<code>server-docs.json#/$defs/offer_doc_v2</code>)</h3>
+<p><code>{typ, kid, kch, offer_id, device_id, initiative_id, season_id, title, n, conn, eb, iat, exp, sig}</code>; <code>sig = Ed25519_srv(M(L/offer, offer sig'siz))</code>; <code>exp - iat = desktop.v2.offer_ttl</code> (60 s); <code>eb = hex(SHA-256(UTF8("ve|" + session_hash + "|" + initiative_id + "|" + entry_opened_at)))</code> (<code>entry_opened_at</code> o'nlik ms; sessiya ma'lumotini ochmaydi). v1 dagi <code>intent_url</code> tokeni <strong>yo'q</strong>: intent faqat <code>conn</code> ulanishida qabul qilinadi.</p>
+<h3 id="103-intent-ws-frames-v2jsondefsintent_doc">10.3. Intent (<code>ws-frames-v2.json#/$defs/intent_doc</code>)</h3>
+<p><code>intent = {typ: "dk-vote-intent-2", offer_id, device_id, initiative_id, season_id, n, eb, approve, ts, app_version, fp_all, tamper?, presence?, th, hc}</code>; <code>th = hex(TH)</code>, <code>hc</code> = oxirgi qabul qilingan heartbeat <code>hc</code>. <code>sig = RS256_DSK(M(L/vote, intent))</code>; <code>quote = TPM2_Quote(AK, pcrs, extraData = SHA-256(M(L/vote, intent)))</code> (AK sxemasi SHA-256, CRYPTO §5.3). <code>presence</code> (<code>click</code>|<code>hello</code>) faqat imzolangan config <code>user_presence</code> talab qilsa.</p>
+<p>Server tekshiruvi (birinchi rad bilan to'xtaydi; <code>v2-intent.json -&gt; decisions</code>): offer mavjud va <code>offered</code> (<code>offer_gone</code>) -&gt; <code>offer.conn == ulanish conn</code> (<code>session_unbound/conn</code>) -&gt; <code>device_id</code> (<code>offer_mismatch/device</code>) -&gt; <code>offer_id, initiative_id, season_id, n</code> (<code>offer_mismatch/fields</code>) -&gt; <code>eb</code> (<code>offer_mismatch/entry</code>) -&gt; <code>exp</code> (<code>offer_gone/expired</code>) -&gt; <code>ts</code> oynasi (<code>clock_skew</code>) -&gt; DSK imzosi (<code>bad_signature</code>) -&gt; <code>th == TH</code> (<code>session_unbound/th</code>) -&gt; <code>hc == oxirgi hc</code> (<code>session_unbound/hc</code>) -&gt; AK quote (CRYPTO §6.3) va TPM soati (<code>quote_invalid</code>/<code>quote_replay</code>) -&gt; versiya (<code>app_outdated</code>) -&gt; <code>fp_all</code> (<code>offer_mismatch/inventory_stale</code>) -&gt; tamper/anomaliya (<code>tamper_blocked</code>) -&gt; <code>VoteGate</code> (<code>vote_not_allowed</code>) -&gt; holat <code>approved</code>, <strong>o'zgargan qator soni 1</strong> (aks holda <code>offer_used</code>).</p>
+<h2 id="11-rest-v2">11. REST v2</h2>
+<h3 id="111-sorov-imzosi">11.1. So'rov imzosi</h3>
+<p>Sarlavhalar: <code>X-DK-Proto: 2</code>, <code>X-DK-App</code>, <code>X-DK-Device</code>, <code>X-DK-Ts</code>, <code>X-DK-Nonce</code> (16 B), <code>X-DK-Sid</code> (ixtiyoriy: joriy WS <code>conn</code>), <code>X-DK-Kid</code> (ilova ishonayotgan joriy <code>srv</code> kid), <code>X-DK-Sig</code>.</p>
+<pre><code>doc = {&quot;v&quot;: 2, &quot;d&quot;: device_id, &quot;m&quot;: METHOD, &quot;p&quot;: path_with_query, &quot;ts&quot;: ts, &quot;n&quot;: nonce,
+       &quot;b&quot;: hex(SHA-256(raw body)), &quot;a&quot;: X-DK-App (aynan), &quot;s&quot;: X-DK-Sid yoki &quot;&quot;, &quot;k&quot;: X-DK-Kid}
+sig = RS256_DSK(M(L/req, doc))
+</code></pre>
+<p>v1 dan farqi: <code>X-DK-App</code> (versiya/platforma) imzo ichida (versiya almashtirish = <code>bad_signature</code>), so'rov ixtiyoriy jonli WS sessiyasiga bog'lanadi, <code>k</code> orqali server ilovaning kalit holatini biladi (eski kid = yangi config). Vektor: <code>v2-time-resp.json -&gt; rest_request</code>, <code>rest_request_negative</code>.</p>
+<h3 id="112-javob-imzosi">11.2. Javob imzosi</h3>
+<pre><code>X-DK-Kid: &lt;srv kid&gt;
+X-DK-Resp-Sig: Ed25519_srv(M(L/resp, {&quot;n&quot;: so'rov X-DK-Nonce, &quot;st&quot;: HTTP status, &quot;b&quot;: hex(SHA-256(javob tanasi)), &quot;t&quot;: X-DK-Server-Time}))
+</code></pre>
+<p>Ilova (SHART, v2): imzo noto'g'ri yoki <code>n</code> boshqa = javob <strong>e'tiborsiz</strong> (TLS terminatsiyasi buzilgan holatda ham javob almashtirilmaydi). <code>/time</code>, <code>/version</code>, <code>/consent</code>, <code>/register/*</code> uchun ham (u yerda ham mijoz <code>X-DK-Nonce</code> yuboradi). Vektor: <code>rest_response</code>, <code>rest_response_negative</code>.</p>
+<h3 id="113-royxat-v2-qoshimchalari">11.3. Ro'yxat v2 qo'shimchalari</h3>
+<p>TPM qismi o'zgarmaydi (CRYPTO §6). <code>begin_request.proto = 2</code>, <code>protos = [1, 2]</code>, ixtiyoriy <code>app_attest</code> (<code>tamper</code> shakli; TAMPER §4 <code>register_policy</code>). <code>begin_response.proto</code>, <code>begin_response.srv = {kid, kch, kc, sig}</code>, <code>sig = Ed25519_srv(M(L/reg/begin, {cb: hex(SHA-256(credential_blob baytlari)), es: hex(SHA-256(encrypted_secret baytlari)), nonce, reg_session, server_time}))</code>. Ilova <code>ActivateCredential</code> dan <strong>oldin</strong> tekshiradi (soxta serverni va MITM'ni erta aniqlash).</p>
+<h2 id="12-release-manifest-v2-va-avtomatik-yangilanish">12. Release manifest v2 va avtomatik yangilanish</h2>
+<h3 id="121-dk-release-2-offline-rel-kaliti-server-docsjsondefsrelease_doc_v2">12.1. <code>dk-release-2</code> (offline <code>rel</code> kaliti; <code>server-docs.json#/$defs/release_doc_v2</code>)</h3>
+<p><code>{typ, kid, kch, seq, platform, arch, channel, distro, version, min_version, file, sha256, size, signers[], nb, na, allow_downgrade, sig}</code>, <code>sig = Ed25519_rel(M(L/release, ...))</code>. <code>signers</code>: Windows Authenticode leaf SHA-256, Linux GPG barmoq izlari, macOS Team ID. Manifestda <strong>onlayn o'zgaradigan narsa yo'q</strong>: rollout foizi, to'xtatish, muddat alohida <code>dk-rollout-2</code> da. Natija: ONLINE kalit yoki server buzilsa ham yangi binar yetkazib bo'lmaydi (offline <code>rel</code> imzosi + ilovadagi imzolovchi pini kerak).</p>
+<h3 id="122-dk-rollout-2-va-oqim">12.2. <code>dk-rollout-2</code> va oqim</h3>
+<p><code>dk-rollout-2 = {typ, kid, kch, version, force, deadline?, percent, halted, device_id, iat, exp, sig}</code>, <code>M(L/rollout, ...)</code>, <code>upd</code> (yoki <code>srv</code>) kaliti, qurilmaga xos va qisqa umrli.</p>
+<ol>
+<li><code>POST /api/desktop/v1/update/check</code> (DSK imzoli: v1 yoki v2 formati) <code>{platform, arch, channel, distro?, current_version}</code> -&gt; <code>{manifest, rollout, rel_kc?, upd_kc?, download: {url: "/api/desktop/v1/update/file/&lt;token 24 B&gt;", expires_in: 300}}</code> yoki <code>404 update_unavailable</code>.</li>
+<li>Server qarori (<code>v2-release.json -&gt; check</code>): siyosat qatori yo'q yoki <code>halted</code> -&gt; <code>update_unavailable</code>; <code>current &gt;= version</code> -&gt; <code>update_unavailable</code>; <code>current &lt; min_version</code> -&gt; har doim taklif (<code>force</code>); aks holda <code>bucket &lt; rollout_percent</code> bo'lsagina taklif. <code>bucket = uint16be(HMAC-SHA256(K_rollout, device_id + "|" + version)[0..2]) mod 100</code>.</li>
+<li><code>GET /api/desktop/v1/update/file/{token}</code> (DSK imzoli; token bir martalik, shu <code>device_id</code> ga bog'liq, TTL 300 s; ikkinchisi <code>410 update_token_gone</code>) -&gt; 200 + <code>X-Accel-Redirect</code> (to'liq fayl).</li>
+<li>Ilova qarori (SHART, tartib normativ; <code>v2-release.json -&gt; update</code>): manifest zanjiri ROOT -&gt; kcert(<code>rel</code>) -&gt; imzo, <code>nb &lt;= now &lt;= na</code>, platforma (<code>E-UP-1</code>) -&gt; rollout imzosi, <code>device_id</code>, muddat (<code>wait</code>), <code>halted</code> (<code>wait</code>) -&gt; <code>version &gt; o'rnatilgan</code> yoki <code>allow_downgrade</code> (<code>E-UP-5</code>) -&gt; fayl SHA-256 va hajmi (<code>E-UP-2</code>) -&gt; OS imzosi: Authenticode <code>WinVerifyTrust</code> / GPG / notarization (<code>E-UP-3</code>) -&gt; imzolovchi <code>signers[]</code> da <strong>va</strong> build'dagi pin ro'yxatida (<code>E-UP-4</code>) -&gt; o'rnatish. Xatoda o'rnatmaydi va <code>POST /api/desktop/v1/update/report {version, result, code}</code> yuboradi.</li>
+<li>Zaxira yo'l: brauzer orqali qo'lda yuklash (OneID sessiyasi) qoladi.</li>
+</ol>
+<h2 id="13-test-vektorlari">13. Test vektorlari</h2>
+<p>Generator: <code>tools/gen_vectors_v2.mjs</code> (<code>gen_vectors.mjs</code> ichidan chaqiriladi; bitta <code>node tools/gen_vectors.mjs --check</code> v1 va v2 ni tekshiradi). Deterministik: har v2 kalit, ephemeral seed va nonce <code>SHA-256("ob-dk-v2-test|" + nom)</code> (masalan <code>ShokirjonMK-root-2026</code>, <code>MKdev-srv-20261201</code>, <code>eph_s</code>, <code>eph_c</code>, <code>conn</code>, <code>n_s</code>, <code>n_c</code>). DSK/AK = <code>keys.json</code> test kalitlari. Mustaqil tekshiruvchi: <code>tools/check_vectors.py</code> (<code>cryptography</code>: Ed25519, X25519, HKDFExpand, AESGCM).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fayl</th>
+<th>Mazmuni</th>
+<th>CONFORMANCE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v2-kcert.json</code></td>
+<td>test ROOT/srv/rel/upd kalitlari, kcert'lar, <code>kch</code>, KRL; <code>cases</code> (ijobiy va salbiy: boshqa ROOT, env, <code>MKdev</code> prod build'da, umr &gt; 30 kun, muddat, KRL, rol), <code>krl_cases</code></td>
+<td>V20</td>
+</tr>
+<tr>
+<td><code>v2-time-resp.json</code></td>
+<td>imzolangan <code>/time</code> va <code>time_cases</code>; REST v2 so'rov va javob imzolari, salbiylar</td>
+<td>V21</td>
+</tr>
+<tr>
+<td><code>v2-negotiation.json</code></td>
+<td><code>min_eff</code> / tanlov / <code>config.settings.protocol</code> / sunset ogohlantirishi; <code>hello</code> (MITM pasaytirishi); ilova <code>E-DG-1</code></td>
+<td>V22</td>
+</tr>
+<tr>
+<td><code>v2-session.json</code></td>
+<td>challenge, hello, <code>chh</code>, <code>TH</code>, <code>shared</code>, <code>PRK</code>, <code>S_0</code>, <code>S_1</code>, epoch 0/1 kalitlari (prod va dev), past tartibli nuqtalar, v2 link imzosi</td>
+<td>V23</td>
+</tr>
+<tr>
+<td><code>v2-frames.json</code></td>
+<td><code>hb</code> zanjiri, AEAD freymlar (rekey bilan), salbiylar</td>
+<td>V24</td>
+</tr>
+<tr>
+<td><code>v2-intent.json</code></td>
+<td><code>eb</code>, offer-2, intent, quote <code>extraData</code>, shifrlangan intent, <code>decisions</code></td>
+<td>V25</td>
+</tr>
+<tr>
+<td><code>v2-release.json</code></td>
+<td>release-2, rollout-2, bucket, <code>update</code> (ilova) va <code>check</code> (server) qarorlari</td>
+<td>V26</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>RFC 7748 (X25519), RFC 5869 (HKDF), RFC 8032 (Ed25519), RFC 8446 (TLS 1.3: <code>nonce = iv XOR seq</code> g'oyasi), NIST SP 800-38D (GCM).</li>
+<li>Microsoft CNG: named curves (<code>BCRYPT_ECC_CURVE_25519</code>), <code>BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO</code>, <code>BCryptEncrypt</code> (GCM padding taqiqi).</li>
+<li><code>ob-docs/xavfsizlik/desktop/01-AUDIT.md</code>, <code>02-TAHDID-MODELI.md</code>, <code>03-KRIPTO-PROTOKOL-v2.md</code>, <code>04-SERVER-VAZIFALARI.md</code>, <code>05-ILOVA-UCHUN-VAZIFALAR.md</code> (§9 spec patch).</li>
+</ul></main></body></html>

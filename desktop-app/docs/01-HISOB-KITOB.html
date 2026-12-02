@@ -1,0 +1,766 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>01. Hisob-kitob: kompyuter ilovasi (sig&#x27;im, yuk, mehnat, xarajat)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="01-hisob-kitob-kompyuter-ilovasi-sigim-yuk-mehnat-xarajat">01. Hisob-kitob: kompyuter ilovasi (sig'im, yuk, mehnat, xarajat)</h1>
+<p>Sana: 2026-11-25. Loyiha: Open Budget (new-open). Egasi talabi: "avval hisob qil". Bu hujjat <strong>TADQIQOT</strong>: kodga tegilmagan, hech narsa o'lchanmagan (yangi komponent hali yo'q). Hamma raqam [T] (taxmin/hisob) yoki [M] (mavjud hujjatdan olingan) bilan belgilangan. [O] = repoda o'lchangan.</p>
+<p>Belgilar: <strong>[K]</strong> kodda tasdiqlangan, <strong>[O]</strong> o'lchangan, <strong>[M]</strong> mavjud hujjat, <strong>[F]</strong> tashqi manba bilan tasdiqlangan fakt, <strong>[T]</strong> taxmin/hisob (PoC'da o'lchanadi).</p>
+<p><img alt="dk-04 sig'im" src="chizmalar/dk-04-presence-sigim.png" /></p>
+<hr />
+<h2 id="1-doimiy-aloqa-sigimi-presence-gateway">1. Doimiy aloqa sig'imi (presence / gateway)</h2>
+<h3 id="11-kirish-taxminlari">1.1. Kirish taxminlari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kattalik</th>
+<th>Qiymat</th>
+<th>Asos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuqarolar</td>
+<td>20 000 000</td>
+<td>[M] <code>deploy/50-20MLN-VA-PROD-ARXITEKTURA.md</code> §2.1</td>
+</tr>
+<tr>
+<td>Kompyuterdan ovoz beradigan ulush</td>
+<td><strong>5 % / 10 % / 20 %</strong></td>
+<td>[T] ssenariylar. Joriy taxmin: ovozlarning 20 % veb/kompyuterdan [M] (§2.2). Telefonda faqat ilova (egasi qarori), demak kompyuter ulushi 20 % dan oshmasligi kutiladi</td>
+</tr>
+<tr>
+<td>Ilova o'rnatgan kompyuterlar</td>
+<td>1 mln / 2 mln / 4 mln</td>
+<td>= ulush x 20 mln. Eslatma: 5 ovoz/qurilma/mavsum limiti tufayli 1 qurilma bir necha ovoz beradi, shuning uchun o'rnatilgan kompyuterlar soni kompyuterdan ovozlar sonidan KAMROQ bo'ladi (1,5 ovoz/qurilma bo'lsa, 4 mln ovoz = ~2,7 mln qurilma) [T]</td>
+</tr>
+<tr>
+<td>Peak ovoz/s (jami)</td>
+<td>1 300 ovoz/s, 15 daqiqa</td>
+<td>[M] loyihalash maqsadi</td>
+</tr>
+<tr>
+<td>Desktop ovoz/s</td>
+<td>260 (20 %)</td>
+<td>[M] (§2.2 dagi 20 % kompyuter)</td>
+</tr>
+<tr>
+<td>Ovoz sessiyasi uzunligi</td>
+<td>~5 daqiqa</td>
+<td>[M] (§2.1: 1 300 x ~5 daq)</td>
+</tr>
+<tr>
+<td>Rezident ilova peak onlayn ulushi</td>
+<td>35 %</td>
+<td>[T] kechqurun ish vaqtidan keyin</td>
+</tr>
+<tr>
+<td>Xotira/ulanish</td>
+<td>40 KB (25-60)</td>
+<td>[F]+[T], 1.2 ga qarang</td>
+</tr>
+<tr>
+<td>Ulanish/tugun</td>
+<td>250 000</td>
+<td>[T] konservativ (16 vCPU, 32 GB)</td>
+</tr>
+<tr>
+<td>Heartbeat</td>
+<td>30 s (20-60)</td>
+<td>[T], paneldan boshqariladi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-ikki-ish-rejimi-bu-qaror-hisobni-5-barobar-ozgartiradi">1.2. Ikki ish rejimi (bu qaror hisobni 5 barobar o'zgartiradi)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rejim</th>
+<th>Mazmuni</th>
+<th>Bir vaqtdagi ulanish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sessiya</strong> (tavsiya, boshlash uchun)</td>
+<td>Ilova ovoz sahifasi ochilganda ishga tushadi (deep link) va faqat shu paytda serverga ulangan; yopilsa kanal uzilib, ovoz imkoniyati yo'qoladi</td>
+<td>= ovoz/s x sessiya uzunligi: 260 x 300 = <strong>78 000</strong>; jami 1 300 x 300 = <strong>390 000</strong> (yuqori chegara); brauzer ochiq turgan ko'ruvchilar qo'shilsa ~2x</td>
+</tr>
+<tr>
+<td><strong>Rezident</strong> (fon xizmati, avtoyuklanish)</td>
+<td>Ilova kompyuter yoqilganda ulanadi, doim "onlayn"</td>
+<td>o'rnatilganlar x 35 % = <strong>350 k / 700 k / 1,4 mln</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Egasining talabi "doimiy aloqa" ma'nosida ikkala rejim ham mos: kanal ovoz paytida doimiy, uzilsa ovoz yo'q. Rezident rejim faqat qo'shimcha afzallik beradi (oldindan isitilgan kanal, masofadan bekor qilish darhol, "onlayn" holatini sayt ovozdan oldin ko'rsatadi), lekin sig'imni va foydalanuvchi noroziligini (fon jarayon, batareya, antivirus) oshiradi.</p>
+<h3 id="13-ulanish-boshiga-xotira-manba-bilan">1.3. Ulanish boshiga xotira (manba bilan)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>O'lchov</th>
+<th>Qiymat</th>
+<th>Manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Centrifugo (Go), 1 mln bo'sh ulanish, 16 vCPU / 30 GB</td>
+<td>RSS ~11,3 GB = <strong>~11,6 KB/ulanish</strong>; kernel soket buferlari (~4 KB) RSS'da ko'rinmaydi, jami ~15,5 GB; CPU ~2,3 yadro</td>
+<td>[F] centrifugal.dev/blog/2026/08/17/tuning-idle-connections</td>
+</tr>
+<tr>
+<td>Centrifugo standart sozlama</td>
+<td>~27 KB/ulanish (200 k, 5,4 GB)</td>
+<td>[F] shu manba</td>
+</tr>
+<tr>
+<td>Centrifugo 2020</td>
+<td>1 mln ulanishga 27 GB (~30 KB)</td>
+<td>[F] centrifugal.dev/blog/2020/02/10/million-connections-with-centrifugo</td>
+</tr>
+<tr>
+<td>Python <code>websockets</code> standart</td>
+<td>70 KiB/ulanish</td>
+<td>[F] websockets.readthedocs.io/en/10.1/topics/memory.html</td>
+</tr>
+<tr>
+<td>NGINX</td>
+<td>50 000 ulanishga &lt; 1 GB (~20 KB yoki kamroq)</td>
+<td>[F] f5.com/company/blog/nginx/nginx-websockets-performance.html</td>
+</tr>
+<tr>
+<td>TLS qo'shimcha xotirasi</td>
+<td>+10-20 KB/ulanish</td>
+<td>[T] (o'lchanmagan; o'sha manbalarda TLS yo'q)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Xulosa: <strong>25-60 KB/ulanish</strong> (TLS va ilova holati bilan), asosiy hisob uchun 40 KB. Haqiqiy chegara xotira emas: fayl deskriptorlari, yadro sozlamalari va <strong>ulanish churn'i</strong> (TLS handshake) [F] websocket.org/guides/connection-limits/.</p>
+<h3 id="14-ssenariylar-jadvali-rezident-rejim-yuqori-baho">1.4. Ssenariylar jadvali (rezident rejim, yuqori baho)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ko'rsatkich</th>
+<th>5 %</th>
+<th>10 %</th>
+<th>20 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O'rnatilgan kompyuterlar</td>
+<td>1 mln</td>
+<td>2 mln</td>
+<td>4 mln</td>
+</tr>
+<tr>
+<td>Peak onlayn (35 %)</td>
+<td>350 000</td>
+<td>700 000</td>
+<td>1 400 000</td>
+</tr>
+<tr>
+<td>Xotira 40 KB (25-60)</td>
+<td>14 GB (9-21)</td>
+<td>28 GB (18-42)</td>
+<td>56 GB (35-84)</td>
+</tr>
+<tr>
+<td>Heartbeat 30 s: xabar/s</td>
+<td>11 700</td>
+<td>23 300</td>
+<td>46 700</td>
+</tr>
+<tr>
+<td>Heartbeat 20 s / 60 s: xabar/s</td>
+<td>17 500 / 5 800</td>
+<td>35 000 / 11 700</td>
+<td>70 000 / 23 300</td>
+</tr>
+<tr>
+<td>Heartbeat tarmog'i (~200 B juft)</td>
+<td>19 Mbit/s</td>
+<td>37 Mbit/s</td>
+<td>75 Mbit/s</td>
+</tr>
+<tr>
+<td>Heartbeat CPU (~40 mks/xabar)</td>
+<td>0,5 yadro</td>
+<td>0,9 yadro</td>
+<td>1,9 yadro</td>
+</tr>
+<tr>
+<td>Gateway tugunlari (250 k/tugun, +30 %, min 3 zaxira bilan)</td>
+<td><strong>3</strong></td>
+<td><strong>5</strong></td>
+<td><strong>8-10</strong></td>
+</tr>
+<tr>
+<td>Redis presence (~200 B/qurilma)</td>
+<td>70 MB</td>
+<td>140 MB</td>
+<td>280 MB</td>
+</tr>
+<tr>
+<td>Redis yozuv (TTL/3 da yangilash, 10 s)</td>
+<td>35 k/s</td>
+<td>70 k/s</td>
+<td>140 k/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Redis yozuvi haqida: har heartbeat'da Redis'ga yozmaslik kerak. Gateway ulanish holatini xotirada tutadi va Redis'ga faqat holat o'zgarganda va TTL/3 oraliqda "lease" yangilaydi. Heartbeat 30 s, TTL 75 s bo'lsa yangilash har 25 s: Redis yozuvi heartbeat'dan oshmaydi, 20 % ssenariyda ~56 k/s, bu bitta Redis uchun ham chegarada, shuning uchun presence Redis'i shardlanadi (hash(device_id)) yoki lease yangilash pipelining bilan guruhlanadi [T].</p>
+<h3 id="15-reconnect-boroni-thundering-herd">1.5. Reconnect bo'roni ("thundering herd")</h3>
+<p>Sabab: gateway tuguni qulashi yoki deploy (250 k ulanish bir zumda uziladi), tarmoq uzilishi, DC failover, yoki hamma uchun yangi versiya.</p>
+<p>Hisob (hamma ulanish qayta ulansin, 1 handshake = 0,6 ms CPU [T]: TLS 1.3 ECDHE+ECDSA ~0,3 ms, ilova imzosi tekshiruvi ~0,1 ms, registry/Redis ~0,2 ms; ~5 KB tarmoq):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Oyna</th>
+<th>5 % (350 k)</th>
+<th>10 % (700 k)</th>
+<th>20 % (1,4 mln)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 s (jitterisiz, "hamma bir zumda")</td>
+<td>21 yadro, 1,4 Gbit/s</td>
+<td>42 yadro, 2,8 Gbit/s</td>
+<td><strong>84 yadro, 5,6 Gbit/s</strong></td>
+</tr>
+<tr>
+<td>60 s (jitterli)</td>
+<td>3,5 yadro, 0,23 Gbit/s</td>
+<td>7 yadro, 0,47 Gbit/s</td>
+<td>14 yadro, 0,93 Gbit/s</td>
+</tr>
+<tr>
+<td>120 s (jitter + retry-after)</td>
+<td>1,7 yadro</td>
+<td>3,5 yadro</td>
+<td>7 yadro</td>
+</tr>
+</tbody>
+</table></div>
+<p>Himoya (hammasi ilovaning majburiy xatti-harakati, serverda <code>retry_after</code> bilan boshqariladi):
+1. Eksponentsial backoff (1 s -&gt; 120 s) <strong>to'liq jitter</strong> bilan (tasodifiy 0..cap).
+2. Server yopganda <code>retry_after_ms</code> yuboradi (drain: tugunni 5-10 daqiqada bo'shatish).
+3. TLS session ticket / resumption: handshake CPU ~2-3 barobar kamayadi [T].
+4. Registry holati (<code>active/revoked</code>) gateway keshida (30-60 s), PG'ga har ulanishda murojaat yo'q.
+5. Handshake qabul limiti tugunda (~20 k/s [T]), ortig'iga <code>503 + retry_after</code>.
+6. Yangi versiya chiqarilganda ilovalar <strong>bosqichma-bosqich</strong> (soat bo'yicha kohortalar) yangilanadi.</p>
+<h3 id="16-heartbeat-va-ttl-siyosati-sozlamalar">1.6. Heartbeat va TTL siyosati (sozlamalar)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sozlama (panel)</th>
+<th>Standart</th>
+<th>Mazmuni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>heartbeat_interval</code></td>
+<td>30 s</td>
+<td>ilova yuboradi; NAT/proxy bo'sh turish vaqtidan (odatda 30-120 s, ayrimlarida 5 daq [T]) qisqa</td>
+</tr>
+<tr>
+<td><code>presence_ttl</code></td>
+<td>75 s (2,5 x)</td>
+<td>shundan keyin qurilma "offline"</td>
+</tr>
+<tr>
+<td><code>offline_grace</code></td>
+<td>10 s</td>
+<td>uzilishdan keyin ovoz so'rovi uchun kechirim (0 = qat'iy)</td>
+</tr>
+<tr>
+<td><code>vote_ack_ttl</code></td>
+<td>60 s</td>
+<td>ilova tasdig'i amal qilish vaqti</td>
+</tr>
+</tbody>
+</table></div>
+<p>TCP uzilishi (FIN/RST) darhol aniqlanadi, TTL faqat "jim" uzilish (kabel tortildi, jarayon muzladi) uchun. Yuqori <code>heartbeat</code> = kam yuk, lekin uzilish kechroq aniqlanadi (maks. <code>presence_ttl</code>). Ovozni iste'mol qilish paytida baribir tirik kanal tekshiriladi, shuning uchun TTL oynasi ovoz xavfsizligiga emas, "ovoz tugmasi" holatiga ta'sir qiladi.</p>
+<hr />
+<h2 id="2-ovoz-yoli-yuki-1-300-ovozs-bilan-birga">2. Ovoz yo'li yuki (1 300 ovoz/s bilan birga)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qism</th>
+<th>Hisob</th>
+<th>Natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hozirgi veb ovoz</td>
+<td>~130 ms CPU/ovoz [M][O]</td>
+<td>260/s x 130 ms = ~34 yadro</td>
+</tr>
+<tr>
+<td>Ilova yo'li (API ovoz)</td>
+<td>~40 ms CPU/ovoz [M]</td>
+<td>260/s x 40 ms = ~10 yadro</td>
+</tr>
+<tr>
+<td>Desktop qo'shimchasi</td>
+<td>imzo tekshiruvi ~0,1 ms + Redis 3 buyruq + 1 jurnal = ~1 ms [T]</td>
+<td>260 x 1 ms = 0,3 yadro</td>
+</tr>
+<tr>
+<td>Tejash</td>
+<td>34 - 10 - 0,3</td>
+<td><strong>~20-24 yadro</strong> (agar desktop ovoz API yo'liga o'tsa) [T]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Muhim: desktop ovozi <strong>veb sahifa yo'lini</strong> ishlatsa (tavsiya qilingan integratsiya: mavjud <code>vote_paths</code> + ovoz sahifasi, 03-hujjat), CPU tejamaydi (130 ms qoladi), faqat 0,3 yadro qo'shiladi. Tejash faqat ovoz API orqali (ilova to'g'ridan-to'g'ri ovoz yuborsa) bo'ladi. Birinchi bosqichda yo'l o'zgarmaydi: "xavfsizlik oldin, tezlik keyin".</p>
+<p>Redis: presence + nonce o'qishlari ovoz yo'lida ovoz uchun 3 ta qo'shimcha buyruq (1 300 x 3 = ~4 k/s), mavjud grant Redis'ga (AOF) tegilmaydi. Presence uchun <strong>alohida</strong> Redis instansiyasi tavsiya (mavjud 3 ta alohida Redis amaliyotiga mos [M] <code>MALUMOTLAR-ARXITEKTURASI.md</code> §1.4).</p>
+<p>PG: registry o'qishi ovoz oldida mavjud <code>DeviceGuard</code> oqimiga qo'shiladi (indeks bo'yicha PK, ~1 ms) [K].</p>
+<p>Mavjud prod hajmiga qo'shimcha: 3-10 gateway tuguni x 16 vCPU = <strong>48-160 vCPU</strong> (asosiy ~650-700 vCPU [M] ning ~7-23 %), sessiya rejimida 2-3 tugun (32-48 vCPU, ~5-7 %).</p>
+<hr />
+<h2 id="3-ishlab-chiqish-mehnati-odam-hafta">3. Ishlab chiqish mehnati (odam-hafta)</h2>
+<p>Taxminlar: Rust yoki Go yadrosi (06-hujjat), TPM attestatsiya, har OS uchun alohida modul, backend mavjud PHP monolitga integratsiya + yangi gateway servisi. [T] hamma raqam: shunga o'xshash loyihalar (eID/attestatsiya agentlari) tajribasi; PoC bilan aniqlashtiriladi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Komponent</th>
+<th>Min</th>
+<th>Taxmin</th>
+<th>Maks</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Umumiy yadro (konfiguratsiya, log, mahalliy server, yangilash mijozi)</td>
+<td>6</td>
+<td>9</td>
+<td>14</td>
+<td>Rust/Go</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Windows moduli (TBS/CNG-PCP, EK sertifikat, AK, MSIX/MSI, xizmat)</td>
+<td>8</td>
+<td>12</td>
+<td>18</td>
+<td>eng katta auditoriya, ko'p variant</td>
+</tr>
+<tr>
+<td>3</td>
+<td>macOS moduli (Secure Enclave, Keychain, notarizatsiya, Apple Silicon+Intel)</td>
+<td>5</td>
+<td>8</td>
+<td>12</td>
+<td>TPM yo'q; App Attest ishonchsiz</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Linux moduli (tpm2-tss, deb/rpm/AppImage, distributiv matritsasi)</td>
+<td>6</td>
+<td>10</td>
+<td>16</td>
+<td>xilma-xillik</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TPM attestatsiya (mijoz + server tekshiruvchi: EK zanjir, credential activation, quote, CA ro'yxati, bekor qilish)</td>
+<td>8</td>
+<td>12</td>
+<td>20</td>
+<td>eng xavfli/murakkab qism</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Mahalliy protokol (WS, Origin, token, port tanlash, sayt SDK, deep link, brauzer matritsasi)</td>
+<td>4</td>
+<td>6</td>
+<td>10</td>
+<td>Safari, LNA</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Server: presence/gateway (wss/mTLS, Redis, drain, kuzatuv)</td>
+<td>8</td>
+<td>12</td>
+<td>18</td>
+<td>yangi servis</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Server: registry/vote_path/grant integratsiyasi, kill-switch (PHP)</td>
+<td>5</td>
+<td>8</td>
+<td>12</td>
+<td>mavjud <code>DeviceRegistry</code>, <code>VotePaths</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Panel (sozlamalar, qurilmalar ro'yxati, bekor qilish, statistika, qo'llanma)</td>
+<td>3</td>
+<td>5</td>
+<td>8</td>
+<td>panel qo'llanmasi majburiy [M]</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Sayt front (aniqlash, o'rnatish ko'rsatmasi, holatlar, 5 til)</td>
+<td>3</td>
+<td>5</td>
+<td>8</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>O'rnatuvchi, imzolash konveyeri, yangilash serveri, reliz</td>
+<td>4</td>
+<td>6</td>
+<td>10</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Testlar (avtomatik, VM/TPM matritsasi, e2e, yuklama 1 mln ulanish)</td>
+<td>8</td>
+<td>14</td>
+<td>24</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Xavfsizlik auditi: ichki yordam (tashqi pentest alohida xarajat)</td>
+<td>2</td>
+<td>3</td>
+<td>5</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Hujjat, qo'llanma, qo'llab-quvvatlash materiallari</td>
+<td>2</td>
+<td>3</td>
+<td>5</td>
+<td></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Loyiha boshqaruvi, kelishuvlar (CA, do'konlar, yuridik)</td>
+<td>6</td>
+<td>10</td>
+<td>16</td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Jami (odam-hafta)</strong></td>
+<td><strong>78</strong></td>
+<td><strong>123</strong></td>
+<td><strong>196</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="jamoa-va-muddat">Jamoa va muddat</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Soni</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Texnik rahbar / xavfsizlik arxitektori</td>
+<td>1</td>
+<td>TPM/attestatsiya tajribasi</td>
+</tr>
+<tr>
+<td>Desktop dasturchi (Rust/Go)</td>
+<td>2</td>
+<td>yadro + Windows</td>
+</tr>
+<tr>
+<td>macOS/Linux dasturchi</td>
+<td>1-2</td>
+<td></td>
+</tr>
+<tr>
+<td>Backend (PHP + Go gateway)</td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td>Front</td>
+<td>0,5</td>
+<td></td>
+</tr>
+<tr>
+<td>QA/avtomatlashtirish</td>
+<td>2</td>
+<td>VM/TPM stend</td>
+</tr>
+<tr>
+<td>DevOps</td>
+<td>1</td>
+<td>imzolash, reliz, gateway</td>
+</tr>
+<tr>
+<td>PM</td>
+<td>0,5</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Jami</strong></td>
+<td><strong>~9-10 kishi</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Muddat (taxmin 123 odam-hafta, ~9-10 kishi, parallel ishlash va bog'liqliklar bilan): <strong>~5-6 oy</strong> MVP (Windows + attestatsiya + server, ichki sinov), <strong>~8-10 oy</strong> hamma 3 OS, tashqi audit va ommaviy pilotgacha. Diapazon: 4 oydan (min, faqat Windows) 14 oygacha (maks). Pilotdan keyin ommaviy tarqatish: 2-3 oy (yuklama, qo'llab-quvvatlash).</p>
+<p>Kritik yo'l: (a) EK sertifikat ishonch zanjiri va ishlab chiqaruvchi CA ro'yxati, (b) Windows TPM kutubxonasi (CNG-PCP), (c) imzolash sertifikati va SmartScreen obro'si, (d) tashqi audit.</p>
+<hr />
+<h2 id="4-xarajatlar-taxminiy-diapazon">4. Xarajatlar (taxminiy diapazon)</h2>
+<h3 id="41-tashqi-manbali-aniq-narxlar">4.1. Tashqi manbali, aniq narxlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Narx</th>
+<th>Manba / holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft Artifact Signing (avval Trusted Signing), Basic</td>
+<td><strong>$9,99/oy</strong> (5 000 imzo kvotasi; ortiqcha $0,005/imzo); pullik Azure obuna kerak</td>
+<td>[F] azure.microsoft.com/pricing/details/artifact-signing/ . <strong>Taxmin/xavf:</strong> O'zbekiston tashkiloti uchun mavjudligi TASDIQLANMAGAN (Q&amp;A'da tashkilotlar uchun AQSh, Kanada, EI, BK deyilgan)</td>
+</tr>
+<tr>
+<td>OV kod imzolash sertifikati</td>
+<td>~$150-300/yil</td>
+<td>[F] learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options</td>
+</tr>
+<tr>
+<td>EV kod imzolash sertifikati</td>
+<td>$400+/yil; DigiCert datasheet $699/yil; reseller'larda $319-564</td>
+<td>[F] shu manba, digicert.com datasheet, cheapsslsecurity.com (2026 list narxlari tasdiqlanmagan)</td>
+</tr>
+<tr>
+<td>Sertifikat muddati</td>
+<td>maks. <strong>460 kun</strong> (2026-03-01 dan; DigiCert/Sectigo 459, SSL.com 458 kun) =&gt; deyarli har yili yangilash</td>
+<td>[F] cabforum.org/2025/11/17/ballot-csc-31-maximum-validity-reduction</td>
+</tr>
+<tr>
+<td>SmartScreen</td>
+<td>EV'ning "darhol obro'" imtiyozi 2024'da olib tashlangan; OV va EV obro'ni yuklashlar soni bilan yig'adi =&gt; birinchi haftalarda ogohlantirish bo'lishi mumkin</td>
+<td>[F] MS Learn (yuqoridagi sahifa)</td>
+</tr>
+<tr>
+<td>Apple Developer Program</td>
+<td><strong>$99/yil</strong> (Developer ID + notarizatsiya)</td>
+<td>[F] developer.apple.com/support/compare-memberships</td>
+</tr>
+<tr>
+<td>Microsoft Store</td>
+<td>shaxs hisobi bepul (2025-09, tanlangan bozorlarda), kompaniya hisobi to'lovi 2026-05'da olib tashlangan</td>
+<td>[F] blogs.windows.com/windowsdeveloper/2025/09/10/... va .../2026/05/07/... . O'zbekiston bozorida mavjudligi tekshirilmagan</td>
+</tr>
+<tr>
+<td>Linux paketlar</td>
+<td>imzolash sertifikati shart emas; repo GPG kaliti bepul</td>
+<td>[T]</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Jami imzolash/tarqatish: ~$500-1 500/yil</strong> (Artifact Signing yoki OV/EV + Apple $99) [T, yuqoridagilarga asoslangan]. Bu loyiha xarajatining kichik qismi; asosiy xavf pul emas, <strong>SmartScreen/Gatekeeper obro'si va O'zbekiston uchun hisob ochish imkoni</strong>.</p>
+<h3 id="42-taxminiy-manbasiz-loyiha-ichida-baholanadi">4.2. Taxminiy (manbasiz, loyiha ichida baholanadi)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Band</th>
+<th>Diapazon</th>
+<th>Asos [T]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ishlab chiqish mehnati</td>
+<td>78-196 odam-hafta x $1 000-3 000 = <strong>$80k-590k</strong> (taxmin: 123 x $1 000-3 000 = <strong>$120k-370k</strong>)</td>
+<td>blended stavka; mahalliy jamoa pastroq, chet ellik TPM mutaxassis yuqoriroq</td>
+</tr>
+<tr>
+<td>Tashqi pentest/audit (ilova + attestatsiya + gateway)</td>
+<td><strong>$20k-60k</strong></td>
+<td>bozor tajribasi [T]; ikki marta (pilotdan oldin va keyin) tavsiya</td>
+</tr>
+<tr>
+<td>Infra (gateway 3-10 tugun x 16 vCPU, Redis, kuzatuv)</td>
+<td>48-160 vCPU: <strong>$1k-4k/oy</strong> (bulut tarifida), o'z DC'da kapital</td>
+<td>mavjud 650-700 vCPU hisobiga qo'shimcha [T]</td>
+</tr>
+<tr>
+<td>DDoS himoya (gateway uchun alohida)</td>
+<td>provayderga bog'liq</td>
+<td>[T]</td>
+</tr>
+<tr>
+<td>Qo'llab-quvvatlash</td>
+<td>4.3 ga qarang</td>
+<td></td>
+</tr>
+<tr>
+<td>Yillik texnik xizmat (yangilanish, OS yangi versiyalari, sertifikat)</td>
+<td>15-25 % ishlab chiqish narxidan/yil</td>
+<td>[T] odatiy</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-qollab-quvvatlash-yuki-foydalanuvchi-tomoni">4.3. Qo'llab-quvvatlash yuki (foydalanuvchi tomoni)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ko'rsatkich</th>
+<th>Hisob [T]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O'rnatish urinadigan kompyuter foydalanuvchilari</td>
+<td>1-4 mln (5-20 %)</td>
+</tr>
+<tr>
+<td>Muammoga duch kelgan ulush (SmartScreen/antivirus, TPM yo'q/o'chiq, portlar, firewall, korporativ siyosat)</td>
+<td>7-15 % (birinchi mavsum)</td>
+</tr>
+<tr>
+<td>Murojaatlar</td>
+<td>70 k-600 k (1 mln x 7 % ... 4 mln x 15 %)</td>
+</tr>
+<tr>
+<td>O'rtacha ishlov</td>
+<td>12-15 daqiqa</td>
+</tr>
+<tr>
+<td>Mehnat</td>
+<td>14 k-150 k soat. Bitta operator mavsumda ~90 samarali soat (15 ish kuni x 6 soat) =&gt; <strong>150-1 600 operator</strong>-mavsum</td>
+</tr>
+<tr>
+<td>Kamaytirish</td>
+<td>1-darajali: o'zi tuzatadigan diagnostika (ilovada "Tekshirish" tugmasi), qadamli qo'llanma, video, chatbot; murojaat 3-4 barobar kamayishi mumkin [T]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bu <strong>eng katta yashirin xarajat</strong>: ilova o'rnatish talabi o'zi tashabbus ishtirokchilarini kamaytiradi (o'rnatmaganlar kompyuterdan ovoz bera olmaydi; telefondan ilova bor). Shuning uchun o'rnatish ulushi (5-20 %) mahsulot qarori: kompyuter ovozi ixtiyoriy kanal bo'lishi kerak, telefon ilovasi esa asosiy.</p>
+<h3 id="44-foydalanuvchi-tomoni-ornatish-tosiqlari-kutilayotgan-voronka-t">4.4. Foydalanuvchi tomoni: o'rnatish to'siqlari (kutilayotgan voronka) [T]</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>Yo'qotish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yuklab olish va ishga tushirish (SmartScreen/Gatekeeper ogohlantirishi)</td>
+<td>10-25 %</td>
+</tr>
+<tr>
+<td>TPM yo'q/o'chiq (BIOS) yoki Windows 10 eski PC</td>
+<td>10-30 % (Windows 10 qo'llab-quvvatlash 2025-10-14'da tugagan [F] learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro)</td>
+</tr>
+<tr>
+<td>Ulanish (firewall, proxy, korporativ siyosat, LNA ruxsati)</td>
+<td>5-10 %</td>
+</tr>
+<tr>
+<td>Hisobga ulash va ro'yxat</td>
+<td>3-5 %</td>
+</tr>
+<tr>
+<td><strong>Jami muvaffaqiyat</strong></td>
+<td>taxminan 40-65 %</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="5-xulosa-raqamlarda">5. Xulosa raqamlarda</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Savol</th>
+<th>Javob [T]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sessiya rejimi uchun gateway</td>
+<td>2-3 tugun (78-390 k bir vaqtda)</td>
+</tr>
+<tr>
+<td>Rezident rejim, 10 %</td>
+<td>5 tugun, 700 k ulanish, 23 k heartbeat/s</td>
+</tr>
+<tr>
+<td>Rezident rejim, 20 %</td>
+<td>8-10 tugun, 1,4 mln ulanish, 47 k heartbeat/s, 280 MB Redis</td>
+</tr>
+<tr>
+<td>Reconnect xavfi</td>
+<td>jitterisiz 84 yadro/5,6 Gbit/s; jitter bilan 14 yadro</td>
+</tr>
+<tr>
+<td>Ovoz yo'liga qo'shimcha</td>
+<td>~0,3 yadro (verify + Redis), ahamiyatsiz</td>
+</tr>
+<tr>
+<td>Mehnat</td>
+<td>123 odam-hafta (78-196), 9-10 kishi, 5-6 oy MVP, 8-10 oy to'liq</td>
+</tr>
+<tr>
+<td>Pul (dasturlash)</td>
+<td>~$120k-370k + audit $20-60k + yillik $0,5-1,5k imzolash</td>
+</tr>
+<tr>
+<td>Eng katta yashirin xarajat</td>
+<td>qo'llab-quvvatlash (yuz minglab murojaat)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>[M] <code>ob-docs/deploy/50-20MLN-VA-PROD-ARXITEKTURA.md</code> §2-3 (yuk, tugunlar); <code>ob-docs/arxitektura/MALUMOTLAR-ARXITEKTURASI.md</code> §1.4, §7 (Redis, o'lchov); <code>ob-docs/hisobot/2026-11-24-qurilma-limiti.md</code>; <code>src/Modules/Vote/Device/DeviceRegistry.php</code>, <code>VotePaths.php</code>.</li>
+<li>Centrifugo: https://centrifugal.dev/blog/2026/08/17/tuning-idle-connections ; https://centrifugal.dev/blog/2020/02/10/million-connections-with-centrifugo</li>
+<li>websockets xotira: https://websockets.readthedocs.io/en/10.1/topics/memory.html ; NGINX: https://www.f5.com/company/blog/nginx/nginx-websockets-performance.html ; chegaralar: https://websocket.org/guides/connection-limits/</li>
+<li>Artifact Signing narxi: https://azure.microsoft.com/pricing/details/artifact-signing/</li>
+<li>Kod imzolash variantlari (OV/EV, SmartScreen): https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options</li>
+<li>CA/B Forum, sertifikat muddati 460 kun: https://cabforum.org/2025/11/17/ballot-csc-31-maximum-validity-reduction</li>
+<li>Apple Developer Program: https://developer.apple.com/support/compare-memberships</li>
+<li>Microsoft Store ro'yxat: https://blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/ ; https://blogs.windows.com/windowsdeveloper/2026/05/07/publish-to-microsoft-store-as-a-company-now-with-free-registration-and-faster-onboarding/</li>
+<li>Windows 10 hayot sikli: https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro</li>
+</ul>
+<h2 id="taxminlar-tasdiqlanmagan-pocbiznes-qarori-bilan-aniqlanadi">Taxminlar (tasdiqlanmagan, PoC/biznes qarori bilan aniqlanadi)</h2>
+<ol>
+<li>Kompyuterdan ovoz ulushi 5/10/20 % va peak onlayn ulushi 35 %: ikkalasi ham taxmin.</li>
+<li>40 KB/ulanish (TLS bilan) va 250 k ulanish/tugun: sanoat o'lchovlariga asoslangan ekstrapolyatsiya; bizning stack'da o'lchanmagan.</li>
+<li>Handshake 0,6 ms CPU, heartbeat 40 mks CPU: odatiy qiymatlar, o'lchanmagan.</li>
+<li>Odam-hafta, jamoa tarkibi, muddat, mehnat stavkalari: tajribaga asoslangan baho, PoC va jamoa tajribasiga qarab 1,5x farq qilishi mumkin.</li>
+<li>Pentest, infra, qo'llab-quvvatlash narxlari: manbasiz diapazonlar.</li>
+<li>Muvaffaqiyat voronkasi va qo'llab-quvvatlash murojaati ulushi: ilovalar bo'yicha umumiy tajriba; O'zbekiston kompyuter parki (TPM, Windows 10/11 ulushi) o'lchanmagan.</li>
+<li>Artifact Signing O'zbekiston uchun mavjudligi: tasdiqlanmagan.</li>
+<li>Windows 10 ESU (kengaytirilgan yangilanishlar) holati: tekshirilmagan.</li>
+</ol></main></body></html>

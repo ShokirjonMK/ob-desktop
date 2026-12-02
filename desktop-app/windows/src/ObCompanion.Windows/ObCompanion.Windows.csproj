@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows platforma qatlami (net48): TPM (NCrypt PCP), inventar (SMBIOS/WMI/registr), DPAPI, bitta nusxa, HKCU Run.
+       Ilova exe'siga manba sifatida kiradi; bu loyiha alohida yig'ilish (analizator) tekshiruvi uchun. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>ObCompanion.Windows</RootNamespace>
+    <AssemblyName>ObCompanion.Windows</AssemblyName>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ObCompanion.Core\**\*.cs" Exclude="..\ObCompanion.Core\obj\**;..\ObCompanion.Core\bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

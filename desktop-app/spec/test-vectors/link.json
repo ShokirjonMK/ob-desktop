@@ -1,0 +1,861 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "link.json",
+  "about": "PROTOCOL.md 4.4 / LOCAL-PORT.md 8: server-mediated link over obvote:// (url_scheme mode, Safari and browsers that block the local port). url: what site/link/begin returns (b = b64u(SHA-256(\"ob-dk-b1\"||0x00||base_url))[0..8 bytes]). url_parse: the app (action claim / ignore + reason). claim: the link_claim WS frame, sig = RS256(DSK) over M(\"ob.dk.link.claim.v1\", {link_id, challenge, reg, ts}) (frame without t and sig). negative: bad_signature. decisions: the server verdict on a claim (first failure wins; link_status after). acks: the link_claim_ack frames. status: GET site/link/status responses.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "url": {
+    "base_url": "https://openbudget.uz",
+    "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+    "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+    "b": "zmG8Xqm-wr0",
+    "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&b=zmG8Xqm-wr0",
+    "begin_request": {
+      "prefer": "url_scheme"
+    },
+    "begin_response": {
+      "mode": "url_scheme",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&b=zmG8Xqm-wr0",
+      "expires_in": 60
+    }
+  },
+  "url_parse": [
+    {
+      "name": "ok_with_b",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&b=zmG8Xqm-wr0",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ"
+      }
+    },
+    {
+      "name": "ok_without_b",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ"
+      }
+    },
+    {
+      "name": "ok_trailing_slash_host",
+      "url": "obvote://link/?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ"
+      }
+    },
+    {
+      "name": "ok_scheme_uppercase",
+      "url": "OBVOTE://link?c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&l=oFTzRTEyHy0Q9eieNZnqnA",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ"
+      }
+    },
+    {
+      "name": "ok_unknown_param_ignored",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&v=2",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ"
+      }
+    },
+    {
+      "name": "other_scheme",
+      "url": "obdesk://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_scheme"
+      }
+    },
+    {
+      "name": "other_host_pair",
+      "url": "obvote://pair?code=K7Q4M2XD",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_host"
+      }
+    },
+    {
+      "name": "missing_c",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "missing_param"
+      }
+    },
+    {
+      "name": "dup_l",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "dup_param"
+      }
+    },
+    {
+      "name": "short_l",
+      "url": "obvote://link?l=FTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_param"
+      }
+    },
+    {
+      "name": "percent_encoded",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5%2F12",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_param"
+      }
+    },
+    {
+      "name": "fragment",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ#x",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "bad_param"
+      }
+    },
+    {
+      "name": "base_mismatch",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&b=n6tA4rP5pO8",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "base_mismatch"
+      }
+    },
+    {
+      "name": "too_long",
+      "url": "obvote://link?l=oFTzRTEyHy0Q9eieNZnqnA&c=RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ&x=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "base_url": "https://openbudget.uz",
+      "expect": {
+        "action": "ignore",
+        "reason": "too_long"
+      }
+    }
+  ],
+  "claim": {
+    "label": "ob.dk.link.claim.v1",
+    "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+    "reg": "OB-7MTD-BK29-G",
+    "doc": {
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "reg": "OB-7MTD-BK29-G",
+      "ts": 1795651220000
+    },
+    "canonical": "{\"challenge\":\"RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ\",\"link_id\":\"oFTzRTEyHy0Q9eieNZnqnA\",\"reg\":\"OB-7MTD-BK29-G\",\"ts\":1795651220000}",
+    "message_hex": "6f622e646b2e6c696e6b2e636c61696d2e7631007b226368616c6c656e6765223a225249697341616d456d754773304e34334d712d65726567464d566f495f6c79723175346642327435496151222c226c696e6b5f6964223a226f46547a5254457948793051396569654e5a6e716e41222c22726567223a224f422d374d54442d424b32392d47222c227473223a313739353635313232303030307d",
+    "message_sha256": "6eaee88b9b6ff5f13e1e6fd9596e586f11eba3dd51f13a3e7d633797345b0c0c",
+    "sig_b64u": "1j4-x6kCDKQZI4wjubde8U-4UTz0GjWMjypRVLRqgn3eQigopkE31zjbL8Mb_JO4Ulnp-o8yA7wzlgjIK_dUUjzhchmLKLbTXXYNZzutwiqrbR2X5orJvWpQiuMlaLmx7-nikA-xdXhErGZDsg2hCoKHT_M9vFR_jOdP0VRcuPYobjXSUvpFzmC2RL1Jawn3k3gYYcvl2pNYS6UW6vPmazfjh-PwUhsbWXRhmsyFnusapLvE-SRtXvjUX-Rt4ZslaQrHd78eJN_5VfNBujRHbF1H71uh2pFY-YeQ2gfgOEiyQ6ukd0G9gnmlTxHhpS1nBkRLr2S-mcj-PjIh-CHeng",
+    "frame": {
+      "t": "link_claim",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+      "reg": "OB-7MTD-BK29-G",
+      "ts": 1795651220000,
+      "sig": "1j4-x6kCDKQZI4wjubde8U-4UTz0GjWMjypRVLRqgn3eQigopkE31zjbL8Mb_JO4Ulnp-o8yA7wzlgjIK_dUUjzhchmLKLbTXXYNZzutwiqrbR2X5orJvWpQiuMlaLmx7-nikA-xdXhErGZDsg2hCoKHT_M9vFR_jOdP0VRcuPYobjXSUvpFzmC2RL1Jawn3k3gYYcvl2pNYS6UW6vPmazfjh-PwUhsbWXRhmsyFnusapLvE-SRtXvjUX-Rt4ZslaQrHd78eJN_5VfNBujRHbF1H71uh2pFY-YeQ2gfgOEiyQ6ukd0G9gnmlTxHhpS1nBkRLr2S-mcj-PjIh-CHeng"
+    }
+  },
+  "negative": [
+    {
+      "name": "challenge_changed_after_signing",
+      "frame": {
+        "t": "link_claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "ic9lAV1DgCEnejncOPNV4Qh1B0hDGge7Ys4AFO3R2Gw",
+        "reg": "OB-7MTD-BK29-G",
+        "ts": 1795651220000,
+        "sig": "1j4-x6kCDKQZI4wjubde8U-4UTz0GjWMjypRVLRqgn3eQigopkE31zjbL8Mb_JO4Ulnp-o8yA7wzlgjIK_dUUjzhchmLKLbTXXYNZzutwiqrbR2X5orJvWpQiuMlaLmx7-nikA-xdXhErGZDsg2hCoKHT_M9vFR_jOdP0VRcuPYobjXSUvpFzmC2RL1Jawn3k3gYYcvl2pNYS6UW6vPmazfjh-PwUhsbWXRhmsyFnusapLvE-SRtXvjUX-Rt4ZslaQrHd78eJN_5VfNBujRHbF1H71uh2pFY-YeQ2gfgOEiyQ6ukd0G9gnmlTxHhpS1nBkRLr2S-mcj-PjIh-CHeng"
+      },
+      "expect": "bad_signature"
+    },
+    {
+      "name": "signed_with_local_port_label",
+      "frame": {
+        "t": "link_claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+        "reg": "OB-7MTD-BK29-G",
+        "ts": 1795651220000,
+        "sig": "J1RwzHVidJQpcGk4uL10ALoo_DCaQAw5YbA1iVqwS1C2tzMEm34WYteAME782iCXQ7GFlgsIzLkMXdnWCwKG9M0g7MQxRS0TwcMEt86GfJaSMp7oMTu3C-qoP4rVoos5Xw6T9c4HneCdnifrbfIDNTElbIu8pOm9l6c5Y57Dq3cOdEq5ZD67_K45sfuk8jOg42ev1OWCkqsHsWSzCbUlVMJ73jx7p6EgRvdneS9AcVApfOft8RABA6NLU8af9AyZt3iTubCvZwju6jscK3QUK4P05hD8ywSHmvvka_Tkl9AGjExJh3XsnSqkOWhjmIHFS0FNz-K969ZmJ0_vRbQl5g"
+      },
+      "expect": "bad_signature"
+    },
+    {
+      "name": "t_included_in_signature",
+      "frame": {
+        "t": "link_claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+        "reg": "OB-7MTD-BK29-G",
+        "ts": 1795651220000,
+        "sig": "ErRayTJUDrh4vXJCSxiIwzigu7jX8vFL8QEGsB2mgbSsrk-J-WAykf01xeKmcTqDbS-pULrp5HidI765AR2pMOI3UuuP_BbrXS8FqSR22TT5zFHu83MoBZmlyirE_kjBaLuL6CoBEKAwa2BxzRmflQOEHtS8zKXMrhoOGfEMC8IUHCLjqO9pV7Wtmdtgd5K0FAXowHmgombjVQI_QBWdkPF8_bnmKPro86xovW-JiguB8XBRZNkhvsOk7KxfNAjBqCMR9TxdpAsPqAqiPhV8o-TTDiWC26nQz2LM7FjLP61dNmG3-fdsSkNKJi_EKhOXZI5FcD--59UL0bx2rXLUYg"
+      },
+      "expect": "bad_signature"
+    },
+    {
+      "name": "signed_by_ak_not_dsk",
+      "frame": {
+        "t": "link_claim",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+        "reg": "OB-7MTD-BK29-G",
+        "ts": 1795651220000,
+        "sig": "Dk9rW-jylKIX7-4vrIYYqPG0YQVr45XTX4zcDyDE67XIMwSrz01lQ3LVi-VzeH-zD8Yi3Rb8ayLDqJ9hZoP1iFSoCJQ_79r5HzKW8hM5r7j26NxrE2UiKevMmgqejG4YjIUm1sUEH08FFktjbedfm8PQ8vf6OmCUcas3QrRgZ3fzeH-YGCdo9Nc2X6LgQWhQvQ-7stGHQMSTygLe5AcUKxh-TAGvbYoewktt65ssVjWLN3JFbKUi4jlhVQte_ozqklbkM_hiZwhs59sWXJ-iST2nkreHWiAWertJHQbnWQLm3JWzxReXvIpSEQHzctfal24SdgYUFdEHKvbJ5GHFug"
+      },
+      "expect": "bad_signature"
+    }
+  ],
+  "decisions": [
+    {
+      "name": "E-LINK-URL-1 success",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "linked",
+        "code": null,
+        "reason": null,
+        "link_status": "linked"
+      }
+    },
+    {
+      "name": "E-LINK-URL-2 expired",
+      "state": {
+        "now": 1795651261000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651261000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "expired",
+        "link_status": "pending"
+      }
+    },
+    {
+      "name": "E-LINK-URL-3 app connected from another address",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "198.51.100.20",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "ip_mismatch",
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "E-LINK-URL-4 bad signature",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": false
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "bad_signature",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "E-LINK-URL-5 second claim of the same link",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "linked",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "used",
+        "link_status": "linked"
+      }
+    },
+    {
+      "name": "E-LINK-URL-6 presence not live (not vote-eligible)",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": false,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "device_offline",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "unknown link_id",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": null,
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "unknown",
+        "link_status": null
+      }
+    },
+    {
+      "name": "challenge does not match the link",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "ic9lAV1DgCEnejncOPNV4Qh1B0hDGge7Ys4AFO3R2Gw",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "challenge_mismatch",
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "reg is not the device of this connection",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-5M1M-KHGG-N",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "bad_signature",
+        "reason": "reg_mismatch",
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "clock skew",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651189000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "clock_skew",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "device quarantined",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "quarantined",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "device_quarantined",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "app outdated",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": false,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "app_outdated",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "vote blocked (tamper)",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": true
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "tamper_blocked",
+        "reason": null,
+        "link_status": "failed"
+      }
+    },
+    {
+      "name": "rate limited: link untouched",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": false,
+        "link": {
+          "status": "pending",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "rate_limited",
+        "reason": null,
+        "link_status": "pending"
+      }
+    },
+    {
+      "name": "after a failed claim the link is spent",
+      "state": {
+        "now": 1795651220000,
+        "skew_s": 30,
+        "rate_ok": true,
+        "link": {
+          "status": "failed",
+          "expires_at": 1795651260000,
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "session_ip": "203.0.113.7"
+        },
+        "conn": {
+          "reg": "OB-7MTD-BK29-G",
+          "ip": "203.0.113.7",
+          "presence": true,
+          "status": "active",
+          "version_ok": true,
+          "vote_block": false
+        },
+        "claim": {
+          "challenge": "RIisAamEmuGs0N43Mq-eregFMVoI_lyr1u4fB2t5IaQ",
+          "reg": "OB-7MTD-BK29-G",
+          "ts": 1795651220000,
+          "sig_ok": true
+        }
+      },
+      "expect": {
+        "result": "failed",
+        "code": "link_gone",
+        "reason": "used",
+        "link_status": "failed"
+      }
+    }
+  ],
+  "acks": [
+    {
+      "t": "link_claim_ack",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "result": "linked"
+    },
+    {
+      "t": "link_claim_ack",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "result": "failed",
+      "code": "link_gone",
+      "reason": "ip_mismatch"
+    },
+    {
+      "t": "link_claim_ack",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+      "result": "failed",
+      "code": "bad_signature"
+    }
+  ],
+  "preview": {
+    "about": "W5 stage 2 (2026-12-01): link_preview (app -> server, unsigned, ONE per link_id) and link_preview_ack. acct_hint XOR error. valid/invalid are schema vectors (ws-frames.json); the app MUST NOT persist acct_hint (PROTOCOL.md 4.4).",
+    "request": {
+      "t": "link_preview",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA"
+    },
+    "acks_valid": [
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "acct_hint": "1234",
+        "expires_in": 42
+      },
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "error": "link_gone"
+      },
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "error": "rate_limited"
+      }
+    ],
+    "invalid": [
+      {
+        "name": "hint_and_error",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234",
+          "error": "link_gone"
+        }
+      },
+      {
+        "name": "neither",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA"
+        }
+      },
+      {
+        "name": "hint_too_long",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234567"
+        }
+      },
+      {
+        "name": "hint_not_alnum",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "12 4"
+        }
+      },
+      {
+        "name": "expires_too_big",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234",
+          "expires_in": 601
+        }
+      },
+      {
+        "name": "unknown_error",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "error": "nope"
+        }
+      },
+      {
+        "name": "request_extra_field",
+        "frame": {
+          "t": "link_preview",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct": "x"
+        }
+      }
+    ]
+  },
+  "status": [
+    {
+      "state": "pending",
+      "expires_in": 40
+    },
+    {
+      "state": "linked",
+      "reg_number": "OB-7MTD-BK29-G"
+    },
+    {
+      "state": "failed",
+      "code": "link_gone",
+      "reason": "ip_mismatch"
+    },
+    {
+      "state": "failed",
+      "code": "link_gone",
+      "reason": "expired"
+    }
+  ]
+}

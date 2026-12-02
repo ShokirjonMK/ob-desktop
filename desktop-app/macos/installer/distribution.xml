@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Open Budget</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64" rootVolumeOnly="true"/>
+    <domains enable_localSystem="true"/>
+    <!-- macOS 14+ (App Attest faqat 27+: ilova eski macOS'da "mos emas" holatini ko'rsatadi) -->
+    <allowed-os-versions><os-version min="14.0"/></allowed-os-versions>
+    <choices-outline><line choice="default"><line choice="uz.openbudget.desktop"/></line></choices-outline>
+    <choice id="default"/>
+    <choice id="uz.openbudget.desktop" visible="false"><pkg-ref id="uz.openbudget.desktop"/></choice>
+    <pkg-ref id="uz.openbudget.desktop" version="0" onConclusion="none">ObOvoz-component.pkg</pkg-ref>
+</installer-gui-script>

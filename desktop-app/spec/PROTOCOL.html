@@ -1,0 +1,1543 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROTOCOL: kompyuter ilovasi &lt;-&gt; server, v1</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="protocol-kompyuter-ilovasi-server-v1">PROTOCOL: kompyuter ilovasi &lt;-&gt; server, v1</h1>
+<p>Sana: 2026-11-26 (yangilangan 2026-11-30: §2.7 mijoz majburiyatlari: ro'yxat 4xx dan keyin kutish, <code>Retry-After</code> chegarasi va jitter, WS upgrade rad sarlavhalari, <code>ws_unavailable</code>, config'ni oldindan yangilash, intent'ni qayta yuborish; wire o'zgarmagan; yangilangan 2026-11-27 (5): xavfsizlik auditi spec patch S-2: protokol v2 qismlari <strong>v2</strong> deb belgilangan, v1 o'zgarmagan va parallel). Holat: <strong>v1 qoralama, normativ</strong>; v2 qismlari <strong>v2 qoralama, normativ</strong> (kriptografiya: CRYPTO-v2.md). Bu hujjat Windows (C#), macOS (Swift), Linux (Rust) ilovalari va server (<code>src/Modules/Desktop</code>, PHP; WebSocket gateway) uchun <strong>yagona</strong> shartnoma. 05-hujjatdagi <code>/dk/v1/...</code> yo'llari va freym nomlari shu hujjat bilan <strong>almashtiriladi</strong> (05 tadqiqot edi). Kriptografiya: CRYPTO.md; inventar: INVENTORY.md; sayt&lt;-&gt;ilova: LOCAL-PORT.md; sozlamalar: PANEL-SETTINGS.md; sxemalar: <code>schemas/</code>; xato katalogi: <code>test-vectors/errors.json</code>.</p>
+<p>Belgilar: <strong>SHART</strong> / <strong>TAQIQ</strong> / <strong>TAVSIYA</strong> (CRYPTO.md bilan bir xil).</p>
+<h2 id="1-ishtirokchilar-va-ishonch-chegaralari">1. Ishtirokchilar va ishonch chegaralari</h2>
+<pre><code> [Brauzer: sayt, OneID sessiya] ──HTTPS──&gt; [Yii3 monolit: src/Modules/Desktop + mavjud Vote/*] &lt;──Redis/Postgres──&gt; [WS gateway]
+        │  (ixtiyoriy, ishonchsiz)                                                                    ▲
+        └── ws://127.0.0.1:&lt;port&gt; ──&gt; [Ilova: tray + holat oynasi + xizmat]  ──HTTPS (REST)──────────┘ (REST ham monolitga)
+                                              │                └──WSS /api/desktop/v1/ws──&gt; [gateway]
+                                              └── TPM 2.0 (EK, AK, DSK)
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Komponent</th>
+<th>Ishonch</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TPM</td>
+<td>ishonchli (ishlab chiqaruvchi zanjiri bilan)</td>
+<td>kalitlar eksport qilinmaydi; EK, AK, DSK</td>
+</tr>
+<tr>
+<td>Ilova</td>
+<td><strong>ishonchsiz</strong> (buzilishi mumkin)</td>
+<td>faqat TPM isbotlarini tashiydi, foydalanuvchi tasdig'ini oladi</td>
+</tr>
+<tr>
+<td>Brauzer / sayt JS</td>
+<td>ishonchsiz</td>
+<td>foydalanuvchi interfeysi; isbot emas</td>
+</tr>
+<tr>
+<td>Mahalliy port</td>
+<td>ishonchsiz</td>
+<td>faqat sessiyani kompyuterga bog'laydi: server challenge'ini TPM bilan imzolatadi (LOCAL-PORT.md)</td>
+</tr>
+<tr>
+<td><code>obvote://link</code> URL (2026-11-27 (4))</td>
+<td><strong>ishonchsiz</strong> (istalgan sayt ochishi mumkin)</td>
+<td>faqat "qaysi server linkini da'vo qilish" ni ilovaga yetkazadi; ilova brauzerga hech narsa qaytarmaydi, da'voni WSS orqali serverga yuboradi (§4.4)</td>
+</tr>
+<tr>
+<td>Server (monolit)</td>
+<td>haqiqat manbai</td>
+<td>barcha qarorlar: registr, presence, limit, ovoz</td>
+</tr>
+<tr>
+<td>Gateway</td>
+<td>server qismi</td>
+<td>WS ulanishlari, presence (Redis), push</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoida: <strong>har bir qaror serverda, iste'mol paytida qayta tekshiriladi; javob bermagan ombor = rad (fail-closed)</strong> (mavjud tamoyil, 03 §4).</p>
+<h2 id="2-transport">2. Transport</h2>
+<h3 id="21-tls">2.1. TLS</h3>
+<ul>
+<li>Manzil: <strong>bitta <code>base_url</code></strong> (§2.4): REST va WS bir origin'da; alohida <code>gw.</code> hosti MAJBURIY EMAS (2026-11-27: eski <code>gw.&lt;domen&gt;</code> = shunchaki <code>base_url</code> ning bir qiymati). CDN'siz (05 §1). Panel <code>desktop.tls.min_version</code>: standart <strong>TLS 1.3</strong>; <code>1.2</code> faqat panel yumshatsa (yumshatish = superadmin + step-up + kritik audit). <strong>Windows 10 tizim TLS stekida (SChannel) TLS 1.3 yo'q</strong>: standart 1.3 da Windows 10 22H2 ilovalari ulanmaydi (faqat Windows 11); Windows 10 ni kiritish uchun panel 1.2 ga tushiradi va faqat ECDHE + AEAD (<code>TLS_ECDHE_{ECDSA,RSA}_WITH_{AES_128,AES_256}_GCM_SHA256/384</code>, <code>..._CHACHA20_POLY1305_SHA256</code>). TLS 1.0/1.1, RSA kalit almashinuvi, CBC, kompressiya, renegotiation TAQIQ.</li>
+<li>Ilova tizim CA ombori <strong>va</strong> SPKI pinlari bilan tekshiradi: sertifikat zanjirida kamida bitta sertifikatning <code>sha256/&lt;b64u(SHA-256(SPKI DER))&gt;</code> qiymati pin to'plamida bo'lishi SHART.</li>
+<li><strong>Pin to'plami</strong> = build'ga tikilgan pinlar (kamida 2: joriy server kaliti + oldindan yaratilgan zaxira kalit; TAVSIYA: + oraliq CA kaliti) ∪ imzolangan config'dagi <code>tls_pins</code> (faqat <strong>qo'shadi</strong>). Mos kelmasa: ulanish yo'q, foydalanuvchiga "xavfsiz ulanish o'rnatilmadi" (diagnostika kodi), pinsiz zaxira yo'l TAQIQ (korporativ TLS-inspeksiya proksisi orqali ishlamaydi: bu ataylab).</li>
+<li>Rotatsiya: CRYPTO.md §10.5.</li>
+</ul>
+<h3 id="22-doimiy-aloqa-websocket-tanlandi">2.2. Doimiy aloqa: WebSocket tanlandi</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mezon</th>
+<th>WebSocket <code>wss://.../api/desktop/v1/ws</code></th>
+<th>HTTPS <code>/heartbeat</code> (polling)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uzilishni bilish</td>
+<td>TCP FIN/RST darhol + TTL</td>
+<td>faqat TTL (kamida 1 interval kechikish)</td>
+</tr>
+<tr>
+<td>Server -&gt; ilova push (revoke, config, vote offer, inventar so'rovi)</td>
+<td>darhol, shu kanalda</td>
+<td>yo'q (long-poll yoki qo'shimcha kanal kerak)</td>
+</tr>
+<tr>
+<td>2 mln qurilma, 15 s</td>
+<td>~133k kichik freym/s, TLS handshake yo'q</td>
+<td>~133k to'liq HTTPS so'rov/s (sarlavha, TLS resumption, PHP-FPM)</td>
+</tr>
+<tr>
+<td>"Aloqa uzilsa ovoz yo'q, grace 0"</td>
+<td>tabiiy: ulanish = presence</td>
+<td>kechikish bilan</td>
+</tr>
+<tr>
+<td>Murakkablik</td>
+<td>alohida gateway (Go/Rust yoki RoadRunner), PHP-FPM WS ushlay olmaydi</td>
+<td>oddiy</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Qaror: WebSocket.</strong> Presence = autentifikatsiyadan o'tgan, heartbeat zanjiri uzilmagan ochiq WS ulanishi. <strong>v2</strong> (2026-11-27 (5)): o'sha yo'l (<code>/api/desktop/v1/ws</code>), subprotocol <code>ob-dk.v2</code>; TLS ustidan X25519 + AES-256-GCM sessiya qatlami (§5.6, CRYPTO-v2 §7-§9). HTTPS REST faqat bir martalik amallar uchun (ro'yxat, config, inventar, intent, revoke, versiya). v1 da <code>/heartbeat</code> endpointi <strong>yo'q</strong> (yo'l zaxiralangan). Xavf: WS'ni bloklaydigan korporativ tarmoqlar (ochiq savol, README).</p>
+<h3 id="23-http-umumiy-qoidalari">2.3. HTTP umumiy qoidalari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Narsa</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kodlash</td>
+<td><code>Content-Type: application/json; charset=utf-8</code>; tana &lt;= 64 KiB (<code>register/begin</code> &lt;= 256 KiB, sertifikatlar sababli)</td>
+</tr>
+<tr>
+<td>So'rov sarlavhalari (ilova)</td>
+<td><code>X-DK-Proto: 1</code> (<strong>v2</strong>: <code>2</code>), <code>X-DK-App: &lt;platform&gt;/&lt;arch&gt;/&lt;version&gt;</code>; imzolangan so'rovlarda <code>X-DK-Device</code>, <code>X-DK-Ts</code>, <code>X-DK-Nonce</code>, <code>X-DK-Sig</code> (CRYPTO.md §8.3); <strong>v2</strong>: qo'shimcha <code>X-DK-Sid</code> (ixtiyoriy), <code>X-DK-Kid</code>, imzo <code>doc</code> ida <code>v, a, s, k</code> (CRYPTO-v2 §11.1)</td>
+</tr>
+<tr>
+<td>Javob sarlavhalari</td>
+<td><code>X-DK-Server-Time: &lt;ms&gt;</code>, <code>Cache-Control: no-store</code>, xatoda <code>Retry-After</code> (sekund); <strong>v2</strong> so'roviga: <code>X-DK-Kid</code>, <code>X-DK-Resp-Sig</code> (Ed25519 javob imzosi; noto'g'ri yoki boshqa <code>n</code> = ilova javobni e'tiborsiz qoldiradi, CRYPTO-v2 §11.2)</td>
+</tr>
+<tr>
+<td>Muvaffaqiyat</td>
+<td><code>{"data": {...}}</code> (mobil API konventsiyasi)</td>
+</tr>
+<tr>
+<td>Xato</td>
+<td><code>{"error": {"code", "message", "retry_after"?, "details"?}}</code> (<code>schemas/error.json</code>)</td>
+</tr>
+<tr>
+<td>Noma'lum maydon</td>
+<td>ilova -&gt; server: <strong>rad</strong> (<code>bad_schema</code>); server -&gt; ilova: ilova <code>data</code> dagi noma'lum maydonlarni e'tiborsiz qoldiradi (oldinga moslik), imzolangan hujjatda ham (imzo tekshirilgandan keyin)</td>
+</tr>
+<tr>
+<td>Sxema/profil tartibi</td>
+<td>qat'iy parse + OB-CJ1 profil (imzolanadigan bo'lsa) -&gt; sxema -&gt; imzo -&gt; biznes qoidalar</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="24-bitta-bazaviy-manzil-base_url-va-uni-almashtirish-2026-11-27-orqaga-mos">2.4. Bitta bazaviy manzil (<code>base_url</code>) va uni almashtirish (2026-11-27, orqaga mos)</h3>
+<p><strong>Qoida.</strong> Ilova serverga <strong>bitta</strong> bazaviy URL orqali ulanadi: <code>https://host[:port][/prefiks]</code> (kanonik: kichik harfli host, oxirida <code>/</code> yo'q, <code>:443</code> yozilmaydi, userinfo/query/fragment yo'q). Barcha manzillar undan hosil bo'ladi: REST = <code>{base_url}/api/desktop/v1/...</code>, WebSocket = <code>wss://{host[:port][/prefiks]}/api/desktop/v1/ws</code>. Ya'ni sayt (loyiha) turgan origin'ning o'zi: edge (nginx/ingress) <code>/api/desktop/v1/ws</code> ni gateway'ga, qolganini saytga yo'naltiradi (alohida port/host kerak emas). Kanonik shakl va hosil qilish: <code>test-vectors/base.json</code> (<code>url_rules</code>, <code>derive</code>).</p>
+<p><strong>HTTP faqat dev/LAN (2026-11-27).</strong> <code>desktop.client.allow_http</code> (standart <code>false</code> = eng qattiq; yoqish = loosen: superadmin + step-up + audit + incident) yoqiq bo'lsa va server prod bo'lmasa, base <code>http://host[:port][/prefiks]</code> bo'lishi mumkin (masalan <code>http://172.28.83.82:8090</code>; kanonik: <code>:80</code> yozilmaydi; LAN/IP host va allowlist'dagi host ruxsat). WS <code>ws://&lt;base host&gt;/api/desktop/v1/ws</code> (edge: nginx <code>desktop-ws.conf</code>). <strong>TLS pin yo'q</strong> (config <code>base.pins</code> bo'sh), butunlik faqat Ed25519 imzolangan hujjatlar (config, offer, revoke) va DSK imzolari bilan; <strong>maxfiylik yo'q</strong> (trafik ochiq) - prodda TAQIQLANGAN: prod server http base'ni sozlamadan qat'i nazar e'lon qilmaydi (<code>not_https</code>), prod build ilovasi http base'ni qabul qilmaydi. Prodda <code>allow_http</code> ni yoqish preflight'da FAIL bo'lishi kerak (umumiy preflight fayli: asosiy sessiya). Vektor: <code>base.json</code> (<code>allow_http</code>).</p>
+<p><strong>URL qoidalari</strong> (ilova, server va generator bir xil tartibda; sabab kodlari): <code>not_https</code> (boshi aynan <code>https://</code> emas) -&gt; <code>not_canonical</code> (belgi/shakl) -&gt; <code>bad_port</code> (0..65535 dan tashqari, 0 bilan boshlangan, <code>443</code>) -&gt; <code>bad_prefix</code> (&lt;= 4 segment, <code>.</code>/<code>..</code> yo'q) -&gt; <code>host_forbidden</code> (IP-manzil, <code>localhost</code>, bitta yorliqli nom, <code>.local/.internal/.localhost/.home.arpa</code>; faqat <strong>dev</strong> yig'ilmada <code>localhost</code>/<code>127.0.0.1</code>/<code>[::1]</code> ruxsat) -&gt; <code>host_not_allowed</code> (faqat server: panel allowlist'i). Server prodda host DNS orqali faqat <strong>ommaviy</strong> manzillarga yechilishini ham tekshiradi (SSRF; ilova ulanishdan oldin shaxsiy manzilga yechilgan hostni rad etadi).</p>
+<p><strong>Imzolangan config'dagi blok</strong> (<code>settings.base</code>, ixtiyoriy; sxema <code>server-docs.json#/$defs/base_block</code>): <code>{url, pins[2..6], next?: {url, pins[2..6], not_before(ms)}}</code>. Faqat TO'LIQ va to'g'ri blok e'lon qilinadi (server: kamida 2 pin, allowlist, <code>next</code> uchun sana).</p>
+<p><strong>Ilova qoidalari (normativ; Windows va Linux mijozlari amalga oshiradi):</strong>
+1. <strong>Bootstrap base HECH QACHON o'chirilmaydi</strong>: build'ga tikilgan <code>base_url</code> + pinlar doimiy zaxira ro'yxat. Saqlangan (joriy) base alohida joyda turadi.
+2. Faqat <strong>imzosi to'g'ri</strong> config (Ed25519, build'dagi <code>dk-srv</code> kaliti) <code>base</code> ni o'zgartira oladi; imzosiz/buzilgan/eski <code>seq</code> = e'tiborsiz (E-BASE-1). <code>http</code>, shaxsiy/IP manzil, noto'g'ri shakl = e'tiborsiz (downgrade taqiqi, E-BASE-2).
+3. <strong>O'tish</strong>: <code>next</code> bor va <code>now &gt;= next.not_before</code> bo'lsa maqsad = <code>next</code>, aks holda <code>base</code>. Maqsad joriy base'dan farq qilsa, ilova AVVAL yangi manzilga (maqsad pinlari bilan) ulanib <code>GET /api/desktop/v1/time</code> va <code>GET /api/desktop/v1/version</code> ni tekshiradi; ikkalasi muvaffaqiyatli bo'lsagina saqlaydi va o'tadi; aks holda eskisida qoladi, keyinroq qayta urinadi (E-BASE-3).
+4. <strong>Pin yangilash faqat imzolangan config orqali.</strong> Manzil o'sha (host:port bir xil) bo'lsa yangi pinlar eski pinlar bilan <strong>kamida 1 ta umumiy</strong> pinga ega bo'lishi SHART (rotatsiya uzluksizligi), yangi manzil uchun kesishish shart emas (ishonch imzodan + ulanish sinovidan). Kamida 2 pin shart (E-BASE-4). Pin to'plami = shu base'ga tegishli pinlar; build pinlari bootstrap base uchun saqlanadi.
+5. <strong>Zaxira</strong>: joriy base bilan ketma-ket <strong>3</strong> ulanish muvaffaqiyatsiz bo'lsa (TLS/pin/tarmoq) va joriy base bootstrap'dan farq qilsa, ilova bootstrap base'ga qaytadi (E-BASE-5); qaytgach yangi config qayta e'lon qilmaguncha qayta o'tmaydi.
+6. WebSocket va REST har doim bir base'ni ishlatadi; o'tish ochiq WS yopilgach, keyingi ulanishda amalga oshadi.
+Qarorlar vektori: <code>test-vectors/base.json</code> (<code>config_decisions</code>, <code>fallback</code>); imzolangan hujjat: <code>signatures.json</code> -&gt; <code>server_config_base</code>.</p>
+<p><strong>Panel</strong> (<code>desktop.client.*</code>, kritik: superadmin + step-up + audit + incident): <code>base_url</code>, <code>base_url_allowed_hosts</code>, <code>base_pins</code>, <code>base_url_next</code>, <code>base_pins_next</code>, <code>base_next_not_before</code>; sahifa <code>/control/desktop/connection</code> (edge TLS pini mosligi, "ulanishni tekshirish").</p>
+<h3 id="25-rozilik-rejimlari-desktopconsentmode-2026-11-27-orqaga-mos">2.5. Rozilik rejimlari (<code>desktop.consent.mode</code>, 2026-11-27, orqaga mos)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rejim</th>
+<th>Rozilik qayerda</th>
+<th>Ilova</th>
+<th>Server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site</code> (STANDART)</td>
+<td>saytda yuklash tugmasi yonida bitta qisqa jumla; tugma bosilishi = rozilik</td>
+<td>rozilik oynasi <strong>YO'Q</strong></td>
+<td><code>POST download/token</code> <code>consent {version, lang}</code> talab qiladi (yo'q/eski versiya = <code>bad_schema $.consent</code>), yuklash reyestriga yoziladi (versiya, til, vaqt, user, IP); <code>pair/begin</code> faqat rozilikli yuklash yozuvi bor hisobga kod beradi</td>
+</tr>
+<tr>
+<td><code>app_short</code></td>
+<td>ilovada bitta jumla + "Davom etish"</td>
+<td>bitta qisqa oyna</td>
+<td><code>register/begin.consent</code> (joriy <code>version</code> bilan) shart</td>
+</tr>
+<tr>
+<td><code>app_full</code></td>
+<td>ilovaning uzun rozilik oynasi (avvalgi xulq)</td>
+<td>uzun oyna</td>
+<td>shu</td>
+</tr>
+<tr>
+<td><code>off</code></td>
+<td>hech qayerda (yuridik asos boshqa joyda)</td>
+<td>oyna yo'q</td>
+<td>talab yo'q; yoqish = loosen</td>
+</tr>
+</tbody>
+</table></div>
+<p>Imzolangan config: <code>settings.consent {mode, version}</code> (yo'q = <code>app_full</code>). Matn versiyasi oshirilsa: <code>site</code> da sayt yangi versiyani yozadi, <code>app_*</code> da ilova rozilikni qayta ko'rsatadi. Matnlar (5 til) paneldan; <code>GET /api/desktop/v1/consent?lang=</code> (ommaviy; <code>&amp;html=1</code> = o'qish sahifasi). <code>register/begin.consent</code> endi ixtiyoriy (rejimga qarab). Vektor: <code>test-vectors/consent.json</code>.</p>
+<h3 id="26-ilovani-hisobga-ulash-va-ovoz-tasdigi-soddalashtirilgan-2026-11-27">2.6. Ilovani hisobga ulash va ovoz tasdig'i (soddalashtirilgan, 2026-11-27)</h3>
+<p>Telefon tasdig'i, raqam moslash, juftlash kodi, saytda kod/seriya kiritish va ilovadagi ovoz tasdiq oynasi <strong>YO'Q</strong>. Ilova birinchi ishga tushganda serverda o'zi ro'yxatdan o'tadi (TPM); foydalanuvchi bilan bog'lanish ovoz paytida avtomatik (§4.2, LOCAL-PORT). Ovozni foydalanuvchi <strong>saytda</strong> bosadi; ilova faqat TPM bilan imzolaydi (tray holati o'zgaradi, boshqa oyna yo'q): server taklifi -&gt; ilovaning TPM imzolagan vote-intent'i -&gt; server tekshiruvi (ro'yxat, holat, drift, tamper, versiya, limit, <code>vote_citizen_state</code>, presence, ulash) -&gt; <strong>darhol</strong> 180 s ovoz yo'li (intent javobi <code>next = "site_confirm"</code>). Qoldiq xavf: yig'ilgan OneID loginlari + haqiqiy TPMli kompyuter (ferma) telefon 2FA'siz ovoz bera oladi; qoplanadi: qurilma limiti, tamper va anomaliya qoidalari, bir manzil sharti, karantin.</p>
+<h3 id="27-mijoz-majburiyatlari-kutish-qayta-urinish-yangilash-2026-11-30-orqaga-mos">2.7. Mijoz majburiyatlari: kutish, qayta urinish, yangilash (2026-11-30, orqaga mos)</h3>
+<p>Yangi maydon, endpoint va xato kodi <strong>yo'q</strong>: mavjud javoblar (<code>Retry-After</code>, <code>X-DK-Error</code>, <code>error.retry_after</code>) mijoz tomonidan qanday ishlatilishi aniqlanadi. Windows 1.0.15 amaldagi xulqi; Linux/macOS shuni bajaradi. Vektorlar: <code>test-vectors/client-rules.json</code>; ssenariylar: CONFORMANCE E-RETRY-<em>, E-REG-HOLD-</em>, E-WS-REJ-*, E-CFG-1, E-INTENT-RETRY-1.</p>
+<p><strong>2.7.1. <code>Retry-After</code> va jitter (hamma kutish uchun, SHART).</strong></p>
+<ol>
+<li>Manba (birinchisi qo'llanadi): javob tanasi <code>error.retry_after</code> (soniya) -&gt; <code>Retry-After</code> sarlavhasi (faqat butun soniya; HTTP-sana va noto'g'ri qiymat = 0, ya'ni berilmagan). WS: <code>bye.retry_after_s</code>, 4029 <code>retry_after_s</code>.</li>
+<li>Oddiy backoff (§5.5: asos 1 s, maksimum 60 s, to'liq jitter) bilan birga kutish = <code>max(backoff, min(Retry-After, 3600 s))</code>: <strong>Retry-After 1 soat bilan cheklanadi</strong> (server 24 soat desa ham mijoz 1 soatdan keyin yana so'raydi). Istisnolar: <code>registration_paused</code> (2.7.3), <code>bye</code> (qiymat o'zgarmasdan ishlatiladi), 4050 (§5.5).</li>
+<li>Serverning rad javobi yoki <code>Retry-After</code> bo'yicha hisoblangan kutishga (WS upgrade rad, REST xato harakatlari, ro'yxat 4xx pol'i) <strong>+0..20% jitter</strong> qo'shiladi (<code>kutish + floor(U * 0.2 * kutish)</code>, <code>U</code> in [0, 1) har safar tasodifiy; kutishni qisqartirmaydi): yuz minglab kompyuter bir soniyada qayta urinmasligi uchun. Cheksiz kutish (terminal holat) o'zgarmaydi. Oddiy to'liq-jitterli backoff (§5.5) ustiga qo'shimcha jitter shart emas (ro'yxat 5xx/tarmoq xatosi: Windows 1.0.15 qo'shmaydi).</li>
+</ol>
+<p><strong>2.7.2. Ro'yxat rad etilgandan keyin kutish (SHART).</strong> Server <code>register/begin</code> va <code>register/finish</code> ning <strong>har</strong> urinishini sanaydi (kompyuter/kun va manzil/soat limiti: <code>desktop.rate.register_*</code>; muvaffaqiyatsiz urinish ham); 2026-11-30 da 4 urinish 22 soniyada kunlik limitni yeb qo'ygan. Shuning uchun:</p>
+<ol>
+<li><code>register/begin</code> yoki <code>register/finish</code> <strong>4xx</strong> (400..499) bilan rad etilsa (masalan <code>quote_replay</code>, <code>rate_limited</code>, <code>credential_mismatch</code>, <code>reg_session_gone</code>), keyingi <code>register/begin</code> <strong>kamida 5 daqiqadan</strong> (300 000 ms) keyin: <code>kutish = jitter(max(backoff, min(Retry-After, 3600 s), 300 s))</code>. Jitter polni pasaytirmaydi (haqiqiy kutish &gt;= 300 s).</li>
+<li>Bu kutish tugamaguncha "Qayta ulash" (qo'lda urinish) ham <code>register/begin</code> yubormaydi (kompyuter hali ro'yxatdan o'tmagan bo'lsa); holat matni: <code>hold_wait</code> (docs/14 §2.1). Ro'yxat muvaffaqiyatli bo'lsa kutish bekor.</li>
+<li>Pol <strong>faqat</strong> 4xx ga. 5xx va tarmoq xatosi (status 0) oddiy backoff (+<code>Retry-After</code>) bilan: server hisoblagichiga tegmagan bo'lishi mumkin va qisqa uzilish uzoq kutdirmasligi kerak.</li>
+<li>Pol qo'llanmaydigan 4xx kodlari (o'z qoidasi bor): terminal holat kodlari (<code>tpm_required</code>, <code>app_outdated</code>, <code>app_version_blocked</code>, <code>proto_unsupported</code>, <code>tpm_untrusted</code>, <code>ek_invalid</code>, <code>vm_detected</code>, <code>os_unsupported</code>, <code>attestation_kind_unsupported</code>, <code>device_revoked</code>, <code>device_blocked</code>, <code>device_quarantined</code>, <code>device_clone_suspect</code>, <code>bad_schema $.consent</code>: qayta urinish yo'q, holat o'zgarguncha), <code>desktop_disabled</code> (5 daqiqa), <code>clock_skew</code> (server vaqti qo'llangach 1 s da qayta, <code>GET /time</code> bilan moslashtirish urinishi).</li>
+</ol>
+<p><strong>2.7.3. <code>registration_paused</code> (503).</strong> <code>kutish = min(6 soat, max(Retry-After, 15 daqiqa))</code>; ro'yxat urinishi bu vaqt oralig'ida yo'q (mavjud kompyuterlar ishlayveradi). Jitter TAVSIYA (Windows 1.0.15 qo'shmaydi).</p>
+<p><strong>2.7.4. WebSocket upgrade rad etilsa (§5.1, SHART).</strong> Server upgrade'ni <code>101</code> bilan emas, oddiy HTTP javob bilan rad etganda:</p>
+<ol>
+<li>Xato kodi: <code>X-DK-Error: &lt;kod&gt;</code> sarlavhasi (qiymat <code>^[a-z0-9_]{1,64}$</code>, aks holda e'tiborsiz); sarlavha yo'q bo'lsa tana <code>{"error":{"code"}}</code>. <strong>Tana bo'sh bo'lishi mumkin</strong>: server <code>proto_unsupported</code> kabi kodni faqat sarlavhada beradi. Kutish: <code>Retry-After</code> sarlavhasi (2.7.1).</li>
+<li>Qaror:</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Javob</th>
+<th>Ilova nomi (<code>Fail</code>)</th>
+<th>Harakat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kod <code>proto_unsupported</code>, <code>app_outdated</code>, <code>app_version_blocked</code> (sarlavhada yoki tanada)</td>
+<td>shu kod</td>
+<td>terminal "yangilash kerak" (<code>DK-VER-1</code>), qayta urinish yo'q (§5.5 1008 qatori kabi)</td>
+</tr>
+<tr>
+<td><code>4xx</code> + boshqa kod</td>
+<td>shu kod</td>
+<td>§9 jadvalidagi harakat: <code>device_revoked/blocked</code> = <code>REVOKED</code>, <code>device_quarantined</code> = karantin, <code>desktop_disabled</code> = 5 daqiqa, <code>device_unknown</code> = qayta ro'yxat; qolganlari backoff + <code>Retry-After</code> + jitter</td>
+</tr>
+<tr>
+<td><code>429</code> (kodsiz ham)</td>
+<td><code>rate_limited</code></td>
+<td>backoff + <code>Retry-After</code> + jitter (<code>DK-SRV-2</code>)</td>
+</tr>
+<tr>
+<td><code>4xx</code> kodsiz (429 emas)</td>
+<td><code>ws_blocked</code></td>
+<td>oddiy backoff (<code>DK-NET-5</code>)</td>
+</tr>
+<tr>
+<td><code>5xx</code> (500, 502, 503, 504; sarlavhada kod bo'lsa ham, yuqoridagi terminal kodlardan tashqari)</td>
+<td><strong><code>ws_unavailable</code></strong></td>
+<td>oddiy backoff; foydalanuvchiga <code>DK-SRV-2</code> ("server band"). <code>ws_blocked</code> / <code>DK-NET-5</code> <strong>emas</strong>: server qayta ishga tushayotganda proksi/firewall aybdor ko'rinmasin</td>
+</tr>
+<tr>
+<td>javobsiz uzilish, taym-aut, TLS/proksi xatosi</td>
+<td><code>ws_timeout</code>, <code>ws_refused</code>, <code>ws_dns</code>, <code>ws_pin_mismatch</code>, <code>ws_proxy_*</code>, <code>ws_blocked</code> ...</td>
+<td>tarmoq turi bo'yicha (docs/14 <code>DK-NET-*</code>), backoff</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>2.7.5. Imzolangan config'ni muddatidan oldin yangilash (SHART).</strong> Ilova <code>ONLINE</code> holatida har &lt;= 5 daqiqada <code>config.expires_at</code> ni tekshiradi; <code>expires_at - server_now &lt; 3 soat</code> bo'lsa o'zi <code>GET /api/desktop/v1/config</code> (imzolangan REST, jadvaldagi 9-qator) qiladi va natijani odatdagi qoida bilan qabul qiladi (imzo, <code>seq</code>, muddat). Server faqat <code>seq</code> o'zgarganda <code>config</code> freymini push qiladi, shuning uchun bu yangilash bo'lmasa muddati o'tgan config eng qattiq build standartiga qaytadi va <code>obvote://</code> so'rovlari tashlanadi. Xato holat mashinasiga tegmaydi: keyingi tekshiruvda qayta uriniladi. Shu sikl e'lon qilingan yangi <code>base</code> manzilni (§2.4) taymer bilan sinaydi.</p>
+<p><strong>2.7.6. Ovoz intent'ini qayta yuborish (v1 REST, SHART).</strong> <code>POST &lt;intent_url&gt;</code> tarmoq xatosi (status 0) yoki <code>5xx</code> bilan tugasa ilova <strong>xuddi shu tanani</strong> (bir xil <code>intent</code>, <code>sig</code>, <code>quote</code>: qayta imzolamaydi, quote'ni qayta olmaydi) qayta yuboradi: ko'pi bilan <strong>2 marta</strong> (jami 3 yuborish), 1-qayta urinishdan oldin 300 ms, 2-sidan oldin 1000 ms; <strong>faqat</strong> offer muddati (<code>expires</code>) tugamagan va bekor qilinmagan bo'lsa. REST so'rov imzosi (<code>X-DK-Ts/Nonce/Sig</code>) har yuborishda yangi, tana bir xil. <code>4xx</code> da qayta urinish yo'q (xato kodi bo'yicha: <code>tamper_blocked</code>, <code>device_quarantined</code>, <code>offer_mismatch inventory_stale</code> va h.k.). Server idempotentligi shunga tayanadi: bir xil intent qayta = oldingi natija (<code>offer_used</code> + <code>details.state</code>), yangi ovoz yaratilmaydi (jadvaldagi 12-qator, §6.2-3). v2: intent shifrlangan WS ichida (§6.4), bu band qo'llanmaydi.</p>
+<h2 id="3-autentifikatsiya-turlari">3. Autentifikatsiya turlari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tur</th>
+<th>Kim</th>
+<th>Qanday</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>none</code></td>
+<td>ilova</td>
+<td>ochiq endpoint, IP rate limit (<code>/time</code>, <code>/version</code>, <code>/register/*</code>)</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td>sayt</td>
+<td>mavjud OneID sessiyasi + CSRF (mavjud cabinet qoidasi)</td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td>ilova</td>
+<td>imzolangan so'rov (DSK), qurilma <code>active</code> (aks holda holat kodi)</td>
+</tr>
+<tr>
+<td><code>ws</code></td>
+<td>ilova</td>
+<td>challenge -&gt; imzolangan <code>hello</code> -&gt; zanjirli <code>hb</code></td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>brauzer</td>
+<td>URL'dagi bir martalik token (yuklash)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-endpointlar">4. Endpointlar</h2>
+<p>Barcha yo'llar <code>{base_url}</code> ostida (§2.4): <code>{base_url}/api/desktop/v1/...</code>. "Idem." = qayta yuborilganda xulq.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Yo'l</th>
+<th>Metod</th>
+<th>Auth</th>
+<th>So'rov -&gt; javob (sxema)</th>
+<th>Xatolar (asosiy)</th>
+<th>Idem.</th>
+<th>Rate limit (panel)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>/api/desktop/v1/download/token</code></td>
+<td>POST</td>
+<td>session</td>
+<td><code>site-and-device#download_token_request</code> -&gt; <code>download_token_response</code></td>
+<td><code>rate_limited</code>, <code>desktop_disabled</code>, <code>os_unsupported</code></td>
+<td>har chaqiruv yangi token</td>
+<td><code>desktop.download.max_per_user_day</code>, <code>desktop.rate.download_ip_hour</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>/api/desktop/v1/download/{token}</code></td>
+<td>GET</td>
+<td>token</td>
+<td>302 -&gt; qisqa muddatli imzolangan fayl URL'i (rasmiy host)</td>
+<td><code>download_token_gone</code> (410)</td>
+<td>atomik sarflash, ikkinchisi 410</td>
+<td>IP</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>/api/desktop/v1/time</code></td>
+<td>GET</td>
+<td>none</td>
+<td>-&gt; <code>{"server_time"}</code></td>
+<td><code>rate_limited</code></td>
+<td>ha</td>
+<td>IP</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>/api/desktop/v1/version?platform=&amp;arch=&amp;channel=&amp;distro=&amp;v=</code></td>
+<td>GET</td>
+<td>none</td>
+<td>-&gt; <code>server-docs#release_doc</code> (Ed25519, release kaliti; platformaning versiya siyosati, §4.3)</td>
+<td><code>bad_request</code>, <code>os_unsupported</code> (siyosat yo'q)</td>
+<td>ha (kesh 5 daq)</td>
+<td>IP</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/api/desktop/v1/register/begin</code></td>
+<td>POST</td>
+<td>none</td>
+<td><code>register#begin_request</code> -&gt; <code>begin_response</code></td>
+<td><code>app_outdated</code>, <code>tpm_required</code>, <code>attestation_kind_unsupported</code>, <code>tpm_untrusted</code>, <code>ek_cert_missing</code>, <code>ek_invalid</code>, <code>ak_invalid</code>, <code>vm_detected</code>, <code>os_unsupported</code>, <code>inventory_invalid</code>, <code>inventory_fp_mismatch</code>, <code>device_revoked/blocked</code>, <code>rate_limited</code></td>
+<td>har chaqiruv yangi sessiya (eskisi bekor)</td>
+<td><code>desktop.rate.register_ip_hour</code>, <code>..._asn_hour</code>, <code>..._ek_day</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>/api/desktop/v1/register/finish</code></td>
+<td>POST</td>
+<td>none (+reg_session)</td>
+<td><code>register#finish_request</code> -&gt; <code>finish_response</code> (201 yangi / 200 mavjud)</td>
+<td><code>reg_session_gone</code>, <code>credential_mismatch</code>, <code>quote_invalid</code>, <code>dsk_invalid</code>, <code>device_clone_suspect</code>, <code>device_quarantined</code></td>
+<td>sessiya bir martalik: takror = <code>reg_session_gone</code></td>
+<td>reg bilan bir</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>/api/desktop/v1/config</code></td>
+<td>GET</td>
+<td>device</td>
+<td>-&gt; <code>server-docs#config_doc</code></td>
+<td>holat kodlari</td>
+<td>ha</td>
+<td><code>desktop.rate.request_device_min</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>/api/desktop/v1/inventory</code></td>
+<td>POST</td>
+<td>device</td>
+<td><code>inventory_report_request</code> -&gt; <code>inventory_report_response</code></td>
+<td><code>inventory_invalid</code>, <code>inventory_fp_mismatch</code>, <code>nonce_replayed</code> (eski <code>seq</code>)</td>
+<td><code>seq</code> bo'yicha: bir xil <code>seq</code> + bir xil tana = oldingi javob</td>
+<td>shu</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>/api/desktop/v1/ws</code></td>
+<td>GET (Upgrade)</td>
+<td>ws</td>
+<td>§5</td>
+<td>yopish kodlari §5.5</td>
+<td>bitta ulanish/qurilma</td>
+<td><code>desktop.rate.ws_connect_device_min</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>/api/desktop/v1/vote/intent/{token}</code> (v1; <strong>v2</strong> da ishlatilmaydi: intent shifrlangan WS ichida, §6.4)</td>
+<td>POST</td>
+<td>device</td>
+<td><code>vote-intent#request</code> -&gt; <code>response</code></td>
+<td><code>offer_gone</code>, <code>offer_used</code>, <code>offer_mismatch</code>, <code>device_offline</code>, <code>quote_invalid</code>, <code>vote_not_allowed</code>, <code>device_limit</code>, <code>phone_required</code>, <code>device_quarantined</code></td>
+<td>bir xil intent qayta = oldingi natija (<code>offer_used</code> + <code>details.state</code>); boshqa intent = <code>offer_used</code></td>
+<td><code>desktop.rate.intent_device_min</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>/api/desktop/v1/revoke</code></td>
+<td>POST</td>
+<td>device</td>
+<td><code>revoke_request</code> -&gt; <code>revoke_response</code></td>
+<td>holat kodlari</td>
+<td>ha</td>
+<td>shu</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>/api/desktop/v1/site/link/begin</code></td>
+<td>POST</td>
+<td>session + CSRF</td>
+<td>(tana yo'q yoki <code>link_begin_request {prefer?}</code>) -&gt; <code>site-and-device#link_begin_response</code>: <code>mode = local_port</code> (<code>challenge</code>, <code>ports[]</code>; <code>mode</code> yo'q = shu, o'zgarmagan) yoki <code>mode = url_scheme</code> (<code>link_id</code>, <code>challenge</code>, <code>url</code>, <code>expires_in</code>; §4.4)</td>
+<td><code>rate_limited</code>, <code>desktop_disabled</code>, <code>bad_schema $.consent</code> (rozilik rejimi <code>site</code>), <code>bad_schema $.prefer</code></td>
+<td>har chaqiruv yangi challenge/link; sessiyaning eski challenge/linki yoqiladi</td>
+<td><code>desktop.rate.link_user_min</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>/api/desktop/v1/site/link/finish</code></td>
+<td>POST</td>
+<td>session + CSRF</td>
+<td><code>link_finish_request</code> -&gt; <code>link_finish_response</code></td>
+<td><code>bad_signature</code>, <code>link_gone</code>, <code>clock_skew</code>, <code>device_offline</code>, <code>device_quarantined</code>, <code>device_revoked</code>, <code>app_outdated</code>, <code>tamper_blocked</code></td>
+<td>challenge bir martalik</td>
+<td>shu</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>/api/desktop/v1/consent?lang=</code></td>
+<td>GET</td>
+<td>none</td>
+<td><code>{mode, version, lang, short, full}</code> (<code>&amp;html=1</code> = o'qish sahifasi)</td>
+<td><code>rate_limited</code></td>
+<td>ha</td>
+<td>IP</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>/api/desktop/v1/site/link/status?link_id=</code> (2026-11-27 (4))</td>
+<td>GET</td>
+<td>session + CSRF</td>
+<td>-&gt; <code>site-and-device#link_status_response</code> (<code>pending</code> / <code>linked</code> / <code>failed {code, reason?}</code>; §4.4)</td>
+<td><code>link_gone</code> (410: <code>link_id</code> yo'q yoki boshqa sessiyaniki), <code>rate_limited</code></td>
+<td>ha (holatni o'qiydi)</td>
+<td><code>desktop.rate.link_status_user_min</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>/api/desktop/v1/update/check</code> (2026-11-27 (5), v1 va v2)</td>
+<td>POST</td>
+<td>device</td>
+<td><code>site-and-device#update_check_request</code> -&gt; <code>update_check_response</code> (<code>dk-release-2</code> offline imzo + <code>dk-rollout-2</code> + bir martalik <code>download.url</code>; §4.5)</td>
+<td><code>update_unavailable</code> (404), holat kodlari, <code>rate_limited</code></td>
+<td>ha (yangi token)</td>
+<td><code>desktop.rate.update_check_device_hour</code> (12)</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>/api/desktop/v1/update/file/{token}</code> (2026-11-27 (5))</td>
+<td>GET</td>
+<td>device (+ token)</td>
+<td>200 + to'liq fayl (<code>X-Accel-Redirect</code>)</td>
+<td><code>update_token_gone</code> (410: ishlatilgan / muddati o'tgan / boshqa qurilmaniki)</td>
+<td>token bir martalik</td>
+<td><code>desktop.rate.update_file_device_day</code> (3)</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>/api/desktop/v1/update/report</code> (2026-11-27 (5))</td>
+<td>POST</td>
+<td>device</td>
+<td><code>site-and-device#update_report_request</code> -&gt; <code>{"data": {"ok": true}}</code></td>
+<td>holat kodlari</td>
+<td>ha</td>
+<td><code>desktop.rate.request_device_min</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>/api/desktop/v2/time?n=</code> (<strong>v2</strong>)</td>
+<td>GET</td>
+<td>none</td>
+<td>-&gt; <code>server-docs#time_doc</code> (Ed25519 imzolangan, mijoz <code>n</code>; CRYPTO-v2 §5)</td>
+<td><code>rate_limited</code>, <code>bad_request</code> (<code>n</code> yo'q)</td>
+<td>ha</td>
+<td>IP</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>/api/desktop/v2/krl</code> (<strong>v2</strong>)</td>
+<td>GET</td>
+<td>none</td>
+<td>-&gt; <code>server-docs#krl</code> (ROOT imzosi; CRYPTO-v2 §3.3)</td>
+<td><code>rate_limited</code></td>
+<td>ha (kesh 5 daq)</td>
+<td>IP</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sayt (cabinet) endpointlari, mavjud uslubda (<code>DeviceAttestController</code> kabi <code>{state, message}</code> javob):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Yo'l</th>
+<th>Metod</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /{lang}/cabinet/vote/{id}/desktop/status</code></td>
+<td>GET</td>
+<td>holat (<code>site_status_response</code>); sayt 2-5 s da so'raydi</td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/vote/{id}/desktop/start</code></td>
+<td>POST</td>
+<td>ovoz boshlash: server tekshiradi va ilovaga <code>vote_offer</code> yuboradi -&gt; <code>DESKTOP_WAIT_APP</code></td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/vote/{id}/desktop/cancel</code></td>
+<td>POST</td>
+<td>ochiq taklifni bekor qilish (<code>offer_cancel</code>)</td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/vote/{id}</code></td>
+<td>POST</td>
+<td><strong>mavjud</strong> ovoz endpointi, <code>confirm</code> = bir martalik vote path; desktop kanalida iste'mol shartlari §6.3</td>
+</tr>
+<tr>
+<td><code>GET /{lang}/cabinet/desktop</code></td>
+<td>GET</td>
+<td>"mening kompyuterlarim": reg_number, oxirgi aloqa, holat, uzish</td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/desktop/{reg_number}/remove</code></td>
+<td>POST</td>
+<td>hisobdan uzish (registr qatori qoladi)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Telefon/planshet (mavjud <code>VoteChannelPolicy</code>, mobil UA yoki sahifa signallari) ovoz sahifasiga kirsa: <code>APP_ONLY</code> + mobil ilovaga yo'naltirish (deep link, do'kon havolalari); desktop endpointlari telefon UA uchun ham <code>APP_ONLY</code> qaytaradi.</p>
+<h3 id="41-royxat-ketma-ketligi">4.1. Ro'yxat ketma-ketligi</h3>
+<ol>
+<li>Ilova birinchi ishga tushadi -&gt; rozilik (rejim <code>site</code>/<code>off</code>: oyna YO'Q; <code>app_short</code>/<code>app_full</code>: §2.5) -&gt; TPM tekshiruvi (yo'q/o'chiq: yo'riqnoma, <code>tpm_required</code> holati, serverga hech narsa yuborilmaydi).</li>
+<li><code>GET /version</code> (min versiya), <code>GET /time</code> (offset).</li>
+<li>AK yaratadi (yoki mavjudini o'qiydi), EK pub + sertifikatlarni o'qiydi, inventar va <code>fp</code> ni hisoblaydi.</li>
+<li><code>POST /register/begin</code> -&gt; server: profil+sxema, versiya, OS allowlist, VM siyosati, EK tekshiruvi (CRYPTO §4.3), AK atributlari, inventar allowlist, <code>fp</code> qayta hisoblash, rate limit; <code>secret</code> + MakeCredential -&gt; <code>begin_response</code>.</li>
+<li>Ilova (<strong>v2</strong>: avval <code>begin_response.srv</code> imzosini ONLINE kalit sertifikati bilan tekshiradi, CRYPTO-v2 §11.3): <code>ActivateCredential</code> -&gt; <code>secret</code>; DSK yaratadi; <code>TPM2_Certify(DSK, AK, qualifyingData)</code>; <code>TPM2_Quote(AK, pcrs, qualifyingData)</code>.</li>
+<li><code>POST /register/finish</code> -&gt; server: sessiya (bir martalik), <code>secret</code> (doimiy vaqt), Certify, Quote, klon tekshiruvi (INVENTORY §7.3), <code>DeviceRegistry::register(...)</code>, <code>desktop_keys</code> yozuvi, drift (mavjud qurilma) -&gt; <code>finish_response</code> (<code>device_id</code>, <code>reg_number</code>, imzolangan <code>config</code>).</li>
+<li>Ilova mahalliy portni ochadi (<code>127.0.0.1:0</code>, tasodifiy) va WS ga ulanadi (§5), <code>hello.local_port</code> ni e'lon qiladi; holat <code>ONLINE</code>.</li>
+</ol>
+<p>Ro'yxat (<code>begin</code>/<code>finish</code>) 4xx bilan rad etilsa keyingi urinish &gt;= 5 daqiqadan keyin (§2.7.2): server har urinishni sanaydi.</p>
+<h3 id="42-ulash-ketma-ketligi-ovoz-paytida-avtomatik-kodseriya-yoq">4.2. Ulash ketma-ketligi (ovoz paytida, avtomatik; kod/seriya yo'q)</h3>
+<p>Ilova o'zi ro'yxatdan o'tgan (4.1), hisobga bog'lanmagan. Foydalanuvchi ovoz bosganda: <code>site/link/begin</code> (OneID sessiyasi) -&gt; mahalliy port orqali challenge -&gt; ilova DSK bilan imzolaydi -&gt; <code>site/link/finish</code>: server imzoni tekshiradi, qurilma holati/onlayn/versiya/tamper (+ <code>desktop.link.require_same_ip</code>: bir xil ommaviy manzil) va <code>(user, session, device)</code> ni bir ovoz uchun bog'laydi (<code>desktop_links</code>). Batafsil: LOCAL-PORT §6. Hisobga bog'lanish doimiy emas: har ovozda qayta (jim) bajariladi.</p>
+<p><strong>Ikki rejim (2026-11-27 (4), orqaga mos).</strong> <code>local_port</code> (yuqoridagi, o'zgarmagan; Chrome/Firefox) va <code>url_scheme</code> (§4.4; Safari va mahalliy portni bloklaydigan brauzerlar/siyosatlar: Edge LNA siyosati, rad etilgan LNA ruxsati). Ikkalasining natijasi bir xil: <code>desktop_links (user, session, device)</code> yozuvi, keyin mavjud <code>desktop/start</code> -&gt; <code>vote_offer</code> oqimi. Rejim tanlovi: LOCAL-PORT §8.1.</p>
+<h3 id="43-versiya-siyosati-panel-versiyalar-2026-11-26-qoshildi-orqaga-mos">4.3. Versiya siyosati (panel "Versiyalar", 2026-11-26 qo'shildi, orqaga mos)</h3>
+<p>Egasi qarori: qaysi OT ga qaysi versiya majburiy ekanligi panelda boshqariladi. Har siyosat qatori kaliti: <code>os</code> (<code>windows</code>/<code>linux</code>/<code>macos</code>) + <code>arch</code> (<code>x64</code>/<code>arm64</code>) + <code>channel</code> (<code>stable</code>/<code>pilot</code>) + <code>distro</code> (<code>*</code> yoki Linux uchun <code>ubuntu</code>/<code>debian</code>/<code>kali</code>/<code>rhel</code>). Qiymatlari: <code>min_version</code> (pastda ishlamaydi, ovoz yo'q), <code>recommended_version</code> (pastda yangilash taklifi, ovoz bor), <code>latest</code> + rasmiy hostdagi <code>url</code> + <code>sha256</code> + <code>size</code> (<code>desktop.download.host</code> dan boshqa host rad), <code>force_update</code> (true = <code>latest</code> minimal hisoblanadi: darhol yangilash), <code>blocked_versions</code> (aniq zaif versiyalar), chiqarilgan sana, o'zgarishlar matni (uz/oz/ru/en/kp, qatorlar ro'yxati: OB-CJ1 boshqaruv belgisiz).</p>
+<p>Linux <code>distro</code>: ilova <code>/etc/os-release</code> <code>ID</code> ni (Kali <code>kali-rolling</code> -&gt; <code>kali</code>) yuboradi; <code>ID</code> panel ro'yxatida bo'lmasa server <code>ID_LIKE</code> (<code>platform.distro_id_like</code>) so'zlaridan birinchi mosini oladi (Rocky/Alma -&gt; <code>rhel</code>). <code>X-DK-App</code> 5-qismi = shu moslangan <code>distro</code>.</p>
+<p><strong>Tanlash va hukm</strong> (normativ; <code>test-vectors/misc.json -&gt; version_policy</code>, ikkala referens implementatsiyada): (1) Linux'da avval <code>distro</code> qatori, keyin <code>*</code> qatori; <strong>qator yo'q = <code>os_unsupported</code></strong> (standart eng qattiq: noma'lum platforma rad); (2) samarali minimum = <code>force_update ? max(min_version, latest) : min_version</code>, ustiga panelning umumiy <code>desktop.app.min_version</code> pastki chegarasi; (3) tartib: versiya formati noto'g'ri -&gt; <code>bad_request</code>; <code>blocked_versions</code> ichida -&gt; <code>app_version_blocked</code>; samarali minimumdan past -&gt; <code>app_outdated</code>; <code>recommended_version</code> dan past -&gt; <code>update_available</code> (ovoz bor); aks holda <code>ok</code>.</p>
+<p><strong>Qayerda tekshiriladi</strong>: <code>register/begin</code> (<code>app</code>), har imzolangan so'rov (<code>X-DK-App: &lt;platform&gt;/&lt;arch&gt;/&lt;version&gt;[/&lt;channel&gt;[/&lt;distro&gt;]]</code>; 4- va 5-qism ixtiyoriy, eski ilova uchun <code>stable</code>), WS <code>hello</code> va har 4-heartbeatda (siyosat o'zgarsa darhol: <code>update_required {min_version}</code> freymi, keyin yopish <code>4026</code> / <code>4027</code>), vote intent (<code>intent.app_version</code>), ovoz iste'moli (presence'dagi versiya). <code>release_doc</code> ga qo'shilgan <strong>ixtiyoriy</strong> maydonlar: <code>distro</code>, <code>recommended_version</code>, <code>blocked_versions</code>, <code>force_update</code> (= <code>force</code>), <code>notes</code>; eski ilova ularni e'tiborsiz qoldiradi (imzo baribir to'liq hujjat ustida). Yangi xato kodi: <code>app_version_blocked</code> (426, WS 4027, ilova harakati <code>update</code>).</p>
+<h3 id="44-url-sxemasi-orqali-server-vositachiligidagi-ulash-url_scheme-2026-11-27-4-orqaga-mos">4.4. URL sxemasi orqali server vositachiligidagi ulash (<code>url_scheme</code>, 2026-11-27 (4), orqaga mos)</h3>
+<p><strong>Nima uchun.</strong> Safari https sahifadan <code>ws://127.0.0.1</code> ga ulanmaydi; Chrome/Edge'da LNA ruxsati rad etilishi yoki korporativ siyosat (Edge <code>LocalNetworkAccess*</code> siyosatlari) bilan bloklanishi mumkin. Bu rejimda brauzer ilovaga <strong>faqat OS orqali</strong> (<code>obvote://</code> URL sxemasi) bitta server havolasini uzatadi; javob brauzerga emas, ilovaning ochiq WSS kanali orqali <strong>serverga</strong> ketadi. Mahalliy port kerak emas (macOS ilovasi uni umuman ochmasligi mumkin: <code>docs/09</code> §3 M9). <code>local_port</code> rejimi (LOCAL-PORT §1-7) o'zgarmaydi.</p>
+<p><strong>Oqim (normativ):</strong></p>
+<ol>
+<li><strong>Sayt -&gt; server.</strong> <code>POST /api/desktop/v1/site/link/begin</code> (OneID sessiyasi + CSRF + <code>Origin</code> = sayt origin'i), tana <code>{"prefer": "url_scheme"}</code> (<code>site-and-device#link_begin_request</code>). Server <code>url_scheme</code> ni faqat <strong><code>desktop.link.url_scheme = true</code> VA <code>desktop.link.require_same_ip = true</code></strong> bo'lganda beradi; aks holda <code>mode = local_port</code> javobi (sayt Safari'da "bu brauzerda ishlamaydi: Chrome/Firefox yoki telefon ilovasi" matnini ko'rsatadi). Javob (<code>link_begin_url_scheme</code>): <code>mode = "url_scheme"</code>, <code>link_id</code> (16 B tasodifiy, &gt;= 128 bit, b64u), <code>challenge</code> (32 B), <code>url</code>, <code>expires_in</code> (= <code>desktop.link.ttl</code>), ixtiyoriy <code>poll_ms</code>, <code>state</code> (maslahat). Server saqlaydi: <code>SHA-256(link_id)</code>, <code>SHA-256(challenge)</code>, user, <code>session_hash</code>, sessiyaning ommaviy IP'si (IPv6: /64), <code>expires_at</code>, holat <code>pending</code>. Sessiyada bitta faol link/challenge: yangi <code>begin</code> eskisini yoqadi. Tana yo'q, <code>{}</code> yoki <code>prefer = local_port</code> = mavjud <code>local_port</code> javobi (o'zgarmagan; <code>mode</code> maydonisiz bo'lishi mumkin).</li>
+<li><strong><code>url</code> shakli:</strong> <code>obvote://link?l=&lt;link_id&gt;&amp;c=&lt;challenge&gt;[&amp;b=&lt;base tag&gt;]</code>, <code>b = b64u(SHA-256("ob-dk-b1" || 0x00 || base_url))[0..8 bayt]</code> (11 belgi; <code>base_url</code> §2.4 kanonik shaklda). <code>b</code> faqat marshrut (ilova boshqa serverning linkini o'z serveriga yubormaydi), sir emas; server uni qo'shadi (TAVSIYA). Vektor: <code>link.json -&gt; url</code>.</li>
+<li><strong>Sayt -&gt; OS -&gt; ilova.</strong> Sayt <code>url</code> ni foydalanuvchi bosishi bilan ochadi (<code>&lt;a href&gt;</code> yoki <code>location.href</code>; brauzer "ilovani ochish" so'rovini ko'rsatishi mumkin). OS ilovani faollashtiradi (ishlamayotgan bo'lsa ishga tushiradi). Ilova URL'ni LOCAL-PORT §8.3 qoidasi bilan tahlil qiladi (<code>link.json -&gt; url_parse</code>) va <strong>brauzerga hech narsa qaytarmaydi</strong> (javob kanali yo'q).</li>
+<li><strong>Ilova -&gt; server (WSS).</strong> Ilova <code>ONLINE</code> (§5.2 <code>ready</code> olingan) bo'lsa darhol, aks holda ulanib <code>ready</code> olgach (lekin URL olinganidan <code>desktop.link.ttl</code> ichida) <code>link_claim</code> freymini yuboradi (<code>ws-frames#link_claim</code>): <code>{t: "link_claim", link_id, challenge, reg, ts, sig}</code>; <code>reg</code> = o'z <code>reg_number</code>; <code>sig = RS256(DSK)</code> over <code>M("ob.dk.link.claim.v1", {link_id, challenge, reg, ts})</code> (freym <code>t</code>, <code>sig</code>, <code>app_attest</code> siz; vektor <code>link.json -&gt; claim</code>). macOS: qo'shimcha <code>app_attest {key_id, assertion}</code> (App Attest assertion, <code>clientDataHash = SHA-256(o'sha M(...) xabari)</code>; APPLE.md). Ilova <code>link_claim</code> ni <strong>faqat</strong> imzolangan config'da <code>settings.link_url_scheme = true</code> bo'lsa yuboradi (eski server bu freymni bilmaydi va 4400 bilan yopadi); bir vaqtda bitta da'vo (<code>link_claim_ack</code> yoki 10 s kutadi); kutish paytida yangi URL kelsa faqat eng oxirgisi saqlanadi.</li>
+<li><strong>Server tekshiruvi</strong> (birinchi rad bilan to'xtaydi; normativ tartib va natija: <code>link.json -&gt; decisions</code>): (1) rate limit <code>desktop.rate.link_claim_device_min</code> -&gt; <code>rate_limited</code> (link o'zgarmaydi); (2) <code>link_id</code> yo'q -&gt; <code>link_gone/unknown</code>; (3) <code>pending</code> emas -&gt; <code>link_gone/used</code> (bir martalik: takror da'vo); (4) muddati o'tgan -&gt; <code>link_gone/expired</code>; (5) <code>challenge</code> mos emas -&gt; <code>link_gone/challenge_mismatch</code>; (6) <code>reg</code> shu WS ulanishining qurilmasi emas -&gt; <code>bad_signature/reg_mismatch</code>; (7) <code>ts</code> oynasi (<code>desktop.clock.skew</code>) -&gt; <code>clock_skew</code>; (8) DSK imzosi (ro'yxatdagi joriy DSK; macOS'da App Attest assertion ham, APPLE.md) -&gt; <code>bad_signature</code>; (9) presence jonli va ovozga yaroqli -&gt; <code>device_offline</code>; (10) registr holati <code>active</code> -&gt; <code>device_quarantined</code> / <code>device_revoked</code> / <code>device_blocked</code>; (11) versiya siyosati -&gt; <code>app_outdated</code>; (12) tamper <code>block_vote</code> -&gt; <code>tamper_blocked</code>; (13) ilovaning WSS ulanish IP'si = linkdagi sessiya IP'si (IPv6 /64) -&gt; <code>link_gone/ip_mismatch</code> (<code>url_scheme</code> linki faqat <code>require_same_ip = true</code> da beriladi, shuning uchun bu tekshiruv <strong>har doim</strong>). (5)-(13) rad bo'lsa link <code>failed</code> (sarflangan). Muvaffaqiyat: link <code>linked</code>, <code>desktop_links (user, session, device)</code> yoziladi (xuddi <code>site/link/finish</code> dagidek: qurilma-hisob limitlari, umr <code>desktop.vote.offer_ttl + desktop.vote.path_ttl</code>), jurnal <code>vote.desktop.link</code> (<code>mode = url_scheme</code>).</li>
+<li><strong>Server -&gt; ilova:</strong> <code>link_claim_ack {t, link_id, result: "linked" | "failed", code?, reason?}</code> (<code>ws-frames#link_claim_ack</code>). Rad ulanishni <strong>yopmaydi</strong> (faqat sxema xatosi 4400). Ilova faqat tray holatini o'zgartiradi (oyna yo'q).</li>
+<li><strong>Sayt kutadi:</strong> <code>GET /api/desktop/v1/site/link/status?link_id=</code> (sessiya + CSRF) har <code>poll_ms</code> (standart 1500; 1000..2000) da, ko'pi bilan <code>expires_in</code> davomida: <code>{state: "pending", expires_in}</code> | <code>{state: "linked", reg_number}</code> | <code>{state: "failed", code, reason?}</code>. <code>code</code> mavjud xato katalogidan (<code>link_gone</code>, <code>bad_signature</code>, <code>device_offline</code>, <code>device_quarantined</code>, <code>device_revoked</code>, <code>device_blocked</code>, <code>app_outdated</code>, <code>tamper_blocked</code>, <code>clock_skew</code>, <code>rate_limited</code>); <code>reason</code>: <code>unknown | used | expired | challenge_mismatch | reg_mismatch | ip_mismatch</code>. Muddat o'tsa (ilova da'vo qilmadi: o'rnatilmagan, oflayn, URL ochilmadi) <code>failed {link_gone, expired}</code>. Boshqa sessiyaning yoki noma'lum <code>link_id</code> = <code>410 link_gone</code> (mavjudlik oshkor qilinmaydi). <code>linked</code> dan keyin mavjud oqim: <code>desktop/status</code> -&gt; <code>desktop/start</code> -&gt; <code>vote_offer</code> (§6).</li>
+</ol>
+<p><strong>Xato katalogi o'zgarmaydi</strong> (yangi kod yo'q): IP mos kelmasligi = <code>link_gone</code> + <code>reason = ip_mismatch</code> (katalog tavsifi "... yoki manzil mos emas" ni qamraydi).</p>
+<p><strong>Xavfsizlik (normativ asoslash):</strong></p>
+<ul>
+<li><code>obvote://</code> ni <strong>istalgan</strong> sayt ochishi mumkin, shuning uchun ilova URL'dagi ma'lumotga ishonmaydi: uni faqat serverga, o'z WSS kanali orqali, DSK imzosi bilan yuboradi; brauzerga hech narsa qaytmaydi, mahalliy port kerak emas.</li>
+<li><code>link_id</code> faqat <strong>bizning origin'imizdagi</strong> OneID sessiyasi uchun yaratiladi (<code>site/link/begin</code>: sessiya cookie <code>SameSite</code>, CSRF token, <code>Origin</code> tekshiruvi): begona domen link yarata olmaydi. Begona sayt bizning foydalanuvchimizning <code>link_id</code> sini bilmaydi (&gt;= 128 bit, faqat shu sessiyaga qaytariladi, jurnalda faqat xesh).</li>
+<li><strong>"Teskari ulash" hujumi</strong>: fishing sayt O'Z sessiyasining (yig'ilgan OneID login) linkini qurbonning brauzerida ochtiradi; qurbon kompyuteri hujumchi hisobiga bog'lanib, keyin hujumchi uchun avtomatik imzolashi mumkin edi. Asosiy chora (13) <strong>bir xil ommaviy IP</strong>: hujumchi sessiyasi va qurbon ilovasi bir NAT ortida bo'lishi shart; shu sababli <code>url_scheme</code> faqat <code>require_same_ip = true</code> da beriladi. Qoldiq: umumiy NAT/CGNAT (ofis, universitet, mobil operator) ichidagi hujumchi; qoplanadi: qisqa TTL (standart 60 s), bir martalik link, qurilma-hisob limiti, <code>desktop.rate.link_claim_device_min</code>, tamper/anomaliya qoidalari (<code>ip_crowd</code>, <code>ip_burst</code>). <strong>Qoldiq xavf</strong> (README ochiq savol 11).</li>
+<li>Ilova bir vaqtda bitta <code>link_claim</code>; server qurilma bo'yicha rate limit; sayt holat so'rovi <code>desktop.rate.link_status_user_min</code>.</li>
+<li>Link yozuvi qisqa umrli (TTL + 10 daqiqa), keyin o'chiriladi; jurnalda <code>link_id</code> emas, <code>SHA-256(link_id)</code>.</li>
+</ul>
+<h3 id="45-avtomatik-yangilanish-2026-11-27-5-v1-va-v2-ilovalar-uchun-orqaga-mos">4.5. Avtomatik yangilanish (2026-11-27 (5); v1 va v2 ilovalar uchun, orqaga mos)</h3>
+<p>Qurilma-autentifikatsiyalangan yangilanish (CRYPTO-v2 §12): ilova <code>update_required</code> olganda, ishga tushishda va kuniga bir marta <code>POST update/check</code> (DSK imzoli, v1 yoki v2 so'rov imzosi) yuboradi. Javobda offline imzolangan <code>dk-release-2</code> (RELEASE kaliti, ROOT -&gt; kcert zanjiri), qurilmaga xos <code>dk-rollout-2</code> (foiz, to'xtatish, majburiylik) va bir martalik <code>download.url</code> (300 s, shu <code>device_id</code> ga bog'liq). Ilova faylni <code>GET update/file/{token}</code> (DSK imzoli) bilan oladi va <strong>o'rnatishdan oldin</strong> quyidagilarni shu tartibda tekshiradi (<code>v2-release.json -&gt; update</code>): manifest imzosi va oynasi (<code>E-UP-1</code>) -&gt; rollout (<code>halted</code> yoki yaroqsiz = kutadi) -&gt; versiya pasaytirish taqiqi (<code>E-UP-5</code>) -&gt; SHA-256 va hajm (<code>E-UP-2</code>) -&gt; OS imzosi: Windows <code>WinVerifyTrust</code>, Linux paket GPG imzosi, macOS notarization (<code>E-UP-3</code>) -&gt; imzolovchi manifestdagi <code>signers[]</code> <strong>va</strong> build'dagi pin ro'yxatida (<code>E-UP-4</code>). Birortasi o'tmasa o'rnatmaydi va <code>POST update/report {version, result, code}</code> yuboradi. v1 <code>GET /version</code> (<code>release_doc</code>, <code>dk-release-1</code>) va brauzer orqali qo'lda yuklash zaxira sifatida qoladi. Server: panel versiya qatorida <code>rollout_percent</code> (standart 0), <code>halted</code>; <code>bucket = uint16be(HMAC-SHA256(K_rollout, device_id|version)[0..2]) mod 100 &lt; rollout_percent</code> bo'lsa taklif (minimal versiyadan past bo'lsa har doim); reyestr <code>desktop_update_downloads</code>.</p>
+<h2 id="5-websocket-protokoli">5. WebSocket protokoli</h2>
+<h3 id="51-ulanish">5.1. Ulanish</h3>
+<p><code>GET /api/desktop/v1/ws</code>, <code>Sec-WebSocket-Protocol: ob-dk.v1</code> (boshqasi = 400), <code>X-DK-Proto: 1</code>, <code>X-DK-App</code>. <strong>v2</strong> ilova: <code>Sec-WebSocket-Protocol: ob-dk.v2, ob-dk.v1</code>, <code>X-DK-Proto: 2</code>; server §11 qoidasi bilan bittasini tanlaydi va javobda qaytaradi; <code>ob-dk.v2</code> tanlansa §5.6 davom etadi. Faqat matn freymlari, har freym bitta JSON obyekt (<code>schemas/ws-frames.json</code>), &lt;= 16 KiB. Siqish (<code>permessage-deflate</code>) TAQIQ (CRIME tipidagi xavf va kanonik o'lchamlar).</p>
+<p>Upgrade <code>101</code> bilan emas, HTTP xato bilan rad etilsa (4xx: kod <code>X-DK-Error</code> sarlavhasida, tana bo'sh bo'lishi mumkin; <code>Retry-After</code>; 5xx = <code>ws_unavailable</code> / <code>DK-SRV-2</code>): mijoz xulqi §2.7.4.</p>
+<h3 id="52-autentifikatsiya">5.2. Autentifikatsiya</h3>
+<ol>
+<li>Server -&gt; <code>challenge {n, server_time, proto}</code>.</li>
+<li>Ilova -&gt; <code>hello</code> (<code>device_id</code>, <code>app</code>, <code>cfg_seq</code>, <code>n</code> = challenge, <code>ts</code>, <code>sig</code> RS256 DSK) <strong>10 s ichida</strong> (<code>desktop.ws.hello_timeout</code>).</li>
+<li>Server: imzo (joriy DSK), <code>n</code>, <code>ts</code> oynasi, qurilma <code>active</code>, versiya &gt;= min, kill-switch o'chiq, <code>hello.local_port</code> (ixtiyoriy, tasodifiy mahalliy port) serverga e'lon qilinadi va <code>desktop_sessions</code> ga yoziladi; presence ovozga yaroqli bo'lishi uchun ulash (§4.2) ovoz paytida alohida tekshiriladi.</li>
+<li>Server -&gt; <code>ready {conn_id, hb_s, presence_ttl_s, n_next, server_time, status}</code>; agar <code>cfg_seq</code> eski bo'lsa darhol <code>config</code> freymi.</li>
+<li>Shu qurilmaning eski ulanishi bo'lsa unga <code>bye {reason: "replaced"}</code> va yopish <code>4009</code> (bitta kanal).</li>
+</ol>
+<h3 id="53-heartbeat-va-presence">5.3. Heartbeat va presence</h3>
+<ul>
+<li>Ilova har <code>hb_s * U</code> (standart 15 s; <code>U</code> har safar <code>[0.80, 1.00]</code> da tasodifiy, TAMPER.md §6.1) <code>hb {seq, n, ts, state, fp_all, tamper?, sig}</code> yuboradi; <code>tamper</code> (TAMPER.md §2) imzo ichida, yo'q bo'lsa server <code>report_missing</code> siyosatini qo'llaydi; <code>seq</code> 1 dan qat'iy +1; <code>n</code> = oxirgi <code>ready</code>/<code>hb_ack</code> dagi <code>n_next</code> (zanjir: eski yoki o'zga <code>n</code> = yopish <code>4401</code>).</li>
+<li><code>desktop.hb.sign_every = 1</code> (standart): <strong>har</strong> heartbeat imzolangan. <code>N &gt; 1</code> bo'lsa faqat <code>seq % N == 0</code> imzolangan, qolganlarida <code>sig</code> yo'q (kanal autentifikatsiyasiga tayanadi).</li>
+<li>Server har to'g'ri <code>hb</code> da <code>dk:pres:&lt;device_id&gt; = &lt;gateway&gt;|&lt;conn_id&gt;|&lt;ts&gt;</code> ni <code>presence_ttl_s</code> (standart 35 s) bilan yangilaydi va <code>hb_ack {seq, n_next, server_time, vote_block?, proto_warn?}</code> qaytaradi (<code>vote_block</code>: TAMPER.md §5; <code>proto_warn {v1_sunset}</code>: v1 tugash sanasi yaqin, ilova "ilovani yangilang" ko'rsatadi, eski ilova e'tiborsiz qoldiradi).</li>
+<li><code>fp_all</code> oxirgi qabul qilingan inventarnikidan farq qilsa: server <code>inventory_request</code> yuboradi; 2 x <code>hb_s</code> ichida yangi inventar kelmasa presence <strong>ovozga yaroqsiz</strong> (ulanish qoladi).</li>
+<li>Presence o'chadi: ulanish yopilsa (darhol), TTL o'tsa, <code>revoke</code>/karantin/kill-switch. Presence o'chganda: shu qurilmaning barcha ochiq <code>vote_offer</code> lari bekor (<code>offer_cancel {reason: offline}</code> keyingi ulanishda emas, darhol saytga holat orqali), berilgan lekin iste'mol qilinmagan vote path'lar <strong>iste'molda rad</strong> bo'ladi (<code>device_offline</code>), chunki iste'mol presence'ni qayta tekshiradi. <code>desktop.presence.grace = 0</code> (standart): kechirim yo'q.</li>
+<li>Ilova: <code>hb_ack</code> 2 x <code>hb_s</code> davomida kelmasa ulanishni o'zi yopadi, holat <code>OFFLINE</code>, oynada "aloqa yo'q", ovoz tugmalari o'chadi.</li>
+</ul>
+<h3 id="54-server-ilova-freymlari">5.4. Server -&gt; ilova freymlari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Freym</th>
+<th>Ilova nima qiladi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vote_offer {offer}</code></td>
+<td>Ed25519 imzo, <code>device_id</code>, muddat tekshiriladi; holat oynasini oldinga chiqaradi: tashabbus nomi, "Ovoz berasizmi?" (Ha/Yo'q), OS foydalanuvchi tasdig'i (Windows Hello / parol; mavjud bo'lmasa oddiy tugma) -&gt; §6</td>
+</tr>
+<tr>
+<td><code>offer_cancel</code></td>
+<td>oynadagi taklifni yopadi</td>
+</tr>
+<tr>
+<td><code>config {config}</code></td>
+<td>imzo, <code>seq</code>, muddat -&gt; qo'llaydi</td>
+</tr>
+<tr>
+<td><code>revoke {revoke}</code></td>
+<td>imzo, <code>device_id</code>, <code>n</code> = joriy challenge -&gt; holat <code>REVOKED</code>/<code>QUARANTINED</code>, ulanishni yopadi, qayta ulanmaydi (faqat foydalanuvchi "qayta tekshirish" bosganda bitta urinish)</td>
+</tr>
+<tr>
+<td><code>update_required</code></td>
+<td><code>GET /version</code>, yangilashni boshlaydi; holat <code>OUTDATED</code></td>
+</tr>
+<tr>
+<td><code>link_claim_ack</code> (2026-11-27 (4))</td>
+<td><code>link_claim</code> natijasi (§4.4): <code>linked</code> = tray "ulandi"; <code>failed</code> = tray holati, ulanish ochiq qoladi</td>
+</tr>
+<tr>
+<td><code>inventory_request</code></td>
+<td><code>POST /inventory</code></td>
+</tr>
+<tr>
+<td><code>bye</code></td>
+<td><code>retry_after_s</code> dan keyin qayta ulanadi</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>ko'rsatadi, server yopadi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ilova -&gt; server freymlari: <code>hello</code>, <code>hb</code> va (2026-11-27 (4)) <code>link_claim</code> (§4.4; faqat <code>ready</code> dan keyin va imzolangan config'da <code>settings.link_url_scheme = true</code> bo'lsa).</p>
+<h3 id="55-yopish-kodlari">5.5. Yopish kodlari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>Sabab</th>
+<th>Ilova xulqi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000 / 1001</td>
+<td>normal / server ketmoqda</td>
+<td>backoff bilan qayta</td>
+</tr>
+<tr>
+<td>1011, 1013</td>
+<td>ichki xato / vaqtincha (<code>registry_unavailable</code>)</td>
+<td>backoff</td>
+</tr>
+<tr>
+<td>1008</td>
+<td>siyosat buzilishi (masalan subprotokol <code>ob-dk.v1</code> yo'q, ruxsatsiz kadr, <code>proto_unsupported</code>)</td>
+<td>backoff bilan qayta; <code>proto_unsupported</code> bo'lsa qayta urinmaydi, "yangilash kerak" (<code>DK-UPD-*</code>/outdated) holatiga o'tadi</td>
+</tr>
+<tr>
+<td>4003</td>
+<td><code>device_revoked</code> / <code>device_blocked</code></td>
+<td>qayta ulanmaydi</td>
+</tr>
+<tr>
+<td>4009</td>
+<td>boshqa ulanish bilan almashtirildi</td>
+<td>60 s kutadi, keyin bitta urinish (ikki nusxa ishlayotgan bo'lsa diagnostika)</td>
+</tr>
+<tr>
+<td>4026</td>
+<td><code>app_outdated</code></td>
+<td>yangilash</td>
+</tr>
+<tr>
+<td>4027</td>
+<td><code>app_version_blocked</code> (versiya panelda bloklangan)</td>
+<td>yangilash</td>
+</tr>
+<tr>
+<td>4029</td>
+<td><code>rate_limited</code></td>
+<td><code>retry_after_s</code></td>
+</tr>
+<tr>
+<td>4030</td>
+<td><code>device_quarantined</code></td>
+<td>qayta ulanmaydi, oynada karantin</td>
+</tr>
+<tr>
+<td>4050</td>
+<td><code>desktop_disabled</code> (kill-switch) yoki admin sessiyani uzdi (2026-11-27 (6))</td>
+<td>darhol qayta ulanmaydi: backoff (kamida 30 s, <code>retry_after</code> ga bo'ysunadi); kill-switch bo'lsa 5 daqiqada bir <code>GET /config</code>; ilova sabab kodi <code>DK-SRV-1</code> ("server to'xtatdi / sessiya uzildi")</td>
+</tr>
+<tr>
+<td>4400</td>
+<td>sxema/protokol xatosi</td>
+<td>xato jurnali, backoff</td>
+</tr>
+<tr>
+<td>4401</td>
+<td>imzo/nonce/zanjir/vaqt xatosi</td>
+<td><code>GET /time</code>, qayta ulanish; ketma-ket 3 marta bo'lsa <code>reregister</code></td>
+</tr>
+<tr>
+<td>4404</td>
+<td><code>device_unknown</code></td>
+<td>qayta ro'yxat</td>
+</tr>
+<tr>
+<td>4408</td>
+<td>heartbeat kelmadi (TTL)</td>
+<td>darhol qayta</td>
+</tr>
+<tr>
+<td>4421</td>
+<td><strong>v2</strong> <code>aead_failed</code>: shifrlangan freym teg / <code>q</code> / epoch xatosi</td>
+<td>yangi ulanish (yangi handshake), backoff; ketma-ket 3 marta bo'lsa diagnostika</td>
+</tr>
+<tr>
+<td>4422</td>
+<td><strong>v2</strong> <code>rekey_required</code>: epoch limiti yoki sessiya umri tugadi</td>
+<td>darhol yangi ulanish</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qayta ulanish: eksponentsial backoff, to'liq jitter, asos 1 s, maksimum 60 s, <code>retry_after</code> ga bo'ysunadi (Rust qoralamasi <code>backoff.rs</code> bilan bir xil g'oya).</p>
+<h3 id="56-websocket-v2-ob-dkv2-2026-11-27-5">5.6. WebSocket v2 (<code>ob-dk.v2</code>, 2026-11-27 (5))</h3>
+<p>Kriptografiya va baytlar: CRYPTO-v2 §7-§9; sxema <code>schemas/ws-frames-v2.json</code>; vektorlar <code>v2-session.json</code>, <code>v2-frames.json</code>.</p>
+<ol>
+<li>Server -&gt; ochiq <code>challenge {proto: 2, conn, n, eph, server_time, kid, kch, kc, sig}</code> (ONLINE <code>srv</code> kaliti; ilova <code>kc</code> ni build'dagi ROOT bilan, <code>sig</code> ni <code>kc.pub</code> bilan tekshiradi; xato = ulanmaydi, <code>E-KC-*</code>).</li>
+<li>Ilova -&gt; ochiq <code>hello {proto: 2, versions, device_id, app, cfg_seq, local_port?, n, nc, eph, chh, ts, tamper?, sig}</code> <code>desktop.ws.hello_timeout</code> ichida; <code>versions</code> DSK imzosi ostida.</li>
+<li>Ikki tomon X25519 + HKDF bilan sessiya kalitlarini hosil qiladi. Shundan keyin <strong>faqat</strong> <code>{t: "x", e, q, c}</code> freymlari; ochiq freym = 4400, teg/sanagich/epoch xatosi = 4421.</li>
+<li>Server -&gt; birinchi shifrlangan <code>ready {conn_id, hb_s, presence_ttl_s, rekey_s, server_time, status}</code>; <code>cfg_seq</code> eski bo'lsa shifrlangan <code>config</code> (<code>config_doc_v2</code>, ixtiyoriy <code>kc</code>, <code>krl</code>).</li>
+<li>Ilova -&gt; shifrlangan <code>hb {device_id, seq, ts, state, fp_all, tamper?, hc, sig}</code> (v1 dagi <code>n</code> zanjiri o'rniga xesh zanjiri <code>hc</code>); server -&gt; <code>hb_ack {seq, server_time, vote_block?, proto_warn?}</code>. <strong>Presence faqat birinchi to'g'ri shifrlangan <code>hb</code> dan keyin</strong> yoziladi; qolgan presence qoidalari §5.3 bilan bir xil.</li>
+<li>Har <code>desktop.v2.rekey_s</code> (600 s) da server <code>rekey {e: e+1}</code> yuboradi; <code>desktop.v2.session_max_s</code> (6 soat) o'tgach server <code>bye {reason: drain}</code> bilan to'liq qayta handshake talab qiladi.</li>
+<li>Server -&gt; ilova freymlari (shifrlangan): <code>vote_offer</code> (<code>dk-vote-offer-2</code>), <code>intent_result</code>, <code>rekey</code>, <code>config</code>, <code>revoke</code> (<code>dk-revoke-2</code>, <code>conn</code> ga bog'langan), <code>offer_cancel</code>, <code>update_required</code>, <code>inventory_request</code>, <code>link_claim_ack</code>, <code>bye</code>, <code>error</code>. Ilova -&gt; server: <code>hb</code>, <code>intent</code> (§6.4), <code>link_claim</code> (§4.4, yorlig'i o'zgarmagan).</li>
+</ol>
+<h2 id="6-ovoz-oqimi">6. Ovoz oqimi</h2>
+<h3 id="61-qadamlar">6.1. Qadamlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Kim</th>
+<th>Nima</th>
+<th>Server tekshiruvi (SHART, birinchi rad bilan to'xtaydi)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>sayt</td>
+<td><code>GET .../desktop/status</code> -&gt; <code>DESKTOP_NOT_LINKED</code> (sayt ulashni o'zi bajaradi, §4.2) yoki <code>DESKTOP_READY</code></td>
+<td>ulash, registr <code>active</code>, presence jonli va yaroqli, versiya, kill-switch, limit (oldindan ko'rsatish)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>foydalanuvchi</td>
+<td>saytda "Ovoz berish"</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>sayt</td>
+<td><code>POST .../desktop/start</code></td>
+<td>sessiya, <strong>VoteEntry ochilgan</strong> (<code>VoteEntry::opened(session, initiative, browser_device)</code>, <code>desktop.vote.require_entry</code> standart true; yo'q = <code>403 entry_required</code>; 2026-11-27 (5), v1 va v2), <code>VoteChannelPolicy</code> = <code>desktop_app_required</code>, <code>VoteGate::eligibility(strictState)</code>, <code>stateRefusal</code>, presence (Redis, fail-closed), qurilma <code>active</code>, drift hard yo'q, ulash (<code>not_linked</code>), <code>DeviceGuard</code> limiti (tekshiruv, band qilish emas)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>server</td>
+<td>offer yaratadi: <code>offer_id</code>, <code>n</code> (32 B), intent token (24 B; faqat SHA-256 saqlanadi), bog'lanish: <code>acct_ref + device_id + season_id + initiative_id + session_hash</code>, TTL <code>desktop.vote.offer_ttl</code> (120 s); WS <code>vote_offer {offer}</code></td>
+<td>presence yo'q = offer yaratilmaydi (<code>device_offline</code>)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>ilova</td>
+<td>oynasiz, avtomatik: intent doc quradi, DSK bilan imzolaydi, AK bilan quote (qualifyingData = SHA-256(M("ob.dk.vote.v1", intent)))</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>ilova</td>
+<td><code>POST &lt;intent_url&gt;</code> (imzolangan so'rov)</td>
+<td>token (atomik, bir martalik), intent maydonlari = offer, <code>ts</code> oynasi, DSK imzo, quote (CRYPTO §6.3, PCR'lar), <code>fp_all</code> = oxirgi inventar, presence <strong>hozir</strong> jonli, qurilma <code>active</code>, drift hard yo'q, <code>stateRefusal</code> qayta, <code>DeviceGuard</code></td>
+</tr>
+<tr>
+<td>6a</td>
+<td>server</td>
+<td><code>intent.tamper</code> hukmi + <code>vote_speed</code>/<code>vote_rhythm</code>/<code>ip_*</code> anomaliyalari (TAMPER.md §5-6); qurilma <code>block_vote</code> ostida bo'lsa rad</td>
+<td><code>tamper_blocked</code>, karantin -&gt; <code>device_quarantined</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>server</td>
+<td><code>approve = true</code> -&gt; offer <code>approved</code>, intent javobi <code>next: site_confirm</code> (telefon/raqam yo'q)</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>sayt</td>
+<td>status so'rovida <code>ELIGIBLE</code> + <code>confirm</code> (vote path)</td>
+<td>path yaratishdan oldin: presence, <code>stateRefusal</code>, qurilma holati <strong>yana</strong>; <code>VotePaths::issue(acct, initiative, session, device_id, key_hash = hex(SHA-256(DSK SPKI)))</code>, TTL <code>desktop.vote.path_ttl</code> (180 s)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>foydalanuvchi</td>
+<td>saytda yakuniy tasdiq -&gt; mavjud <code>POST /{lang}/cabinet/vote/{id}</code> (<code>confirm</code>)</td>
+<td>§6.3</td>
+</tr>
+<tr>
+<td>10</td>
+<td>server</td>
+<td>qabul: kvitansiya; <code>vote_citizen_state</code> (kanal <code>desktop</code>), <code>vote_device_votes</code> +1, <code>DeviceRegistry::noteVote</code>; offer va intent o'chiriladi</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="62-invariantlar">6.2. Invariantlar</h3>
+<ol>
+<li>Presence yo'q -&gt; offer yo'q, intent qabul qilinmaydi, vote path berilmaydi, vote path iste'mol qilinmaydi.</li>
+<li>Vote path faqat imzolangan + quote'li intent bo'lgan offer uchun mavjud; brauzer DSK/AK'ni bilmaydi -&gt; <strong>front orqali aylanib bo'lmaydi</strong> (07 E.3).</li>
+<li>Bitta offer = bitta intent = bitta path = ko'pi bilan bitta ovoz; takrorlar idempotent (yangi ovoz yaratmaydi); shu sababli ilova intent'ni tarmoq xatosi/5xx da xuddi shu tana bilan qayta yuborishi mumkin (§2.7.6).</li>
+<li>Offer, intent va path bir xil <code>acct_ref</code>, <code>device_id</code>, <code>season_id</code>, <code>initiative_id</code>, <code>session_hash</code> ga bog'langan; birortasi farq qilsa rad.</li>
+<li>Ovoz siri: offer/intent/path yozuvlari qisqa TTL bilan, ovozdan keyin o'chiriladi; jurnalda hisob + tashabbus birga yozilmaydi (03 §9).</li>
+</ol>
+<h3 id="63-istemol-paytidagi-qayta-tekshiruv-mavjud-vote-endpointi-desktop-kanali">6.3. Iste'mol paytidagi qayta tekshiruv (mavjud vote endpointi, desktop kanali)</h3>
+<p>Atomik <code>VotePaths::consume(token, acct, initiative, session, device_id, key_hash)</code> + <strong>presence jonli</strong> (Redis Lua, fail-closed) + offer <code>approved</code> va ishlatilmagan + qurilma <code>active</code> + drift hard yo'q + <code>DeviceGuard::reserve</code> (5/mavsum, <code>vote.registry.max.desktop_attested</code>) + <code>VoteGate::stateRefusal</code> (allaqachon ovoz bergan / annulyatsiya) + telefon tasdig'i bajarilgan + kill-switch -&gt; <code>VoteGate::voteNow</code> -&gt; Core. Birortasi yo'q: rad, path sarflangan hisoblanadi, yangi urinish = yangi offer.</p>
+<h3 id="64-ovoz-oqimi-v2-2026-11-27-5">6.4. Ovoz oqimi v2 (2026-11-27 (5))</h3>
+<p>v1 dan farqi (CRYPTO-v2 §10; vektor <code>v2-intent.json</code>): (1) offer <code>dk-vote-offer-2</code> shifrlangan sessiyada keladi, <strong>shu ulanishning <code>conn</code></strong> iga va VoteEntry'ga (<code>eb</code>) bog'langan, TTL <code>desktop.v2.offer_ttl</code> (60 s), <code>intent_url</code> tokeni yo'q; (2) ilova intentni (<code>dk-vote-intent-2</code>: <code>eb</code>, <code>th</code>, oxirgi <code>hc</code> bilan) DSK bilan imzolaydi, AK quote bilan bog'laydi va <strong>shu ulanishda</strong> ichki <code>intent {intent, sig, quote}</code> freymi bilan yuboradi (v1 dagi <code>POST /vote/intent/{token}</code> v2 da ishlatilmaydi); (3) server tekshiruvi CRYPTO-v2 §10.3 tartibida (boshqa ulanish / boshqa sessiya transkripti / eski <code>hc</code> = <code>session_unbound</code>, boshqa VoteEntry = <code>offer_mismatch</code>), natija ichki <code>intent_result {offer_id, status, next, code?}</code>; (4) imzolangan config <code>user_presence = click | hello</code> bo'lsa ilova intentdan oldin tray'da tasdiq oladi va <code>intent.presence</code> ni qo'yadi. Qolgan qadamlar (vote path, iste'mol, §6.2-§6.3 invariantlari) o'zgarmaydi.</p>
+<h2 id="7-holat-mashinalari">7. Holat mashinalari</h2>
+<h3 id="71-ilova">7.1. Ilova</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Holat</th>
+<th>Kirish sharti</th>
+<th>Chiqishlar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CONSENT</code></td>
+<td>birinchi ishga tushish</td>
+<td>rozilik -&gt; <code>CHECK_TPM</code>; rad -&gt; chiqish</td>
+</tr>
+<tr>
+<td><code>CHECK_TPM</code></td>
+<td></td>
+<td>TPM 2.0 yo'q/o'chiq -&gt; <code>TPM_MISSING</code> (yo'riqnoma, qayta tekshirish tugmasi); bor -&gt; <code>REGISTERING</code></td>
+</tr>
+<tr>
+<td><code>REGISTERING</code></td>
+<td></td>
+<td>muvaffaqiyat -&gt; <code>ONLINE</code>; vaqtinchalik xato -&gt; backoff; doimiy rad (<code>tpm_untrusted</code>, <code>vm_detected</code>, <code>os_unsupported</code>, <code>attestation_kind_unsupported</code>) -&gt; <code>UNSUPPORTED</code></td>
+</tr>
+<tr>
+<td><code>OFFLINE</code></td>
+<td>ro'yxatdan o'tgan, WS yo'q</td>
+<td><code>ready</code> -&gt; <code>ONLINE</code></td>
+</tr>
+<tr>
+<td><code>ONLINE</code></td>
+<td><code>ready</code> + <code>hb_ack</code> oqimi</td>
+<td><code>vote_offer</code> -&gt; <code>OFFER_SHOWN</code>; uzilish -&gt; <code>OFFLINE</code></td>
+</tr>
+<tr>
+<td><code>OFFER_SHOWN</code></td>
+<td>taklif kelgan (oyna YO'Q: imzolash avtomatik, tray holati)</td>
+<td>intent yuborildi / bekor / muddati -&gt; <code>ONLINE</code></td>
+</tr>
+<tr>
+<td><code>OUTDATED</code></td>
+<td>426 / 4026 / <code>update_required</code></td>
+<td>yangilangach qayta ishga tushadi</td>
+</tr>
+<tr>
+<td><code>QUARANTINED</code></td>
+<td>4030 / revoke(quarantined)</td>
+<td>faqat foydalanuvchi "qayta tekshirish" (bitta <code>hello</code>); xodim qayta faollashtirsa <code>ONLINE</code></td>
+</tr>
+<tr>
+<td><code>REVOKED</code></td>
+<td>4003 / revoke</td>
+<td>terminal (qayta o'rnatish ham bir xil EK -&gt; baribir revoked)</td>
+</tr>
+<tr>
+<td><code>DISABLED</code></td>
+<td>4050 / <code>kill_switch</code></td>
+<td>config kuzatadi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ovoz tugmasi faqat <code>ONLINE</code> va <code>OFFER_SHOWN</code> da faol (va versiya &gt;= min). Tray belgisi rangi holatga mos (yashil = <code>ONLINE</code>).</p>
+<h3 id="72-server-qurilma">7.2. Server: qurilma</h3>
+<p>Uch mustaqil o'q: (a) <strong>registr holati</strong> <code>active | quarantined | revoked | blocked</code> (mavjud, o'zgarishi faqat <code>setStatus</code> bilan, sababli, jurnalli); (b) <strong>presence</strong> <code>online | offline</code> (Redis TTL); (c) <strong>ulash</strong> (sessiya bilan, ovoz paytida) <code>open | linked | spent</code>. Ovozga yaroqlilik = <code>active</code> ∧ <code>online</code> ∧ inventar yangi ∧ juftlash <code>active</code> ∧ versiya ∧ kill-switch o'chiq.</p>
+<h3 id="73-server-ovoz-taklifi">7.3. Server: ovoz taklifi</h3>
+<p><code>offered -&gt; (intent: declined | approved) -&gt; path_issued -&gt; consumed</code>; har qaysi holatdan <code>expired</code>, <code>cancelled</code> (sayt), <code>offline</code> (presence o'chdi), <code>state_changed</code> (boshqa joyda ovoz berdi). Terminal holatlar qayta ochilmaydi.</p>
+<h2 id="8-vaqt-nonce-replay">8. Vaqt, nonce, replay</h2>
+<p>CRYPTO.md §9 jadvali normativ. Qisqacha: <code>|ts - server_time| &lt;= desktop.clock.skew</code> (standart 30 s); har nonce bir martalik, saqlash muddati &gt;= oynaning 2 barobari; server bergan nonce'lar (challenge, <code>n_next</code>, offer <code>n</code>, reg nonce) faqat o'z kontekstida (bir yorliq, bir ulanish, bir offer); WS zanjiri replay'ni ulanish ichida ham yopadi; TPM quote'da soat monotonligi (<code>quote_replay</code>). Vaqt testlari: <code>test-vectors/misc.json -&gt; clock_skew</code>.</p>
+<h2 id="9-xato-kodlari">9. Xato kodlari</h2>
+<p>Manba: <code>test-vectors/errors.json</code> (2026-11-27 (5) dan 50 kod: <code>tamper_blocked</code> va 6 yangi kod oxiriga qo'shildi, mavjud qatorlar o'zgarmagan; HTTP, WS yopish kodi, qayta urinish, ilova harakati). Mavjud server kodlari (<code>device_limit</code>, <code>device_revoked</code>, <code>device_quarantined</code> va h.k.) bilan nomlar mos. Ilova foydalanuvchiga matnni <strong>kod bo'yicha o'zi</strong> (uz/oz/ru/kp) ko'rsatadi; <code>message</code> faqat jurnal uchun.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>HTTP</th>
+<th>WS</th>
+<th>Qayta urinish</th>
+<th>Ilova harakati</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bad_request</code></td>
+<td>400</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>fix_client</code></td>
+<td>So'rov tuzilishi buzuq (JSON emas, sarlavha yetishmaydi)</td>
+</tr>
+<tr>
+<td><code>bad_schema</code></td>
+<td>422</td>
+<td>4400</td>
+<td>yo'q</td>
+<td><code>fix_client</code></td>
+<td>JSON Schema (spec/schemas) tekshiruvidan o'tmadi; details.path beriladi</td>
+</tr>
+<tr>
+<td><code>bad_canonical</code></td>
+<td>422</td>
+<td>4400</td>
+<td>yo'q</td>
+<td><code>fix_client</code></td>
+<td>OB-CJ1 qoidasi buzilgan (float, -0, bo'sh obyekt, takror kalit, taqiqlangan belgi)</td>
+</tr>
+<tr>
+<td><code>proto_unsupported</code></td>
+<td>400</td>
+<td>4400</td>
+<td>yo'q</td>
+<td><code>update</code></td>
+<td>X-DK-Proto / hello.proto server qo'llamaydi</td>
+</tr>
+<tr>
+<td><code>app_outdated</code></td>
+<td>426</td>
+<td>4026</td>
+<td>yo'q</td>
+<td><code>update</code></td>
+<td>Ilova versiyasi desktop.app.min_version dan past: majburiy yangilash</td>
+</tr>
+<tr>
+<td><code>app_version_blocked</code></td>
+<td>426</td>
+<td>4027</td>
+<td>yo'q</td>
+<td><code>update</code></td>
+<td>Ilova versiyasi panel ro'yxatida bloklangan (zaif versiya): majburiy yangilash, ovoz yo'q</td>
+</tr>
+<tr>
+<td><code>desktop_disabled</code></td>
+<td>503</td>
+<td>4050</td>
+<td>ha</td>
+<td><code>wait</code></td>
+<td>Kill-switch yoqilgan (desktop.kill_switch): hech qanday desktop amali yo'q</td>
+</tr>
+<tr>
+<td><code>clock_skew</code></td>
+<td>401</td>
+<td>4401</td>
+<td>ha</td>
+<td><code>resync_time</code></td>
+<td>ts server vaqtidan desktop.clock.skew_s dan ko'p farq qiladi; javobda server_time</td>
+</tr>
+<tr>
+<td><code>bad_signature</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>Imzo kalitga mos emas (DSK/AK/Ed25519)</td>
+</tr>
+<tr>
+<td><code>nonce_replayed</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>retry_new_nonce</code></td>
+<td>Nonce allaqachon ishlatilgan</td>
+</tr>
+<tr>
+<td><code>nonce_unknown</code></td>
+<td>401</td>
+<td>4401</td>
+<td>ha</td>
+<td><code>retry_new_nonce</code></td>
+<td>Server bermagan yoki muddati o'tgan challenge/nonce</td>
+</tr>
+<tr>
+<td><code>device_unknown</code></td>
+<td>401</td>
+<td>4404</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>device_id registrda yo'q</td>
+</tr>
+<tr>
+<td><code>device_revoked</code></td>
+<td>403</td>
+<td>4003</td>
+<td>yo'q</td>
+<td><code>show_revoked</code></td>
+<td>Qurilma bekor qilingan (registry status revoked)</td>
+</tr>
+<tr>
+<td><code>device_blocked</code></td>
+<td>403</td>
+<td>4003</td>
+<td>yo'q</td>
+<td><code>show_blocked</code></td>
+<td>Qurilma bloklangan (registry status blocked)</td>
+</tr>
+<tr>
+<td><code>device_quarantined</code></td>
+<td>403</td>
+<td>4030</td>
+<td>yo'q</td>
+<td><code>show_quarantine</code></td>
+<td>Qurilma karantinda (hard drift, klon gumoni, qo'lda)</td>
+</tr>
+<tr>
+<td><code>device_offline</code></td>
+<td>403</td>
+<td>-</td>
+<td>ha</td>
+<td><code>reconnect</code></td>
+<td>Presence yo'q: ovoz/so'rov rad (fail-closed)</td>
+</tr>
+<tr>
+<td><code>tpm_required</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_tpm_help</code></td>
+<td>TPM 2.0 yo'q yoki o'chiq (desktop.tpm.required)</td>
+</tr>
+<tr>
+<td><code>attestation_kind_unsupported</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>attestation.kind qabul qilinmaydi (masalan apple_se, panel: reject)</td>
+</tr>
+<tr>
+<td><code>apple_unsupported_hw</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>macOS (APPLE.md 8): Apple Silicon emas (Intel/T2) yoki Rosetta</td>
+</tr>
+<tr>
+<td><code>apple_vm</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>macOS virtual mashinasi</td>
+</tr>
+<tr>
+<td><code>apple_sip_off</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>SIP o'chiq yoki xavfsizlik rejimi to'liq emas</td>
+</tr>
+<tr>
+<td><code>apple_os_too_old</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>update_os</code></td>
+<td>macOS versiyasi past (<code>details.min_os</code>)</td>
+</tr>
+<tr>
+<td><code>apple_attest_invalid</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>restart_registration</code></td>
+<td>App Attest attestatsiyasi rad (<code>details.reason</code>)</td>
+</tr>
+<tr>
+<td><code>apple_assertion_invalid</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>App Attest assertion rad (<code>details.reason</code>, <code>missing</code> = assertion yo'q)</td>
+</tr>
+<tr>
+<td><code>apple_assertion_replay</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>App Attest hisoblagichi o'smadi (takror yoki klon kalit ombori)</td>
+</tr>
+<tr>
+<td><code>device_account_limit</code></td>
+<td>409</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_limit</code></td>
+<td>Bu kompyuterdan mavsumda ovoz bera oladigan hisoblar soni to'ldi (link/finish, link_claim_ack, desktop/start; 2026-11-28)</td>
+</tr>
+<tr>
+<td><code>tpm_untrusted</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>EK sertifikati zanjiri desktop.ek.roots ga yetmadi / ishlab chiqaruvchi ruxsat ro'yxatida emas / bekor qilingan</td>
+</tr>
+<tr>
+<td><code>ek_cert_missing</code></td>
+<td>403</td>
+<td>-</td>
+<td>ha</td>
+<td><code>retry_later</code></td>
+<td>EK sertifikati topilmadi (NV yo'q, ishlab chiqaruvchi URL javob bermadi)</td>
+</tr>
+<tr>
+<td><code>ek_invalid</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>EK shabloni (L-1) yoki atributlari mos emas, sertifikat kaliti EK bilan mos emas</td>
+</tr>
+<tr>
+<td><code>ak_invalid</code></td>
+<td>422</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>AK atributlari/algoritmi talabga mos emas</td>
+</tr>
+<tr>
+<td><code>dsk_invalid</code></td>
+<td>422</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>DSK atributlari yoki Certify isboti noto'g'ri</td>
+</tr>
+<tr>
+<td><code>credential_mismatch</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>ActivateCredential natijasi (secret) mos emas</td>
+</tr>
+<tr>
+<td><code>quote_invalid</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>Quote imzosi/nonce/PCR tanlovi/digest noto'g'ri; details.reason</td>
+</tr>
+<tr>
+<td><code>quote_replay</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>TPM soati (resetCount, restartCount, clock) orqaga ketdi</td>
+</tr>
+<tr>
+<td><code>vm_detected</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>Virtual mashina/bulut/emulyator (desktop.vm.policy = reject)</td>
+</tr>
+<tr>
+<td><code>os_unsupported</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>OS/build desktop.os.allowed ro'yxatida emas</td>
+</tr>
+<tr>
+<td><code>inventory_invalid</code></td>
+<td>422</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>fix_client</code></td>
+<td>dk-inv-1 sxemasi/allowlist buzilgan yoki X-sinf maydon bor</td>
+</tr>
+<tr>
+<td><code>inventory_fp_mismatch</code></td>
+<td>422</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>fix_client</code></td>
+<td>Mijoz yuborgan fp server hisoblagani bilan mos emas</td>
+</tr>
+<tr>
+<td><code>device_clone_suspect</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_quarantine</code></td>
+<td>Boshqa EK bilan bir xil fp_hard: ikkala qurilma karantin</td>
+</tr>
+<tr>
+<td><code>reg_session_gone</code></td>
+<td>410</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>restart_registration</code></td>
+<td>reg_session topilmadi/muddati o'tdi/ishlatilgan</td>
+</tr>
+<tr>
+<td><code>download_token_gone</code></td>
+<td>410</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>restart_download</code></td>
+<td>Yuklash tokeni muddati o'tgan yoki ishlatilgan</td>
+</tr>
+<tr>
+<td><code>not_linked</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>relink</code></td>
+<td>Kompyuter bu sessiyaga ulanmagan (sayt avtomatik qayta ulaydi)</td>
+</tr>
+<tr>
+<td><code>link_gone</code></td>
+<td>410</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>relink</code></td>
+<td>Ulash challenge'i yo'q/muddati o'tgan/ishlatilgan yoki manzil mos emas</td>
+</tr>
+<tr>
+<td><code>offer_gone</code></td>
+<td>410</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>none</code></td>
+<td>Ovoz taklifi (vote offer) yo'q/muddati o'tgan/bekor</td>
+</tr>
+<tr>
+<td><code>offer_used</code></td>
+<td>409</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>none</code></td>
+<td>Taklif allaqachon ishlatilgan (idempotent: oldingi natija qaytariladi)</td>
+</tr>
+<tr>
+<td><code>offer_mismatch</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>none</code></td>
+<td>Intent maydonlari taklifga mos emas (device, initiative, season, n)</td>
+</tr>
+<tr>
+<td><code>vote_not_allowed</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_state</code></td>
+<td>Fuqaro holati ovozga yo'l qo'ymaydi (VoteGate::stateRefusal); details.state</td>
+</tr>
+<tr>
+<td><code>device_limit</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_limit</code></td>
+<td>Qurilma mavsum limiti (DeviceGuard: 5)</td>
+</tr>
+<tr>
+<td><code>rate_limited</code></td>
+<td>429</td>
+<td>4029</td>
+<td>ha</td>
+<td><code>backoff</code></td>
+<td>Tezlik limiti; Retry-After / retry_after</td>
+</tr>
+<tr>
+<td><code>registry_unavailable</code></td>
+<td>503</td>
+<td>1013</td>
+<td>ha</td>
+<td><code>backoff</code></td>
+<td>Registr/Redis javob bermadi: fail-closed</td>
+</tr>
+<tr>
+<td><code>internal_error</code></td>
+<td>500</td>
+<td>1011</td>
+<td>ha</td>
+<td><code>backoff</code></td>
+<td>Kutilmagan xato (ichki tafsilot javobda yo'q)</td>
+</tr>
+<tr>
+<td><code>tamper_blocked</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_tamper</code></td>
+<td>Buzish/avtomatlashtirish signali sababli ovoz vaqtincha bloklangan (TAMPER.md); details.signals, details.until</td>
+</tr>
+<tr>
+<td><code>aead_failed</code> (<strong>v2</strong>)</td>
+<td>-</td>
+<td>4421</td>
+<td>ha</td>
+<td><code>reconnect</code></td>
+<td>v2: shifrlangan freym teg/sanagich (q)/epoch tekshiruvidan o'tmadi; yangi ulanish (yangi handshake)</td>
+</tr>
+<tr>
+<td><code>rekey_required</code> (<strong>v2</strong>)</td>
+<td>-</td>
+<td>4422</td>
+<td>ha</td>
+<td><code>reconnect</code></td>
+<td>v2: epoch limiti (2^20 freym) yoki sessiya umri tugadi, ilova rekey'ga javob bermadi; yangi ulanish</td>
+</tr>
+<tr>
+<td><code>entry_required</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>none</code></td>
+<td>Ovoz sahifasi (VoteEntry) shu sessiyada ochilmagan; sayt ovoz sahifasini qayta ochadi (v1 va v2)</td>
+</tr>
+<tr>
+<td><code>session_unbound</code> (<strong>v2</strong>)</td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>reconnect</code></td>
+<td>v2: offer boshqa WS ulanishiga tegishli yoki intent th/hc joriy sessiyaga mos emas</td>
+</tr>
+<tr>
+<td><code>update_unavailable</code></td>
+<td>404</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>none</code></td>
+<td>Yangilanish yo'q yoki tarqatish (rollout) bu qurilmani hali qamramaydi</td>
+</tr>
+<tr>
+<td><code>update_token_gone</code></td>
+<td>410</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>retry_check</code></td>
+<td>Yangilanish faylining bir martalik tokeni ishlatilgan yoki muddati o'tgan; update/check qayta</td>
+</tr>
+<tr>
+<td><code>registration_paused</code></td>
+<td>503</td>
+<td>-</td>
+<td>ha</td>
+<td><code>wait</code></td>
+<td>Ro'yxatdan o'tish panelda vaqtincha to'xtatilgan (faqat register/*; mavjud qurilmalar ishlaydi); Retry-After bo'yicha uzoq kutish (2026-11-27 (6); ilova <code>DK-REG-PAUSED</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mijoz tomonidagi (serverdan kelmaydigan) transport sabablari: <code>ws_unavailable</code> (WS upgrade'ga 5xx; <code>DK-SRV-2</code>), <code>ws_blocked</code>, <code>ws_timeout</code>, <code>ws_refused</code>, <code>ws_dns</code>, <code>ws_pin_mismatch</code> va h.k. (§2.7.4, docs/14). Kutish qoidalari (<code>Retry-After</code> chegarasi, jitter, ro'yxat 4xx pol'i): §2.7.</p>
+<p>Ilova diagnostika kodlari (serverga <code>update/report</code> yoki jurnal; foydalanuvchiga kod bo'yicha matn; HTTP kodi emas): <code>E-KC-1</code> ROOT imzosi noto'g'ri / ROOT pinlanmagan, <code>E-KC-2</code> <code>env</code> / kid prefiksi build kanaliga mos emas, <code>E-KC-3</code> sertifikat muddati yoki umri, <code>E-KC-4</code> kid KRL'da, <code>E-KC-5</code> kalit roli hujjat turiga mos emas, <code>E-KC-6</code> KRL <code>seq</code> eski, <code>E-DG-1</code> protokol pasaytirish urinishi, <code>E-TM-1</code> imzolangan vaqt olinmadi, <code>E-UP-1</code> manifest imzosi/oynasi, <code>E-UP-2</code> xesh/hajm, <code>E-UP-3</code> OS imzosi, <code>E-UP-4</code> imzolovchi pinlanmagan, <code>E-UP-5</code> versiya pasaytirish.</p>
+<h2 id="10-rate-limitlar-standart-panel">10. Rate limitlar (standart, panel)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Standart</th>
+<th>Hisob birligi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.rate.register_ip_hour</code></td>
+<td>10</td>
+<td>IP (IPv6 /64)</td>
+</tr>
+<tr>
+<td><code>desktop.rate.register_asn_hour</code></td>
+<td>500</td>
+<td>ASN</td>
+</tr>
+<tr>
+<td><code>desktop.rate.register_ek_day</code></td>
+<td>5</td>
+<td><code>ek_hash</code></td>
+</tr>
+<tr>
+<td><code>desktop.rate.ws_connect_device_min</code></td>
+<td>6</td>
+<td><code>device_id</code></td>
+</tr>
+<tr>
+<td><code>desktop.rate.request_device_min</code></td>
+<td>60</td>
+<td><code>device_id</code> (imzolangan REST)</td>
+</tr>
+<tr>
+<td><code>desktop.rate.intent_device_min</code></td>
+<td>10</td>
+<td><code>device_id</code></td>
+</tr>
+<tr>
+<td><code>desktop.rate.download_ip_hour</code></td>
+<td>20</td>
+<td>IP</td>
+</tr>
+<tr>
+<td><code>desktop.download.max_per_user_day</code></td>
+<td>5</td>
+<td>hisob</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_user_min</code></td>
+<td>12</td>
+<td>hisob</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_status_user_min</code> (2026-11-27 (4))</td>
+<td>90</td>
+<td>hisob (<code>site/link/status</code> so'rovi)</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_claim_device_min</code> (2026-11-27 (4))</td>
+<td>6</td>
+<td><code>device_id</code> (<code>link_claim</code> freymi; oshsa <code>link_claim_ack failed rate_limited</code>, ulanish yopilmaydi)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Limit oshsa <code>429 rate_limited</code> + <code>Retry-After</code>; hisoblagich javob bermasa <strong>rad</strong> (fail-closed, mavjud <code>AttemptLimiter</code> uslubi).</p>
+<h2 id="11-versiyalash-va-muzokara-2026-11-27-5">11. Versiyalash va muzokara (2026-11-27 (5))</h2>
+<p><code>proto</code> = 1 yoki 2 (sarlavha <code>X-DK-Proto</code>, WS subprotocol <code>ob-dk.v1</code> / <code>ob-dk.v2</code> va <code>hello.proto</code>, <code>register/begin.proto</code> / <code>protos</code>). Moslik qoidalari: README.md §Versiyalash.</p>
+<p><strong>Panel</strong> (PANEL-SETTINGS §15): <code>desktop.protocol.min_version</code> (standart <strong>1</strong>), <code>desktop.protocol.max_version</code> (standart 2; 1 = v2 "kill switch"), <code>desktop.protocol.v1_sunset</code> (ms, 0 = yo'q), <code>desktop.protocol.sunset_warn_days</code> (14). Samarali minimum: <code>min_eff = max(min_version, now &gt;= v1_sunset &gt; 0 ? 2 : 1)</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kanal</th>
+<th>Mijoz taklifi</th>
+<th>Server tanlovi</th>
+<th>Pasaytirishdan himoya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WS</td>
+<td><code>Sec-WebSocket-Protocol: ob-dk.v2, ob-dk.v1</code> (v1 ilova: faqat <code>ob-dk.v1</code>)</td>
+<td><code>[min_eff, max_version]</code> dagi eng yuqori umumiy versiya; yo'q = HTTP 400 <code>proto_unsupported</code></td>
+<td>v2 <code>hello.versions</code> (DSK imzosi ostida) = mijoz taklifi va <code>proto</code> = eng yaxshi umumiy, aks holda 4400 <code>proto_unsupported</code> (sarlavhadan <code>ob-dk.v2</code> ni o'chirgan MITM)</td>
+</tr>
+<tr>
+<td>REST</td>
+<td><code>X-DK-Proto: 2</code> (v1: <code>1</code>)</td>
+<td><code>[min_eff, max_version]</code> dan tashqari = <code>400 proto_unsupported</code> (ilova <code>update</code>)</td>
+<td>v2 so'rov imzosida <code>v = 2</code>, javob imzosi</td>
+</tr>
+<tr>
+<td>Ro'yxat</td>
+<td><code>register/begin.proto = 2</code>, <code>protos = [1, 2]</code></td>
+<td>javobda <code>proto</code></td>
+<td><code>begin_response.srv</code> (ONLINE kalit imzosi)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ilova qoidasi (SHART, v2 ilova):</strong> shu <code>base_url</code> bilan bir marta v2 orqali muvaffaqiyatli ulangan yoki imzolangan config'da <code>settings.protocol.max &gt;= 2</code> (yoki <code>min &gt;= 2</code>) ni ko'rgan ilova server <code>ob-dk.v1</code> ni tanlasa <strong>ulanmaydi</strong> (<code>E-DG-1</code>, holat diskda saqlanadi); istisno: imzolangan config <code>settings.protocol.max = 1</code> (server v2 ni ataylab o'chirgan). v1 ilova <code>settings.protocol</code> ni e'tiborsiz qoldiradi (§2.3). Sunset'dan <code>sunset_warn_days</code> oldin server v1 ulanishlariga <code>hb_ack.proto_warn {v1_sunset}</code> qo'shadi. Vektor: <code>v2-negotiation.json</code>.</p>
+<p><strong>O'tish bosqichlari</strong> (README §Versiyalash): 0) server qattiqlashtirish (v1 ga ham), <code>min = 1</code>; 1) server v2 ni qo'llaydi, <code>min = 1, max = 2</code>; 2) ilovalar v2 pilot kanalida; 3) stable v2 + <code>v1_sunset</code> belgilanadi; 4) sunset: samarali <code>min = 2</code>; 5) sunset + 30 kun: v1 kodi olib tashlanadi. Reliz tartibi har doim: <strong>server avval</strong>, keyin ilovalar.</p>
+<h2 id="manbalar">Manbalar</h2>
+<p><code>desktop-app/docs/03</code>, <code>05</code>, <code>07</code> (E bo'limi), <code>08</code>; <code>src/Modules/Vote/Site/DeviceAttestController.php</code> (vote path yaratish tartibi, <code>{state}</code> javoblari), <code>src/Modules/Vote/Device/{VotePaths,DeviceRegistry,AppDeviceProof}.php</code>, <code>ob-docs/api/mobil-qurilma-registri.md</code> (xato uslubi, <code>{"data"}</code>), Rust qoralamasi <code>desktop-app/crates/ob-core/src/{protocol,state,backoff,replay}.rs</code> (freym g'oyalari; imzo satrlari <code>|</code>-uslubidan OB-CJ1 + domen yorlig'iga o'tkazildi, heartbeat "har 10-chisi" o'rniga standart "har biri").</p></main></body></html>

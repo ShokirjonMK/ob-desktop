@@ -1,0 +1,1284 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>07. Egasi jarayoni (1 -&gt; 4), OS bo&#x27;yicha o&#x27;zgarmas parametrlar, OS bo&#x27;yicha ilovalar, inventar va yuklash reyestri</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="07-egasi-jarayoni-1-4-os-boyicha-ozgarmas-parametrlar-os-boyicha-ilovalar-inventar-va-yuklash-reyestri">07. Egasi jarayoni (1 -&gt; 4), OS bo'yicha o'zgarmas parametrlar, OS bo'yicha ilovalar, inventar va yuklash reyestri</h1>
+<p>Sana: 2026-11-26. TADQIQOT/loyiha, kod yozilmagan, commit yo'q. Belgilar: <strong>[K]</strong> repoda kodda bor, <strong>[F]</strong> tashqi manba, <strong>[T]</strong> taxmin/loyiha (PoC'da tasdiqlanadi). Bu hujjat 00-06 ga <strong>qo'shimcha</strong>: ularni takrorlamaydi, qarama-qarshi kelmaydi; farq bo'lsa shu joyda aytiladi.</p>
+<p><img alt="dk-06 jarayon" src="chizmalar/dk-06-jarayon-1-4.png" /></p>
+<h2 id="0-egasi-aniqlashtirgan-jarayon-aynan-mazmuni-va-xulosa">0. Egasi aniqlashtirgan jarayon (aynan mazmuni) va xulosa</h2>
+<ol>
+<li><strong>Yuklash:</strong> ovoz berish joyida ovoz tugmasi chiqmaydi, "ilovani yuklang va o'rnating" chiqadi. Foydalanuvchi yuklaydi, o'rnatadi. <strong>Yuklash reyestri</strong> yuritiladi: user bo'yicha, brauzer, qurilma fingerprint va hokazo (D bo'lim).</li>
+<li><strong>Ro'yxat:</strong> ilova avtomatik ishga tushadi, server bilan aloqa o'rnatadi, ro'yxatdan o'tadi va <strong>o'ziga ID</strong> oladi; soxtalashtirish va almashtirishga yo'l qo'ymaslik (02, 05; F bo'limda halol baho).</li>
+<li><strong>Inventar:</strong> ilova real IP (chiqish va ichki), qurilma va qo'shimcha qurilmalar, CPU, GPU, RAM, SSD/HDD, anakart va h.k. ni yig'ib serverga yuboradi; o'zgarish = drift = soxtalashtirish urinishi = <strong>karantin</strong> (shu qurilmaning ovozlari va ma'lumotlari alohida ko'rsatiladi) (C bo'lim).</li>
+<li><strong>Ovoz:</strong> sayt ilova bilan aloqa qiladi; aloqa bo'lsa server <strong>bir martalik, faqat shu user uchun</strong> ovoz URL beradi; shu URLga qurilma reg ID bilan tasdiq yuboriladi; server ID, user, qurilma ma'lumotlarini <strong>qayta tekshiradi</strong>, limit va ruxsat bo'lsa ovozni qabul qiladi (E bo'lim). "Server" = loyihaning shu monoliti (Yii3 + vote-gate/Core) va unga ulangan gateway.</li>
+</ol>
+<p>Qisqa javoblar:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Savol</th>
+<th>Javob</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"O'zgartirib bo'lmaydigan parametr" bormi?</td>
+<td><strong>Mutlaq yo'q.</strong> Eng yaqini: apparat TPM EK + ishlab chiqaruvchi sertifikati zanjiri (02 §1). Qolganlari qismlar to'plami: faqat drift uchun (A)</td>
+</tr>
+<tr>
+<td>Windows har versiyasi uchun alohida ilova kerakmi?</td>
+<td><strong>Yo'q.</strong> Bitta Windows ilovasi (x64 + ARM64 ikki native build, bitta o'rnatgich paketi); Win10 22H2/TPMsiz uchun cheklangan rejim, ilova bir xil (B)</td>
+</tr>
+<tr>
+<td>Boshqa OS'lar?</td>
+<td>Ha, har biri alohida o'rnatgich: macOS (universal binary), Linux (deb/rpm/AppImage); umumiy yadro + OS modullari (B)</td>
+</tr>
+<tr>
+<td>Yuklash reyestri?</td>
+<td><code>desktop_downloads</code> + funnel; o'rnatgich umumiy, foydalanuvchiga bog'lash ilova birinchi ishga tushganda juftlash kodi bilan (D)</td>
+</tr>
+<tr>
+<td>Soxtalashtirish imkoni umuman bo'lmasinmi?</td>
+<td>Erishilmaydi; narx ko'tariladi, qoldiq xavf ochiq yozilgan (F)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="a-os-boyicha-ozgarmas-parametrlar-faqat-oqish-usuli-ozgartirish-qiyinligi">A. OS bo'yicha o'zgarmas parametrlar: faqat O'QISH usuli, o'zgartirish qiyinligi</h2>
+<p>Bu bo'lim 02 (§2-4) ning <strong>qisqa, ilovaga yo'naltirilgan</strong> shakli: har parametr uchun faqat-o'qish API nomi, qiyinlik va maqsad. 02 bilan farq yo'q; ko'proq parametr (RAM modul, ekran, USB) qo'shilgan.</p>
+<p><strong>Qiyinlik (1-5)</strong> 02 shkalasi bilan bir xil: 1 = oddiy foydalanuvchi bir amalda o'zgartiradi; 2 = dasturiy hook/VM sozlamasi/firmware flash; 3 = haqiqiy apparatni almashtirish kerak (arzon, oddiy); 4 = qimmat/maxsus apparat yoki ishlab chiqaruvchi kaliti; 5 = faqat chipni jismonan almashtirish (yoki emulyator, lekin u ishlab chiqaruvchi imzosini ololmaydi).
+<strong>Maqsad:</strong> <strong>I</strong> = identifikatsiya (reg ID shunga bog'lanadi); <strong>DH</strong> = drift, hard (o'zgarsa karantin); <strong>DS</strong> = drift, soft (o'zgarsa flag); <strong>S</strong> = signal (VM, xavf; qaror emas).</p>
+<p><strong>Ilova hech narsani YOZMAYDI:</strong> faqat quyidagi o'qish chaqiruvlari; hech bir parametr "o'rnatilmaydi". Hamma qiymat mijozda soxtalashtirilishi mumkin bo'lgani uchun server ularga <strong>identifikatsiya sifatida emas, drift sifatida</strong> ishonadi (02 §6 prinsipi).</p>
+<h3 id="a1-windows-10-22h2-windows-11-x64-va-arm64">A.1. Windows 10 22H2 / Windows 11, x64 va ARM64</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Faqat-o'qish API (aniq nom)</th>
+<th>Qiyinlik</th>
+<th>Maqsad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TPM EK public + EK sertifikati</td>
+<td><code>Get-TpmEndorsementKeyInfo -HashAlgorithm Sha256</code> [F]; past daraja: TBS <code>Tbsi_Context_Create</code> + <code>TPM2_ReadPublic</code>/NV 0x01C00002 (RSA) va 0x01C0000A (ECC) [F-doc]</td>
+<td><strong>5</strong> (haqiqiy TPM + zanjir)</td>
+<td><strong>I</strong></td>
+</tr>
+<tr>
+<td>AK + Quote (attestatsiya)</td>
+<td>CNG "Microsoft Platform Crypto Provider": <code>NCryptCreatePersistedKey</code>, <code>NCRYPT_PCP_KEY_ATTESTATION</code>; <code>TPM2_Quote</code> [F-doc]</td>
+<td>5</td>
+<td>I (isbot)</td>
+</tr>
+<tr>
+<td>TPM ishlab chiqaruvchi / firmware</td>
+<td><code>Get-Tpm</code> (<code>ManufacturerIdTxt</code>, <code>ManufacturerVersion</code>); <code>TPM2_GetCapability(TPM_PT_MANUFACTURER, FIRMWARE_VERSION_1)</code></td>
+<td>4 (firmware yangilanishi bilan o'zgaradi)</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>Secure Boot / measured boot</td>
+<td><code>Confirm-SecureBootUEFI</code>; PCR 0,2,4,7 <code>TPM2_Quote</code> [F] tpm-recommendations</td>
+<td>3 holat (quote imzolangan)</td>
+<td>S</td>
+</tr>
+<tr>
+<td>SMBIOS UUID, seriya</td>
+<td>WMI <code>Win32_ComputerSystemProduct.UUID</code>, <code>Win32_BIOS.SerialNumber</code>; <code>GetSystemFirmwareTable('RSMB')</code> [F-doc]</td>
+<td>2 (fizik 3)</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>Anakart ishlab chiqaruvchi/model/seriya</td>
+<td>WMI <code>Win32_BaseBoard</code> (<code>Manufacturer</code>, <code>Product</code>, <code>SerialNumber</code>)</td>
+<td>2-3</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>BIOS/UEFI versiya, sana</td>
+<td>WMI <code>Win32_BIOS</code></td>
+<td>2 (flash)</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td><code>CPUID</code> leaf 0/1/0x80000002-4 (x64); ARM64'da <code>CPUID</code> yo'q: registr <code>HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0</code> (<code>ProcessorNameString</code>, <code>VendorIdentifier</code>, <code>Identifier</code>) [T]; WMI <code>Win32_Processor</code></td>
+<td>3 (haqiqiy); VM'da 2</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>GPU(lar)</td>
+<td>DXGI <code>IDXGIFactory1::EnumAdapters1</code> -&gt; <code>DXGI_ADAPTER_DESC1</code> (<code>VendorId</code>, <code>DeviceId</code>, <code>SubSysId</code>, <code>DedicatedVideoMemory</code>); WMI <code>Win32_VideoController</code></td>
+<td>2-3</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>RAM modullari</td>
+<td>WMI <code>Win32_PhysicalMemory</code> (<code>Manufacturer</code>, <code>PartNumber</code>, <code>SerialNumber</code>, <code>Capacity</code>, <code>Speed</code>); <code>GlobalMemoryStatusEx</code></td>
+<td>2 (qo'shish normal)</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>SSD/HDD</td>
+<td><code>IOCTL_STORAGE_QUERY_PROPERTY</code> (<code>StorageDeviceProperty</code>: seriya, model), NVMe <code>IOCTL_STORAGE_PROTOCOL_COMMAND</code>; <code>Get-PhysicalDisk</code> (<code>MediaType</code>, <code>BusType</code>, <code>SerialNumber</code>); <code>Win32_DiskDrive</code></td>
+<td>2 (tizim disk almashtirish = real)</td>
+<td>DH (tizim disk) / DS (qolgan)</td>
+</tr>
+<tr>
+<td>Tarmoq adapterlari (MAC, virtual)</td>
+<td><code>GetAdaptersAddresses</code>; doimiy MAC: <code>OID_802_3_PERMANENT_ADDRESS</code>; <code>Get-NetAdapter</code> (<code>HardwareInterface</code>, <code>Virtual</code>)</td>
+<td><strong>1</strong></td>
+<td>S / DS</td>
+</tr>
+<tr>
+<td>Ichki IP, shlyuz, DNS</td>
+<td><code>GetAdaptersAddresses</code> (<code>FirstUnicastAddress</code>, <code>FirstGatewayAddress</code>, <code>FirstDnsServerAddress</code>)</td>
+<td>1</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Ekran(lar)</td>
+<td>EDID: <code>HKLM\SYSTEM\CurrentControlSet\Enum\DISPLAY\*\*\Device Parameters\EDID</code>; WMI <code>root\wmi:WmiMonitorID</code>; <code>EnumDisplayMonitors</code></td>
+<td>3</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>USB / qo'shimcha qurilmalar</td>
+<td>SetupAPI <code>SetupDiGetClassDevs</code> / <code>CM_Get_Device_ID</code>; <code>Win32_PnPEntity</code> (VID/PID)</td>
+<td>1</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>MachineGuid</td>
+<td><code>HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid</code> [F-doc]</td>
+<td><strong>1</strong></td>
+<td>S</td>
+</tr>
+<tr>
+<td>Virtualizatsiya</td>
+<td><code>CPUID</code> leaf 1 ECX bit 31 va leaf <code>0x40000000</code> (hypervisor nomi); <code>Win32_ComputerSystem.HypervisorPresent</code>; SMBIOS ishlab chiqaruvchi "VMware/QEMU/Microsoft Corporation (Virtual Machine)"</td>
+<td>2 (yashirish mumkin)</td>
+<td>S</td>
+</tr>
+<tr>
+<td>OS, build, arxitektura</td>
+<td><code>RtlGetVersion</code>, <code>GetNativeSystemInfo</code>, <code>IsWow64Process2</code></td>
+<td>1</td>
+<td>DS/statistika</td>
+</tr>
+<tr>
+<td>Masofaviy sessiya</td>
+<td><code>GetSystemMetrics(SM_REMOTESESSION)</code></td>
+<td>1</td>
+<td>S</td>
+</tr>
+</tbody>
+</table></div>
+<p>Farq (Win10 / Win11): Win11 da TPM 2.0 majburiy [F]; Win10 22H2 qo'llab-quvvatlash 2025-10-14 da tugagan [F]. Ikkalasida ham yuqoridagi API'lar bir xil; farq faqat TPM mavjudligi/yoqilganligida (A.4 va B.2). ARM64: Snapdragon va boshqa ARM kompyuterlarda TPM fTPM/Pluton orqali; 2026 yangi AMD/Qualcomm platformalarida Pluton endi TPM vazifasini bajarmay, vendor fTPM yoki diskret TPM beradi degan xabar bor [F-ikkilamchi] windowslatest.com/2026/10/27/..., Microsoft hujjatida tasdig'i topilmadi: ARM64 EK sertifikati qamrovi PoC'da o'lchanadi [T].</p>
+<h3 id="a2-macos-intel-t2-va-apple-silicon">A.2. macOS (Intel T2 va Apple Silicon)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Faqat-o'qish API</th>
+<th>Qiyinlik</th>
+<th>Maqsad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secure Enclave kaliti (P-256)</td>
+<td><code>SecKeyCreateRandomKey</code> + <code>kSecAttrTokenIDSecureEnclave</code>; CryptoKit <code>SecureEnclave.P256</code> [F-doc]</td>
+<td>4; <strong>qayta o'rnatishda yo'qoladi</strong></td>
+<td>I (kuchsiz, 02 §3)</td>
+</tr>
+<tr>
+<td>App Attest</td>
+<td><code>DCAppAttestService.shared.isSupported</code>, <code>attestKey</code> [F] forums 682488 (ayrim Mac'larda <code>false</code>)</td>
+<td>3 (ishonib bo'lmaydi)</td>
+<td>S/I (yordamchi)</td>
+</tr>
+<tr>
+<td>IOPlatformUUID, seriya</td>
+<td>IOKit <code>IORegistryEntryCreateCFProperty</code> (<code>IOPlatformUUID</code>, <code>IOPlatformSerialNumber</code>); <code>ioreg -rd1 -c IOPlatformExpertDevice</code> [T]</td>
+<td>3 haqiqiy Mac; VM/Hackintosh'da 1-2</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>Model, chip, yadrolar</td>
+<td><code>sysctl hw.model</code>, <code>hw.machine</code>, <code>machdep.cpu.brand_string</code>, <code>hw.ncpu</code>; <code>system_profiler SPHardwareDataType -json</code></td>
+<td>3</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td><code>sysctl hw.memsize</code>; Intel: <code>system_profiler SPMemoryDataType</code> (modul); <strong>Apple Silicon: unified, modul yo'q</strong></td>
+<td>4 (Apple Silicon: lehimlangan)</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>SSD</td>
+<td><code>system_profiler SPNVMeDataType</code>, <code>diskutil info -plist /</code> (model, hajm), IORegistry <code>Device Characteristics</code> -&gt; <code>Serial Number</code> [T]; Apple Silicon'da ichki SSD lehimlangan</td>
+<td>4 (ichki), 2 (tashqi)</td>
+<td>DH (ichki) / DS (tashqi)</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td><code>system_profiler SPDisplaysDataType</code>; IOKit <code>IOAccelerator</code></td>
+<td>3-4</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>Tarmoq, MAC</td>
+<td><code>getifaddrs</code>; <code>networksetup -listallhardwareports</code> (Wi-Fi uchun "private address" tasodifiy bo'lishi mumkin) [T]</td>
+<td>1</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Ekran</td>
+<td><code>CGDisplayVendorNumber</code>, <code>CGDisplayModelNumber</code>, <code>CGDisplaySerialNumber</code>; <code>NSScreen</code></td>
+<td>3</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>SIP / Secure Boot</td>
+<td><code>csrutil status</code>; T2: <code>system_profiler SPiBridgeDataType</code>; Apple Silicon: <code>bputil -d</code> (admin autentifikatsiyasi talab qilishi mumkin; aniq o'qish usuli PoC'da tekshiriladi [T])</td>
+<td>2-3</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Virtualizatsiya, Rosetta</td>
+<td><code>sysctl kern.hv_vmm_present</code>, <code>sysctl sysctl.proc_translated</code>; <code>machdep.cpu.features</code> "VMM" [T]</td>
+<td>2</td>
+<td>S</td>
+</tr>
+<tr>
+<td>OS, yadro</td>
+<td><code>sw_vers</code>, <code>uname -m</code>, <code>kern.osversion</code></td>
+<td>1</td>
+<td>DS</td>
+</tr>
+</tbody>
+</table></div>
+<p>TPM <strong>yo'q</strong>: macOS'da EK analogi yo'q, shuning uchun macOS trust 02 §6.1 bo'yicha <code>desktop_soft</code> (kvota past). T2'siz eski Intel Mac'larda Secure Enclave ham yo'q. Intel Mac'lar uchun macOS 26 Tahoe oxirgi versiya, macOS 27 faqat Apple Silicon [F] techradar.com / macrumors.com/2026/04/18/macos-27-compatibility-change/: universal binary'dagi Intel qismi 2027 dan keyin kamayuvchi segment.</p>
+<h3 id="a3-linux-debianubuntu-rhelfedora-arch-tpm-devtpmrm0">A.3. Linux (Debian/Ubuntu, RHEL/Fedora, Arch; TPM <code>/dev/tpmrm0</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Faqat-o'qish usuli</th>
+<th>Qiyinlik</th>
+<th>Maqsad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TPM EK + sertifikat</td>
+<td><code>/dev/tpmrm0</code> (kernel resource manager); <code>tpm2_createek -c ek.ctx</code>, <code>tpm2_readpublic</code>, <code>tpm2_getekcertificate</code> [F] (NV'dan; Intel fTPM'da Intel serveridan) ; kutubxona tpm2-tss (<code>Esys_*</code>); <code>tss</code> guruhi yoki root [T]</td>
+<td><strong>5</strong> (zanjir bilan)</td>
+<td><strong>I</strong></td>
+</tr>
+<tr>
+<td>AK + Quote</td>
+<td><code>tpm2_createak</code>, <code>tpm2_quote</code>, <code>tpm2_makecredential</code>/<code>tpm2_activatecredential</code></td>
+<td>5</td>
+<td>I (isbot)</td>
+</tr>
+<tr>
+<td>TPM versiya/ishlab chiqaruvchi</td>
+<td><code>/sys/class/tpm/tpm0/tpm_version_major</code>, <code>tpm2_getcap properties-fixed</code> (<code>TPM2_PT_MANUFACTURER</code>)</td>
+<td>4</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>SMBIOS</td>
+<td><code>/sys/class/dmi/id/product_uuid</code> (root 0400), <code>product_serial</code>, <code>board_serial</code>, <code>board_vendor</code>, <code>board_name</code>, <code>bios_version</code>, <code>sys_vendor</code> [T]</td>
+<td>2-3</td>
+<td>DH</td>
+</tr>
+<tr>
+<td><code>machine-id</code></td>
+<td><code>/etc/machine-id</code> (hamma o'qiydi)</td>
+<td><strong>1</strong></td>
+<td>S</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td><code>/proc/cpuinfo</code>, <code>lscpu -J</code>, <code>CPUID</code> (cpuid crate); <code>flags: hypervisor</code></td>
+<td>3 (VM: 2)</td>
+<td>DH</td>
+</tr>
+<tr>
+<td>RAM modullari</td>
+<td><code>dmidecode -t 17</code> yoki <code>/sys/firmware/dmi/entries/17-*</code> (root); root'siz: <code>/proc/meminfo</code> <code>MemTotal</code> (faqat hajm)</td>
+<td>2</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>SSD/HDD</td>
+<td><code>/sys/block/*/device/{model,serial,wwid}</code>, <code>/sys/class/nvme/nvme0/{serial,model}</code>, <code>lsblk -J -o NAME,MODEL,SERIAL,WWN,ROTA,SIZE</code> (<code>ROTA=1</code> = HDD)</td>
+<td>2</td>
+<td>DH (tizim disk) / DS</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td><code>/sys/class/drm/card*/device/{vendor,device,subsystem_vendor,subsystem_device}</code>; <code>lspci -nn -k</code></td>
+<td>2-3</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>Tarmoq (MAC, virtual)</td>
+<td><code>/sys/class/net/*/address</code>; <code>ethtool -P</code> (doimiy MAC); <code>/sys/class/net/&lt;if&gt;/device</code> yo'q = virtual; <code>ip -j addr</code></td>
+<td><strong>1</strong></td>
+<td>S / DS</td>
+</tr>
+<tr>
+<td>Ekran (EDID)</td>
+<td><code>/sys/class/drm/card*-*/edid</code></td>
+<td>3</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>USB</td>
+<td><code>/sys/bus/usb/devices/*/{idVendor,idProduct,serial,manufacturer}</code>; <code>lsusb</code></td>
+<td>1</td>
+<td>DS</td>
+</tr>
+<tr>
+<td>Secure Boot / UEFI</td>
+<td><code>mokutil --sb-state</code>; <code>/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c</code>; <code>/sys/firmware/efi</code> bor-yo'q</td>
+<td>2-3</td>
+<td>S</td>
+</tr>
+<tr>
+<td>Virtualizatsiya, konteyner</td>
+<td><code>systemd-detect-virt</code>; DMI <code>sys_vendor</code>; <code>/proc/1/cgroup</code>, <code>/.dockerenv</code></td>
+<td>2</td>
+<td>S</td>
+</tr>
+<tr>
+<td>OS/yadro</td>
+<td><code>/etc/os-release</code>, <code>uname -r</code></td>
+<td>1</td>
+<td>DS</td>
+</tr>
+</tbody>
+</table></div>
+<p>Distributivga bog'liq: <code>tpm2-tss</code> versiyalari, <code>tss</code> guruh ruxsatlari va udev qoidalari (Debian/Ubuntu: <code>tpm-udev</code>/<code>tss</code>; Fedora/RHEL: <code>tss</code> foydalanuvchi) [T]; root'siz ishlaganda DMI seriyalar va <code>dmidecode</code> o'qilmaydi: ilova bir martalik root yordamchisi (polkit) yoki tizim xizmati sifatida ishlashi kerak (B.3).</p>
+<h3 id="a4-halol-xulosa">A.4. HALOL xulosa</h3>
+<ol>
+<li><strong>Mutlaq o'zgarmas narsa yo'q.</strong> Fizik kirishi bor odam firmware'ni flash qiladi, chipni almashtiradi, VM'ga haqiqiy TPM'ni ulaydi. Savol "o'zgaradimi" emas, "qanchaga tushadi va ommaviy qilsa bo'ladimi".</li>
+<li><strong>Eng yaqini:</strong> apparat <strong>TPM EK + ishlab chiqaruvchi CA sertifikati zanjiri</strong> (qiyinlik 5): private qism chiqmaydi, TPM Clear ham o'zgartirmaydi [T], emulyator ishlab chiqaruvchi imzosini yarata olmaydi [T]. Bu <strong>yagona</strong> parametr, identifikatsiya unga bog'lanadi.</li>
+<li><strong>Qolganlari (SMBIOS, anakart, CPU, disk, GPU, RAM, MAC, machine-id, MachineGuid, ekran) qismlar to'plami (composite).</strong> Birontasi ham alohida yetarli emas (qiyinlik 1-3), lekin <strong>hammasi birga o'zgarmay turishi</strong> drift aniqlash uchun juda foydali: ommaviy "klon" yoki VM qismi qismlab o'zgartirilsa, to'plam o'zgaradi va server buni ko'radi (C.4).</li>
+<li>Natija: "soxtalashtirish imkoni YO'Q" emas, balki "<strong>soxtalashtirish qimmat va izsiz o'tmaydi</strong>" (F).</li>
+<li>Qaysi parametr aniq qaysi ovoz limitiga ta'sir qilishi: 02 §6 (reg = EK, qismlar = drift). Bu hujjat uni o'zgartirmaydi.</li>
+</ol>
+<hr />
+<h2 id="b-os-boyicha-ilova-strategiyasi">B. OS bo'yicha ILOVA strategiyasi</h2>
+<h3 id="b1-savol-bitta-ilovami-yoki-har-osversiya-uchun-alohida">B.1. Savol: bitta ilovami yoki har OS/versiya uchun alohida?</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Mazmuni</th>
+<th>Hukm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Bitta kod bazasi, <strong>uchta OS uchun alohida o'rnatgich</strong>, har birida OS-maxsus modullar</td>
+<td>Windows / macOS / Linux alohida paket; umumiy yadro (protokol, kanal, siyosat, yangilash)</td>
+<td><strong>Tavsiya</strong></td>
+</tr>
+<tr>
+<td>2. Har OS <strong>versiyasi</strong> uchun alohida ilova (Win10, Win11, Win ARM...)</td>
+<td>ko'p build, ko'p test</td>
+<td><strong>Kerak emas</strong>: API'lar versiyalar orasida mos (TBS/CNG, WMI, DXGI); farq faqat TPM mavjudligida, bu ish vaqtida aniqlanadi</td>
+</tr>
+<tr>
+<td>3. Bitta universal paket hamma OS uchun (masalan Electron/Java)</td>
+<td>yagona fayl</td>
+<td><strong>Rad</strong>: TPM/Secure Enclave baribir native modul kerak; 06 §1 (Electron tavsiya etilmaydi)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b2-windows-bitta-ilova-ikki-build">B.2. Windows: bitta ilova, ikki build</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Masala</th>
+<th>Qaror [T]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arxitektura</td>
+<td><strong>x64 va ARM64 native build</strong>, bitta o'rnatgich paketi: MSIX bundle (<code>.msixbundle</code>) yoki WiX Burn bundle, ichida ikkala build; sayt <code>navigator.userAgentData.getHighEntropyValues(['architecture','bitness'])</code> bilan to'g'risini taklif qiladi, o'rnatgich ham o'zi tanlaydi. ARM64'da x64 emulyatsiya ishlaydi, lekin TPM/inventar chaqiruvlari native ARM64'da to'g'ri ishlashi uchun native tavsiya etiladi</td>
+</tr>
+<tr>
+<td>Qo'llab-quvvatlanadigan OS</td>
+<td><strong>Windows 10 22H2</strong> (build 19045) va <strong>Windows 11</strong>; Microsoft hayot sikli bo'yicha qo'llab-quvvatlanayotgan Windows 11 versiyalari to'liq, eskilari best effort. Windows 10 2025-10-14 da qo'llab-quvvatlash tugagan [F] learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro ; aniq minimal build PoC va o'rnatilgan baza statistikasidan keyin qat'iylanadi</td>
+</tr>
+<tr>
+<td>Versiya bo'yicha alohida ilova?</td>
+<td><strong>Kerak emas.</strong> Win10 va Win11 da bir xil ilova; TPM bor-yo'qligi va EK sertifikati ish vaqtida aniqlanadi</td>
+</tr>
+<tr>
+<td>TPM 2.0 bor</td>
+<td><code>desktop_tpm</code> (to'liq trust, 5 ovoz)</td>
+</tr>
+<tr>
+<td>TPM 1.2 / yo'q / BIOS'da o'chirilgan (ko'p Win10)</td>
+<td><strong>cheklangan rejim</strong> <code>desktop_soft</code>: dasturiy kalit, kvota 1-2/mavsum, telefon 2FA majburiy, qo'shimcha signallar; yoki rad (egasi qarori, 00 savol 2). Ilova foydalanuvchiga "BIOS'da TPM/PTT/fTPM yoqing" yo'riqnomasini ko'rsatadi</td>
+</tr>
+<tr>
+<td>Nega</td>
+<td>bitta ilova: bitta test yuzasi, bitta imzo, kichik qo'llab-quvvatlash; farq trust darajasida, kod tarmog'ida emas</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b3-os-boyicha-ornatgichlar-kanal-va-imzo">B.3. OS bo'yicha o'rnatgichlar, kanal va imzo</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>OS</th>
+<th>Paket</th>
+<th>Imzo</th>
+<th>Tarqatish kanali</th>
+<th>Fon xizmati</th>
+<th>Yangilash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Windows</strong></td>
+<td>MSIX bundle (Store/ommaviy) + MSI (korporativ/administratsiya)</td>
+<td>OV/EV yoki Artifact Signing (06 §3) [F]; SmartScreen obro'si yig'iladi (04 §3)</td>
+<td>rasmiy sayt (<code>/desktop</code>), ixtiyoriy Microsoft Store</td>
+<td>Windows xizmati (LocalSystem yoki foydalanuvchi) + foydalanuvchi sessiyasidagi UI; bir martalik UAC</td>
+<td>imzolangan manifest (<code>/dk/v1/update/check</code>); MSIX App Installer imkoniyati; monoton versiya</td>
+</tr>
+<tr>
+<td><strong>macOS</strong></td>
+<td><code>.pkg</code>/<code>.dmg</code>, <strong>universal binary (x86_64 + arm64)</strong></td>
+<td>Apple Developer ID + notarizatsiya + staple (<code>notarytool</code>) [F] developer.apple.com/support/compare-memberships ($99/yil)</td>
+<td>rasmiy sayt (Mac App Store alohida: App Attest/Enclave imkoniyatlari shart emas)</td>
+<td><code>LaunchAgent</code> (foydalanuvchi) / <code>SMAppService</code>; Secure Enclave kaliti <strong>ilova bundle'iga</strong> bog'liq (02 §3)</td>
+<td>imzolangan manifest; Gatekeeper</td>
+</tr>
+<tr>
+<td><strong>Linux</strong></td>
+<td><code>.deb</code> (Debian/Ubuntu), <code>.rpm</code> (Fedora/RHEL), <strong>AppImage</strong> (universal, Arch ham), Arch uchun <code>PKGBUILD</code>/AUR [T]</td>
+<td>GPG imzo (APT/DNF omborlari), AppImage uchun imzo + SHA-256</td>
+<td>rasmiy sayt + o'z APT/DNF ombori</td>
+<td><code>systemd</code> tizim xizmati (root DMI/TPM uchun) yoki <code>--user</code> + <code>tss</code> guruhi; polkit yordamchi</td>
+<td>ombor orqali (<code>apt/dnf</code>), AppImage: ichki yangilash</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b4-umumiy-yadro-os-maxsus-modullar">B.4. Umumiy yadro + OS-maxsus modullar</h3>
+<pre><code>ob-desktop/
+  core/            (Rust)  protokol (05), kanal, heartbeat, siyosat, yangilash mijozi, jurnal (PII siz)
+  inventory-core/  (Rust)  dk-inv-1 sxema, xeshlash, drift-fayl, imzolash
+  os-win/          windows-rs: TBS/PCP (EK/AK), WMI/SetupAPI/DXGI inventar, xizmat, MSIX/MSI
+  os-mac/          Swift (FFI): Secure Enclave, IOKit/CG inventar, LaunchAgent, notarizatsiya
+  os-linux/        tss-esapi: /dev/tpmrm0, sysfs/DMI inventar, systemd, deb/rpm/AppImage
+  ui/              Tauri (oyna): holat, juftlash kodi, 'ovoz berasizmi?', diagnostika
+</code></pre>
+<p>Bitta kod bazasi, bitta protokol, bitta server; OS modullari ikkita interfeysni bajaradi: <code>Attestor</code> (kalit, EK, quote) va <code>InventoryProbe</code> (A bo'lim). 06 §1 tavsiyasiga mos (Rust + Tauri).</p>
+<h3 id="b5-chiqarish-tartibi-va-test-matritsasi">B.5. Chiqarish tartibi va test matritsasi</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>OS</th>
+<th>Nima uchun</th>
+<th>Test matritsasi (minimal)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Windows</strong> x64 (keyin ARM64)</td>
+<td>eng katta auditoriya, TPM kuchli</td>
+<td>Win10 22H2 + Win11 (TPM 2.0, TPM'siz, fTPM Intel PTT/AMD, diskret Infineon/STM), UAC/standart user, SmartScreen, antivirus (Defender + 2-3 mahalliy), ARM64 (Snapdragon), VM (Hyper-V/VMware: <strong>rad</strong> bo'lishi kerak), swtpm (<strong>rad</strong>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>macOS</strong> (egasi tartibi)</td>
+<td>katta daromadli auditoriya; lekin trust past</td>
+<td>Apple Silicon (M1+), Intel T2, Intel T2'siz (Secure Enclave yo'q), Gatekeeper/notarizatsiya, FileVault, Rosetta, Parallels/UTM (VM aniqlash)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Linux</strong></td>
+<td>kichik ulush, TPM kuchli, ochiq kod talabi</td>
+<td>Ubuntu LTS, Debian, Fedora, RHEL/Alma, Arch; <code>tss</code> ruxsat, Wayland/X11, TPMsiz, konteyner/WSL (<strong>rad</strong>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Eslatma: 00 §Tavsiya "avval Windows, keyin Linux, macOS oxirgi" degan edi (Linux TPM bilan kuchli, macOS kuchsiz). Egasi tartibi (Windows -&gt; macOS -&gt; Linux) trust emas, auditoriya mantig'i. <strong>Qaror egasida (G, 3)</strong>; ikkala tartib texnik jihatdan mumkin, farq: macOS birinchi bo'lsa ko'p foydalanuvchi <code>desktop_soft</code> kvotasi bilan qoladi.</p>
+<hr />
+<h2 id="c-toliq-inventar-nima-yigiladi-nima-xom-nima-faqat-xesh">C. TO'LIQ INVENTAR: nima yig'iladi, nima xom, nima faqat xesh</h2>
+<h3 id="c1-tamoyil-va-egasi-talabi-bilan-toqnashuv">C.1. Tamoyil va egasi talabi bilan to'qnashuv</h3>
+<p>Egasi: "hammasini umumlashtirib serverga yuboradi". 02 §6.4 da qaror boshqacha edi: xom serial/MAC/UUID serverga ham yetmaydi. Bu yerda egasining yangi talabi bajariladi, lekin <strong>ma'lumot minimizatsiyasi</strong> saqlanadi: har maydon uchta sinfdan biriga qo'yiladi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sinf</th>
+<th>Qoida</th>
+<th>Misol</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R</strong> (xom, saqlanadi)</td>
+<td>yagona o'zi shaxsni aniqlamaydi, model darajasi</td>
+<td>CPU model nomi, GPU model, RAM hajmi/tezligi/ishlab chiqaruvchi, disk model/hajm/tur, anakart ishlab chiqaruvchi/model, BIOS versiya, OS/yadro, TPM ishlab chiqaruvchi/versiya, ekran soni/o'lchami, Secure Boot, virtualizatsiya belgilari, adapter soni va turi (virtual/fizik)</td>
+</tr>
+<tr>
+<td><strong>H</strong> (faqat xesh)</td>
+<td>har birini aniqlovchi seriya/ID: mijozda xeshlanadi, serverda HMAC (pepper) bilan <code>param_snapshot</code> ga (mavjud <code>DeviceRegistry::snapshotOf</code> [K])</td>
+<td>SMBIOS UUID, board/RAM/disk/GPU seriyalari, MAC, EDID seriya, USB seriya, MachineGuid/machine-id, EK public</td>
+</tr>
+<tr>
+<td><strong>X</strong> (hech qachon)</td>
+<td>yig'ilmaydi</td>
+<td>hostname, foydalanuvchi nomi, fayl yo'llari, Wi-Fi SSID, brauzer tarixi, ro'yxatdan o'tgan dasturlar ro'yxati, ekran tasviri, kontaktlar</td>
+</tr>
+<tr>
+<td><strong>IP</strong> (alohida qoida)</td>
+<td>quyida C.2</td>
+<td>chiqish IP, ichki IP</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ikki variant (egasi tanlaydi, G):</strong>
+- <strong>V1 (tavsiya):</strong> H sinf faqat xesh. Panelda "qaysi disk almashdi" ko'rinmaydi, faqat "disk0 o'zgardi"; hisob-kitob va drift uchun yetarli.
+- <strong>V2 (egasi talabiga to'liq):</strong> H sinf xom qiymatlari <strong>maydon darajasida shifrlab</strong> (envelope: KMS/HSM kalit) saqlanadi, ochish faqat superadmin (audit jim, memory qarori) va qo'llab-quvvatlash nizosi uchun, saqlash muddati cheklangan (C.5). Xavf: baza sizib chiqsa xom seriyalar + PINFL bog'lanishi = to'liq shaxsiy ma'lumot sizishi.</p>
+<h3 id="c2-real-ip-manzillar">C.2. Real IP manzillar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maqsad</th>
+<th>Qanday</th>
+<th>Saqlash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Chiqish (public) IP</strong></td>
+<td>ilova aytmaydi: <strong>server ko'radi</strong> (gateway ulanishidan, sayt so'rovidan); ilova yolg'on aytishi mumkin, shuning uchun server ko'rgani asos</td>
+<td>IP + ASN + mamlakat; har ulanish/uzilishda jurnal; saqlash muddati panelda</td>
+</tr>
+<tr>
+<td><strong>Ichki (LAN) IP</strong></td>
+<td>ilova <code>GetAdaptersAddresses</code> / <code>getifaddrs</code> / <code>ip -j addr</code> dan o'qib yuboradi (RFC1918, link-local, ULA)</td>
+<td>xom qiymat qisqa muddat (tavsiya 30 kun: xavf tahlili), keyin <code>/24</code> prefiks + xesh; <strong>shlyuz, DNS, SSID yuborilmaydi</strong></td>
+</tr>
+<tr>
+<td>Nima uchun</td>
+<td>NAT orqasida ko'p qurilma bir IP'da: ichki subnet + chiqish IP juftligi "bir uy/ofis" ni ko'rsatadi; kompyuter ichki IP'si keskin o'zgarsa signal</td>
+<td></td>
+</tr>
+<tr>
+<td>Cheklov</td>
+<td>ichki IP <strong>soxtalashtiriladi</strong> (ilova yuboradi) va tarmoq topologiyasini ochadi: faqat signal</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c3-inventar-json-sxemasi-dk-inv-1-02-64-dk-reg-1-ni-kengaytiradi">C.3. Inventar JSON sxemasi <code>dk-inv-1</code> (02 §6.4 <code>dk-reg-1</code> ni kengaytiradi)</h3>
+<p><code>dk-reg-1</code> dagi <code>params_hashed</code> va <code>signals</code> ni <strong>almashtirmaydi</strong>; reg paytida ham, keyin har ishga tushishda (va o'zgarish bo'lganda) <code>POST /dk/v1/inventory</code> (imzolangan) yuboradi. Maydon sinflari: <code>r</code> = xom, <code>h</code> = mijoz xeshi.</p>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;dk-inv-1&quot;,
+  &quot;device&quot;: &quot;&lt;reg device_id, 32 hex&gt;&quot;,
+  &quot;seq&quot;: 17,
+  &quot;collected_at&quot;: &quot;2026-11-26T09:12:00Z&quot;,
+  &quot;platform&quot;: {&quot;os&quot;: &quot;windows&quot;, &quot;os_ver&quot;: &quot;10.0.26100&quot;, &quot;os_edition&quot;: &quot;Pro&quot;, &quot;arch&quot;: &quot;arm64&quot;, &quot;kernel&quot;: &quot;10.0.26100.1&quot;},
+  &quot;app&quot;: {&quot;version&quot;: &quot;1.2.3&quot;, &quot;build&quot;: &quot;abc123&quot;},
+  &quot;tpm&quot;: {&quot;present&quot;: true, &quot;spec&quot;: &quot;2.0&quot;, &quot;manufacturer&quot;: &quot;IFX&quot;, &quot;fw_hash&quot;: &quot;&lt;h&gt;&quot;, &quot;ek_hash&quot;: &quot;&lt;h&gt;&quot;, &quot;ek_cert_chain_ok&quot;: null,
+          &quot;pcr_quote_ok&quot;: null, &quot;kind&quot;: &quot;discrete|firmware|virtual&quot;},
+  &quot;firmware&quot;: {&quot;vendor&quot;: &quot;&lt;r&gt;&quot;, &quot;version&quot;: &quot;&lt;r&gt;&quot;, &quot;date&quot;: &quot;&lt;r&gt;&quot;, &quot;uefi&quot;: true, &quot;secure_boot&quot;: true, &quot;smbios_uuid&quot;: &quot;&lt;h&gt;&quot;},
+  &quot;board&quot;: {&quot;vendor&quot;: &quot;&lt;r&gt;&quot;, &quot;model&quot;: &quot;&lt;r&gt;&quot;, &quot;serial&quot;: &quot;&lt;h&gt;&quot;, &quot;chassis_type&quot;: &quot;laptop&quot;},
+  &quot;cpu&quot;: {&quot;vendor&quot;: &quot;&lt;r&gt;&quot;, &quot;model&quot;: &quot;&lt;r&gt;&quot;, &quot;family_model_stepping&quot;: &quot;6-186-2&quot;, &quot;cores&quot;: 14, &quot;threads&quot;: 20, &quot;id_hash&quot;: &quot;&lt;h&gt;&quot;},
+  &quot;gpu&quot;: [{&quot;vendor_id&quot;: &quot;10de&quot;, &quot;device_id&quot;: &quot;2684&quot;, &quot;name&quot;: &quot;&lt;r&gt;&quot;, &quot;vram_mb&quot;: 24576, &quot;serial&quot;: &quot;&lt;h&gt;&quot;}],
+  &quot;ram&quot;: {&quot;total_mb&quot;: 32768, &quot;modules&quot;: [{&quot;slot&quot;: &quot;DIMM_A1&quot;, &quot;mfr&quot;: &quot;&lt;r&gt;&quot;, &quot;part&quot;: &quot;&lt;r&gt;&quot;, &quot;size_mb&quot;: 16384, &quot;speed&quot;: 5600, &quot;serial&quot;: &quot;&lt;h&gt;&quot;}]},
+  &quot;storage&quot;: [{&quot;idx&quot;: 0, &quot;system&quot;: true, &quot;type&quot;: &quot;ssd|hdd|nvme|usb|virtual&quot;, &quot;bus&quot;: &quot;nvme&quot;, &quot;model&quot;: &quot;&lt;r&gt;&quot;, &quot;size_gb&quot;: 953, &quot;serial&quot;: &quot;&lt;h&gt;&quot;, &quot;wwn&quot;: &quot;&lt;h&gt;&quot;}],
+  &quot;network&quot;: {
+    &quot;adapters&quot;: [{&quot;kind&quot;: &quot;ethernet|wifi|virtual|vpn|bluetooth&quot;, &quot;mac_hash&quot;: &quot;&lt;h&gt;&quot;, &quot;perm_mac_hash&quot;: &quot;&lt;h&gt;&quot;, &quot;up&quot;: true, &quot;virtual&quot;: false}],
+    &quot;lan&quot;: [{&quot;ip&quot;: &quot;192.168.1.23&quot;, &quot;prefix&quot;: 24}],
+    &quot;lan_hash&quot;: &quot;&lt;h&gt;&quot;
+  },
+  &quot;displays&quot;: [{&quot;mfr&quot;: &quot;DEL&quot;, &quot;product&quot;: &quot;&lt;r&gt;&quot;, &quot;size_cm&quot;: [53, 30], &quot;res&quot;: &quot;2560x1440&quot;, &quot;serial&quot;: &quot;&lt;h&gt;&quot;}],
+  &quot;peripherals&quot;: [{&quot;class&quot;: &quot;usb&quot;, &quot;vid&quot;: &quot;046d&quot;, &quot;pid&quot;: &quot;c52b&quot;, &quot;serial&quot;: &quot;&lt;h&gt;&quot;}],
+  &quot;virt&quot;: {&quot;hypervisor_bit&quot;: false, &quot;vendor_class&quot;: &quot;oem|vm|unknown&quot;, &quot;container&quot;: false, &quot;remote_session&quot;: false, &quot;emulation&quot;: &quot;none|rosetta|prism&quot;},
+  &quot;ids&quot;: {&quot;machine_guid&quot;: &quot;&lt;h&gt;&quot;, &quot;machine_id&quot;: &quot;&lt;h&gt;&quot;},
+  &quot;sig&quot;: &quot;&lt;TPM/AK imzosi: ob-dk-inv-v1|device|seq|sha256(kanonik JSON)&gt;&quot;
+}
+</code></pre>
+<p>Qoidalar: (1) imzo bilan; <code>seq</code> monoton (replay yo'q); (2) maydon ro'yxati serverda <strong>allowlist</strong> (noma'lum maydon rad, X sinf kelsa rad); (3) hajm limiti (masalan 64 KB); (4) <code>lan[].ip</code> xom faqat C.2 muddati ichida; (5) server o'zi qo'shadi: chiqish IP, ASN, vaqt, RTT; (6) mijoz yolg'on yuborishi mumkin, shuning uchun inventar <strong>hech qachon identifikatsiya</strong> emas, drift/signal.</p>
+<h3 id="c4-drift-siyosati-hard-soft">C.4. Drift siyosati: hard / soft</h3>
+<p>Qaror yagona: <code>DeviceRegistry::register()</code> / <code>drift()</code> [K] — o'zgarmaydi; faqat desktop uchun parametrlar ro'yxati kengayadi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sinf</th>
+<th>Parametrlar</th>
+<th>O'zgarsa</th>
+<th>Natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hard</strong></td>
+<td>TPM EK (<code>ek_hash</code>), anakart, SMBIOS UUID, CPU, tizim disk (idx 0), TPM ishlab chiqaruvchi, <code>os_family</code>/<code>arch</code></td>
+<td><strong>EK o'zgarsa = yangi <code>device_id</code></strong> (reg fingerprint EK'dan), eski yozuv tegilmaydi; shu bilan qolgan hard parametrlar eski klasterga mos bo'lsa -&gt; <strong>"EK almashtirish/klon" signali: yangi qurilma ham, eski ham karantin</strong>. EK bir xil, lekin anakart/UUID/CPU o'zgardi -&gt; <strong>soxtalashtirish urinishi (VM-klon, TPM ko'chirish, relay)</strong></td>
+<td><code>status = quarantined</code> (mavjud holat [K], sabab majburiy, jurnal zanjiri); yangi ovoz berilmaydi; panelda <strong>"Karantin" ko'rinishi</strong></td>
+</tr>
+<tr>
+<td><strong>Soft</strong></td>
+<td>GPU, qo'shimcha disk, RAM qo'shish/almashtirish, ekran, USB, adapter soni, ichki IP, OS yangilanishi, BIOS versiya</td>
+<td>flag: <code>drift_count++</code>, jurnal; blok yo'q</td>
+<td>24 soatda N dan ko'p (soft burst, panelda) yoki hard bilan birga bo'lsa <strong>hard ga ko'tariladi</strong></td>
+</tr>
+<tr>
+<td><strong>Signal</strong></td>
+<td>virt belgilari, remote session, MAC, machine-id, MachineGuid</td>
+<td>yozuv; qaror emas</td>
+<td>xavf bahosi (RiskSignals [K])</td>
+</tr>
+</tbody>
+</table></div>
+<p>Eslatma (02 bilan moslik): 02 §6.3 da <code>ram_gb</code> hard edi, kod <code>HARD_DESKTOP</code> ham <code>ram</code>, <code>screen</code>, <code>serial</code>, <code>os</code>, <code>model</code> ni o'z ichiga oladi [K] <code>DeviceRegistry.php:54</code>. Egasi endi "RAM qo'shish/GPU almashtirish/disk = flag" dedi, shuning uchun <strong><code>ram</code>, <code>screen</code>, GPU, ikkilamchi disk soft ga o'tkazilishi</strong> kerak: <code>HARD_DESKTOP</code> ro'yxatini kengaytirilgan sinflarga moslash (06 vazifa). Hozircha kodga tegilmagan.</p>
+<p><strong>Karantin "alohida taqdim":</strong> <code>quarantined</code> qurilma uchun panelda alohida bo'lim: (1) qurilma kartasi (reg raqami, trust, hard/soft drift tarixi: <strong>nima o'zgardi, qachon</strong>, eski/yangi xesh); (2) shu qurilmadan berilgan <strong>ovozlar soni va hisoblar</strong> (<code>vote_device_votes</code>, <code>vote_device_accounts</code> [K]; kim qaysi tashabbusga — <strong>yo'q</strong>, ovoz siri 03 §9); (3) bog'liq hisoblar va IP tarixi; (4) amallar: qayta faollashtirish (superadmin), bloklash, qurilmani uzish. Karantindan <strong>oldingi</strong> ovozlar avtomatik bekor qilinmaydi (qaror egasida, G, 5); ular <code>device_quarantined</code> bayrog'i bilan hisobotda alohida sanaladi.</p>
+<h3 id="c5-huquqiy-va-maxfiylik-xavf-ochiq">C.5. HUQUQIY va MAXFIYLIK (xavf ochiq)</h3>
+<p>Egasining talabi bajariladi, lekin quyidagi xavflar bor va yozib qo'yiladi:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Xavf</th>
+<th>Izoh</th>
+<th>Tadbir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bunday to'liq inventar + ichki IP + hisob bog'lanishi <strong>shaxsiy ma'lumotga yaqin/shaxsiy ma'lumot</strong></td>
+<td>OneID/PINFL bilan bog'langan qurilma ma'lumoti shaxsga tegishli; qonunda "qurilma identifikatori" so'zi yo'q, lekin "aniqlash imkonini beradigan axborot" ta'rifi qo'llanadi (ZRU-547, 4-modda) [F] lex.uz/docs/4831939</td>
+<td>02 §7 ga to'liq havola; yurist tasdig'i <strong>majburiy</strong></td>
+</tr>
+<tr>
+<td>Rozilik</td>
+<td>o'rnatishda aniq, tasdiqlanadigan (21-modda)</td>
+<td><strong>Rozilik matni</strong> (qisqa, uz/oz/ru/kp): nima o'qiladi (ro'yxat), nima uchun (ovoz yaxlitligi), nima yuboriladi (xom/xesh), qancha saqlanadi, kim ko'radi, qanday o'chirtirish; rozilik berilmasa ilova ishlamaydi (ovoz = telefon ilovasi orqali)</td>
+</tr>
+<tr>
+<td>Maqsad cheklangan</td>
+<td>faqat ovoz yaxlitligi, marketing/boshqa maqsad yo'q</td>
+<td>texnik chegara: allowlist maydon, X sinf yo'q</td>
+</tr>
+<tr>
+<td>Saqlash muddati</td>
+<td>cheksiz emas</td>
+<td>tavsiya [T]: xom ichki IP 30 kun; chiqish IP/ASN jurnali 12 oy; inventar tarixi mavsum + 1 yil; xom seriyalar (V2) mavsum tugagach o'chirish yoki yo'q qilinadi; reestr yozuvi (EK xeshi) o'zgarmas bo'lgani uchun uzoq (xeshdir)</td>
+</tr>
+<tr>
+<td>Minimizatsiya</td>
+<td>to'plamni kamaytirish: V1 (xesh)</td>
+<td>C.1; yig'ish ro'yxati yurist bilan qisqartirilishi mumkin</td>
+</tr>
+<tr>
+<td>Joylashuv</td>
+<td>O'zbekiston DM (27-1-modda biometrikaga, qolganiga ehtiyot)</td>
+<td>barcha reyestr va jurnal DM'da</td>
+</tr>
+<tr>
+<td>Foydalanuvchi huquqi</td>
+<td>ko'rish, o'chirish (qurilmani uzish)</td>
+<td>kabinetda "mening kompyuterlarim": nima yuborilgani, uzish tugmasi; uzishda ovoz hisobi saqlanadi (limit teshigi bo'lmasligi uchun reg yozuvi o'chmaydi, faqat bog'lanish)</td>
+</tr>
+<tr>
+<td>Superadmin</td>
+<td>to'liq ko'radi, ogohlantirishsiz (memory qarori)</td>
+<td>audit jim yoziladi; huquqiy tomondan ichki nazorat tavsiya</td>
+</tr>
+<tr>
+<td>Sizish</td>
+<td>xom seriyalar + PINFL</td>
+<td>V1 afzal; V2 da KMS, maydon shifri, kirish jurnali</td>
+</tr>
+<tr>
+<td>Qo'shimcha qurilmalar (USB, ekran)</td>
+<td>ba'zi USB ma'lumotlar shaxsiy (telefon, naushnik modeli)</td>
+<td>faqat VID/PID + xesh; qurilma nomi (marketing nomi) yuborilmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="d-yuklab-olish-reyestri">D. YUKLAB OLISH REYESTRI</h2>
+<h3 id="d1-tamoyil">D.1. Tamoyil</h3>
+<p><strong>O'rnatgich fayli umumiy</strong> (hamma uchun bir xil, bitta SHA-256, bitta imzo): shaxsiylashtirilgan o'rnatgich (har foydalanuvchiga alohida imzolangan fayl) xavfli (imzolash kaliti har safar ishlatiladi/oqadi), qimmat (million nusxa, imzo/notarizatsiya kvotasi, kesh yo'q) va soxtalashtirishga qarshi foydasiz (server TPMga ishonadi, fayl tarkibiga emas). Foydalanuvchi bilan bog'lash <strong>ikki qadam</strong>:
+1. <strong>Yuklash tokeni</strong> (user-bound, bir martalik): kim, qachon, qayerdan yuklaganini yozadi va yuklashni cheklaydi (reyestr).
+2. <strong>Juftlash kodi</strong> (ilova birinchi ishga tushganda): OneID sessiyasidagi foydalanuvchi ilovani <strong>o'zi</strong> bog'laydi; kod bir martalik, yuklash yozuviga bog'langan.</p>
+<h3 id="d2-oqim">D.2. Oqim</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qadam</th>
+<th>Server yozadi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Foydalanuvchi ovoz blokida "Ilovani yuklab oling" bosadi (OneID sessiyasi bor)</td>
+<td><code>desktop_downloads</code> qatori (<code>status=issued</code>), <strong>bir martalik yuklash tokeni</strong> (192 bit; faqat SHA-256 saqlanadi)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>GET /desktop/download/&lt;token&gt;</code>: server tokenni atomik sarflaydi (<code>UPDATE ... WHERE used_at IS NULL AND expires_at &gt; now()</code> — <code>VotePaths::consume</code> uslubi [K]), OS/arxitektura bo'yicha fayl tanlaydi, qisqa muddatli imzolangan URL (CDN/obyekt ombor) beradi</td>
+<td><code>served_at</code>, <code>file_name</code>, <code>file_sha256</code>, <code>app_version</code>, bayt</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Foydalanuvchi o'rnatadi, ilova birinchi ishga tushadi</td>
+<td>ilova <code>install_nonce</code> (02 §6.4) yuboradi: <code>installed_at</code> (yuklash qatoriga hali bog'lanmagan)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Ilova ro'yxatdan o'tadi (reg ID)</td>
+<td><code>registered_at</code>, <code>device_id</code> (qatorga yo'q, bog'lash pastda)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Juftlash:</strong> ilova "Saytga qayting, 'Ulash' ni bosing" deydi; sayt (OneID) 6 xonali bir martalik kodni beradi (05 §3.3), kod <strong>foydalanuvchining eng so'nggi ochiq yuklash qatoriga</strong> (<code>download_id</code>) bog'lanadi; ilova kodni qurilma imzosi bilan serverga yuboradi</td>
+<td><code>paired_at</code>, <code>user_ref &lt;-&gt; device_id &lt;-&gt; download_id</code>; kod sarflanadi</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Birinchi doimiy aloqa (ready), birinchi ovoz</td>
+<td><code>first_contact_at</code>, <code>first_vote_at</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Agar foydalanuvchi o'rnatgichni boshqa manbadan (do'st, umumiy havola) olgan bo'lsa: <code>download_id</code> bo'sh, <code>source_unknown=true</code>. Bu normal (fayl umumiy), reyestr buni statistika sifatida ko'rsatadi, xavf emas.</p>
+<h3 id="d3-jadval-sxemasi-taklif-nomlar-shartli">D.3. Jadval sxemasi (taklif, nomlar shartli)</h3>
+<p><code>desktop_downloads</code> (har yuklash urinishi):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ustun</th>
+<th>Tur</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>uuid PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>acct_ref</code></td>
+<td>text</td>
+<td>hisob ma'lumotnomasi (<code>vote_paths.acct_ref</code> kabi, PINFL emas)</td>
+</tr>
+<tr>
+<td><code>requested_at</code>, <code>served_at</code>, <code>expires_at</code>, <code>used_at</code></td>
+<td>timestamptz</td>
+<td>token muddati va sarflanishi</td>
+</tr>
+<tr>
+<td><code>token_hash</code></td>
+<td>char(64) UNIQUE</td>
+<td>bir martalik yuklash tokeni SHA-256</td>
+</tr>
+<tr>
+<td><code>ip</code>, <code>asn</code>, <code>country</code></td>
+<td>inet, int, char(2)</td>
+<td>yuklagan IP</td>
+</tr>
+<tr>
+<td><code>user_agent</code>, <code>browser</code>, <code>browser_ver</code>, <code>ua_os</code>, <code>ua_arch</code></td>
+<td>text</td>
+<td>UA + UA-CH</td>
+</tr>
+<tr>
+<td><code>browser_device_id</code></td>
+<td>text</td>
+<td>brauzer qurilma ID: mavjud <code>DeviceIdentity</code> (<code>ob_did</code>) / <code>vote_devices</code> [K]</td>
+</tr>
+<tr>
+<td><code>browser_fp</code></td>
+<td>text</td>
+<td>brauzer fingerprint xeshi (mavjud web signallari [K] <code>DeviceSignals</code>)</td>
+</tr>
+<tr>
+<td><code>session_hash</code></td>
+<td>char(64)</td>
+<td>sayt sessiyasi xeshi (<code>VotePaths</code> bilan bir xil [K])</td>
+</tr>
+<tr>
+<td><code>lang</code>, <code>referrer</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>app_os</code>, <code>app_arch</code>, <code>app_channel</code></td>
+<td>text</td>
+<td><code>windows/macos/linux</code>, <code>x64/arm64</code>, <code>stable/pilot</code></td>
+</tr>
+<tr>
+<td><code>app_version</code>, <code>file_name</code>, <code>file_sha256</code></td>
+<td>text</td>
+<td>qaysi fayl berildi</td>
+</tr>
+<tr>
+<td><code>installer_sig</code></td>
+<td>text</td>
+<td>imzo/notarizatsiya holati (build metama'lumoti)</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>text</td>
+<td><code>issued | downloaded | installed | registered | paired | active | expired | abused</code></td>
+</tr>
+<tr>
+<td><code>installed_at</code>, <code>registered_at</code>, <code>paired_at</code>, <code>first_contact_at</code>, <code>first_vote_at</code></td>
+<td>timestamptz</td>
+<td><strong>funnel</strong></td>
+</tr>
+<tr>
+<td><code>device_id</code></td>
+<td>char(32) NULL</td>
+<td>juftlangach registr <code>device_id</code> (FK-mantiq; registr jadvali o'zgarmas [K])</td>
+</tr>
+<tr>
+<td><code>source_unknown</code></td>
+<td>bool</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>desktop_pair_codes</code>: <code>code_hash</code>, <code>acct_ref</code>, <code>download_id NULL</code>, <code>expires_at</code>, <code>used_at</code>, <code>attempts</code> (5 daqiqa, brute-force limiti).
+Registr (<code>vote_device_registry</code>) va yuklash reyestri <strong>alohida</strong>: reyestr o'zgarmas (trigger [K]), yuklash reyestri kuzatuv jadvali.</p>
+<h3 id="d4-funnel-hisob-kitob-uchun-01-44-ga-ulanadi">D.4. Funnel (hisob-kitob uchun, 01 §4.4 ga ulanadi)</h3>
+<p><code>ko'rsatildi (blok)</code> -&gt; <code>bosildi</code> -&gt; <code>yuklandi</code> -&gt; <code>ishga tushdi (installed)</code> -&gt; <code>ro'yxatdan o'tdi</code> -&gt; <code>juftlandi</code> -&gt; <code>birinchi aloqa</code> -&gt; <code>birinchi ovoz</code>. Har bosqich o'tish foizi, OS/brauzer/arxitektura bo'yicha, vaqt (median) — panelda. Bu 01 dagi kutilgan 40-65% muvaffaqiyatni <strong>o'lchaydi</strong> (taxmin o'rniga haqiqiy).</p>
+<h3 id="d5-panel-bolimi">D.5. Panel bo'limi</h3>
+<p><code>/control/vote/desktop/downloads</code> [T]: ro'yxat (filtr: sana, OS, arxitektura, brauzer, versiya, holat, <code>source_unknown</code>, IP/ASN, foydalanuvchi, <code>device_id</code>), funnel diagramma, yuklash anomaliyalari (bir user &gt; N yuklash/kun, bir IP ko'p user, SHA-256 mos kelmasligi hisobotlari), eksport (CSV, audit bilan). Sozlamalar paneldan: token muddati (tavsiya 15 daq), max yuklash/user/kun, kod urinishi limiti, saqlash muddati, minimal versiya. <strong>Panel qo'llanmasi yangilanishi shart</strong> (memory: har panel o'zgarishida).</p>
+<h3 id="d6-tarqatish-xavfsizligi-soxta-ornatgichlar">D.6. Tarqatish xavfsizligi, soxta o'rnatgichlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tahdid</th>
+<th>Chora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Soxta o'rnatgich / phishing sayt</td>
+<td>faqat rasmiy domen (<code>openbudget.uz/app</code>); sahifada SHA-256 va imzo ko'rsatilgan; kod imzolash (OV/EV/Artifact Signing, Apple Developer ID); domen monitoringi va takedown; ilova faqat pinned <code>gw.&lt;domen&gt;</code> ga ulanadi</td>
+</tr>
+<tr>
+<td>Soxta ilova ovoz beradi</td>
+<td>server TPM/EK va imzoga ishonadi: <strong>reg bo'lmaydi</strong> (04 #11); lekin foydalanuvchini aldab OneID parolini olishi mumkin: ilova hech qachon OneID parolini so'ramaydi</td>
+</tr>
+<tr>
+<td>Yuklash tokenini ko'chirish</td>
+<td>bir martalik, qisqa muddat, user-bound; ko'chirilsa baribir umumiy fayl (zarar yo'q), faqat reyestrda boshqa user yozuvi sarflanadi</td>
+</tr>
+<tr>
+<td>Fayl tarkibi almashtirilgan (CDN)</td>
+<td>yuklashdan keyin SHA-256 (ilova ichida o'z-o'zini tekshirish), imzo, SmartScreen/Gatekeeper</td>
+</tr>
+<tr>
+<td>Ommaviy yuklash (bot)</td>
+<td>rate limit, captcha/PoW (mavjud <code>ProofOfWork</code> [K] uslubi), OneID sessiyasi shart</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="e-sayt-ilova-server-oqimi-egasining-4-qadami">E. SAYT &lt;-&gt; ILOVA &lt;-&gt; SERVER oqimi (egasining 4-qadami)</h2>
+<h3 id="e1-ovoz-bloki-holatlari">E.1. Ovoz bloki holatlari</h3>
+<p>Sayt "kompyuterdan ovoz" blokida server holatini so'raydi (<code>GET /{lang}/cabinet/vote/{id}/device/status</code>, 05 §5, har 2-5 s). Holatlar:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Holat</th>
+<th>Shart (server tomonda)</th>
+<th>Sayt ko'rsatadi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DESKTOP_NOT_INSTALLED</code></td>
+<td>foydalanuvchining juftlangan faol desktop qurilmasi yo'q</td>
+<td><strong>ovoz tugmasi yo'q</strong>; "Ilovani yuklang va o'rnating" + yuklash tugmasi (D)</td>
+</tr>
+<tr>
+<td><code>DESKTOP_NOT_PAIRED</code></td>
+<td>o'rnatilgan/yuklangan, lekin bu hisobga juftlanmagan</td>
+<td>"Ilova o'rnatilgan, ulash kodini kiriting" + kod/deep link</td>
+</tr>
+<tr>
+<td><code>DESKTOP_OFFLINE</code></td>
+<td>juftlangan qurilma bor, presence yo'q</td>
+<td>"Ilovani ishga tushiring" (+ diagnostika)</td>
+</tr>
+<tr>
+<td><code>DESKTOP_QUARANTINED</code> / <code>REVOKED</code> / <code>LIMIT</code></td>
+<td>registr holati yoki 5/mavsum</td>
+<td>tegishli matn; ovoz yo'q</td>
+</tr>
+<tr>
+<td><code>DESKTOP_OUTDATED</code></td>
+<td><code>app_version &lt; min</code></td>
+<td>"Ilovani yangilang"</td>
+</tr>
+<tr>
+<td><code>DESKTOP_READY</code></td>
+<td>presence jonli, qurilma <code>active</code>, drift hard yo'q, limit bor</td>
+<td><strong>ovoz tugmasi faol</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Qaysi qurilma "shu brauzer bilan bir kompyuterda": (1) mahalliy port/deep link (qulaylik, ishonchsiz, 03 §3); (2) ishonchli yo'l: ovoz boshlanganda sayt <strong>sessiya-bog'liq nonce</strong> beradi, ilova uni kanal orqali TPM imzosi bilan serverga qaytaradi; server "bu sessiya shu qurilmaga bog'landi" deb yozadi. Safari/LNA rad etilsa kod yoki deep link ishlaydi.</p>
+<h3 id="e2-qadamlar">E.2. Qadamlar</h3>
+<ol>
+<li>Foydalanuvchi ovoz tugmasini bosadi (<code>DESKTOP_READY</code>).</li>
+<li>Sayt <code>POST .../device/desktop-request</code> yuboradi (initiative, sessiya nonce).</li>
+<li>Server tekshiradi: presence jonli (Redis, fail-closed), qurilma <code>active</code>, <code>quarantined</code> emas, hard drift yo'q, hisob-qurilma bog'lanishi, <code>desktop_enabled</code>, <code>VoteChannelPolicy</code> rejimi.</li>
+<li>Server kanalga <code>want_vote {nonce, initiative_id}</code> yuboradi (05 §4); ilova oynada "Ovoz berasizmi?" ko'rsatadi + OS qulfi.</li>
+<li>Ilova <code>vote_ack</code> yuboradi: <code>sig = ob-dk-vote-v1|N|initiative|device_id|sha256(vote_path)</code>. Imzo TPM'dagi AK/kalit bilan; nonce bir martalik.</li>
+<li>Server <code>dk_ack</code> yozadi (Redis, qisqa TTL), <strong>ovoz URL</strong> (<code>vote_path</code>) yaratadi: <strong>bir martalik, unique, 192 bit tasodifiy, faqat shu user + qurilma reg ID + mavsum + tashabbus + sessiya uchun</strong>. Mavjud <code>VotePaths::issue($acctRef, $initiativeId, $sessionHash, $deviceId, $keyHash)</code> shu bog'lanishlarni saqlaydi [K]; <code>deviceId</code> = desktop reg ID, <code>keyHash</code> = AK kalit xeshi; TTL <code>vote.paths.ttl</code> (tavsiya desktop uchun qisqartirilsin, 2-3 daq, panel).</li>
+<li><strong>URL faqat ilova presence bor bo'lganda beriladi</strong>: presence yo'q = <code>403 device_offline</code>, <code>vote_path</code> yaratilmaydi.</li>
+<li>Sayt URL'ni oladi (<code>APPROVED</code>); foydalanuvchi sahifada ovozni tasdiqlaydi: <code>POST</code> URL'ga <strong>reg ID</strong> (<code>X-DK-Device</code>) bilan.</li>
+<li><strong>Serverning qayta tekshiruvi</strong> (iste'mol paytida, atomik): <code>VotePaths::consume</code> (hisob, tashabbus, sessiya, qurilma, kalit mosligi, muddat, bir martalik) + presence jonli + <code>dk_ack</code> bor va imzosi <code>DeviceRegistry::publicKey($deviceId)</code> bilan mos [K] + qurilma <code>active</code> va <strong>drift holati</strong> (hard yo'q) + qurilma limiti (<code>DeviceGuard::reserve</code>: 5/mavsum, trust bo'yicha kvota) + fuqaro holati (<code>vote_citizen_state</code>/<code>VoteGate::stateRefusal</code>: allaqachon ovoz bergan/annulyatsiya) + telefon 2FA (mavjud <code>PHONE_CONFIRM</code>, 03 §6) + kill-switch.</li>
+<li>Hammasi yaxshi: <code>VoteGate::voteNow</code> -&gt; grant -&gt; Core (Mongo UNIQUE, kvitansiya) -&gt; <code>vote_citizen_state</code> voted, <code>vote_device_votes</code> +1. Javob: kvitansiya.</li>
+<li>Rad bo'lsa: kod (E.4); hisob o'zgarmaydi; URL sarflangan hisoblanadi (qayta urinish uchun yangi so'rov).</li>
+<li>Ovozdan keyin <code>dk_ack</code> o'chadi; ulanish jurnalida ovoz mazmuni yo'q.</li>
+</ol>
+<h3 id="e3-aloqa-uzilsa-va-front-orqali-yuborib-bolmaydi">E.3. Aloqa uzilsa va "front orqali yuborib bo'lmaydi"</h3>
+<ul>
+<li>Aloqa (presence) uzildi: ochiq <code>vote_path</code> va <code>dk_ack</code> bekor; iste'molda presence qayta tekshiriladi: <code>403 device_offline</code>.</li>
+<li>Front'dan to'g'ridan-to'g'ri: <code>POST /vote</code> ni brauzer yoki skript yuborsa, <strong>desktop kanalida server <code>dk_ack</code> (ilova TPM imzosi) bo'lmasa qabul qilmaydi</strong>; ack kalitini brauzer bilmaydi; URL bir martalik va qurilma/sessiyaga bog'liq. <code>VoteChannelPolicy</code> (<code>web | app_qr | off</code> [K]) ga yangi <code>desktop_app</code> rejimi: kompyuterda veb-ovoz yopiladi, faqat ro'yxatdan o'tgan ilova orqali (03 §4; registrda <code>vote.registry.computer_vote = desktop_app_required</code> [K] ishga tushadi).</li>
+<li>Qaror: faqat ilova presence + imzo + registr; brauzer "tarjimon", isbot emas.</li>
+</ul>
+<h3 id="e4-qabulrad-kodlari">E.4. Qabul/rad kodlari</h3>
+<p>Mavjud (saqlanadi [K]): <code>device_limit</code>, <code>device_unidentified</code>, <code>device_registry_blocked</code>, <code>device_quarantined</code>, <code>device_revoked</code>, <code>device_unregistered</code>, <code>computer_closed</code>, <code>phone_*</code>. 05 §5 dagi yangilari: <code>device_offline</code>, <code>dk_proof_missing</code>, <code>app_outdated</code>, <code>desktop_disabled</code>, <code>vote_path_used</code>, <code>nonce_gone</code>. Bu hujjat qo'shadi (shartli): <code>dk_sig_invalid</code> (ack imzosi kalitga mos emas), <code>device_drift_hard</code> (karantinga olinmagan, lekin hard drift kutilmoqda), <code>account_not_paired</code> (hisob-qurilma bog'lanishi yo'q), <code>path_expired</code>, <code>dk_session_mismatch</code> (nonce boshqa sessiyaga). Qabul: <code>200 receipt</code>.</p>
+<h3 id="e5-mavjud-kod-bilan-integratsiya-nuqtalari-k-03-8-05-5-ga-havola">E.5. Mavjud kod bilan integratsiya nuqtalari [K] (03 §8, 05 §5 ga havola)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nuqta</th>
+<th>Fayl</th>
+<th>Qo'shiladigan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registr</td>
+<td><code>src/Modules/Vote/Device/DeviceRegistry.php</code> (<code>register</code>, <code>drift</code>, <code>publicKey</code>, <code>states</code>, <code>setStatus</code>, <code>HARD_DESKTOP</code> satr 54)</td>
+<td>desktop hard/soft sinflari (C.4), inventar snapshot; <code>reg_number</code> bor [K]</td>
+</tr>
+<tr>
+<td>Ovoz yo'li</td>
+<td><code>src/Modules/Vote/Device/VotePaths.php</code> (<code>issue</code>, <code>consume</code>)</td>
+<td>desktop kanalida yaratish sharti: <code>dk_ack</code> + presence; iste'mol sharti: presence + ack imzosi</td>
+</tr>
+<tr>
+<td>Qo'riqchi</td>
+<td><code>Device/DeviceGuard.php</code> (<code>reserve</code>, <code>check</code>), <code>Gate/DeviceGate.php</code>, <code>Device/DeviceMiddleware.php</code></td>
+<td><code>DeviceFacts</code> ga <code>presence</code>, <code>drift_state</code></td>
+</tr>
+<tr>
+<td>Veb attestatsiya (analog)</td>
+<td><code>src/Modules/Vote/Site/DeviceAttestController.php</code></td>
+<td>desktop analogi: <code>desktop-request</code> / <code>device/desktop</code> endpointlari</td>
+</tr>
+<tr>
+<td>Ilova API (analog)</td>
+<td><code>src/Modules/Vote/Api/DeviceRegistryController.php</code></td>
+<td><code>register/begin|finish</code>, <code>inventory</code> (gateway orqali)</td>
+</tr>
+<tr>
+<td>Kanal siyosati</td>
+<td><code>src/Modules/Vote/Channel/VoteChannelPolicy.php</code></td>
+<td><code>desktop_app</code> rejimi</td>
+</tr>
+<tr>
+<td>Gate / Core</td>
+<td><code>src/Modules/Vote/Gate/VoteGate.php</code> (<code>voteNow</code>, <code>stateRefusal</code>)</td>
+<td>presence shart; Core o'zgarmaydi</td>
+</tr>
+<tr>
+<td>Fuqaro holati</td>
+<td><code>src/Modules/Vote/Application/CitizenVoteState.php</code> (<code>vote_citizen_state</code>)</td>
+<td>kanal <code>desktop</code> belgisi; mazmun tegilmaydi</td>
+</tr>
+<tr>
+<td>Telefon 2FA</td>
+<td><code>src/Modules/Vote/Phone/*</code></td>
+<td>o'zgarmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="f-egasi-jarayonidagi-boshliqlar-va-xavflar-halol">F. Egasi jarayonidagi bo'shliqlar va xavflar (halol)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bo'shliq/xavf</th>
+<th>Izoh</th>
+<th>Qoldiq</th>
+<th>Qo'shimcha himoya qatlami</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Kompyuter VM'da/emulyatorda</strong></td>
+<td>VM ichida inventar to'liq "haqiqiy" ko'rinadi; hypervisor belgilarini yashirsa signal yo'q; vTPM sertifikatsiz</td>
+<td><strong>Q</strong></td>
+<td>EK ishlab chiqaruvchi CA allowlist (asosiy); bulut CA kiritilmaydi; PCI passthrough: bitta TPM = bitta reg; IP/ASN bulut belgisi; VM'dan ovoz <code>desktop_soft</code> yoki rad</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Bir haqiqiy kompyuterda ko'p foydalanuvchi</strong></td>
+<td>oila/ofis; yoki firibgar bitta kompyuterdan ko'p hisob</td>
+<td><strong>Q</strong> (limit 5/mavsum)</td>
+<td>qurilma limiti [K], hisoblar soni signali, telefon 2FA (har hisob uchun o'z telefoni)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>TPMsiz kompyuter</strong> (ko'p Win10)</td>
+<td>EK yo'q; dasturiy kalit tekin</td>
+<td><strong>B</strong> (past trust)</td>
+<td><code>desktop_soft</code> kvota 1-2, telefon 2FA, rad variantida ham egasi qarori (G)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Ilovani buzish / o'z ilovasini yozish</strong></td>
+<td>server kodga emas, TPM imzosiga ishonadi</td>
+<td><strong>Y/Q</strong></td>
+<td>AK attestatsiyasi, nonce, ack; patch qilingan ilova haqiqiy TPM'dan imzo olishi mumkin = bitta haqiqiy qurilma (limit 5)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Yuklash reyestri yolg'on bo'lishi</strong></td>
+<td>bot yuklaydi, UA/IP/brauzer fp soxta, o'rnatgich umumiy</td>
+<td><strong>Q</strong> (reyestr = statistika va audit, xavfsizlik chegarasi <strong>emas</strong>)</td>
+<td>reyestrga hech qaysi ovoz qarori tayanmaydi; qarorlar faqat registr + TPM; yuklash anomaliyalari signal</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Inventar soxtalashtirilishi</strong></td>
+<td>ilova yuborgan hamma narsa mijozda qalbaki bo'lishi mumkin (ichki IP, GPU, RAM)</td>
+<td><strong>Q</strong></td>
+<td>identifikatsiya EK'ga; inventar = drift/signal; PCR quote bilan firmware holati (Windows/Linux)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>"Soxtalashtirish imkoni umuman bo'lmasin"</strong></td>
+<td><strong>erishilmaydi</strong> (A.4)</td>
+<td><strong>B</strong></td>
+<td>narxni ko'tarish: har ovoz = haqiqiy apparat + telefon; drift + karantin; ommaviy hujum iqtisodiy ma'nosiz</td>
+</tr>
+<tr>
+<td>8</td>
+<td>RDP / masofaviy boshqarish</td>
+<td>boshqa odamning kompyuteridan ovoz</td>
+<td><strong>B</strong></td>
+<td>OS qulfi/Hello, telefon 2FA, <code>SM_REMOTESESSION</code> signal (04 #10)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>TPM-relay (uzoq haqiqiy TPM)</td>
+<td>imzo uzoqdan</td>
+<td><strong>B</strong></td>
+<td>RTT/IP signali, qisqa nonce oynasi (04 #7)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>EK allowlist xatosi / imzo kaliti</td>
+<td>eng og'ir yagona nuqtalar</td>
+<td><strong>Q</strong></td>
+<td>HSM, ikki kishilik tasdiq, rotatsiya (04 #14)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Maxfiylik/huquqiy</td>
+<td>C.5</td>
+<td>—</td>
+<td>yurist tasdig'i, rozilik, V1 xesh</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Yuklash tokeni bilan foydalanuvchi shaxsi isbotlanadi deb o'ylash</td>
+<td>token faqat yuklashga</td>
+<td>—</td>
+<td>shaxs = OneID + juftlash kodi</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Karantin noto'g'ri ishlashi (haqiqiy foydalanuvchi RAM almashtirdi)</td>
+<td>soft/hard chegarasi noto'g'ri</td>
+<td>—</td>
+<td>soft = flag; hard faqat EK/anakart/CPU/tizim disk; qo'llab-quvvatlash orqali tiklash (qurilma uzish + kutish)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tavsiya etilgan qo'shimcha qatlamlar:</strong> (1) telefon 2FA majburiy; (2) reg tezligi anomaliyasi (bir ASN/IP ko'p yangi reg); (3) ovoz ritmi (bir qurilmadan ketma-ket ko'p hisob); (4) bulut/proksi IP signali; (5) EK sertifikati qamrovi statistikasi (PoC); (6) kill-switch va masofaviy <code>revoke</code>; (7) bug bounty va pentest (06).</p>
+<hr />
+<h2 id="g-egasi-qarorlari-va-tayyorgarlik-vazifalari">G. Egasi qarorlari va tayyorgarlik vazifalari</h2>
+<h3 id="g1-qarorlar-egasi">G.1. Qarorlar (egasi)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qaror</th>
+<th>Tavsiya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Inventar variantlari: V1 (faqat xesh) yoki V2 (xom, shifrlangan)</td>
+<td>V1; V2 faqat aniq ehtiyoj bo'lsa va yurist ruxsati bilan</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ichki IP xom saqlash muddati (30 kun?) va <code>/24</code> ga qisqartirish</td>
+<td>30 kun</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Chiqarish tartibi: Windows -&gt; macOS -&gt; Linux (egasi) yoki Windows -&gt; Linux -&gt; macOS (00)</td>
+<td>Windows birinchi; ikkinchisini PoC'dan keyin</td>
+</tr>
+<tr>
+<td>4</td>
+<td>TPMsiz/Win10: rad yoki <code>desktop_soft</code> (kvota 1-2)</td>
+<td>cheklangan holat</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Karantindan oldingi ovozlar: tegilmaydi yoki ko'rib chiqishga yuboriladi</td>
+<td>tegilmaydi, alohida sanaladi</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Desktop ovozi majburiymi (<code>desktop_app_required</code>) yoki ixtiyoriy</td>
+<td>ixtiyoriy pilot, keyin majburiy</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Yuklash tokeni muddati, max yuklash/kun</td>
+<td>15 daq, 5/kun</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Hard/soft ro'yxati (ram/screen/GPU soft ga o'tishi)</td>
+<td>C.4</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Windows minimal versiya (Win10 22H2 + Win11)</td>
+<td>B.2</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Rozilik matni va saqlash muddatlari yurist tasdig'i</td>
+<td>majburiy</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Imzolash: Artifact Signing yoki OV/EV, Apple Developer hisobi kim nomida</td>
+<td>06 §3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="g2-tayyorgarlik-vazifalari-poc-bilan-06-e0-ga-qoshimcha">G.2. Tayyorgarlik vazifalari (PoC bilan, 06 E0 ga qo'shimcha)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Vazifa</th>
+<th>Natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PoC-A: 10-20 xil kompyuterda EK sertifikati qamrovi (Intel PTT, AMD fTPM, Infineon, STM, Snapdragon ARM64) va Windows <code>ActivateCredential</code></td>
+<td>statistika, stack tanlovi</td>
+</tr>
+<tr>
+<td>PoC-B: <code>InventoryProbe</code> har OS'da (A jadvallari), root'siz/root bilan o'qiladigan maydonlar ro'yxati</td>
+<td>haqiqiy o'qiladigan maydonlar matritsasi</td>
+</tr>
+<tr>
+<td>PoC-C: <code>dk-inv-1</code> imzo + server allowlist + drift (hard/soft) 20 kompyuterda: tabiiy drift darajasi (yangilanish, dock, VPN)</td>
+<td>soxta ijobiy karantin foizi</td>
+</tr>
+<tr>
+<td>PoC-D: yuklash reyestri + juftlash kodi (<code>desktop_downloads</code>) prototipi: funnel o'lchash</td>
+<td>haqiqiy muvaffaqiyat foizi</td>
+</tr>
+<tr>
+<td>PoC-E: bir martalik URL + <code>dk_ack</code> + <code>VotePaths</code> presence sharti (e2e: ack yo'q = ovoz yo'q)</td>
+<td>03/05 mezonlari</td>
+</tr>
+<tr>
+<td>Hujjat/qo'llanma: rozilik matni (4 til), panel qo'llanmasi, IT admin hujjati</td>
+<td>yurist tasdig'iga</td>
+</tr>
+<tr>
+<td>Panel: yuklash reyestri, karantin ko'rinishi, sozlamalar (hammasi paneldan)</td>
+<td>E9 ga qo'shimcha</td>
+</tr>
+<tr>
+<td>Kod o'zgarishlari (hozir QILINMAGAN): <code>HARD_DESKTOP</code> qayta tasnifi, <code>desktop_downloads</code> migratsiyasi, <code>desktop_app</code> rejimi</td>
+<td>E8 ga qo'shimcha</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="qisqa-xulosa">Qisqa xulosa</h2>
+<ol>
+<li><strong>Mutlaq o'zgarmas parametr yo'q</strong>; apparat TPM EK + ishlab chiqaruvchi CA zanjiri eng yaqini, qolganlari drift uchun to'plam (A).</li>
+<li><strong>Windows uchun bitta ilova</strong> (x64+ARM64, Win10 22H2+Win11, TPMsiz = cheklangan rejim); macOS va Linux alohida o'rnatgich, umumiy yadro (B).</li>
+<li>To'liq inventar yig'iladi; seriyalar xeshlanadi (V1) yoki shifrlanadi (V2); hard o'zgarish = karantin, soft = flag; <strong>huquqiy xavf ochiq</strong> va yurist tasdig'i shart (C).</li>
+<li><strong>Yuklash reyestri</strong> + funnel; o'rnatgich umumiy, bog'lash juftlash kodi bilan (D).</li>
+<li><strong>Ovoz:</strong> presence bor bo'lsa bir martalik unique URL, ilova imzolangan tasdiq, serverning qayta tekshiruvi; front orqali yuborib bo'lmaydi (E).</li>
+<li>"Soxtalashtirish imkoni umuman yo'q" talabi <strong>erishilmaydi</strong>: narx ko'tariladi, qoldiq xavf yuqorida yozilgan (F).</li>
+</ol>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>02-06 hujjatlar va ularning manbalari (Windows 10 hayot sikli, TPM tavsiyalari, Get-TpmEndorsementKeyInfo, tpm2-tools, Apple Secure Enclave/App Attest, lex.uz ZRU-547).</li>
+<li>macOS Intel qo'llab-quvvatlashi tugashi (Tahoe 26 oxirgi): https://www.techradar.com/computing/mac-os/its-official-your-intel-mac-wont-get-macos-27-with-macos-tahoe-26-marking-the-end-of-an-era ; https://www.macrumors.com/2026/04/18/macos-27-compatibility-change/ ; https://www.tomshardware.com/software/macos/macos-tahoe-is-the-last-release-for-intel-macs-apple-silicon-exclusivity-will-mark-end-of-hackintoshes</li>
+<li>Windows 10 22H2 tugashi: https://learn.microsoft.com/en-us/lifecycle/announcements/windows-10-22h2-end-of-support-update ; Windows 11 22H2 xizmat tugashi: https://support.microsoft.com/en-us/help/5072246</li>
+<li>Pluton/ARM TPM (ikkilamchi): https://www.windowslatest.com/2026/10/27/windows-11-still-needs-tpm-2-0-but-microsoft-quietly-changed-who-provides-it-on-new-amd-and-qualcomm-pcs-without-explaining-why/</li>
+<li>Repo [K]: <code>src/Modules/Vote/Device/{DeviceRegistry,VotePaths,DeviceGuard,DeviceIdentity,DeviceSignals}.php</code>, <code>Gate/{VoteGate,DeviceGate}.php</code>, <code>Channel/VoteChannelPolicy.php</code>, <code>Application/CitizenVoteState.php</code>, <code>Site/DeviceAttestController.php</code>, <code>Api/DeviceRegistryController.php</code>, <code>ob-docs/hisobot/2026-11-25-qurilma-registri.md</code>, <code>ob-docs/api/mobil-qurilma-registri.md</code>.</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>A jadvallaridagi API nomlari: Windows (<code>Get-TpmEndorsementKeyInfo</code>, TBS/PCP, WMI sinflari, DXGI) [F/F-doc]; macOS (<code>sysctl</code>, <code>ioreg</code>, <code>system_profiler</code>, <code>csrutil</code>, <code>kern.hv_vmm_present</code>, <code>proc_translated</code>) va Linux (<code>sysfs</code>, <code>dmidecode</code>, <code>lsblk</code>, <code>mokutil</code>, <code>systemd-detect-virt</code>) umumiy bilim [T]; bu seansda alohida sahifalar ochilmagan va hech bir buyruq ishga tushirilmagan.</li>
+<li>Qiyinlik 1-5 baholari 02 shkalasidan olingan va umumiy bilimga tayanadi [T]; ARM64 TPM qamrovi o'lchanmagan.</li>
+<li><code>desktop_downloads</code>, <code>desktop_pair_codes</code>, <code>dk-inv-1</code>, kod nomlari (<code>dk_sig_invalid</code>, <code>device_drift_hard</code> va h.k.), endpointlar, panel yo'llari: shartli loyiha.</li>
+<li>Saqlash muddatlari, token muddati, limitlar: tavsiya [T], yurist va panel bilan qat'iylanadi.</li>
+<li>Windows minimal build, Win11 versiyalarining hozirgi hayot sikli holati aniq tekshirilmagan; MSIX bundle va WiX Burn bir paketda ikki arxitektura qo'llashi umumiy bilim [T].</li>
+<li>Hech narsa o'lchanmagan, kod o'zgartirilmagan; faqat chizma generatori (<code>dk_charts.py</code>, <code>dk_build.py</code>) kengaytirilgan.</li>
+</ol></main></body></html>

@@ -1,0 +1,3527 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "fingerprint.json",
+  "about": "raw -> wire (dk-inv-1) -> component projections -> component digests -> fp_all / fp_hard (default hard list). cd = hex(SHA-256(M(\"ob.dk.fp.v1\", {\"c\":name,\"v\":projection}))).",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "component_names": [
+    "bios",
+    "board",
+    "cpu",
+    "disk",
+    "gpu",
+    "lan",
+    "machine_id",
+    "manufacturer",
+    "model",
+    "net",
+    "os",
+    "os_build",
+    "ram",
+    "remote",
+    "screen",
+    "secure_boot",
+    "serial",
+    "sysdisk",
+    "tpm_fw",
+    "tpm_mfr",
+    "usb",
+    "virt"
+  ],
+  "default_hard": [
+    "board",
+    "cpu",
+    "manufacturer",
+    "model",
+    "os",
+    "serial",
+    "sysdisk",
+    "tpm_mfr"
+  ],
+  "default_soft": [
+    "bios",
+    "disk",
+    "gpu",
+    "net",
+    "os_build",
+    "ram",
+    "screen",
+    "tpm_fw",
+    "usb"
+  ],
+  "default_signal": [
+    "lan",
+    "machine_id",
+    "remote",
+    "secure_boot",
+    "virt"
+  ],
+  "cases": [
+    {
+      "name": "win11_intel_ifx",
+      "raw": {
+        "collected_at": 1795651200000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid": "4C4C4544-0042-3510-8053-B4C04F4E3132"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": "System Product Name",
+          "family": "To be filled by O.E.M.",
+          "serial": "System Serial Number",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial": "230912345600123"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id": "BFEBFBFF000B06F2"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10DE",
+            "device_id": "2782",
+            "subsys_id": "88E21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial": "0x1650ab12"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16      ",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C11"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C12"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial": "S5GXNX0T123456A",
+            "wwn": "0x002538b131a2b3c4"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial": "ZFL1ABCD",
+            "wwn": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial": "4C530001230512109443"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "04-7C-16-AA-BB-01",
+              "perm_mac": "04-7C-16-AA-BB-01"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac": "f4:26:79:12:34:56",
+              "perm_mac": "F4:26:79:12:34:56"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac": "00:15:5d:01:02:03",
+              "perm_mac": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial": "7N3K2F3"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046D",
+            "pid": "C52B",
+            "serial": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial": ""
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": "{9b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0}",
+          "machine_id": null
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795651200000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid_h": "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": null,
+          "family": null,
+          "serial_h": null,
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial_h": "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id_h": "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10de",
+            "device_id": "2782",
+            "subsys_id": "88e21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial_h": "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial_h": "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+            "wwn_h": "004991de17c95303b8c6e3d416bb19a19ed8d7b9c04f3e5c9e36d1d3aa425812"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial_h": "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "wwn_h": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial_h": "4351b0f81f492e0f3a50c8076404333faf80b1f29ee0fb436d37e91ed1a53fc0"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "a32ae4817f5a1a15952d439f67326c9c3b4593dc832fa4fad9a4a2be59efe254",
+              "perm_mac_h": "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac_h": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c",
+              "perm_mac_h": "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac_h": "fc3f2ac1913071192022f9a3a9c47da2841fada8a4952111831b83a77fa58394",
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial_h": "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046d",
+            "pid": "c52b",
+            "serial_h": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial_h": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          "machine_id_h": null
+        }
+      },
+      "wire_canonical_sha256": "34170f8fd515617294a51668fdc1580b69a960f68faf032c0b5c6ab3eff4df61",
+      "projections": {
+        "bios": [
+          "AMERICAN MEGATRENDS INTERNATIONAL, LLC.",
+          "1805",
+          "2025-03-14"
+        ],
+        "board": [
+          "ASUSTEK COMPUTER INC.",
+          "PRIME B760M-A WIFI",
+          "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        ],
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "13TH GEN INTEL(R) CORE(TM) I5-13400F",
+            6,
+            191,
+            2,
+            10,
+            16,
+            "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          ]
+        ],
+        "disk": [
+          [
+            "ST2000DM008-2FR102",
+            "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "hdd",
+            1863
+          ]
+        ],
+        "gpu": [
+          [
+            "10de",
+            "2782",
+            "88e21043",
+            "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          ]
+        ],
+        "lan": [
+          [
+            "192.168.1.0/24"
+          ],
+          [
+            "fd12:3456:789a:1::/64"
+          ]
+        ],
+        "machine_id": [
+          "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          null
+        ],
+        "manufacturer": [
+          "ASUS"
+        ],
+        "model": null,
+        "net": [
+          [
+            "ethernet",
+            "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+          ],
+          [
+            "wifi",
+            "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+          ]
+        ],
+        "os": [
+          "windows",
+          "x64"
+        ],
+        "os_build": [
+          "10.0.26100",
+          "26100.2314"
+        ],
+        "ram": [
+          32768,
+          [
+            [
+              "DIMM_A2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            ],
+            [
+              "DIMM_B2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            ]
+          ]
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "DEL",
+            "A1B2",
+            "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564",
+            false
+          ]
+        ],
+        "secure_boot": [
+          true,
+          true
+        ],
+        "serial": [
+          "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a",
+          null
+        ],
+        "sysdisk": [
+          "SAMSUNG SSD 980 PRO 1TB",
+          "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+          "nvme"
+        ],
+        "tpm_fw": [
+          "16.13"
+        ],
+        "tpm_mfr": [
+          "IFX",
+          "discrete"
+        ],
+        "usb": [
+          [
+            "usb",
+            "046d",
+            "c52b",
+            null
+          ],
+          [
+            "usb",
+            "1532",
+            "0084",
+            null
+          ]
+        ],
+        "virt": [
+          false,
+          null,
+          "oem",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "9871aa5e6c9e3b0f88c0ae5019079e95e6ce020dd13113a00a4b55e983fd4826",
+        "board": "73d5e014bca38656b40bb735522aefcfcaf932e0fe2cd81464f9d2e86fd069e4",
+        "cpu": "4b057c79b570a3efbf30e7cb29e983219c52a7c800fbfed0523980058a9cba4f",
+        "disk": "db8e95647eb3ce37382e5ee025a75cd9ce2b3a34344389bd0ffe7f2020106676",
+        "gpu": "4e829242cdd00dcbd011c56d73a9c2ee45f25179d1d78820a78db99dc3f015cb",
+        "lan": "af24cd4dde1a93834749b994d245acbd2555019c85f542df23268aa84ce70852",
+        "machine_id": "25686de5d76d7a09134a215c46d708c4eca9f2dd665a94e987f98159d4fa64b7",
+        "manufacturer": "94117cdaa07fc8b8d1cc9a82f842d0920bf51c4e0764539c61e928c3e5c93761",
+        "model": null,
+        "net": "87e87d53ca3efd702d14bce05f1181333e5b76b118c8b46e959118f93d1c2a5a",
+        "os": "9b7138b82044df78d5c0e8760efbea3b94d16331927901c4b358b79cb3a97a2f",
+        "os_build": "fc6d1d8dc713a0f7f34bd765eb0db70d84b2ba09b33fd237bb4fa1df3b317bcf",
+        "ram": "c458282499446a4f8bbed918f1a3ae57916ebbbf5fc229a4abf20d78cbee06f2",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "220a0b54d01444c7a9c487e214e1411468421c0a8113187ce90223fe85545807",
+        "secure_boot": "42c83f53b3ca4c6570dfb4c95d6abdc8ea55fc1794a6238a3c0889702f79732d",
+        "serial": "397482d490789daac3420049d25596bdc574b5c7c704d1384d65bdc0ab18e9f2",
+        "sysdisk": "1642d6222da58e07413b9d8e5701c6bcd15677567cbc0d1a06db02914ca1310b",
+        "tpm_fw": "151ef83b6164c747ca01a2e9e7c5fb8bb78db58f41509f0727b7e7802f033b8d",
+        "tpm_mfr": "01116954afec131faffce0757be1d2c840d55766467e7133d82ee9bf2af7fa1f",
+        "usb": "e9882d392eb48e6e9709673762b85d657d06fd76db6530ad276cf8dec11a1c6e",
+        "virt": "4c35fcf9a67118d954d937b535a268bcac8cda8656ae949703ddeef0755e5996"
+      },
+      "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+      "fp_hard": "916840b5ac2ceb50ae8473560bbd1f90ac474fb38fc82392ff1d5c729ca70b42"
+    },
+    {
+      "name": "win10_amd_ftpm_junk",
+      "raw": {
+        "collected_at": 1795651201000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 10 Pro",
+          "os_version": "10.0.19045",
+          "os_build": "19045.6216",
+          "arch": "x64",
+          "kernel": "10.0.19045.6216"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "AMD\u0000",
+          "vendor_string": "AMD     ",
+          "fw_version": "3.87",
+          "kind": "firmware"
+        },
+        "firmware": {
+          "vendor": "Insyde Corp.",
+          "version": "F.21",
+          "date": "2023-08-01",
+          "uefi": true,
+          "secure_boot": false,
+          "smbios_uuid": "03000200-0400-0500-0006-000700080009"
+        },
+        "system": {
+          "manufacturer": "HP",
+          "product": "HP Laptop 15s-eq2xxx",
+          "family": "103C_5335KV HP Laptop",
+          "serial": "CND1234XYZ",
+          "chassis": "laptop"
+        },
+        "board": {
+          "vendor": "HP",
+          "product": "88D0",
+          "version": "  44.38  ",
+          "serial": "Default string"
+        },
+        "cpu": [
+          {
+            "vendor": "AuthenticAMD",
+            "model": "AMD Ryzen 5 5500U with Radeon Graphics          ",
+            "family": 23,
+            "model_id": 104,
+            "stepping": 1,
+            "cores": 6,
+            "threads": 12,
+            "id": "178BFBFF00860F81"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "1002",
+            "device_id": "164C",
+            "subsys_id": "88D0103C",
+            "name": "AMD Radeon(TM) Graphics",
+            "vram_mb": 512,
+            "serial": null
+          }
+        ],
+        "ram": {
+          "total_mb": 16384,
+          "modules": [
+            {
+              "slot": "Bottom-Slot 1(left)",
+              "manufacturer": "Samsung",
+              "part": "M471A1K43DB1-CWE",
+              "size_mb": 8192,
+              "speed_mts": 3200,
+              "serial": "00000000"
+            },
+            {
+              "slot": "Bottom-Slot 2(right)",
+              "manufacturer": "Unknown",
+              "part": "Not Specified",
+              "size_mb": 8192,
+              "speed_mts": 3200,
+              "serial": "To Be Filled By O.E.M."
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "KBG40ZNS512G NVMe KIOXIA 512GB",
+            "size_gb": 477,
+            "serial": "  Y0MS1234ABCD_00000001.  ",
+            "wwn": "FFFFFFFFFFFFFFFF"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": true,
+              "mac": "a8:6d:aa:00:11:22",
+              "perm_mac": "A8-6D-AA-00-11-22"
+            },
+            {
+              "kind": "bluetooth",
+              "virtual": false,
+              "up": false,
+              "mac": "00:00:00:00:00:00",
+              "perm_mac": "00:00:00:00:00:00"
+            }
+          ],
+          "lan": [
+            {
+              "ip": "10.12.0.7",
+              "prefix": 16
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "BOE",
+            "product_code": "0A1C",
+            "size_cm": [
+              34,
+              19
+            ],
+            "resolution": "1920x1080",
+            "internal": true,
+            "serial": "0"
+          }
+        ],
+        "peripherals": [],
+        "virt": {
+          "hypervisor_bit": true,
+          "hypervisor_vendor": "Microsoft Hv",
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": true,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": "00000000-0000-0000-0000-000000000000",
+          "machine_id": null
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795651201000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 10 Pro",
+          "os_version": "10.0.19045",
+          "os_build": "19045.6216",
+          "arch": "x64",
+          "kernel": "10.0.19045.6216"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "AMD",
+          "vendor_string": "AMD",
+          "fw_version": "3.87",
+          "kind": "firmware"
+        },
+        "firmware": {
+          "vendor": "Insyde Corp.",
+          "version": "F.21",
+          "date": "2023-08-01",
+          "uefi": true,
+          "secure_boot": false,
+          "smbios_uuid_h": null
+        },
+        "system": {
+          "manufacturer": "HP",
+          "product": "HP Laptop 15s-eq2xxx",
+          "family": "103C_5335KV HP Laptop",
+          "serial_h": "41e7caeb811ad22a1e14ebb569bb5dec6cabce840c2dfb4247fbf5e758036466",
+          "chassis": "laptop"
+        },
+        "board": {
+          "vendor": "HP",
+          "product": "88D0",
+          "version": "44.38",
+          "serial_h": null
+        },
+        "cpu": [
+          {
+            "vendor": "AuthenticAMD",
+            "model": "AMD Ryzen 5 5500U with Radeon Graphics",
+            "family": 23,
+            "model_id": 104,
+            "stepping": 1,
+            "cores": 6,
+            "threads": 12,
+            "id_h": "ae6e0e910417fb8b73fe640142645f523e7a45b737e3ae6eeeb8e1be341959b8"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "1002",
+            "device_id": "164c",
+            "subsys_id": "88d0103c",
+            "name": "AMD Radeon(TM) Graphics",
+            "vram_mb": 512,
+            "serial_h": null
+          }
+        ],
+        "ram": {
+          "total_mb": 16384,
+          "modules": [
+            {
+              "slot": "Bottom-Slot 1(left)",
+              "manufacturer": "Samsung",
+              "part": "M471A1K43DB1-CWE",
+              "size_mb": 8192,
+              "speed_mts": 3200,
+              "serial_h": null
+            },
+            {
+              "slot": "Bottom-Slot 2(right)",
+              "manufacturer": null,
+              "part": null,
+              "size_mb": 8192,
+              "speed_mts": 3200,
+              "serial_h": null
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "KBG40ZNS512G NVMe KIOXIA 512GB",
+            "size_gb": 477,
+            "serial_h": "cccf25885726ea6b8d2513fa1d181981c0aad6fbb8b41096f606d3395450727e",
+            "wwn_h": null
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": true,
+              "mac_h": "b94dc7ad78eb7f77c5b20a45b6369ca9c7388df54e7327cd0e38a1a0330dcff1",
+              "perm_mac_h": "0e93ed80f5c32f178f533af4ee6c8905a28bbb31bd983076a38b027826820ecd"
+            },
+            {
+              "kind": "bluetooth",
+              "virtual": false,
+              "up": false,
+              "mac_h": null,
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "10.12.0.7",
+              "prefix": 16
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "BOE",
+            "product_code": "0A1C",
+            "size_cm": [
+              34,
+              19
+            ],
+            "resolution": "1920x1080",
+            "internal": true,
+            "serial_h": null
+          }
+        ],
+        "peripherals": [],
+        "virt": {
+          "hypervisor_bit": true,
+          "hypervisor_vendor": "Microsoft Hv",
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": true,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": null,
+          "machine_id_h": null
+        }
+      },
+      "wire_canonical_sha256": "b9b5e71a825380e1306a097eba15dfb47d82afa31131c8170f1ed302e9ea9212",
+      "projections": {
+        "bios": [
+          "INSYDE CORP.",
+          "F.21",
+          "2023-08-01"
+        ],
+        "board": [
+          "HP",
+          "88D0",
+          null
+        ],
+        "cpu": [
+          [
+            "AUTHENTICAMD",
+            "AMD RYZEN 5 5500U WITH RADEON GRAPHICS",
+            23,
+            104,
+            1,
+            6,
+            12,
+            "ae6e0e910417fb8b73fe640142645f523e7a45b737e3ae6eeeb8e1be341959b8"
+          ]
+        ],
+        "disk": [],
+        "gpu": [
+          [
+            "1002",
+            "164c",
+            "88d0103c",
+            null
+          ]
+        ],
+        "lan": [
+          [
+            "10.12.0.0/24"
+          ]
+        ],
+        "machine_id": null,
+        "manufacturer": [
+          "HP"
+        ],
+        "model": [
+          "HP LAPTOP 15S-EQ2XXX"
+        ],
+        "net": [
+          [
+            "bluetooth",
+            null
+          ],
+          [
+            "wifi",
+            "0e93ed80f5c32f178f533af4ee6c8905a28bbb31bd983076a38b027826820ecd"
+          ]
+        ],
+        "os": [
+          "windows",
+          "x64"
+        ],
+        "os_build": [
+          "10.0.19045",
+          "19045.6216"
+        ],
+        "ram": [
+          16384,
+          [
+            [
+              "BOTTOM-SLOT 1(LEFT)",
+              "SAMSUNG",
+              "M471A1K43DB1-CWE",
+              8192,
+              null
+            ],
+            [
+              "BOTTOM-SLOT 2(RIGHT)",
+              null,
+              null,
+              8192,
+              null
+            ]
+          ]
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "BOE",
+            "0A1C",
+            null,
+            true
+          ]
+        ],
+        "secure_boot": [
+          true,
+          false
+        ],
+        "serial": [
+          null,
+          "41e7caeb811ad22a1e14ebb569bb5dec6cabce840c2dfb4247fbf5e758036466"
+        ],
+        "sysdisk": [
+          "KBG40ZNS512G NVME KIOXIA 512GB",
+          "cccf25885726ea6b8d2513fa1d181981c0aad6fbb8b41096f606d3395450727e",
+          "nvme"
+        ],
+        "tpm_fw": [
+          "3.87"
+        ],
+        "tpm_mfr": [
+          "AMD",
+          "firmware"
+        ],
+        "usb": [],
+        "virt": [
+          true,
+          "MICROSOFT HV",
+          "oem",
+          false,
+          true,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "cff1bffbbf1450c3ddf2b0c44b294bc5895f82f06e378ca742d193217cce5a40",
+        "board": "4764a2f7fbc52e91d549b07d3fee5706cacefa7fbb7a80d6cd76ffd6857963eb",
+        "cpu": "c0b48c297f43fafad5b9c6aae1dcd2c976c275b3b18dced1dce580fd80b2d10e",
+        "disk": "b1e5ca4c00717cce750a9dc43072918b7156a41624fd79b375047ef42853ac8f",
+        "gpu": "7d646da933ecfa4aabb5a7e2332cae4b4649610a16dad8b6f6b614544f0262e1",
+        "lan": "57055ae8c35086f84f1041bed342d6bdfc4b81306de20c4825297f71fbb6983f",
+        "machine_id": null,
+        "manufacturer": "daa067796ee69b7dad151da205161d3126e9c4ecfb625e30505bfb56a20799cb",
+        "model": "397fb3352cdbbd173f974f14b2f4b9d199d831ac0af1c73aa508b2a5d9fd1c5c",
+        "net": "786a512eccd97d58e8935a2154b1a434b645a75cff4aeab9344e0df62dfdd905",
+        "os": "9b7138b82044df78d5c0e8760efbea3b94d16331927901c4b358b79cb3a97a2f",
+        "os_build": "905d49a5d18f28b39961248f724d6bc16cd58fc718323c40cb2e88cb2afba9cf",
+        "ram": "d583051eed1500bda9d45e5ad7f86c401777c0e00397c0e451c25a81d6856b9a",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "f7e7d163dff1e621633b988972856ab9e89219564601f51ee503c1946d84987c",
+        "secure_boot": "425aad45d86af6bfae6f082799a1f79a6ee5c3af94cb4058b6aaa1e69e42cb18",
+        "serial": "85800d1f8070342cac7ff611de6a13157fb9b77bf4a2edc597e3b2733bed8702",
+        "sysdisk": "20e8ca8672cd22954c5a92ca9465216cded69724af1f67efe66d8900007d7dd8",
+        "tpm_fw": "df5a82f5f347f8d8fce1fd327e0a599d3ea0f86e0614f354be1f3a7ee5030c9c",
+        "tpm_mfr": "fd68621e40dfd0aa70e0b8e8106a8c9487bc9adfffb6325d7d13b3512debc745",
+        "usb": "1faf96f476862d89a8b9e177266290a774d0f140e0cf9b7f76160bd00e886f1a",
+        "virt": "eb4e1a231c9f814ef84ed12e9a51a7d14940ada5555850e08c1cfbdfc466403e"
+      },
+      "fp_all": "403ac20eb350408361c8d85682d2f641eff35cbbb8c70ca4bc24da1b387e2b38",
+      "fp_hard": "4af9bfe88ee03c93d99ba84eff708f9a4492a34668912c3e0cad26906253952b"
+    },
+    {
+      "name": "ubuntu2404_nuvoton_noroot",
+      "raw": {
+        "collected_at": 1795651202000,
+        "platform": {
+          "os": "linux",
+          "os_name": "Ubuntu 24.04.3 LTS",
+          "os_version": "24.04",
+          "os_build": "6.8.0-88-generic",
+          "arch": "x64",
+          "kernel": "6.8.0-88-generic",
+          "distro_id": "ubuntu",
+          "distro_version": "24.04"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "NTC",
+          "vendor_string": "NPCT75x",
+          "fw_version": "7.2",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "Dell Inc.",
+          "version": "1.24.0",
+          "date": "2025-06-02",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid": "4c4c4544-0057-3610-8031-c7c04f383533"
+        },
+        "system": {
+          "manufacturer": "Dell Inc.",
+          "product": "OptiPlex 7010",
+          "family": "OptiPlex",
+          "serial": "7W61853",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "Dell Inc.",
+          "product": "0WG5TJ",
+          "version": "A00",
+          "serial": "/7W61853/CNCMK0034A01DA/"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i7-13700",
+            "family": 6,
+            "model_id": 183,
+            "stepping": 1,
+            "cores": 16,
+            "threads": 24,
+            "id": null
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "8086",
+            "device_id": "a780",
+            "subsys_id": null,
+            "name": "Intel Corporation Raptor Lake-S GT1 [UHD Graphics 770]",
+            "vram_mb": null,
+            "serial": null
+          }
+        ],
+        "ram": {
+          "total_mb": 31808
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "nvme",
+            "model": "PC801 NVMe SK hynix 512GB",
+            "size_gb": 476,
+            "serial": "SSB2N12345670B3N",
+            "wwn": "eui.ace42e0035a1b2c3"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "b0:4f:13:01:02:03",
+              "perm_mac": "b0:4f:13:01:02:03"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac": "02:42:ac:11:00:01",
+              "perm_mac": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "172.16.5.40",
+              "prefix": 22
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "4126",
+            "size_cm": [
+              53,
+              30
+            ],
+            "resolution": "1920x1080",
+            "internal": false,
+            "serial": "CN0ABC12"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "413c",
+            "pid": "2113",
+            "serial": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": null,
+          "machine_id": "5f2b9d0c8e7a41c3b6d2e1f0a9b8c7d6"
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795651202000,
+        "platform": {
+          "os": "linux",
+          "os_name": "Ubuntu 24.04.3 LTS",
+          "os_version": "24.04",
+          "os_build": "6.8.0-88-generic",
+          "arch": "x64",
+          "kernel": "6.8.0-88-generic",
+          "distro_id": "ubuntu",
+          "distro_version": "24.04"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "NTC",
+          "vendor_string": "NPCT75x",
+          "fw_version": "7.2",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "Dell Inc.",
+          "version": "1.24.0",
+          "date": "2025-06-02",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid_h": "1e957cf967b0a79696a814d61710f604687824edc9dca913381a07a38ec0fc87"
+        },
+        "system": {
+          "manufacturer": "Dell Inc.",
+          "product": "OptiPlex 7010",
+          "family": "OptiPlex",
+          "serial_h": "7a5de792de8f8ab2636dbd9332cbdc0e2c4841519373f568c8e0c12c8e897ad7",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "Dell Inc.",
+          "product": "0WG5TJ",
+          "version": "A00",
+          "serial_h": "20474fd2cb097eff4f713c20eabc65039fc42d28903765ec57327c2bb483dfa9"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i7-13700",
+            "family": 6,
+            "model_id": 183,
+            "stepping": 1,
+            "cores": 16,
+            "threads": 24,
+            "id_h": null
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "8086",
+            "device_id": "a780",
+            "subsys_id": null,
+            "name": "Intel Corporation Raptor Lake-S GT1 [UHD Graphics 770]",
+            "vram_mb": null,
+            "serial_h": null
+          }
+        ],
+        "ram": {
+          "total_mb": 31808
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "nvme",
+            "model": "PC801 NVMe SK hynix 512GB",
+            "size_gb": 476,
+            "serial_h": "f5bc207cd4eb85dbe8eafef7919f7e5c6a6fb179148cda3eb74c73edbbe2036a",
+            "wwn_h": "a9923d649b9ebbf511ba1c6aa6ea7e3e01c1a66615a7bf2959182664b7f19e36"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "b6d93cd88bd6082422eac8a86929a1bed11c74f16e284f049624c13568424c7b",
+              "perm_mac_h": "17d3ad7112684dd45906565a577846d11b3f6c10f60b97c9c2e1d2869004fb4d"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac_h": "b8527ba9a6a9fbe4b9c728a88a94f8367d5d4d1ec79b5ad50538c04de7c8b5b0",
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "172.16.5.40",
+              "prefix": 22
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "4126",
+            "size_cm": [
+              53,
+              30
+            ],
+            "resolution": "1920x1080",
+            "internal": false,
+            "serial_h": "7ce6d4adefc5c9a2052b75879d861e68fc2b9cf298665c5e8b3488e79f2d2f9e"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "413c",
+            "pid": "2113",
+            "serial_h": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": null,
+          "machine_id_h": "59cd4b64a3283ba6824f745dd8a7839ebbae8526c2e809d4ff1bfa91ec51f3bc"
+        }
+      },
+      "wire_canonical_sha256": "31b7ee154163980af9cdadb178e78aa2eab82f6d1f0b5fa35f7b9c64fa10845d",
+      "projections": {
+        "bios": [
+          "DELL INC.",
+          "1.24.0",
+          "2025-06-02"
+        ],
+        "board": [
+          "DELL INC.",
+          "0WG5TJ",
+          "20474fd2cb097eff4f713c20eabc65039fc42d28903765ec57327c2bb483dfa9"
+        ],
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "13TH GEN INTEL(R) CORE(TM) I7-13700",
+            6,
+            183,
+            1,
+            16,
+            24,
+            null
+          ]
+        ],
+        "disk": [],
+        "gpu": [
+          [
+            "8086",
+            "a780",
+            null,
+            null
+          ]
+        ],
+        "lan": [
+          [
+            "172.16.5.0/24"
+          ]
+        ],
+        "machine_id": [
+          null,
+          "59cd4b64a3283ba6824f745dd8a7839ebbae8526c2e809d4ff1bfa91ec51f3bc"
+        ],
+        "manufacturer": [
+          "DELL INC."
+        ],
+        "model": [
+          "OPTIPLEX 7010"
+        ],
+        "net": [
+          [
+            "ethernet",
+            "17d3ad7112684dd45906565a577846d11b3f6c10f60b97c9c2e1d2869004fb4d"
+          ]
+        ],
+        "os": [
+          "linux",
+          "x64"
+        ],
+        "os_build": [
+          "24.04",
+          "6.8.0-88-GENERIC"
+        ],
+        "ram": [
+          31808,
+          null
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "DEL",
+            "4126",
+            "7ce6d4adefc5c9a2052b75879d861e68fc2b9cf298665c5e8b3488e79f2d2f9e",
+            false
+          ]
+        ],
+        "secure_boot": [
+          true,
+          true
+        ],
+        "serial": [
+          "1e957cf967b0a79696a814d61710f604687824edc9dca913381a07a38ec0fc87",
+          "7a5de792de8f8ab2636dbd9332cbdc0e2c4841519373f568c8e0c12c8e897ad7"
+        ],
+        "sysdisk": [
+          "PC801 NVME SK HYNIX 512GB",
+          "f5bc207cd4eb85dbe8eafef7919f7e5c6a6fb179148cda3eb74c73edbbe2036a",
+          "nvme"
+        ],
+        "tpm_fw": [
+          "7.2"
+        ],
+        "tpm_mfr": [
+          "NTC",
+          "discrete"
+        ],
+        "usb": [
+          [
+            "usb",
+            "413c",
+            "2113",
+            null
+          ]
+        ],
+        "virt": [
+          false,
+          null,
+          "oem",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "f19884e55750c031e1c8868a27c34012222c7aae946f1aef2414195536909b0e",
+        "board": "7950fbe3907198751c613a745a87057e94f7337acbb0641272f6a2d80e9f1a46",
+        "cpu": "2b9d67e777268e3f7d892085c2083453036527567428d327c661b43587f08197",
+        "disk": "b1e5ca4c00717cce750a9dc43072918b7156a41624fd79b375047ef42853ac8f",
+        "gpu": "33c634a5bb50c54c1f3979d9108da1124202689b72899117bb90ee696ba6d2fa",
+        "lan": "26d9f4cdad1bae21a709987dffe9f849bf5becb6636029134804d335bc86ed86",
+        "machine_id": "cac900fd97472ef3f89b85944702aa0f2a67dcf7037bd8af067a76ee38100fd5",
+        "manufacturer": "58a356e2b91d3188f483bca142cbc8a486762e94a74188d50d8f6e7f3f85269f",
+        "model": "66f67098fa885233351ccb880b8cea26456c3761714de4395b3f4903494e1ed3",
+        "net": "9435ae3594f58a3f831cacf8b00acf05ad465086274d2a08bff550902b195272",
+        "os": "906122ecb24700287c81c208aac7b789a6fd6a24acaf7b66e69b7a98a0b50ead",
+        "os_build": "74c778c1d294cf19747db9046d7aa306173881a51a867bfe9a621a1df471c15b",
+        "ram": "ae0b924fb68ddbfa6d2d2e6bac5980bd55a19d4e560f99f8660148a05533d6b6",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "1fe0db299f66b1fb3dccf58197eda1e6d9bfc1503bbc741b8e13ce7a79a29551",
+        "secure_boot": "42c83f53b3ca4c6570dfb4c95d6abdc8ea55fc1794a6238a3c0889702f79732d",
+        "serial": "ae407d21e16ae592b196fc8cbddb1fc2ecc5229c9b536614f8ad42c8d3f0ccd1",
+        "sysdisk": "b1bd4586f3761d93bba5d3c834e66b7580ec1c3ed401d11f12ea925cdb2c77ef",
+        "tpm_fw": "b74131df5234b39d6f74b19b86958eb8dbaef124518310e05988fbbb578cd77f",
+        "tpm_mfr": "63fd2330061466d58852bd0767964f4116af71132a3ba4b6a84ee77426160f2e",
+        "usb": "16b8820c15a8a22507fda464ab7cadc15c1fbdb8cff016e8229f8e2bc69e0978",
+        "virt": "4c35fcf9a67118d954d937b535a268bcac8cda8656ae949703ddeef0755e5996"
+      },
+      "fp_all": "97a69cc52a6b45c9b5b6439f9b18fe48fa27c02e092205cbb214a15a641afc0f",
+      "fp_hard": "d760ee10632c7b23a6b4348345c62494bab07aea39d2caa822bbf65d320f19f6"
+    },
+    {
+      "name": "win11_intel_ifx_ram_gpu_upgrade",
+      "raw": {
+        "collected_at": 1795737600000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid": "4C4C4544-0042-3510-8053-B4C04F4E3132"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": "System Product Name",
+          "family": "To be filled by O.E.M.",
+          "serial": "System Serial Number",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial": "230912345600123"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id": "BFEBFBFF000B06F2"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10DE",
+            "device_id": "2C02",
+            "subsys_id": "89011043",
+            "name": "NVIDIA GeForce RTX 5080",
+            "vram_mb": 16303,
+            "serial": "0x1650cd34"
+          }
+        ],
+        "ram": {
+          "total_mb": 65536,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16      ",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C11"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C12"
+            },
+            {
+              "slot": "DIMM_A1",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C13"
+            },
+            {
+              "slot": "DIMM_B1",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C14"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial": "S5GXNX0T123456A",
+            "wwn": "0x002538b131a2b3c4"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial": "ZFL1ABCD",
+            "wwn": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial": "4C530001230512109443"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "04-7C-16-AA-BB-01",
+              "perm_mac": "04-7C-16-AA-BB-01"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac": "f4:26:79:12:34:56",
+              "perm_mac": "F4:26:79:12:34:56"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac": "00:15:5d:01:02:03",
+              "perm_mac": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial": "7N3K2F3"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046D",
+            "pid": "C52B",
+            "serial": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial": ""
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": "{9b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0}",
+          "machine_id": null
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795737600000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid_h": "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": null,
+          "family": null,
+          "serial_h": null,
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial_h": "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id_h": "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10de",
+            "device_id": "2c02",
+            "subsys_id": "89011043",
+            "name": "NVIDIA GeForce RTX 5080",
+            "vram_mb": 16303,
+            "serial_h": "f386ff454051c4426d25030320fa70359bb8733d09ed4c8a99bacdb6b8970143"
+          }
+        ],
+        "ram": {
+          "total_mb": 65536,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            },
+            {
+              "slot": "DIMM_A1",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "62352f480bd8f431993b3c05c5696db956d27365b88a6caa2f152efa87c00aa4"
+            },
+            {
+              "slot": "DIMM_B1",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "e9b111f3a4a81f8457435046473964b64dd837cfe57ea59171efbcc65e8a975d"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial_h": "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+            "wwn_h": "004991de17c95303b8c6e3d416bb19a19ed8d7b9c04f3e5c9e36d1d3aa425812"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial_h": "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "wwn_h": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial_h": "4351b0f81f492e0f3a50c8076404333faf80b1f29ee0fb436d37e91ed1a53fc0"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "a32ae4817f5a1a15952d439f67326c9c3b4593dc832fa4fad9a4a2be59efe254",
+              "perm_mac_h": "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac_h": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c",
+              "perm_mac_h": "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac_h": "fc3f2ac1913071192022f9a3a9c47da2841fada8a4952111831b83a77fa58394",
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial_h": "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046d",
+            "pid": "c52b",
+            "serial_h": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial_h": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          "machine_id_h": null
+        }
+      },
+      "wire_canonical_sha256": "ea6a501d8089e07882df3731252fc9f40fcbdec3bcff002fec9c24c8add2763a",
+      "projections": {
+        "bios": [
+          "AMERICAN MEGATRENDS INTERNATIONAL, LLC.",
+          "1805",
+          "2025-03-14"
+        ],
+        "board": [
+          "ASUSTEK COMPUTER INC.",
+          "PRIME B760M-A WIFI",
+          "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        ],
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "13TH GEN INTEL(R) CORE(TM) I5-13400F",
+            6,
+            191,
+            2,
+            10,
+            16,
+            "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          ]
+        ],
+        "disk": [
+          [
+            "ST2000DM008-2FR102",
+            "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "hdd",
+            1863
+          ]
+        ],
+        "gpu": [
+          [
+            "10de",
+            "2c02",
+            "89011043",
+            "f386ff454051c4426d25030320fa70359bb8733d09ed4c8a99bacdb6b8970143"
+          ]
+        ],
+        "lan": [
+          [
+            "192.168.1.0/24"
+          ],
+          [
+            "fd12:3456:789a:1::/64"
+          ]
+        ],
+        "machine_id": [
+          "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          null
+        ],
+        "manufacturer": [
+          "ASUS"
+        ],
+        "model": null,
+        "net": [
+          [
+            "ethernet",
+            "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+          ],
+          [
+            "wifi",
+            "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+          ]
+        ],
+        "os": [
+          "windows",
+          "x64"
+        ],
+        "os_build": [
+          "10.0.26100",
+          "26100.2314"
+        ],
+        "ram": [
+          65536,
+          [
+            [
+              "DIMM_A1",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "62352f480bd8f431993b3c05c5696db956d27365b88a6caa2f152efa87c00aa4"
+            ],
+            [
+              "DIMM_A2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            ],
+            [
+              "DIMM_B1",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "e9b111f3a4a81f8457435046473964b64dd837cfe57ea59171efbcc65e8a975d"
+            ],
+            [
+              "DIMM_B2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            ]
+          ]
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "DEL",
+            "A1B2",
+            "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564",
+            false
+          ]
+        ],
+        "secure_boot": [
+          true,
+          true
+        ],
+        "serial": [
+          "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a",
+          null
+        ],
+        "sysdisk": [
+          "SAMSUNG SSD 980 PRO 1TB",
+          "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+          "nvme"
+        ],
+        "tpm_fw": [
+          "16.13"
+        ],
+        "tpm_mfr": [
+          "IFX",
+          "discrete"
+        ],
+        "usb": [
+          [
+            "usb",
+            "046d",
+            "c52b",
+            null
+          ],
+          [
+            "usb",
+            "1532",
+            "0084",
+            null
+          ]
+        ],
+        "virt": [
+          false,
+          null,
+          "oem",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "9871aa5e6c9e3b0f88c0ae5019079e95e6ce020dd13113a00a4b55e983fd4826",
+        "board": "73d5e014bca38656b40bb735522aefcfcaf932e0fe2cd81464f9d2e86fd069e4",
+        "cpu": "4b057c79b570a3efbf30e7cb29e983219c52a7c800fbfed0523980058a9cba4f",
+        "disk": "db8e95647eb3ce37382e5ee025a75cd9ce2b3a34344389bd0ffe7f2020106676",
+        "gpu": "705de88e944091b3193abb6f210fd47da5b3341a610df1ef002ec660a80fb8dc",
+        "lan": "af24cd4dde1a93834749b994d245acbd2555019c85f542df23268aa84ce70852",
+        "machine_id": "25686de5d76d7a09134a215c46d708c4eca9f2dd665a94e987f98159d4fa64b7",
+        "manufacturer": "94117cdaa07fc8b8d1cc9a82f842d0920bf51c4e0764539c61e928c3e5c93761",
+        "model": null,
+        "net": "87e87d53ca3efd702d14bce05f1181333e5b76b118c8b46e959118f93d1c2a5a",
+        "os": "9b7138b82044df78d5c0e8760efbea3b94d16331927901c4b358b79cb3a97a2f",
+        "os_build": "fc6d1d8dc713a0f7f34bd765eb0db70d84b2ba09b33fd237bb4fa1df3b317bcf",
+        "ram": "02c117542be8d18253cffb0a91df255b5e9abf9f4cda0124748ad54c758cd05a",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "220a0b54d01444c7a9c487e214e1411468421c0a8113187ce90223fe85545807",
+        "secure_boot": "42c83f53b3ca4c6570dfb4c95d6abdc8ea55fc1794a6238a3c0889702f79732d",
+        "serial": "397482d490789daac3420049d25596bdc574b5c7c704d1384d65bdc0ab18e9f2",
+        "sysdisk": "1642d6222da58e07413b9d8e5701c6bcd15677567cbc0d1a06db02914ca1310b",
+        "tpm_fw": "151ef83b6164c747ca01a2e9e7c5fb8bb78db58f41509f0727b7e7802f033b8d",
+        "tpm_mfr": "01116954afec131faffce0757be1d2c840d55766467e7133d82ee9bf2af7fa1f",
+        "usb": "e9882d392eb48e6e9709673762b85d657d06fd76db6530ad276cf8dec11a1c6e",
+        "virt": "4c35fcf9a67118d954d937b535a268bcac8cda8656ae949703ddeef0755e5996"
+      },
+      "fp_all": "59bc129e41d6b2e10abbeed5c32d2949113543635f015cdc8dd7c015230f7a6b",
+      "fp_hard": "916840b5ac2ceb50ae8473560bbd1f90ac474fb38fc82392ff1d5c729ca70b42"
+    },
+    {
+      "name": "win11_intel_ifx_board_swap",
+      "raw": {
+        "collected_at": 1795824000000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid": "00000000-0000-0000-0000-D8BBC1A2B3C4"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": "System Product Name",
+          "family": "To be filled by O.E.M.",
+          "serial": "System Serial Number",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "Micro-Star International Co., Ltd.",
+          "product": "PRO B760M-P DDR4 (MS-7D99)",
+          "version": "1.0",
+          "serial": "07D9911_N91E123456"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id": "BFEBFBFF000B06F2"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10DE",
+            "device_id": "2782",
+            "subsys_id": "88E21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial": "0x1650ab12"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16      ",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C11"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C12"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial": "S5GXNX0T123456A",
+            "wwn": "0x002538b131a2b3c4"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial": "ZFL1ABCD",
+            "wwn": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial": "4C530001230512109443"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "04-7C-16-AA-BB-01",
+              "perm_mac": "04-7C-16-AA-BB-01"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac": "f4:26:79:12:34:56",
+              "perm_mac": "F4:26:79:12:34:56"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac": "00:15:5d:01:02:03",
+              "perm_mac": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial": "7N3K2F3"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046D",
+            "pid": "C52B",
+            "serial": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial": ""
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": "{9b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0}",
+          "machine_id": null
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795824000000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid_h": "8f8a80c113e098b80ef4ed69a3c3a14a02a1a4b3cb2ca3aa57e9ed7ce3d2736d"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": null,
+          "family": null,
+          "serial_h": null,
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "Micro-Star International Co., Ltd.",
+          "product": "PRO B760M-P DDR4 (MS-7D99)",
+          "version": "1.0",
+          "serial_h": "97d11c7b051784c8a4de2edb38b327f266c0176b13cbe1f4a408b2a915a27c4c"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id_h": "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10de",
+            "device_id": "2782",
+            "subsys_id": "88e21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial_h": "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "nvme",
+            "bus": "NVMe",
+            "model": "Samsung SSD 980 PRO 1TB",
+            "size_gb": 932,
+            "serial_h": "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+            "wwn_h": "004991de17c95303b8c6e3d416bb19a19ed8d7b9c04f3e5c9e36d1d3aa425812"
+          },
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial_h": "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "wwn_h": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial_h": "4351b0f81f492e0f3a50c8076404333faf80b1f29ee0fb436d37e91ed1a53fc0"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "a32ae4817f5a1a15952d439f67326c9c3b4593dc832fa4fad9a4a2be59efe254",
+              "perm_mac_h": "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac_h": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c",
+              "perm_mac_h": "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac_h": "fc3f2ac1913071192022f9a3a9c47da2841fada8a4952111831b83a77fa58394",
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial_h": "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046d",
+            "pid": "c52b",
+            "serial_h": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial_h": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          "machine_id_h": null
+        }
+      },
+      "wire_canonical_sha256": "68f93d56e007477049cd668f11964d50a983b44427ba96db99936e4921c47a99",
+      "projections": {
+        "bios": [
+          "AMERICAN MEGATRENDS INTERNATIONAL, LLC.",
+          "1805",
+          "2025-03-14"
+        ],
+        "board": [
+          "MICRO-STAR INTERNATIONAL CO., LTD.",
+          "PRO B760M-P DDR4 (MS-7D99)",
+          "97d11c7b051784c8a4de2edb38b327f266c0176b13cbe1f4a408b2a915a27c4c"
+        ],
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "13TH GEN INTEL(R) CORE(TM) I5-13400F",
+            6,
+            191,
+            2,
+            10,
+            16,
+            "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          ]
+        ],
+        "disk": [
+          [
+            "ST2000DM008-2FR102",
+            "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "hdd",
+            1863
+          ]
+        ],
+        "gpu": [
+          [
+            "10de",
+            "2782",
+            "88e21043",
+            "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          ]
+        ],
+        "lan": [
+          [
+            "192.168.1.0/24"
+          ],
+          [
+            "fd12:3456:789a:1::/64"
+          ]
+        ],
+        "machine_id": [
+          "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          null
+        ],
+        "manufacturer": [
+          "ASUS"
+        ],
+        "model": null,
+        "net": [
+          [
+            "ethernet",
+            "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+          ],
+          [
+            "wifi",
+            "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+          ]
+        ],
+        "os": [
+          "windows",
+          "x64"
+        ],
+        "os_build": [
+          "10.0.26100",
+          "26100.2314"
+        ],
+        "ram": [
+          32768,
+          [
+            [
+              "DIMM_A2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            ],
+            [
+              "DIMM_B2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            ]
+          ]
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "DEL",
+            "A1B2",
+            "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564",
+            false
+          ]
+        ],
+        "secure_boot": [
+          true,
+          true
+        ],
+        "serial": [
+          "8f8a80c113e098b80ef4ed69a3c3a14a02a1a4b3cb2ca3aa57e9ed7ce3d2736d",
+          null
+        ],
+        "sysdisk": [
+          "SAMSUNG SSD 980 PRO 1TB",
+          "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6",
+          "nvme"
+        ],
+        "tpm_fw": [
+          "16.13"
+        ],
+        "tpm_mfr": [
+          "IFX",
+          "discrete"
+        ],
+        "usb": [
+          [
+            "usb",
+            "046d",
+            "c52b",
+            null
+          ],
+          [
+            "usb",
+            "1532",
+            "0084",
+            null
+          ]
+        ],
+        "virt": [
+          false,
+          null,
+          "oem",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "9871aa5e6c9e3b0f88c0ae5019079e95e6ce020dd13113a00a4b55e983fd4826",
+        "board": "29d310a77862a4bc0fd2b766a52c2b8102adf8033a5526a1fe07f768ba90996a",
+        "cpu": "4b057c79b570a3efbf30e7cb29e983219c52a7c800fbfed0523980058a9cba4f",
+        "disk": "db8e95647eb3ce37382e5ee025a75cd9ce2b3a34344389bd0ffe7f2020106676",
+        "gpu": "4e829242cdd00dcbd011c56d73a9c2ee45f25179d1d78820a78db99dc3f015cb",
+        "lan": "af24cd4dde1a93834749b994d245acbd2555019c85f542df23268aa84ce70852",
+        "machine_id": "25686de5d76d7a09134a215c46d708c4eca9f2dd665a94e987f98159d4fa64b7",
+        "manufacturer": "94117cdaa07fc8b8d1cc9a82f842d0920bf51c4e0764539c61e928c3e5c93761",
+        "model": null,
+        "net": "87e87d53ca3efd702d14bce05f1181333e5b76b118c8b46e959118f93d1c2a5a",
+        "os": "9b7138b82044df78d5c0e8760efbea3b94d16331927901c4b358b79cb3a97a2f",
+        "os_build": "fc6d1d8dc713a0f7f34bd765eb0db70d84b2ba09b33fd237bb4fa1df3b317bcf",
+        "ram": "c458282499446a4f8bbed918f1a3ae57916ebbbf5fc229a4abf20d78cbee06f2",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "220a0b54d01444c7a9c487e214e1411468421c0a8113187ce90223fe85545807",
+        "secure_boot": "42c83f53b3ca4c6570dfb4c95d6abdc8ea55fc1794a6238a3c0889702f79732d",
+        "serial": "e81916781b519890912d701c9f980012935ea215420bcb0ddce0f1e101b1cf03",
+        "sysdisk": "1642d6222da58e07413b9d8e5701c6bcd15677567cbc0d1a06db02914ca1310b",
+        "tpm_fw": "151ef83b6164c747ca01a2e9e7c5fb8bb78db58f41509f0727b7e7802f033b8d",
+        "tpm_mfr": "01116954afec131faffce0757be1d2c840d55766467e7133d82ee9bf2af7fa1f",
+        "usb": "e9882d392eb48e6e9709673762b85d657d06fd76db6530ad276cf8dec11a1c6e",
+        "virt": "4c35fcf9a67118d954d937b535a268bcac8cda8656ae949703ddeef0755e5996"
+      },
+      "fp_all": "2685fe63f5632c840dca32a08a6c543c048a679840b2186158ae5c83b2f303e2",
+      "fp_hard": "f1ade2339eb1213cdc7b212a40086abcf34a95289cfcaa191c5fb68edf7f6c03"
+    },
+    {
+      "name": "win11_intel_ifx_disk_gone",
+      "raw": {
+        "collected_at": 1795910400000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid": "4C4C4544-0042-3510-8053-B4C04F4E3132"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": "System Product Name",
+          "family": "To be filled by O.E.M.",
+          "serial": "System Serial Number",
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial": "230912345600123"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id": "BFEBFBFF000B06F2"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10DE",
+            "device_id": "2782",
+            "subsys_id": "88E21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial": "0x1650ab12"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16      ",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C11"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial": "2A3F0C12"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial": "ZFL1ABCD",
+            "wwn": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial": "4C530001230512109443"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "04-7C-16-AA-BB-01",
+              "perm_mac": "04-7C-16-AA-BB-01"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac": "f4:26:79:12:34:56",
+              "perm_mac": "F4:26:79:12:34:56"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac": "00:15:5d:01:02:03",
+              "perm_mac": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial": "7N3K2F3"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046D",
+            "pid": "C52B",
+            "serial": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial": ""
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": "{9b1c2d3e-4f50-6172-8394-a5b6c7d8e9f0}",
+          "machine_id": null
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795910400000,
+        "platform": {
+          "os": "windows",
+          "os_name": "Windows 11 Pro",
+          "os_version": "10.0.26100",
+          "os_build": "26100.2314",
+          "arch": "x64",
+          "kernel": "10.0.26100.2314"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IFX",
+          "vendor_string": "SLB9672",
+          "fw_version": "16.13",
+          "kind": "discrete"
+        },
+        "firmware": {
+          "vendor": "American Megatrends International, LLC.",
+          "version": "1805",
+          "date": "2025-03-14",
+          "uefi": true,
+          "secure_boot": true,
+          "smbios_uuid_h": "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a"
+        },
+        "system": {
+          "manufacturer": "ASUS",
+          "product": null,
+          "family": null,
+          "serial_h": null,
+          "chassis": "desktop"
+        },
+        "board": {
+          "vendor": "ASUSTeK COMPUTER INC.",
+          "product": "PRIME B760M-A WIFI",
+          "version": "Rev 1.xx",
+          "serial_h": "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "13th Gen Intel(R) Core(TM) i5-13400F",
+            "family": 6,
+            "model_id": 191,
+            "stepping": 2,
+            "cores": 10,
+            "threads": 16,
+            "id_h": "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "10de",
+            "device_id": "2782",
+            "subsys_id": "88e21043",
+            "name": "NVIDIA GeForce RTX 4070 Ti",
+            "vram_mb": 12282,
+            "serial_h": "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          }
+        ],
+        "ram": {
+          "total_mb": 32768,
+          "modules": [
+            {
+              "slot": "DIMM_A2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            },
+            {
+              "slot": "DIMM_B2",
+              "manufacturer": "Kingston",
+              "part": "KF556C40-16",
+              "size_mb": 16384,
+              "speed_mts": 5600,
+              "serial_h": "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            }
+          ]
+        },
+        "storage": [
+          {
+            "system": false,
+            "type": "hdd",
+            "bus": "SATA",
+            "model": "ST2000DM008-2FR102",
+            "size_gb": 1863,
+            "serial_h": "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "wwn_h": null
+          },
+          {
+            "system": false,
+            "type": "usb",
+            "bus": "USB",
+            "model": "SanDisk Ultra",
+            "size_gb": 29,
+            "serial_h": "4351b0f81f492e0f3a50c8076404333faf80b1f29ee0fb436d37e91ed1a53fc0"
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "a32ae4817f5a1a15952d439f67326c9c3b4593dc832fa4fad9a4a2be59efe254",
+              "perm_mac_h": "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+            },
+            {
+              "kind": "wifi",
+              "virtual": false,
+              "up": false,
+              "mac_h": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c",
+              "perm_mac_h": "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+            },
+            {
+              "kind": "virtual",
+              "virtual": true,
+              "up": true,
+              "mac_h": "fc3f2ac1913071192022f9a3a9c47da2841fada8a4952111831b83a77fa58394",
+              "perm_mac_h": null
+            }
+          ],
+          "lan": [
+            {
+              "ip": "192.168.1.23",
+              "prefix": 24
+            },
+            {
+              "ip": "fd12:3456:789a:1:a1b2:c3d4:e5f6:1",
+              "prefix": 64
+            }
+          ]
+        },
+        "displays": [
+          {
+            "manufacturer": "DEL",
+            "product_code": "A1B2",
+            "size_cm": [
+              60,
+              34
+            ],
+            "resolution": "2560x1440",
+            "internal": false,
+            "serial_h": "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564"
+          }
+        ],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "046d",
+            "pid": "c52b",
+            "serial_h": null
+          },
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "1532",
+            "pid": "0084",
+            "serial_h": null
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": false,
+          "hypervisor_vendor": null,
+          "vm_vendor_class": "oem",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          "machine_id_h": null
+        }
+      },
+      "wire_canonical_sha256": "2c4286d2415c1b1875344531a9b4bc995940cc350c2d29cf9f8ba0b8ee9f5aaa",
+      "projections": {
+        "bios": [
+          "AMERICAN MEGATRENDS INTERNATIONAL, LLC.",
+          "1805",
+          "2025-03-14"
+        ],
+        "board": [
+          "ASUSTEK COMPUTER INC.",
+          "PRIME B760M-A WIFI",
+          "e3b1db2ff5476b98592a5337850b5940c753527396b97c4509494bbe1b4f7fc2"
+        ],
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "13TH GEN INTEL(R) CORE(TM) I5-13400F",
+            6,
+            191,
+            2,
+            10,
+            16,
+            "ea69f28342cb7027fe4cfde6649410adcef3aae954e28b5e8ddc4b362ec051b5"
+          ]
+        ],
+        "disk": [
+          [
+            "ST2000DM008-2FR102",
+            "3c66655d2461220955570b88a680a15a4b680009ee28e2a6a3e61856ecef1829",
+            "hdd",
+            1863
+          ]
+        ],
+        "gpu": [
+          [
+            "10de",
+            "2782",
+            "88e21043",
+            "baf0959fcea7536c3f1c46100ed081b0f74f307483271ae15a630907aa1b4c9a"
+          ]
+        ],
+        "lan": [
+          [
+            "192.168.1.0/24"
+          ],
+          [
+            "fd12:3456:789a:1::/64"
+          ]
+        ],
+        "machine_id": [
+          "5e5857339666171b737afd54660708013b4d4a2c91382794c7b5a2efd3995a1e",
+          null
+        ],
+        "manufacturer": [
+          "ASUS"
+        ],
+        "model": null,
+        "net": [
+          [
+            "ethernet",
+            "cc74ca142a76df1319fb4131c4d6ba641aa0b3d43318f8aff5a0b38f0c8b8dbd"
+          ],
+          [
+            "wifi",
+            "171def9f6a22756842a4d1e3aed5bb3201f2b9542edc166e5faf186dc4bbc22b"
+          ]
+        ],
+        "os": [
+          "windows",
+          "x64"
+        ],
+        "os_build": [
+          "10.0.26100",
+          "26100.2314"
+        ],
+        "ram": [
+          32768,
+          [
+            [
+              "DIMM_A2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "e195fffbc37538501cc0567cab38f462022a2de9dbd2b71fae3742e1412cf4b2"
+            ],
+            [
+              "DIMM_B2",
+              "KINGSTON",
+              "KF556C40-16",
+              16384,
+              "026e58f3374cae220d519d064e36230c6165cd9770f06a66dcc1363b70a42909"
+            ]
+          ]
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [
+          [
+            "DEL",
+            "A1B2",
+            "03106349582821d53420f8c2d6e50887448217fc699c62906505edd467971564",
+            false
+          ]
+        ],
+        "secure_boot": [
+          true,
+          true
+        ],
+        "serial": [
+          "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a",
+          null
+        ],
+        "sysdisk": null,
+        "tpm_fw": [
+          "16.13"
+        ],
+        "tpm_mfr": [
+          "IFX",
+          "discrete"
+        ],
+        "usb": [
+          [
+            "usb",
+            "046d",
+            "c52b",
+            null
+          ],
+          [
+            "usb",
+            "1532",
+            "0084",
+            null
+          ]
+        ],
+        "virt": [
+          false,
+          null,
+          "oem",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "9871aa5e6c9e3b0f88c0ae5019079e95e6ce020dd13113a00a4b55e983fd4826",
+        "board": "73d5e014bca38656b40bb735522aefcfcaf932e0fe2cd81464f9d2e86fd069e4",
+        "cpu": "4b057c79b570a3efbf30e7cb29e983219c52a7c800fbfed0523980058a9cba4f",
+        "disk": "db8e95647eb3ce37382e5ee025a75cd9ce2b3a34344389bd0ffe7f2020106676",
+        "gpu": "4e829242cdd00dcbd011c56d73a9c2ee45f25179d1d78820a78db99dc3f015cb",
+        "lan": "af24cd4dde1a93834749b994d245acbd2555019c85f542df23268aa84ce70852",
+        "machine_id": "25686de5d76d7a09134a215c46d708c4eca9f2dd665a94e987f98159d4fa64b7",
+        "manufacturer": "94117cdaa07fc8b8d1cc9a82f842d0920bf51c4e0764539c61e928c3e5c93761",
+        "model": null,
+        "net": "87e87d53ca3efd702d14bce05f1181333e5b76b118c8b46e959118f93d1c2a5a",
+        "os": "9b7138b82044df78d5c0e8760efbea3b94d16331927901c4b358b79cb3a97a2f",
+        "os_build": "fc6d1d8dc713a0f7f34bd765eb0db70d84b2ba09b33fd237bb4fa1df3b317bcf",
+        "ram": "c458282499446a4f8bbed918f1a3ae57916ebbbf5fc229a4abf20d78cbee06f2",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "220a0b54d01444c7a9c487e214e1411468421c0a8113187ce90223fe85545807",
+        "secure_boot": "42c83f53b3ca4c6570dfb4c95d6abdc8ea55fc1794a6238a3c0889702f79732d",
+        "serial": "397482d490789daac3420049d25596bdc574b5c7c704d1384d65bdc0ab18e9f2",
+        "sysdisk": null,
+        "tpm_fw": "151ef83b6164c747ca01a2e9e7c5fb8bb78db58f41509f0727b7e7802f033b8d",
+        "tpm_mfr": "01116954afec131faffce0757be1d2c840d55766467e7133d82ee9bf2af7fa1f",
+        "usb": "e9882d392eb48e6e9709673762b85d657d06fd76db6530ad276cf8dec11a1c6e",
+        "virt": "4c35fcf9a67118d954d937b535a268bcac8cda8656ae949703ddeef0755e5996"
+      },
+      "fp_all": "fcc0680126099c19fa3fb4fa5921216a00887caaa0088c633c296061f650c681",
+      "fp_hard": "e55961395c022a896724b536f42869dc67131e2a1b1f93c564f820d704f38479"
+    },
+    {
+      "name": "kali_vm_qemu",
+      "raw": {
+        "collected_at": 1795651203000,
+        "platform": {
+          "os": "linux",
+          "os_name": "Kali GNU/Linux Rolling",
+          "os_version": "2025.4",
+          "os_build": "6.16.8+kali-amd64",
+          "arch": "x64",
+          "kernel": "6.16.8+kali-amd64",
+          "distro_id": "kali",
+          "distro_version": "2025.4"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IBM",
+          "vendor_string": "SW   TPM",
+          "fw_version": "8217.4131",
+          "kind": "virtual"
+        },
+        "firmware": {
+          "vendor": "EFI Development Kit II / OVMF",
+          "version": "0.0.0",
+          "date": "2015-02-06",
+          "uefi": true,
+          "secure_boot": false,
+          "smbios_uuid": "b1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f"
+        },
+        "system": {
+          "manufacturer": "QEMU",
+          "product": "Standard PC (Q35 + ICH9, 2009)",
+          "family": null,
+          "serial": null,
+          "chassis": "other"
+        },
+        "board": {
+          "vendor": null,
+          "product": null,
+          "version": null,
+          "serial": null
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "QEMU Virtual CPU version 2.5+",
+            "family": 15,
+            "model_id": 107,
+            "stepping": 1,
+            "cores": 4,
+            "threads": 4,
+            "id": null
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "1234",
+            "device_id": "1111",
+            "subsys_id": null,
+            "name": "Bochs/QEMU VGA",
+            "vram_mb": 16,
+            "serial": null
+          }
+        ],
+        "ram": {
+          "total_mb": 8192
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "virtual",
+            "bus": "virtio",
+            "model": "QEMU HARDDISK",
+            "size_gb": 80,
+            "serial": "QM00001",
+            "wwn": null
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac": "52:54:00:12:34:56",
+              "perm_mac": "52:54:00:12:34:56"
+            }
+          ],
+          "lan": [
+            {
+              "ip": "10.0.2.15",
+              "prefix": 24
+            }
+          ]
+        },
+        "displays": [],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "0627",
+            "pid": "0001",
+            "serial": "28754-0000:00:04.0-1"
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": true,
+          "hypervisor_vendor": "KVMKVMKVM",
+          "vm_vendor_class": "vm",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid": null,
+          "machine_id": "0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f"
+        }
+      },
+      "wire": {
+        "schema": "dk-inv-1",
+        "collected_at": 1795651203000,
+        "platform": {
+          "os": "linux",
+          "os_name": "Kali GNU/Linux Rolling",
+          "os_version": "2025.4",
+          "os_build": "6.16.8+kali-amd64",
+          "arch": "x64",
+          "kernel": "6.16.8+kali-amd64",
+          "distro_id": "kali",
+          "distro_version": "2025.4"
+        },
+        "tpm": {
+          "present": true,
+          "spec": "2.0",
+          "manufacturer": "IBM",
+          "vendor_string": "SW TPM",
+          "fw_version": "8217.4131",
+          "kind": "virtual"
+        },
+        "firmware": {
+          "vendor": "EFI Development Kit II / OVMF",
+          "version": "0.0.0",
+          "date": "2015-02-06",
+          "uefi": true,
+          "secure_boot": false,
+          "smbios_uuid_h": "8d07a763bbae8927ac694b3396af389ce9fff0689d86a2e175e88067d6cb8727"
+        },
+        "system": {
+          "manufacturer": "QEMU",
+          "product": "Standard PC (Q35 + ICH9, 2009)",
+          "family": null,
+          "serial_h": null,
+          "chassis": "other"
+        },
+        "board": {
+          "vendor": null,
+          "product": null,
+          "version": null,
+          "serial_h": null
+        },
+        "cpu": [
+          {
+            "vendor": "GenuineIntel",
+            "model": "QEMU Virtual CPU version 2.5+",
+            "family": 15,
+            "model_id": 107,
+            "stepping": 1,
+            "cores": 4,
+            "threads": 4,
+            "id_h": null
+          }
+        ],
+        "gpu": [
+          {
+            "vendor_id": "1234",
+            "device_id": "1111",
+            "subsys_id": null,
+            "name": "Bochs/QEMU VGA",
+            "vram_mb": 16,
+            "serial_h": null
+          }
+        ],
+        "ram": {
+          "total_mb": 8192
+        },
+        "storage": [
+          {
+            "system": true,
+            "type": "virtual",
+            "bus": "virtio",
+            "model": "QEMU HARDDISK",
+            "size_gb": 80,
+            "serial_h": "d12a574302bf143f6d33addae1fdb1a5e99bd10c17c722b808071796777ffeba",
+            "wwn_h": null
+          }
+        ],
+        "network": {
+          "adapters": [
+            {
+              "kind": "ethernet",
+              "virtual": false,
+              "up": true,
+              "mac_h": "e20ed424ea143dedf89b2b193a1b7e17a2c235b46df39e50bb0868b282245258",
+              "perm_mac_h": "780f3e7d59b2a6b9dfdb9e936476ec8683825699f863932c319e13d18209bd63"
+            }
+          ],
+          "lan": [
+            {
+              "ip": "10.0.2.15",
+              "prefix": 24
+            }
+          ]
+        },
+        "displays": [],
+        "peripherals": [
+          {
+            "bus": "usb",
+            "class": "03",
+            "vid": "0627",
+            "pid": "0001",
+            "serial_h": "9580f36c990ead512f65c37a21083dd2b8ccda3889ab59aa6161ed2986430618"
+          }
+        ],
+        "virt": {
+          "hypervisor_bit": true,
+          "hypervisor_vendor": "KVMKVMKVM",
+          "vm_vendor_class": "vm",
+          "container": false,
+          "wsl": false,
+          "remote_session": false,
+          "emulation": "none"
+        },
+        "ids": {
+          "machine_guid_h": null,
+          "machine_id_h": "2da8694d8a41207da46b98c9fbbeb41d16ccfe1b0ca761b8fdc9107d3623c59d"
+        }
+      },
+      "wire_canonical_sha256": "7e26db3d0f1aef9d46d6da607cf5a6feab3a26138cab2bd50cbe72f3befa407c",
+      "projections": {
+        "bios": [
+          "EFI DEVELOPMENT KIT II / OVMF",
+          "0.0.0",
+          "2015-02-06"
+        ],
+        "board": null,
+        "cpu": [
+          [
+            "GENUINEINTEL",
+            "QEMU VIRTUAL CPU VERSION 2.5+",
+            15,
+            107,
+            1,
+            4,
+            4,
+            null
+          ]
+        ],
+        "disk": [],
+        "gpu": [
+          [
+            "1234",
+            "1111",
+            null,
+            null
+          ]
+        ],
+        "lan": [
+          [
+            "10.0.2.0/24"
+          ]
+        ],
+        "machine_id": [
+          null,
+          "2da8694d8a41207da46b98c9fbbeb41d16ccfe1b0ca761b8fdc9107d3623c59d"
+        ],
+        "manufacturer": [
+          "QEMU"
+        ],
+        "model": [
+          "STANDARD PC (Q35 + ICH9, 2009)"
+        ],
+        "net": [
+          [
+            "ethernet",
+            "780f3e7d59b2a6b9dfdb9e936476ec8683825699f863932c319e13d18209bd63"
+          ]
+        ],
+        "os": [
+          "linux",
+          "x64"
+        ],
+        "os_build": [
+          "2025.4",
+          "6.16.8+KALI-AMD64"
+        ],
+        "ram": [
+          8192,
+          null
+        ],
+        "remote": [
+          false
+        ],
+        "screen": [],
+        "secure_boot": [
+          true,
+          false
+        ],
+        "serial": [
+          "8d07a763bbae8927ac694b3396af389ce9fff0689d86a2e175e88067d6cb8727",
+          null
+        ],
+        "sysdisk": [
+          "QEMU HARDDISK",
+          "d12a574302bf143f6d33addae1fdb1a5e99bd10c17c722b808071796777ffeba",
+          "virtual"
+        ],
+        "tpm_fw": [
+          "8217.4131"
+        ],
+        "tpm_mfr": [
+          "IBM",
+          "virtual"
+        ],
+        "usb": [
+          [
+            "usb",
+            "0627",
+            "0001",
+            "9580f36c990ead512f65c37a21083dd2b8ccda3889ab59aa6161ed2986430618"
+          ]
+        ],
+        "virt": [
+          true,
+          "KVMKVMKVM",
+          "vm",
+          false,
+          false,
+          "none"
+        ]
+      },
+      "components": {
+        "bios": "f4432628425df4816c5e95ffbc2928e9137db9d71c7843ea237c024a6a2b10da",
+        "board": null,
+        "cpu": "4b5456f7bb116529070de631527dc2e387387e1717d7e03e717237a68da5df62",
+        "disk": "b1e5ca4c00717cce750a9dc43072918b7156a41624fd79b375047ef42853ac8f",
+        "gpu": "8b4d684ba88cedfc2661c1ef14f335f0970f0f2088dcf44cb87f6a19bf3b4206",
+        "lan": "084e85fdbc1b54c05d64535cbc6191692d694b4f15fed4fc906f1a8439b8385e",
+        "machine_id": "95bda547a4cc5c8efd1aea6d5852481d3aac78128211aa809bc5e8bb6b83fa5d",
+        "manufacturer": "588d60f0bf9a761522348a1a8c4d05233dbf6646eba094107b9158d5f79d70aa",
+        "model": "1f7544a62052f8c75c2f4c143f11e5dd7aa7d63cb1adccd9ded84b72b69b1caa",
+        "net": "0c5c54fb703937f27e55ea3c54bff6c47dbd4e16a0af948ff4ddd58b9926fc63",
+        "os": "906122ecb24700287c81c208aac7b789a6fd6a24acaf7b66e69b7a98a0b50ead",
+        "os_build": "adcf15d045ef9fc713403a61f843e18d97e5c06049e76079f33965ab68fad404",
+        "ram": "f18fec01fe0ca59b5b00ac81508ce6b2eca6f7b6dcaafc67683d477b00960700",
+        "remote": "235b6daaf0115191d3509b470d9080aee495ea2276a8be9bbf69456aa4a29a78",
+        "screen": "532233ed424e63a53c2b05ee42454d315f94b151ed649a462a3150910954c83f",
+        "secure_boot": "425aad45d86af6bfae6f082799a1f79a6ee5c3af94cb4058b6aaa1e69e42cb18",
+        "serial": "98cb9a634cf30e56692a335855700e8a6c1fd9024146e4ca4e4db69214a4e106",
+        "sysdisk": "0624508591a04ecc9e47c8d3e7bb6e10758bf684365304fc173cc83ff9cac2c0",
+        "tpm_fw": "20ffecba11232d39ebeea30ccdf260317844dc3692490b7848fdd32d21e87d41",
+        "tpm_mfr": "3a1353dbc9e0ad46805861ba905c9a6817321ea95c48f27ae543c6219b2374c8",
+        "usb": "696de8cf6641cfa73a78dd1dbee3b49f10c89cc2e1f09eb873e3147bb4f5788b",
+        "virt": "f7a78215492d604f7f3dfc91779d28d985c1f43b17c67a1379929a261c1a6571"
+      },
+      "fp_all": "4af9c2b90be14069527d19bef98edbcfcb95cb20bdd118bd0416726997e1d22d",
+      "fp_hard": "afe204d2a3eb89cf621e995b52b56dbe25f9fce68bbd512ab1bec0e3b052f57a"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "gateway": "https://localhost",
+  "channel": "stable",
+  "download_host": "download.example.invalid",
+  "consent_version": "2026-11-26",
+  "tls_pins": [
+    "sha256/NlcuXeiztOn5hyiv9-sqwwex-44CqBHuLZ53nDpiw6o",
+    "sha256/jlY7sAvp9ekw2jquLdHC3IsGT89e3t9WPOefmgxKd0c"
+  ],
+  "srv_keys": [
+    {
+      "kid": "dk-srv-1-dev",
+      "public_raw": "j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"
+    }
+  ],
+  "rel_keys": [
+    {
+      "kid": "dk-rel-1-dev",
+      "public_raw": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"
+    }
+  ],
+  "dev_allow_self_signed": true,
+  "_note": "LOCAL dev bootstrap: mahalliy server https://localhost (443, bitta origin). FAQAT dev; prod bilan aralashtirilmasin. Build: OB_BOOTSTRAP=/work/windows/build/bootstrap.local.json bash scripts/build.sh -> dist/ObOvoz-local.exe, ObOvoz-<ver>-local.msi"
+}

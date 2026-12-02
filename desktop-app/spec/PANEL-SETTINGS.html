@@ -1,0 +1,1518 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PANEL-SETTINGS: desktop ilovasining barcha boshqariladigan sozlamalari (v1)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="panel-settings-desktop-ilovasining-barcha-boshqariladigan-sozlamalari-v1">PANEL-SETTINGS: desktop ilovasining barcha boshqariladigan sozlamalari (v1)</h1>
+<p>Sana: 2026-11-26 (yangilangan 2026-11-30: §6 <code>desktop.local.origins</code> brauzer siyosati izohi, §17 panel kaliti bo'lmagan mijoz doimiylari; yangilangan 2026-11-27 (5): xavfsizlik auditi kalitlari §15, <code>desktop.ak.sig_hashes</code> olib tashlandi). Holat: <strong>v1 qoralama, normativ</strong>. Egasi qarori: <strong>hammasi paneldan, standart = ENG QATTIQ</strong>.</p>
+<h2 id="1-qoidalar">1. Qoidalar</h2>
+<ol>
+<li>Har kalit mavjud registr naqshida e'lon qilinadi: bitta sinf <code>src/Modules/Desktop/DesktopLimits.php</code>, <code>Limit::group('Desktop: ...', 'limits_desktop', [...])</code>, <code>config/common/settings.php</code> ga bitta qator (src/Platform/Settings README uslubi). O'qish: <code>Limits::int/string/list</code> (har doim min..max ga qisiladi), sozlamalar ombori javob bermasa <strong>build standarti</strong> (hech qachon "tekshiruvsiz" emas).</li>
+<li>Barcha <code>desktop.*</code> kalitlari <code>critical: true</code>, yumshatish yo'nalishi (<code>loosen</code>) belgilangan: yumshatish = superadmin + step-up + kritik audit + incident (mavjud qoida). Superadmin uchun qo'shimcha ogohlantirish/sabab so'ralmaydi (memory qarori: audit jim yoziladi).</li>
+<li>"App" ustuni: qiymat imzolangan <code>config_doc.settings</code> orqali ilovaga yetkaziladi (<code>schemas/server-docs.json</code>). Server qiymatni baribir o'zi qo'llaydi; ilovadagi nusxa faqat xulq uchun.</li>
+<li>O'zgarish ~2 s da barcha serverlarda (mavjud registr), ilovalarga WS <code>config</code> freymi bilan darhol (yangi <code>seq</code>).</li>
+<li><strong>Protokol invariantlari panelda EMAS</strong> (o'zgarsa protokol versiyasi o'zgaradi): kanonik JSON qoidasi, domen yorliqlari, imzo algoritmlari, <code>invalid_values</code>/<code>bogus_uuids</code>, fingerprint formulasi, reg_number formulasi, nonce o'lchamlari.</li>
+<li>Mavjud kalitlar <strong>takrorlanmaydi</strong>: quyida "MAVJUD" deb belgilanganlar o'z joyida qoladi; desktop moduli ularni o'qiydi.</li>
+<li>Panel qo'llanmasi har o'zgarishda yangilanadi (memory qarori).</li>
+</ol>
+<p>Turlar: <code>int</code>, <code>bool</code>, <code>enum</code> (<code>loosen: 'order'</code> = variantlar eng qattiqdan yumshoqqa), <code>list</code> (<code>string_list</code>, <code>origin_list</code>, <code>host_list</code>; <code>loosen: 'grow'</code> = yangi element yumshatadi), <code>string</code> (<code>format</code> bilan).</p>
+<h2 id="2-rejim-va-kirish">2. Rejim va kirish</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon / variantlar</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vote.registry.computer_vote</code> (MAVJUD)</td>
+<td>enum</td>
+<td><strong><code>desktop_app_required</code></strong> (hozirgi kod standarti <code>web</code>: o'zgartirish kerak)</td>
+<td><code>off</code>, <code>desktop_app_required</code>, <code>web</code></td>
+<td>order</td>
+<td>-</td>
+<td>kompyuterdan ovoz faqat ro'yxatdan o'tgan ilova orqali; brauzer qurilmasi rad</td>
+</tr>
+<tr>
+<td><code>VoteChannelPolicy.mobileAppOnly</code> (MAVJUD, <code>VoteChannelStore</code>)</td>
+<td>rejim</td>
+<td><strong><code>app_only</code></strong></td>
+<td><code>app_only</code>, <code>web</code>, <code>off</code></td>
+<td>order</td>
+<td>-</td>
+<td>telefon/planshet saytga kirsa ovoz mobil ilovaga yo'naltiriladi</td>
+</tr>
+<tr>
+<td><code>desktop.kill_switch</code></td>
+<td>bool</td>
+<td>false</td>
+<td></td>
+<td>down (o'chirish yumshatadi)</td>
+<td>ha</td>
+<td>yoqilsa hech qanday desktop amali yo'q (<code>desktop_disabled</code>, WS 4050); mavjud ovoz kill-switch'idan alohida</td>
+</tr>
+<tr>
+<td><code>desktop.tpm.policy</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td>v1: faqat <code>reject</code></td>
+<td>-</td>
+<td>-</td>
+<td>TPM 2.0 siz kompyuter rad. v1 da dasturiy kalit yo'li yo'q (<code>desktop_soft</code> proto v2 da bo'lishi mumkin)</td>
+</tr>
+<tr>
+<td><code>desktop.attestation.apple_se</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>allow</code></td>
+<td>order</td>
+<td>-</td>
+<td>macOS App Attest (2026-11-27 (7), APPLE.md): <code>allow</code> = Apple Silicon + macOS 27+ + App Attest Mac lar <code>apple_se</code> bilan ro'yxatdan o'tadi; Team ID / imzo identifikatori / ildiz sozlanmagan bo'lsa baribir rad (<code>attestation_kind_unsupported</code>, <code>reason = apple_not_configured</code>). Qolgan kalitlar: §16</td>
+</tr>
+<tr>
+<td><code>desktop.tpm.allow_virtual</code></td>
+<td>bool</td>
+<td><strong>false</strong></td>
+<td></td>
+<td>up</td>
+<td>-</td>
+<td>FAQAT DEV: virtual TPM (zanjirsiz MSFT EK) + VM belgilari rad sababi emas, ishonch <code>dev_virtual</code> (registr <code>vote.registry.max.dev_virtual</code>, standart 1), jurnal <code>register.dev_virtual_allowed</code>; prodda kod e'tiborsiz qoldiradi, preflight FAIL</td>
+</tr>
+<tr>
+<td><code>desktop.vm.policy</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>VM/emulyator belgisi (CPUID hypervisor bit, SMBIOS VM vendor, virtual TPM) bo'lsa ro'yxat va ovoz rad</td>
+</tr>
+<tr>
+<td><code>desktop.cloud_asn.policy</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>ulanish IP'si bulut/hosting ASN'idan bo'lsa rad</td>
+</tr>
+<tr>
+<td><code>desktop.cloud_asn.list</code></td>
+<td>list <code>string_list</code></td>
+<td>(bulut ASN ro'yxati, ops to'ldiradi)</td>
+<td>&lt;= 2000</td>
+<td>grow emas: <strong>olib tashlash</strong> yumshatadi</td>
+<td>-</td>
+<td><code>AS&lt;raqam&gt;</code></td>
+</tr>
+<tr>
+<td><code>desktop.os.allowed</code></td>
+<td>list <code>string_list</code></td>
+<td><code>windows-10:19045</code>, <code>windows-11:22631</code>, <code>ubuntu:22.04</code>, <code>ubuntu:24.04</code>, <code>debian:12</code>, <code>kali:rolling</code>, <code>rhel:9</code></td>
+<td>&lt;= 50</td>
+<td>grow</td>
+<td>-</td>
+<td>format: <code>windows-&lt;10/11&gt;:&lt;minimal build&gt;</code> (Windows 10 faqat 22H2 = 19045); Linux <code>&lt;distro_id&gt;:&lt;VERSION_ID prefiksi&gt;</code> (<code>rhel:9</code> = 9.x; <code>kali:rolling</code> = har qanday Kali). Ro'yxatda yo'q <code>ID</code> <code>platform.distro_id_like</code> (os-release <code>ID_LIKE</code>) so'zlari bo'yicha moslanadi (Rocky/Alma 9 -&gt; <code>rhel:9</code>). macOS yo'q</td>
+</tr>
+<tr>
+<td><code>desktop.arch.allowed</code></td>
+<td>list <code>string_list</code></td>
+<td><code>x64</code></td>
+<td><code>x64</code>, <code>arm64</code></td>
+<td>grow</td>
+<td>-</td>
+<td>ARM64 PoC'dan keyin</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-ilova-versiyasi">3. Ilova versiyasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.app.min_version</code></td>
+<td>string <code>semver</code></td>
+<td><code>1.0.0</code> (har relizda ko'tariladi)</td>
+<td></td>
+<td>pasaytirish yumshatadi</td>
+<td>ha</td>
+<td>undan past: <code>426 app_outdated</code>, WS 4026, ovoz yo'q</td>
+</tr>
+<tr>
+<td><code>desktop.app.force_update</code></td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>ha</td>
+<td><code>min_version</code> dan past ilova o'zini yangilaydi (rasmiy hostdan, imzolangan manifest)</td>
+</tr>
+<tr>
+<td><code>desktop.app.channels</code></td>
+<td>list <code>string_list</code></td>
+<td><code>stable</code></td>
+<td><code>stable</code>, <code>pilot</code></td>
+<td>grow</td>
+<td>-</td>
+<td>qabul qilinadigan kanallar</td>
+</tr>
+<tr>
+<td><code>desktop.download.host</code></td>
+<td>string <code>host</code></td>
+<td>rasmiy domen</td>
+<td></td>
+<td>-</td>
+<td>ha (manifest URL tekshiruvi)</td>
+<td>o'rnatgich faqat shu hostdan</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="31-platformalar-boyicha-versiya-siyosati-panel-versiyalar-sahifasi">3.1. Platformalar bo'yicha versiya siyosati (panel "Versiyalar" sahifasi)</h3>
+<p>Limit registrida emas (tuzilmali jadval): <code>desktop_versions</code> qatorlari, <code>/control/desktop/versions</code>. Qator yo'q = platforma rad (standart eng qattiq). Tahrirlash: <code>desktop.versions.manage</code> + step-up + audit; <strong>yumshatish</strong> (<code>min_version</code> yoki <code>recommended_version</code> ni pasaytirish, <code>force_update</code> ni o'chirish, versiyani blokdan chiqarish) faqat superadmin, kritik audit + incident. Qoidalar: PROTOCOL.md §4.3. Sahifada qurilmalar versiyalar bo'yicha statistikasi va "hozir yangilashga majburlash" (ulangan kompyuterlarga <code>update_required</code>).</p>
+<h2 id="4-aloqa-presence">4. Aloqa (presence)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.hb.interval</code></td>
+<td>int, s</td>
+<td><strong>15</strong></td>
+<td>5..120</td>
+<td>up</td>
+<td>ha (<code>heartbeat_s</code>)</td>
+<td>heartbeat oralig'i</td>
+</tr>
+<tr>
+<td><code>desktop.presence.ttl</code></td>
+<td>int, s</td>
+<td><strong>35</strong></td>
+<td>10..300</td>
+<td>up</td>
+<td>ha</td>
+<td>heartbeat kelmasa presence o'chadigan vaqt; server <code>max(ttl, 2*interval+5)</code> qo'llaydi</td>
+</tr>
+<tr>
+<td><code>desktop.presence.grace</code></td>
+<td>int, s</td>
+<td><strong>0</strong></td>
+<td>0..60</td>
+<td>up</td>
+<td>ha (<code>offline_grace_s</code>)</td>
+<td>uzilgandan keyin ovoz iste'moli uchun kechirim; 0 = darhol yopiladi</td>
+</tr>
+<tr>
+<td><code>desktop.hb.sign_every</code></td>
+<td>int</td>
+<td><strong>1</strong></td>
+<td>1..20</td>
+<td>up</td>
+<td>ha (<code>hb_sign_every</code>, ixtiyoriy; yo'q = 1)</td>
+<td>har N-chi heartbeat imzolanadi; 1 = har biri</td>
+</tr>
+<tr>
+<td><code>desktop.clock.skew</code></td>
+<td>int, s</td>
+<td><strong>30</strong></td>
+<td>10..300</td>
+<td>up</td>
+<td>ha</td>
+<td><code>ts</code> oynasi</td>
+</tr>
+<tr>
+<td><code>desktop.ws.hello_timeout</code></td>
+<td>int, s</td>
+<td><strong>10</strong></td>
+<td>3..30</td>
+<td>up</td>
+<td>-</td>
+<td>challenge'dan <code>hello</code> gacha</td>
+</tr>
+<tr>
+<td><code>desktop.gateway.config_check_ms</code></td>
+<td>int, ms</td>
+<td><strong>2000</strong></td>
+<td>500..60000</td>
+<td>up</td>
+<td>-</td>
+<td>gateway (uzoq jarayon) shu oraliqda sozlamalar reviziyasini (<code>ConfigRevision</code>) tekshiradi; o'zgarsa barcha sozlamalarni qayta o'qiydi va config <code>seq</code> oshgan bo'lsa ulangan ilovalarga darhol <code>config {config}</code> kadrini yuboradi (2026-11-27). Kechikish &lt;= shu oraliq + 2 s (APCu)</td>
+</tr>
+<tr>
+<td><code>desktop.tls.min_version</code></td>
+<td>enum</td>
+<td><strong><code>1.3</code></strong></td>
+<td><code>1.3</code>, <code>1.2</code></td>
+<td>order</td>
+<td>-</td>
+<td>base_url edge'ining minimal TLS (REST va WS). Windows 10 SChannel'da TLS 1.3 yo'q: 1.3 da faqat Windows 11 ulanadi; 1.2 ga tushirish (faqat ECDHE + AEAD) = loosen</td>
+</tr>
+<tr>
+<td><code>desktop.tls.pins</code></td>
+<td>list <code>string_list</code></td>
+<td>(joriy + zaxira pin)</td>
+<td>2..6</td>
+<td>grow</td>
+<td>ha (<code>tls_pins</code>)</td>
+<td>config faqat qo'shadi, build pinlari qoladi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-yuklash-va-ulash">5. Yuklash va ulash</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.download.token_ttl</code></td>
+<td>int, s</td>
+<td><strong>900</strong></td>
+<td>60..3600</td>
+<td>up</td>
+<td>-</td>
+<td>user-bound bir martalik yuklash tokeni</td>
+</tr>
+<tr>
+<td><code>desktop.download.max_per_user_day</code></td>
+<td>int</td>
+<td><strong>5</strong></td>
+<td>1..50</td>
+<td>up</td>
+<td>-</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desktop.link.ttl</code></td>
+<td>int, s</td>
+<td><strong>60</strong></td>
+<td>15..300</td>
+<td>up</td>
+<td>-</td>
+<td>ulash challenge'i umri</td>
+</tr>
+<tr>
+<td><code>desktop.link.require_same_ip</code></td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>-</td>
+<td>mahalliy port faqat sessiya bilan bir xil ommaviy manzildan ulangan kompyuterlarga beriladi; <code>false</code> bo'lsa <code>url_scheme</code> rejimi ham berilmaydi (PROTOCOL §4.4)</td>
+</tr>
+<tr>
+<td><code>desktop.link.url_scheme</code> (2026-11-27 (4))</td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>up</td>
+<td>ha (<code>link_url_scheme</code> = shu VA <code>require_same_ip</code>)</td>
+<td><code>obvote://link</code> orqali server vositachiligidagi ulash (Safari, LNA/siyosat bloklagan brauzerlar; PROTOCOL §4.4, LOCAL-PORT §8). <code>false</code>: <code>site/link/begin</code> faqat <code>local_port</code> beradi, ilova <code>link_claim</code> yubormaydi (config), ochiq <code>url_scheme</code> linklari yoqiladi (keyingi da'vo <code>link_gone</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-mahalliy-port-tasodifiy-faqat-origin-allowlist">6. Mahalliy port (tasodifiy; faqat Origin allowlist)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.local.origins</code></td>
+<td>list <code>origin_list</code></td>
+<td><code>https://openbudget.uz</code>, <code>https://www.openbudget.uz</code></td>
+<td>&lt;= 20</td>
+<td>grow</td>
+<td>ha</td>
+<td>aynan teng Origin. Ilova shu ro'yxatni Chromium brauzer <strong>korporativ siyosatiga</strong> ham yozadi (<code>LoopbackNetworkAllowedForUrls</code>, <code>LocalNetworkAccessAllowedForUrls</code>, <code>AutoLaunchProtocolsFromOrigins</code>; LOCAL-PORT §4.1: Windows HKLM, Linux root yordamchi, macOS statik/MDM), shuning uchun faqat <strong>ishonchli <code>https</code> Origin'lar</strong> qo'shiladi (siyosatga tushgan sayt brauzerda ruxsat so'ramasdan mahalliy portga ulanadi va <code>obvote://</code> ni so'rovsiz ochadi); brauzer menyusida "Tashkilot tomonidan boshqariladi" yozuvi chiqadi. Faqat shu kalit manba: boshqa joydan Origin qo'shilmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-attestatsiya-ek-ak-quote">7. Attestatsiya (EK, AK, quote)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.ek.roots</code></td>
+<td>list <code>string_list</code></td>
+<td><strong>bo'sh</strong> (bo'sh = hech kim ro'yxatdan o'tmaydi; ishga tushirishdan oldin to'ldiriladi)</td>
+<td><code>^[0-9a-f]{64}$</code>, &lt;= 100</td>
+<td>grow</td>
+<td>-</td>
+<td>ishonchli EK ildiz sertifikatlari, <code>SHA-256(DER)</code></td>
+</tr>
+<tr>
+<td><code>desktop.ek.manufacturers</code></td>
+<td>list <code>string_list</code></td>
+<td><code>IFX</code>, <code>STM</code>, <code>NTC</code>, <code>INTC</code>, <code>AMD</code></td>
+<td>&lt;= 30</td>
+<td>grow</td>
+<td>-</td>
+<td><code>tcg-at-tpmManufacturer</code> ID'lari; <code>MSFT</code> (Hyper-V vTPM va Pluton), swtpm, bulut vTPM kiritilmagan</td>
+</tr>
+<tr>
+<td><code>desktop.ek.fetch_hosts</code></td>
+<td>list <code>host_list</code></td>
+<td>Intel va AMD EK sertifikat xizmatlari hostlari [T]</td>
+<td>&lt;= 20</td>
+<td>grow</td>
+<td>-</td>
+<td>server EK leaf / oraliq / CRL ni faqat shu hostlardan oladi</td>
+</tr>
+<tr>
+<td><code>desktop.ek.intermediates</code> (2026-11-27)</td>
+<td>list <code>x509_list</code></td>
+<td><strong>bo'sh</strong></td>
+<td>base64 DER / PEM, CA:TRUE, &lt;= 50</td>
+<td>-</td>
+<td>-</td>
+<td>oraliq sertifikatlar hovuzi, FAQAT yo'l qurish uchun (ishonch langari emas; zanjir baribir <code>desktop.ek.roots</code> ga yetishi shart)</td>
+</tr>
+<tr>
+<td><code>desktop.ek.aia_fetch</code> (2026-11-27)</td>
+<td>bool</td>
+<td><strong><code>false</code></strong></td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>yetishmagan issuer'ni AIA caIssuers'dan faqat <code>desktop.ek.fetch_hosts</code> dan olish</td>
+</tr>
+<tr>
+<td><code>desktop.ek.aia_cache_ttl</code> (2026-11-27)</td>
+<td>int, s</td>
+<td><code>2592000</code></td>
+<td>3600..7776000</td>
+<td>-</td>
+<td>-</td>
+<td>AIA sertifikatlari kesh muddati</td>
+</tr>
+<tr>
+<td><code>desktop.ek.crl</code></td>
+<td>enum</td>
+<td><strong><code>require</code></strong></td>
+<td><code>require</code>, <code>best_effort</code>, <code>off</code></td>
+<td>order</td>
+<td>-</td>
+<td>bekor qilish ro'yxati</td>
+</tr>
+<tr>
+<td><code>desktop.ek.expiry</code></td>
+<td>enum</td>
+<td><strong><code>strict</code></strong></td>
+<td><code>strict</code>, <code>ignore_leaf</code></td>
+<td>order</td>
+<td>-</td>
+<td>zanjir muddati</td>
+</tr>
+<tr>
+<td>~~<code>desktop.ak.sig_hashes</code>~~</td>
+<td>-</td>
+<td><strong>olib tashlandi</strong> (2026-11-27 (5))</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>AK sxemasi faqat RSASSA + SHA-256 (CRYPTO §5.3): algoritm protokol invarianti (§1-5), panelda emas. Windows ilovasi xom TPM2 yo'li bilan SHA-256 AK ishlatadi; SHA-1 (PCP AIK) = <code>ak_invalid</code>. Server kodida kalit qolgan bo'lsa yagona qiymat <code>sha256</code></td>
+</tr>
+<tr>
+<td><code>desktop.ek.roca</code> (2026-11-27 (5))</td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>EK, AK, DSK modulusida ROCA (CVE-2017-15361) barmoq izi: <code>reject</code> = <code>tpm_untrusted</code> (<code>details.reason = roca</code>), <code>flag</code> = faqat jurnal</td>
+</tr>
+<tr>
+<td><code>desktop.quote.pcrs</code></td>
+<td>string <code>pcr_list</code></td>
+<td><code>0,1,2,3,4,5,6,7</code></td>
+<td>0..23</td>
+<td>kamaytirish yumshatadi</td>
+<td>-</td>
+<td>SHA-256 bank</td>
+</tr>
+<tr>
+<td><code>desktop.quote.on_vote</code></td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>-</td>
+<td>har vote intent'ga AK quote</td>
+</tr>
+<tr>
+<td><code>desktop.crypto.allow_es256</code></td>
+<td>bool</td>
+<td><strong>false</strong></td>
+<td></td>
+<td>up</td>
+<td>-</td>
+<td>zaxira (v1 da ECC yo'q)</td>
+</tr>
+<tr>
+<td><code>desktop.reg.session_ttl</code></td>
+<td>int, s</td>
+<td><strong>120</strong></td>
+<td>30..600</td>
+<td>up</td>
+<td>-</td>
+<td><code>reg_session</code>, <code>nonce</code>, <code>secret</code> umri</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-drift">8. Drift</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vote.registry.hard.desktop</code> (MAVJUD)</td>
+<td>list</td>
+<td><strong><code>board, cpu, manufacturer, model, os, serial, sysdisk, tpm_mfr</code></strong> (hozirgi kod standarti <code>manufacturer, model, board, cpu, serial, os</code>: yangilash kerak)</td>
+<td>komponent nomlari</td>
+<td>olib tashlash yumshatadi</td>
+<td>-</td>
+<td>o'zgarishi hard drift bo'lgan komponentlar (INVENTORY §5)</td>
+</tr>
+<tr>
+<td><code>desktop.drift.soft</code></td>
+<td>list <code>string_list</code></td>
+<td><code>bios, disk, gpu, net, os_build, ram, screen, tpm_fw, usb</code></td>
+<td></td>
+<td>-</td>
+<td>-</td>
+<td>o'zgarishi flag; ro'yxatlarda yo'q komponent = signal</td>
+</tr>
+<tr>
+<td><code>desktop.drift.hard_action</code></td>
+<td>enum</td>
+<td><strong><code>quarantine</code></strong></td>
+<td><code>quarantine</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>hard drift harakati</td>
+</tr>
+<tr>
+<td><code>desktop.drift.hard_missing_action</code></td>
+<td>enum</td>
+<td><strong><code>signal</code></strong></td>
+<td><code>quarantine</code>, <code>signal</code></td>
+<td>order</td>
+<td>-</td>
+<td>ma'lum hard qiymat hisobotda yo'q (o'qilmadi): <code>signal</code> = jurnal ogohlantirishi, <code>quarantine</code> = qattiq drift. 2026-11-27 dan <code>desktop.drift.hard_missing</code> o'rniga; server qoidasi: drift faqat ikki ma'lum qiymat farqi (null -&gt; qiymat = birinchi kuzatuv, qiymat -&gt; null = kuzatilmadi, o'chirilgan inventar bo'limi hisobga olinmaydi)</td>
+</tr>
+<tr>
+<td><code>desktop.drift.soft_burst</code></td>
+<td>int</td>
+<td><strong>3</strong></td>
+<td>0..50 (0 = o'chiq)</td>
+<td>up / 0</td>
+<td>-</td>
+<td>24 soatda shundan ko'p soft o'zgarish = karantin</td>
+</tr>
+<tr>
+<td><code>desktop.drift.clone_action</code></td>
+<td>enum</td>
+<td><strong><code>quarantine_both</code></strong></td>
+<td><code>quarantine_both</code>, <code>quarantine_new</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>boshqa EK bilan bir xil <code>fp_hard</code></td>
+</tr>
+<tr>
+<td><code>desktop.drift.fp_mismatch</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>mijoz <code>fp</code> server hisobiga mos emas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Har parametr bo'yicha harakat: komponentni <code>hard</code> yoki <code>soft</code> ro'yxatiga qo'yish yoki ikkalasidan ham olib tashlash (signal) orqali; harakat turi <code>hard_action</code>.</p>
+<h2 id="9-ovoz">9. Ovoz</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qurilma siyosati limiti (MAVJUD, <code>/control/vote/devices</code>)</td>
+<td>int</td>
+<td><strong>5</strong></td>
+<td></td>
+<td>up</td>
+<td>-</td>
+<td>bitta qurilmadan mavsumda ovoz (<code>DeviceGuard</code>)</td>
+</tr>
+<tr>
+<td><code>vote.registry.max.desktop_attested</code> (MAVJUD)</td>
+<td>int</td>
+<td><strong>5</strong></td>
+<td>0..50</td>
+<td>up</td>
+<td>-</td>
+<td>trust darajasi bo'yicha qo'shimcha limit; kichigi qo'llanadi</td>
+</tr>
+<tr>
+<td><code>desktop.vote.offer_ttl</code></td>
+<td>int, s</td>
+<td><strong>120</strong></td>
+<td>30..600</td>
+<td>up</td>
+<td>ha (<code>vote_offer_ttl_s</code>)</td>
+<td>taklif + intent token umri</td>
+</tr>
+<tr>
+<td><code>desktop.vote.path_ttl</code></td>
+<td>int, s</td>
+<td><strong>180</strong></td>
+<td>60..600</td>
+<td>up</td>
+<td>-</td>
+<td>desktop kanalidagi vote path umri (umumiy <code>vote.paths.ttl</code> = 600 dan qisqa)</td>
+</tr>
+<tr>
+<td><code>desktop.vote.require_inventory_fresh</code></td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>-</td>
+<td>intent <code>fp_all</code> oxirgi inventarga teng bo'lishi shart</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-inventar">10. Inventar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.inventory.gpu</code> / <code>.ram</code> / <code>.network</code> / <code>.lan</code> / <code>.displays</code> / <code>.peripherals</code> / <code>.ids</code></td>
+<td>bool (har biri)</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>ha (<code>inventory</code>)</td>
+<td>ixtiyoriy bo'limlarni yig'ish (to'liq inventar = eng qattiq); majburiy bo'limlar o'chirilmaydi</td>
+</tr>
+<tr>
+<td><code>desktop.inventory.interval</code></td>
+<td>int, s</td>
+<td><strong>86400</strong></td>
+<td>3600..604800</td>
+<td>up</td>
+<td>ha</td>
+<td>davriy hisobot</td>
+</tr>
+<tr>
+<td><code>desktop.inventory.max_bytes</code></td>
+<td>int</td>
+<td>65536</td>
+<td>16384..262144</td>
+<td>up</td>
+<td>-</td>
+<td>kanonik inventar hajmi</td>
+</tr>
+<tr>
+<td><code>desktop.inventory.raw_serials</code></td>
+<td>enum</td>
+<td><strong><code>off</code></strong> (V1: faqat xesh)</td>
+<td>v1: faqat <code>off</code></td>
+<td>-</td>
+<td>-</td>
+<td>V2 (shifrlangan xom seriyalar) uchun band; yurist tasdig'i kerak</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-saqlash-muddatlari-kun">11. Saqlash muddatlari (kun)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.retention.lan_ip_days</code></td>
+<td>30</td>
+<td>1..365</td>
+<td>xom ichki IP; keyin <code>/24</code> + xesh</td>
+</tr>
+<tr>
+<td><code>desktop.retention.public_ip_days</code></td>
+<td>365</td>
+<td>30..1095</td>
+<td>chiqish IP, ASN, ulanish jurnali</td>
+</tr>
+<tr>
+<td><code>desktop.retention.inventory_days</code></td>
+<td>730</td>
+<td>180..1825</td>
+<td>inventar tarixi (mavsum + 1 yil)</td>
+</tr>
+<tr>
+<td><code>desktop.retention.downloads_days</code></td>
+<td>730</td>
+<td>90..1825</td>
+<td>yuklash reyestri</td>
+</tr>
+<tr>
+<td><code>desktop.retention.sessions_days</code></td>
+<td>365</td>
+<td>30..1095</td>
+<td>WS ulanish/uzilish jurnali (ovoz mazmunisiz)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Saqlash muddatlarida "loosen" yo'q (maxfiylik va audit muvozanati), lekin hammasi <code>critical</code> (audit). Registr qatori va jurnali o'zgarmas (muddatsiz).</p>
+<h2 id="12-rate-limitlar">12. Rate limitlar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.rate.register_ip_hour</code></td>
+<td>10</td>
+<td>1..1000</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.register_asn_hour</code></td>
+<td>500</td>
+<td>10..100000</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.register_ek_day</code></td>
+<td>5</td>
+<td>1..100</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.ws_connect_device_min</code></td>
+<td>6</td>
+<td>1..60</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.request_device_min</code></td>
+<td>60</td>
+<td>10..600</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.intent_device_min</code></td>
+<td>10</td>
+<td>1..60</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.download_ip_hour</code></td>
+<td>20</td>
+<td>1..1000</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_user_min</code></td>
+<td>12</td>
+<td>1..120</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_status_user_min</code> (2026-11-27 (4))</td>
+<td>90</td>
+<td>30..600</td>
+<td>up</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_claim_device_min</code> (2026-11-27 (4))</td>
+<td>6</td>
+<td>1..60</td>
+<td>up</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="13-desktoplimitsphp-uchun-namuna-shakl">13. <code>DesktopLimits.php</code> uchun namuna (shakl)</h2>
+<pre><code class="language-php">Limit::group('Desktop: presence', 'limits_desktop', [
+    'desktop.hb.interval' =&gt; Limit::int(15, 5, 120, 'Heartbeat interval', unit: 's', loosen: 'up', critical: true,
+        desc: 'The app sends a signed heartbeat this often over the WebSocket.'),
+    'desktop.presence.grace' =&gt; Limit::int(0, 0, 60, 'Offline grace for the vote', unit: 's', loosen: 'up', critical: true,
+        desc: '0: a vote path is refused the moment the app is offline.'),
+]),
+Limit::group('Desktop: attestation', 'limits_desktop', [
+    'desktop.vm.policy' =&gt; Limit::enum('reject', ['reject', 'flag'], 'Virtual machines', loosen: 'order', critical: true),
+    'desktop.local.origins' =&gt; Limit::list(['https://openbudget.uz', 'https://www.openbudget.uz'], 'origin_list', 'Sites allowed on the local port', loosen: 'grow', critical: true, maxItems: 20),
+]),
+</code></pre>
+<p>Yangi <code>format</code>/<code>schema</code> qiymatlari (<code>semver</code>, <code>port_range</code>, <code>pcr_list</code>, <code>host</code>) <code>LimitRules</code> ga qo'shilishi kerak (kod ishi, bu spetsifikatsiyada emas).</p>
+<h2 id="14-buzishga-qarshi-himoya-2026-11-27-tampermd">14. Buzishga qarshi himoya (2026-11-27, TAMPER.md)</h2>
+<p>Har signal uchun harakat: <code>desktop.tamper.&lt;signal&gt;</code>, enum <code>quarantine | block_vote | flag | ignore</code> (<code>loosen: order</code>, eng qattiqdan yumshoqqa), <code>critical</code>. Harakat ma'nosi TAMPER.md §5.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Standart</th>
+<th>Kalit</th>
+<th>Standart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.tamper.debugger</code></td>
+<td><strong>quarantine</strong></td>
+<td><code>desktop.tamper.report_missing</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.hook</code></td>
+<td><strong>quarantine</strong></td>
+<td><code>desktop.tamper.bin_unknown</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.preload</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.code_sig</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.remote_session</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.injected_module</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.remote_control</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.unknown_flag</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.automation_tool</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.hb_rhythm</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.injected_input</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.vote_speed</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.bin_location</code></td>
+<td><strong>block_vote</strong></td>
+<td><code>desktop.tamper.vote_rhythm</code></td>
+<td><strong>block_vote</strong></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.tamper.block_hold</code></td>
+<td>int, s</td>
+<td><strong>3600</strong></td>
+<td>0..86400</td>
+<td>down</td>
+<td>-</td>
+<td><code>block_vote</code> signalidan keyin qurilma shuncha vaqt ovozga yaroqsiz (signal takrorlansa yangilanadi)</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.signers</code></td>
+<td>list <code>string_list</code></td>
+<td><strong>bo'sh</strong> (= hech bir Windows ilovasi o'tmaydi)</td>
+<td><code>^[0-9a-f]{64}$</code>, &lt;= 10</td>
+<td>grow</td>
+<td>ha (<code>code_signers</code>)</td>
+<td>rasmiy Authenticode leaf sertifikatlari SHA-256 (EV, vazirlik nomida)</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.dev_signing</code></td>
+<td>enum</td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>allow</code></td>
+<td>order</td>
+<td>-</td>
+<td><code>untrusted_root</code> (dev o'z-imzo) faqat dev/test serverda <code>allow</code></td>
+</tr>
+<tr>
+<td><code>desktop.tamper.modules_allowed</code></td>
+<td>list <code>string_list</code></td>
+<td><strong>bo'sh</strong></td>
+<td>&lt;= 200</td>
+<td>grow</td>
+<td>-</td>
+<td>ilova jarayoniga yuklanishi ruxsat etilgan begona modullar (antivirus, IME) fayl nomi, kichik harf</td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.hb_window</code></td>
+<td>int</td>
+<td><strong>20</strong></td>
+<td>10..200</td>
+<td>up</td>
+<td>-</td>
+<td>heartbeat ritmi oynasi (oraliqlar soni)</td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.hb_min_jitter_ms</code></td>
+<td>int, ms</td>
+<td><strong>150</strong></td>
+<td>0..5000 (0 = o'chiq)</td>
+<td>down</td>
+<td>-</td>
+<td>oraliqlar og'ishi shundan kichik = <code>hb_rhythm</code></td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.min_confirm_ms</code></td>
+<td>int, ms</td>
+<td><strong>0</strong> (o'chiq: ilova o'zi imzolaydi, oynada odam yo'q)</td>
+<td>0..30000</td>
+<td>down</td>
+<td>-</td>
+<td>offer'dan intentgacha shundan tez = <code>vote_speed</code></td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.confirm_rhythm_ms</code></td>
+<td>int, ms</td>
+<td><strong>0</strong> (o'chiq)</td>
+<td>0..5000 (0 = o'chiq)</td>
+<td>down</td>
+<td>-</td>
+<td>oxirgi 3-5 tasdiq vaqti og'ishi shundan kichik = <code>vote_rhythm</code></td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.ip_devices_hour</code></td>
+<td>int</td>
+<td><strong>10</strong></td>
+<td>1..10000</td>
+<td>up</td>
+<td>-</td>
+<td>bir IP'dan soatiga intent yuborgan turli kompyuterlar</td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.ip_intents_min</code></td>
+<td>int</td>
+<td><strong>5</strong></td>
+<td>1..1000</td>
+<td>up</td>
+<td>-</td>
+<td>bir IP'dan daqiqasiga intentlar</td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.asn_intents_min</code></td>
+<td>int</td>
+<td><strong>600</strong></td>
+<td>10..100000</td>
+<td>up</td>
+<td>-</td>
+<td>bir ASN'dan daqiqasiga intentlar (ASN ma'lum bo'lsa)</td>
+</tr>
+<tr>
+<td><code>desktop.client.base_url</code></td>
+<td>string <code>https_base</code></td>
+<td>bo'sh</td>
+<td>&lt;= 300</td>
+<td>- (kritik)</td>
+<td>ha (<code>base.url</code>)</td>
+<td>ilovaning bitta bazaviy manzili (PROTOCOL §2.4)</td>
+</tr>
+<tr>
+<td><code>desktop.client.allow_http</code></td>
+<td>bool</td>
+<td><strong>false</strong></td>
+<td></td>
+<td>up</td>
+<td>-</td>
+<td>http:// base (faqat dev/LAN; prodda server e'lon qilmaydi)</td>
+</tr>
+<tr>
+<td><code>desktop.client.base_url_allowed_hosts</code></td>
+<td>list <code>host_list</code></td>
+<td>bo'sh</td>
+<td>&lt;= 20</td>
+<td>grow</td>
+<td>-</td>
+<td>base uchun ruxsat etilgan hostlar (prodda bo'sh = e'lon qilinmaydi)</td>
+</tr>
+<tr>
+<td><code>desktop.client.base_pins</code></td>
+<td>list <code>string_list</code></td>
+<td>bo'sh</td>
+<td>2..6</td>
+<td>grow</td>
+<td>ha (<code>base.pins</code>)</td>
+<td>base SPKI pinlari (joriy + zaxira)</td>
+</tr>
+<tr>
+<td><code>desktop.client.base_url_next</code> / <code>base_pins_next</code> / <code>base_next_not_before</code></td>
+<td>string / list / int (s)</td>
+<td>bo'sh / bo'sh / 0</td>
+<td></td>
+<td>-</td>
+<td>ha (<code>base.next</code>)</td>
+<td>ko'chish bosqichi (manzil, pinlar, boshlanish vaqti)</td>
+</tr>
+<tr>
+<td><code>desktop.consent.mode</code></td>
+<td>enum</td>
+<td><strong><code>site</code></strong></td>
+<td><code>app_full</code>, <code>app_short</code>, <code>site</code>, <code>off</code></td>
+<td>order (o'ngga = loosen)</td>
+<td>ha (<code>consent.mode</code>)</td>
+<td>rozilik qayerda olinadi (PROTOCOL §2.5)</td>
+</tr>
+<tr>
+<td><code>desktop.consent.version</code></td>
+<td>string</td>
+<td><code>2026-11-27</code></td>
+<td><code>YYYY-MM-DD[.n]</code></td>
+<td>-</td>
+<td>ha (<code>consent.version</code>)</td>
+<td>matn versiyasi (oshirilsa hamma qayta so'raladi)</td>
+</tr>
+<tr>
+<td><code>desktop.consent.short.&lt;til&gt;</code> / <code>desktop.consent.full.&lt;til&gt;</code></td>
+<td>string (5 til)</td>
+<td>yuridik qoralama</td>
+<td>400 / 4000</td>
+<td>-</td>
+<td>-</td>
+<td>qisqa jumla va to'liq matn (yurist tasdiqlaydi)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ruxsat etilgan binar xeshlari limit registrida emas: <code>desktop_release_bins</code> jadvali, panel "Versiyalar" sahifasidagi "Ruxsat etilgan binar xeshlari" bo'limi (<code>desktop.versions.manage</code> + step-up; qo'shish = yumshatish emas, bekor qilish = qattiqlashtirish; har amal audit). Hodisalar: <code>/control/desktop/tamper</code>.</p>
+<h2 id="15-xavfsizlik-auditi-kalitlari-2026-11-27-5-ob-docsxavfsizlikdesktop04-4-spec-patch-s-11">15. Xavfsizlik auditi kalitlari (2026-11-27 (5), <code>ob-docs/xavfsizlik/desktop/04</code> §4, spec patch S-11)</h2>
+<p>Hammasi <code>critical: true</code>, standart kodda (eng qattiq, o'tish davri istisnolari izohda), panelda o'zgaradi; yumshatish = superadmin + step-up + kritik audit + incident (§1-2). "App" = imzolangan <code>config_doc.settings</code> ga chiqadimi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Diapazon / variantlar</th>
+<th>Loosen</th>
+<th>App</th>
+<th>Tavsif</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.vote.require_entry</code></td>
+<td>bool</td>
+<td><strong>true</strong></td>
+<td></td>
+<td>down</td>
+<td>-</td>
+<td><code>desktop/start</code> va vote path oldidan <code>VoteEntry::opened(session, initiative, browser_device)</code> shart; yo'q = <code>403 entry_required</code> (v1 va v2)</td>
+</tr>
+<tr>
+<td><code>desktop.vote.accounts_per_device_season</code></td>
+<td>int</td>
+<td><strong>5</strong> (egasi qarori 2026-11-28)</td>
+<td>1..10</td>
+<td>up</td>
+<td>-</td>
+<td>bitta kompyuterga mavsumda bog'lanadigan turli hisoblar (<code>desktop_device_accounts</code>, hisob xeshi; tashabbus saqlanmaydi); oshsa <code>link/finish</code>, <code>link_claim</code>, <code>desktop/start</code> rad: <code>409 device_account_limit</code> (CONFORMANCE E16, E22). Server kaliti <code>vote.registry.max.desktop_attested</code> (alias, alohida qiymat yo'q); Mac: <code>desktop.apple.device_quota</code> = <code>vote.registry.max.apple_se</code></td>
+</tr>
+<tr>
+<td><code>desktop.vote.offer_ttl</code> (MAVJUD, §9)</td>
+<td>int, s</td>
+<td>120 (<strong>60 tavsiya</strong>)</td>
+<td>30..600</td>
+<td>up</td>
+<td>ha</td>
+<td>v1 taklif umri; v2 da <code>desktop.v2.offer_ttl</code> ishlatiladi. Standart qiymat o'zgartirilmadi (egasi qarori): 60 ga tushirish qattiqlashtirish</td>
+</tr>
+<tr>
+<td><code>desktop.vote.app_confirm</code></td>
+<td>bool</td>
+<td><strong>false</strong> (egasi qarori 2026-11-28: ilova tasdiqsiz, oynasiz imzolaydi)</td>
+<td>-</td>
+<td>on -&gt; off = yumshatish</td>
+<td>ha (<code>app_confirm</code>)</td>
+<td>true bo'lsa ilova vote-intent'dan oldin qisqa tasdiq oynasini ko'rsatadi (kelajak uchun; hozirgi ilovalar maydonni e'tiborsiz qoldiradi va tasdiqsiz ishlaydi)</td>
+</tr>
+<tr>
+<td><code>desktop.vote.user_presence</code></td>
+<td>enum</td>
+<td><strong><code>none</code></strong> (egasi qarori kutilmoqda)</td>
+<td><code>none</code>, <code>click</code>, <code>hello</code></td>
+<td>order (<code>hello</code> -&gt; <code>click</code> -&gt; <code>none</code> = yumshatish)</td>
+<td>ha (<code>user_presence</code>)</td>
+<td>v2 intentdan oldin inson harakati: <code>click</code> = tray'da bosish, <code>hello</code> = Windows Hello / OS foydalanuvchi tekshiruvi; <code>intent.presence</code></td>
+</tr>
+<tr>
+<td><code>desktop.update.rollout_percent</code> (versiya qatorida, <code>desktop_versions</code>)</td>
+<td>int</td>
+<td><strong>0</strong> (yangi versiya)</td>
+<td>0..100</td>
+<td>-</td>
+<td>- (<code>dk-rollout-2.percent</code>)</td>
+<td>avtomatik yangilanish tarqatish foizi (bucket, PROTOCOL §4.5)</td>
+</tr>
+<tr>
+<td><code>desktop.update.halted</code> (versiya qatorida)</td>
+<td>bool</td>
+<td>false</td>
+<td></td>
+<td>-</td>
+<td>- (<code>dk-rollout-2.halted</code>)</td>
+<td>yangilanishni to'xtatish</td>
+</tr>
+<tr>
+<td><code>desktop.rate.update_check_device_hour</code></td>
+<td>int</td>
+<td><strong>12</strong></td>
+<td>1..120</td>
+<td>up</td>
+<td>-</td>
+<td><code>update/check</code> qurilma bo'yicha</td>
+</tr>
+<tr>
+<td><code>desktop.rate.update_file_device_day</code></td>
+<td>int</td>
+<td><strong>3</strong></td>
+<td>1..20</td>
+<td>up</td>
+<td>-</td>
+<td><code>update/file/{token}</code> qurilma bo'yicha</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.register_policy</code></td>
+<td>enum</td>
+<td><strong><code>flag</code></strong> (v1 o'tish davri: eski ilovalar <code>app_attest</code> yubormaydi), v2 ilovalar bilan <strong><code>reject</code></strong></td>
+<td><code>reject</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>ro'yxatda noma'lum binar / imzolovchi / <code>app_attest</code> yo'q (TAMPER §4)</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.blocked_signers</code></td>
+<td>list <code>string_list</code></td>
+<td>bo'sh</td>
+<td><code>^[0-9a-f]{40,64}$</code>, &lt;= 50</td>
+<td>olib tashlash yumshatadi</td>
+<td>-</td>
+<td>bloklangan Authenticode leaf SHA-256 / GPG barmoq izlari: rad + karantin</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.pcr_changed</code></td>
+<td>enum</td>
+<td><strong><code>flag</code></strong></td>
+<td><code>quarantine</code>, <code>block_vote</code>, <code>flag</code>, <code>ignore</code></td>
+<td>order</td>
+<td>-</td>
+<td>PCR0/PCR7 bazaviy qiymatdan farq qilsa (TAMPER §4)</td>
+</tr>
+<tr>
+<td><code>desktop.anomaly.new_account_gap_s</code></td>
+<td>int, s</td>
+<td><strong>86400</strong></td>
+<td>0..2592000</td>
+<td>down</td>
+<td>-</td>
+<td>bir kompyuterga yangi hisob bog'lanishlari orasidagi minimal vaqt; tezroq = signal</td>
+</tr>
+<tr>
+<td><code>desktop.asn.db_max_age_days</code></td>
+<td>int</td>
+<td><strong>14</strong></td>
+<td>1..90</td>
+<td>up</td>
+<td>-</td>
+<td>ASN bazasi shundan eski bo'lsa preflight WARN va panel ogohlantirishi</td>
+</tr>
+<tr>
+<td><code>desktop.protocol.min_version</code></td>
+<td>int</td>
+<td><strong>1</strong> (o'tish davri; prod go-live v2 bilan: samarali 2, preflight)</td>
+<td>1..2</td>
+<td>down</td>
+<td>ha (<code>protocol.min</code> = samarali minimum)</td>
+<td>server qabul qiladigan eng past protokol (PROTOCOL §11)</td>
+</tr>
+<tr>
+<td><code>desktop.protocol.max_version</code></td>
+<td>int</td>
+<td><strong>2</strong></td>
+<td>1..2</td>
+<td>down (1 = v2 "kill switch")</td>
+<td>ha (<code>protocol.max</code>)</td>
+<td>server taklif qiladigan eng yuqori protokol</td>
+</tr>
+<tr>
+<td><code>desktop.protocol.v1_sunset</code></td>
+<td>int, ms</td>
+<td><strong>0</strong> (= yo'q)</td>
+<td>0 yoki kelajak sana</td>
+<td>kechiktirish / 0 ga qaytarish</td>
+<td>ha (<code>protocol.sunset</code>, faqat &gt; 0)</td>
+<td>shu vaqtdan keyin samarali <code>min = 2</code></td>
+</tr>
+<tr>
+<td><code>desktop.protocol.sunset_warn_days</code></td>
+<td>int</td>
+<td><strong>14</strong></td>
+<td>1..90</td>
+<td>-</td>
+<td>- (<code>hb_ack.proto_warn</code>)</td>
+<td>sunset'dan oldin v1 ilovalarga ogohlantirish</td>
+</tr>
+<tr>
+<td><code>desktop.v2.srv_key_days</code></td>
+<td>int</td>
+<td><strong>14</strong></td>
+<td>7..30</td>
+<td>up</td>
+<td>-</td>
+<td>ONLINE <code>srv</code> kalit sertifikati umri (CRYPTO-v2 §3)</td>
+</tr>
+<tr>
+<td><code>desktop.v2.offer_ttl</code></td>
+<td>int, s</td>
+<td><strong>60</strong></td>
+<td>30..120</td>
+<td>up</td>
+<td>- (offer <code>exp - iat</code>)</td>
+<td>v2 ovoz taklifi umri</td>
+</tr>
+<tr>
+<td><code>desktop.v2.rekey_s</code></td>
+<td>int, s</td>
+<td><strong>600</strong></td>
+<td>60..3600</td>
+<td>up</td>
+<td>- (<code>ready.rekey_s</code>)</td>
+<td>sessiya kalitini yangilash oralig'i</td>
+</tr>
+<tr>
+<td><code>desktop.v2.session_max_s</code></td>
+<td>int, s</td>
+<td><strong>21600</strong></td>
+<td>3600..86400</td>
+<td>up</td>
+<td>-</td>
+<td>v2 sessiya maksimal umri (keyin to'liq qayta handshake)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Preflight (prod, server ishi, 04 P0-5): samarali <code>desktop.protocol.min_version &lt; 2</code> (v2 chiqqandan keyin), <code>MKdev-*</code> kalit yoki <code>env = dev</code> kcert yuklangan, <code>DESKTOP_REL_SEED</code> serverda bor = FAIL.</p>
+<h2 id="16-macos-app-attest-va-obvote-ulash-2026-11-27-7-server-qollagan">16. macOS (App Attest) va <code>obvote://</code> ulash (2026-11-27 (7), server qo'llagan)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Tur</th>
+<th>Standart</th>
+<th>Qiymatlar</th>
+<th>Yumshatish</th>
+<th>Ilovaga</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.apple.environment</code></td>
+<td>enum</td>
+<td><strong><code>production</code></strong></td>
+<td><code>production</code>, <code>development</code></td>
+<td>order</td>
+<td>-</td>
+<td>AAGUID <code>appattest</code> / <code>appattestdevelop</code>; prodda <code>development</code> = preflight FAIL</td>
+</tr>
+<tr>
+<td><code>desktop.apple.team_id</code></td>
+<td>string(10)</td>
+<td><code>""</code></td>
+<td><code>[A-Z0-9]{10}</code></td>
+<td>-</td>
+<td>-</td>
+<td>bo'sh = macOS yopiq</td>
+</tr>
+<tr>
+<td><code>desktop.apple.bundle_id</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td>imzo identifikatori</td>
+<td>-</td>
+<td>-</td>
+<td>RP ID = <code>&lt;team_id&gt;.&lt;bundle_id&gt;</code></td>
+</tr>
+<tr>
+<td><code>desktop.apple.root_pem</code></td>
+<td>string</td>
+<td><code>src/Modules/Desktop/resources/apple-roots/Apple_App_Attestation_Root_CA.pem</code></td>
+<td>.pem yo'li yoki PEM matni</td>
+<td>-</td>
+<td>-</td>
+<td>o'qilmasa macOS yopiq (<code>not_configured</code>)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.root_sha256</code></td>
+<td>string</td>
+<td><code>1cb9823b…c932</code></td>
+<td>64 hex yoki bo'sh</td>
+<td>-</td>
+<td>-</td>
+<td>ildiz DER pini</td>
+</tr>
+<tr>
+<td><code>desktop.apple.acl_policy</code></td>
+<td>enum</td>
+<td><strong><code>strict</code></strong></td>
+<td><code>strict</code>, <code>flag</code></td>
+<td>order</td>
+<td>-</td>
+<td>aclBlob SIP + Full Security; <code>flag</code> = qabul + karantin</td>
+</tr>
+<tr>
+<td><code>desktop.apple.validation_categories</code></td>
+<td>list</td>
+<td><strong><code>[6]</code></strong></td>
+<td>1..10</td>
+<td>grow</td>
+<td>-</td>
+<td>6 = Developer ID, 3 = development (staging)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.min_bundle_version</code></td>
+<td>string</td>
+<td><code>""</code></td>
+<td></td>
+<td>-</td>
+<td>-</td>
+<td>bo'sh = tekshirilmaydi</td>
+</tr>
+<tr>
+<td><code>desktop.apple.min_os</code></td>
+<td>string</td>
+<td><strong><code>27.0</code></strong></td>
+<td>&gt;= 27.0</td>
+<td>-</td>
+<td>-</td>
+<td><code>apple_os_too_old</code></td>
+</tr>
+<tr>
+<td><code>desktop.apple.assert_every</code></td>
+<td>int</td>
+<td><strong>1</strong></td>
+<td>1..20</td>
+<td>up</td>
+<td>-</td>
+<td>har N-chi imzolangan hb da assertion</td>
+</tr>
+<tr>
+<td><code>desktop.apple.counter_window</code></td>
+<td>int</td>
+<td><strong>0</strong></td>
+<td>0..16</td>
+<td>up</td>
+<td>-</td>
+<td>0 = qat'iy CAS; N &gt; 0 faqat yangi bir martalik server nonce bilan</td>
+</tr>
+<tr>
+<td><code>vote.registry.max.apple_se</code></td>
+<td>int</td>
+<td><strong>2</strong></td>
+<td>0..50</td>
+<td>up</td>
+<td>-</td>
+<td>Mac uchun mavsumdagi ovozlar (registr)</td>
+</tr>
+<tr>
+<td><code>vote.registry.max.dev_virtual</code></td>
+<td>int</td>
+<td><strong>1</strong></td>
+<td>0..5</td>
+<td>up</td>
+<td>-</td>
+<td>FAQAT DEV: virtual TPM kompyuter</td>
+</tr>
+<tr>
+<td><code>desktop.link.url_scheme</code></td>
+<td>bool</td>
+<td><strong>false</strong></td>
+<td></td>
+<td>up</td>
+<td><code>settings.link_url_scheme</code></td>
+<td><code>obvote://</code> ulash; faqat <code>require_same_ip = true</code> VA shlyuz <code>link_claim</code> ni qabul qilsa beriladi</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_status_user_min</code></td>
+<td>int</td>
+<td><strong>60</strong></td>
+<td>10..240</td>
+<td>up</td>
+<td>-</td>
+<td><code>site/link/status</code> (bir kishi, daqiqa)</td>
+</tr>
+<tr>
+<td><code>desktop.rate.link_claim_device_min</code></td>
+<td>int</td>
+<td><strong>6</strong></td>
+<td>1..60</td>
+<td>up</td>
+<td>-</td>
+<td><code>link_claim</code> (bir kompyuter, daqiqa)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="17-panel-kaliti-bolmagan-mijoz-doimiylari-2026-11-30-ochiq-savol">17. Panel kaliti BO'LMAGAN mijoz doimiylari (2026-11-30; ochiq savol)</h2>
+<p>Quyidagilar mijoz kodidagi doimiylar (Windows 1.0.4-1.0.15 amaldagi xulqi; Linux/macOS ham shuni bajaradi) va <code>config_doc.settings</code> orqali yetkazilmaydi. §1 qoida 1 ("hammasi paneldan") bilan ziddiyat: panelga o'tkazish-o'tkazmaslik <strong>egasi qarori kutilmoqda</strong> (README ochiq savol 12). Panelga o'tsa kalit nomlari shu jadvalga qo'shiladi; hozircha qiymatlarni o'zgartirish = ilova relizi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Doimiy</th>
+<th>Qiymat</th>
+<th>Manba (spec)</th>
+<th>Nega kodda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ruxsat etilgan brauzerlar ro'yxati va imzolovchi/Team ID/yo'l qoidasi</td>
+<td>Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Yandex (Windows jadvali: <code>client-rules.json</code>)</td>
+<td>LOCAL-PORT §3.1</td>
+<td>ilova xavfsizlik chegarasi: soxta config ro'yxatni kengaytirib begona jarayonga yo'l ochmasligi uchun (imzolangan config buzilsa ham)</td>
+</tr>
+<tr>
+<td>Ro'yxat 4xx dan keyingi eng kam kutish</td>
+<td>300 s</td>
+<td>PROTOCOL §2.7.2</td>
+<td>server limiti (<code>register_*</code>) bilan juftlik; panel <code>desktop.rate.register_*</code> ni o'zgartirsa moslash kerak bo'lishi mumkin</td>
+</tr>
+<tr>
+<td><code>Retry-After</code> chegarasi / jitter</td>
+<td>3600 s / +0..20%</td>
+<td>PROTOCOL §2.7.1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>registration_paused</code> kutish oralig'i</td>
+<td>15 daqiqa..6 soat</td>
+<td>PROTOCOL §2.7.3</td>
+<td></td>
+</tr>
+<tr>
+<td>Config'ni oldindan yangilash</td>
+<td><code>expires_at</code> ga &lt; 3 soat, tekshiruv har 5 daqiqa</td>
+<td>PROTOCOL §2.7.5</td>
+<td>server <code>config</code> muddati bilan bog'liq (config TTL panel kalitida emas)</td>
+</tr>
+<tr>
+<td>Intent qayta yuborish</td>
+<td>&lt;= 2 marta, 300 / 1000 ms</td>
+<td>PROTOCOL §2.7.6</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></main></body></html>

@@ -1,0 +1,147 @@
+# Desktop app CI/CD sample (GitLab CI). Include from the repository root:
+#   include:
+#     - local: desktop-app/release/ci/gitlab-ci.yml
+# Runners (docs/17-JARAYON-VA-JAMOA.md 5): `desktop-docker` = Linux runner with Docker, >= 4 vCPU, >= 8 GB RAM, 40 GB disk;
+# `desktop-ev` = the Windows/Linux machine that holds the EV token (USB/HSM, PKCS#11), protected, manual jobs only;
+# `desktop-gpg` = protected runner with the GPG release key on a read-only mount.
+# Builds are serialised (resource_group): the build containers need ~3 GB each (--memory 3g).
+# The release MANIFEST is never signed in CI: CI produces the unsigned manifest, the offline ceremony signs it (RELEASE.md 4).
+
+variables:
+  OB_DOCKER_MEM: "3g"
+  OB_DOCKER_CPUS: "4"
+  GIT_DEPTH: "50"
+
+stages: [lint, test, build, manifest, sign, publish]
+
+.desktop_rules: &desktop_rules
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [desktop-app/**/*]
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [desktop-app/**/*]
+    - if: $CI_COMMIT_TAG =~ /^desktop-v\d+\.\d+\.\d+$/
+
+lint:
+  stage: lint
+  image: node:22-bookworm
+  <<: *desktop_rules
+  script:
+    - for f in desktop-app/release/*.mjs desktop-app/release/lib/*.mjs desktop-app/release/test/*.mjs desktop-app/qa/*.mjs desktop-app/spec/tools/*.mjs; do node --check "$f"; done
+    - apt-get update -qq && apt-get install -y -qq shellcheck python3 >/dev/null
+    - shellcheck -S warning desktop-app/release/build-all.sh desktop-app/qa/collect-linux.sh
+    - python3 -m py_compile desktop-app/release/tools/check_manifest.py desktop-app/spec/tools/check_vectors.py
+
+spec-vectors:
+  stage: test
+  image: node:22-bookworm
+  <<: *desktop_rules
+  script:
+    - apt-get update -qq && apt-get install -y -qq python3-cryptography >/dev/null
+    - node desktop-app/spec/tools/gen_vectors.mjs --check
+    - python3 -I desktop-app/spec/tools/check_vectors.py
+
+release-selftest:
+  stage: test
+  image: node:22-bookworm
+  <<: *desktop_rules
+  script:
+    - apt-get update -qq && apt-get install -y -qq python3-cryptography gnupg >/dev/null
+    - node desktop-app/release/test/selftest.mjs
+
+build-windows:
+  stage: build
+  tags: [desktop-docker]
+  resource_group: desktop-build
+  <<: *desktop_rules
+  variables:
+    OB_SIGN_MODE: dev            # MR / main: the persistent dev certificate; prod EV signing is the manual job below
+  script:
+    - OB_BOOTSTRAP=/work/windows/build/bootstrap.lan.json bash desktop-app/windows/scripts/build.sh
+    - bash desktop-app/windows/scripts/build.sh
+  artifacts:
+    expire_in: 14 days
+    paths: [desktop-app/windows/dist/]
+
+build-linux:
+  stage: build
+  tags: [desktop-docker]
+  resource_group: desktop-build
+  needs: [build-windows]           # sequential on purpose (memory), see resource_group
+  <<: *desktop_rules
+  script:
+    - bash desktop-app/linux/scripts/test.sh
+    - bash desktop-app/linux/scripts/package.sh
+  artifacts:
+    expire_in: 14 days
+    paths: [desktop-app/linux/dist/]
+
+manifest-dev:
+  stage: manifest
+  image: node:22-bookworm
+  needs: [build-windows, build-linux]
+  <<: *desktop_rules
+  script:
+    - node desktop-app/release/make-manifest.mjs build --env dev --channel pilot --flavors prod,lan --seq "$CI_PIPELINE_IID" --build-id "gl-$CI_PIPELINE_ID" --out desktop-app/release/out/release-manifest.v1.unsigned.json
+  artifacts:
+    expire_in: 14 days
+    paths: [desktop-app/release/out/]
+
+# ---------------------------------------------------------------- production (tag desktop-vX.Y.Z), every step manual
+sign-windows-ev:
+  stage: sign
+  tags: [desktop-ev]
+  resource_group: desktop-build
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^desktop-v\d+\.\d+\.\d+$/
+      when: manual
+  allow_failure: false
+  environment: { name: desktop-release-signing }
+  variables:
+    OB_SIGN_MODE: ev               # OB_EV_PKCS11_MODULE / OB_EV_KEY_ID / OB_EV_CERT / OB_TIMESTAMP_URL: protected variables of this runner
+  script:
+    - test -f desktop-app/windows/build/bootstrap.prod.json || cp "$OB_BOOTSTRAP_PROD_FILE" desktop-app/windows/build/bootstrap.prod.json
+    - OB_VERSION="${CI_COMMIT_TAG#desktop-v}" OB_BOOTSTRAP=/work/windows/build/bootstrap.prod.json bash desktop-app/windows/scripts/build.sh
+  artifacts:
+    expire_in: 90 days
+    paths: [desktop-app/windows/dist/]
+
+sign-linux-gpg:
+  stage: sign
+  tags: [desktop-gpg]
+  resource_group: desktop-build
+  needs: [sign-windows-ev]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^desktop-v\d+\.\d+\.\d+$/
+      when: manual
+  allow_failure: false
+  environment: { name: desktop-release-signing }
+  script:
+    - bash desktop-app/linux/scripts/package.sh       # OB_SIGN_KEY_FILE + OB_SIGN_KEY_ID set -> sign-release.sh runs
+  artifacts:
+    expire_in: 90 days
+    paths: [desktop-app/linux/dist/]
+
+manifest-prod-unsigned:
+  stage: sign
+  image: node:22-bookworm
+  needs: [sign-windows-ev, sign-linux-gpg]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^desktop-v\d+\.\d+\.\d+$/
+  script:
+    - node desktop-app/release/make-manifest.mjs build --env prod --channel pilot --flavors prod --seq "$RELEASE_SEQ" --release-id "${CI_COMMIT_TAG#desktop-}" --build-id "gl-$CI_PIPELINE_ID" --out desktop-app/release/out/release-manifest.v1.unsigned.json
+    - node desktop-app/release/make-manifest.mjs message --in desktop-app/release/out/release-manifest.v1.unsigned.json --kid "$RELEASE_KID" --out desktop-app/release/out/msg.bin
+  artifacts:
+    expire_in: 90 days
+    paths: [desktop-app/release/out/, desktop-app/windows/dist/, desktop-app/linux/dist/signed/]
+
+# The offline ceremony (RELEASE.md 4) returns release-manifest.v1.json; it is committed to the release record and
+# imported on staging first, then prod, by an operator: `php yii desktop:release:import ...` (RELEASE.md 5).
+verify-signed-manifest:
+  stage: publish
+  image: node:22-bookworm
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^desktop-v\d+\.\d+\.\d+$/
+      when: manual
+  script:
+    - node desktop-app/release/verify-manifest.mjs "$SIGNED_MANIFEST_FILE" --pub desktop-app/release/keys/dk-rel-2026.pub.json --env prod --dist windows=desktop-app/windows/dist,linux=desktop-app/linux/dist

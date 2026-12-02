@@ -1,0 +1,7 @@
+{
+  "base_url": "https://gw.example.invalid",
+  "server_keys": [],
+  "release_keys": [],
+  "tls_pins": [],
+  "channel": "stable"
+}

@@ -1,0 +1,83 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "reg_number.json",
+  "about": "ek_hash = hex(SHA-256(EK SPKI DER)); fingerprint = HMAC-SHA256(K_device, \"reg1|desktop|\"+ek_hash); device_id = fingerprint[0:32]; reg_number = OB-XXXX-XXXX-C (DeviceRegistry::regNumberOf).",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "k_device_hex_TEST_ONLY": "332f891a455ff645efeeb24a87e212e660d014a6441546ccb127d30ca8377bf6",
+  "alphabet": "0123456789ABCDEFGHJKMNPQRSTVWXYZ",
+  "cases": [
+    {
+      "name": "test_ek_spki",
+      "ek_hash": "5f904f7d139fc3516e27c285108bb89a0de19ec2061a37024f69cf9861987867",
+      "fingerprint": "1af48ff0deb8cf2eacaae322afc06376ddc171666163daedd70a4ef67f57bd0c",
+      "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+      "reg_number": "OB-7MTD-BK29-G"
+    },
+    {
+      "name": "synthetic_1",
+      "ek_hash": "afa95958d5dddc5ee98dd64ab6caa8a96ced7932fb920e95414b58f70e068415",
+      "fingerprint": "55b42e2bcc85d97b414a210266ab8f07eebcce4e0281875dd67c10a18135b6b2",
+      "device_id": "55b42e2bcc85d97b414a210266ab8f07",
+      "reg_number": "OB-CMTR-8M9Q-S"
+    },
+    {
+      "name": "synthetic_2",
+      "ek_hash": "a2e2f035a5b7835c38d5e4ea2207d67f8784fb163c2418ed417d3b7ea1a87599",
+      "fingerprint": "d0fb39d0651d04af1de546e15552e23ce7471dadc22cd44ea1aa764f83e66ee3",
+      "device_id": "d0fb39d0651d04af1de546e15552e23c",
+      "reg_number": "OB-J9EY-AA73-X"
+    },
+    {
+      "name": "synthetic_3",
+      "ek_hash": "62e0757da417068a3fd7842094b4c744c360c9f38e2b9c5f241f5191a6fdc6c7",
+      "fingerprint": "195bf53b6b4afad8482a59542ead8c82105d919d1e6b13772be5261f246bbc8d",
+      "device_id": "195bf53b6b4afad8482a59542ead8c82",
+      "reg_number": "OB-AA97-XYNM-D"
+    },
+    {
+      "name": "synthetic_4",
+      "ek_hash": "47838cd8a82249021f406c6566375a35ff633c1d0a91c700350b3eb4988a2a4e",
+      "fingerprint": "9af4b7c88dedb9a3425d4579f8d9e33a8dd74a73366b61674204717f3078cc9c",
+      "device_id": "9af4b7c88dedb9a3425d4579f8d9e33a",
+      "reg_number": "OB-HT4F-H06K-4"
+    },
+    {
+      "name": "synthetic_5",
+      "ek_hash": "0546ecf0e667e4dee85c69a6fc9019e09e60a31f84f659f19ad3360156b0726c",
+      "fingerprint": "2f403c3598e54ad578e4a2aec1feec4249a65ba7de87c1a7893e4069ba547cba",
+      "device_id": "2f403c3598e54ad578e4a2aec1feec42",
+      "reg_number": "OB-ZKCF-ZDDP-S"
+    }
+  ],
+  "validity": [
+    {
+      "reg_number": "OB-JZ2C-G0DF-9",
+      "valid": true
+    },
+    {
+      "reg_number": "OB-0000-0000-0",
+      "valid": true
+    },
+    {
+      "reg_number": "OB-JZ2C-G0DF-8",
+      "valid": false
+    },
+    {
+      "reg_number": "ob-jz2c-g0df-9",
+      "valid": false
+    },
+    {
+      "reg_number": "OB-JZ2C-G0DI-9",
+      "valid": false
+    },
+    {
+      "reg_number": "OB-JZ2CG0DF-9",
+      "valid": false
+    },
+    {
+      "reg_number": "OB-ZZZZ-ZZZZ-W",
+      "valid": true
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+[package]
+name = "ob-core"
+description = "Platform-independent core of the Open Budget desktop companion (protocol v1, spec: desktop-app/spec)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+base64.workspace = true
+ring.workspace = true
+zeroize.workspace = true
+thiserror.workspace = true
+log.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tokio-rustls.workspace = true
+rustls.workspace = true
+webpki-roots.workspace = true
+futures-util.workspace = true
+async-trait.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

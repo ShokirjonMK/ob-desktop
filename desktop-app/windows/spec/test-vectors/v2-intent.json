@@ -1,0 +1,763 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 2,
+  "file": "v2-intent.json",
+  "about": "CRYPTO-v2.md 10: dk-vote-offer-2 (Ed25519 srv over M(L/offer, offer without sig); bound to the WS conn and to the VoteEntry: eb = hex(SHA-256(\"ve|\" + session_hash + \"|\" + initiative_id + \"|\" + entry_opened_at))); exp - iat = desktop.v2.offer_ttl (60 s). intent (dk-vote-intent-2) carries th = hex(TH) and hc = the last accepted heartbeat hc; sig = RS256(DSK) over M(L/vote, intent); AK quote extraData = SHA-256(M(L/vote, intent)). Sent as the inner frame intent {intent, sig, quote} on the encrypted session; answer intent_result. decisions: the server verdict, first failure wins.",
+  "generator": "spec/tools/gen_vectors_v2.mjs (run by gen_vectors.mjs)",
+  "session_ref": "v2-session.json#prod",
+  "hb_chain_ref": "v2-frames.json#hb_chain",
+  "kcert_ref": "v2-kcert.json#kcerts.srv_prod",
+  "eb_input": {
+    "session_hash": "657048d0bce5fa3aafbe3347168cb0c4fefbcc531a5e294b3a77d4178602ff64",
+    "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+    "entry_opened_at": 1796170190000,
+    "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a"
+  },
+  "offer": {
+    "typ": "dk-vote-offer-2",
+    "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+    "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+    "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+    "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+    "title": "Mahalla bolalar maydonchasini ta'mirlash",
+    "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+    "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+    "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+    "iat": 1796170202000,
+    "exp": 1796170262000,
+    "kid": "ShokirjonMK-srv-20261201",
+    "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+    "sig": "XIaBPkdCPZCSQO4jB5iHahrmPm2HUQJ-YG3ZWpX83bWotbMLp6UlAu8-mDkDItxEDuUkB0goQn_0zYlx7Fz4CA"
+  },
+  "offer_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f6f66666572007b22636f6e6e223a22375f566b4e4a756859506d652d4d7343314c46686251222c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c226562223a2231626638653434366331323339636232363163316135643533386236383063323231623235343739383664393163323261343733363439633338306331313661222c22657870223a313739363137303236323030302c22696174223a313739363137303230323030302c22696e69746961746976655f6964223a2230313933613162322d633364342d376535662d386139622d306331643265336634613562222c226b6368223a2263363636353061373866646233643239346464346432323830643437653661656266303430376537653763613662653232376537393862383466613038366632222c226b6964223a2253686f6b69726a6f6e4d4b2d7372762d3230323631323031222c226e223a2234764b52672d436e536d6f4352514d544a54726235455844634b5668425565316761712d696732764a6434222c226f666665725f6964223a2234306759636e69667a7156456b2d6379545f416b2d41222c22736561736f6e5f6964223a2230313932663065312d643263332d376234612d396638652d376436633562346133663265222c227469746c65223a224d6168616c6c6120626f6c616c6172206d6179646f6e63686173696e69207461276d69726c617368222c22747970223a22646b2d766f74652d6f666665722d32227d",
+  "vote_offer_inner": {
+    "t": "vote_offer",
+    "offer": {
+      "typ": "dk-vote-offer-2",
+      "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+      "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+      "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+      "title": "Mahalla bolalar maydonchasini ta'mirlash",
+      "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+      "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+      "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+      "iat": 1796170202000,
+      "exp": 1796170262000,
+      "kid": "ShokirjonMK-srv-20261201",
+      "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+      "sig": "XIaBPkdCPZCSQO4jB5iHahrmPm2HUQJ-YG3ZWpX83bWotbMLp6UlAu8-mDkDItxEDuUkB0goQn_0zYlx7Fz4CA"
+    }
+  },
+  "intent": {
+    "typ": "dk-vote-intent-2",
+    "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+    "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+    "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+    "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+    "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+    "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+    "approve": true,
+    "ts": 1796170203500,
+    "app_version": "2.0.0",
+    "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+    "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+    "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+  },
+  "intent_canonical": "{\"app_version\":\"2.0.0\",\"approve\":true,\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"eb\":\"1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a\",\"fp_all\":\"4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1\",\"hc\":\"25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520\",\"initiative_id\":\"0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"n\":\"4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4\",\"offer_id\":\"40gYcnifzqVEk-cyT_Ak-A\",\"season_id\":\"0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e\",\"th\":\"2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e\",\"ts\":1796170203500,\"typ\":\"dk-vote-intent-2\"}",
+  "intent_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f766f7465007b226170705f76657273696f6e223a22322e302e30222c22617070726f7665223a747275652c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c226562223a2231626638653434366331323339636232363163316135643533386236383063323231623235343739383664393163323261343733363439633338306331313661222c2266705f616c6c223a2234343531633838353430653331353061336538363734323936613033613061356366356465643138383431373635303632396663653866653561643066376631222c226863223a2232356233376335613831653937393039373332643239383132666263343333656661356539656533343535323462313665336263353834316166346139353230222c22696e69746961746976655f6964223a2230313933613162322d633364342d376535662d386139622d306331643265336634613562222c226e223a2234764b52672d436e536d6f4352514d544a54726235455844634b5668425565316761712d696732764a6434222c226f666665725f6964223a2234306759636e69667a7156456b2d6379545f416b2d41222c22736561736f6e5f6964223a2230313932663065312d643263332d376234612d396638652d376436633562346133663265222c227468223a2232643838383933666363343836623730393333633935313739326530333639656639353832396566313062623835353238323035346261626364633965343165222c227473223a313739363137303230333530302c22747970223a22646b2d766f74652d696e74656e742d32227d",
+  "intent_sig_b64u": "LWLYT6LYLiiZCEpsfR0wlMJb1L682rW_I9uMCUHB1GD65VqWMueXw8_30KbrLul_kzNqyVCXwtG06_pU_jt2LdmXjdXFmvEJoCwhhcriiiFMlaXczNHu9RAqRXS95pITxjtq6yzVp46Ph-Fq7dGqD3xTGTp-xJJ8NZ-SuQYz20Mj1bgUW4Z_goFcDTB2EE3QLyu-7DW1heD2U7vj_8z-5CfyL2g6g8muPIhKZl-OIKPBEpw0OYwVkdNduSYvYkdNcj6-9Y5xp_qcIDgEGtdSqyK4tIHOZdUJylHDY2_lUWc_uelcbzxsQ_sAOFFg31q_-sputllGpCpft8NdRuPJTA",
+  "quote_extra_hex": "bc0a0e0444c2365c051e9dd5a76dc24fe4b72ea9b249e1fe8d8837e076bad6df",
+  "quote": {
+    "attest_b64u": "_1RDR4AYACIAC4nzwAUu0nNtqYbd1MBnvNJpfWsTXtcqUfTO_RB9Ho2FACC8Cg4ERMI2XAUendWnbcJP5LcuqbJJ4f6NiDfgdrrW3wAAAAAHc1k_AAAABQAAAAABAAEAAgADAAQAAAABAAsD_wAAACCStKt_HDUjRPrS_fIUdGHO52i9Haezod5eAyVZ4u2TIQ",
+    "sig_b64u": "GdAKLUNxYN_c7uiR-sRh_0F6L9rS1gYB0o9-xu3aVM6iwiZXWZoEBYaZjJSQY14vtJDDCD8en9zhmpq82cJThxrCkPINHk1Mg8ZAHB8b1wItfJXJhdEFbOPABJiTI_NeBRG0js69h_soarM-DMA_R3_KTN-JORnJ-xeozdfK_cXOBROdNmZOUwKf_Oi-9LGrG6WaUF8r3wVYJiV6WcY5qleH_jw1XZbvg7ZlKP-9HgV9DMReRP7AwGVxcMjoJtVl5pXJAy09BycT9qaRydxBzOxcRuqRD889gw-jLc2U8LngOLbS2u_b5UbB5wv783q-y9qsriLKgnc5DKHopClEPg",
+    "pcrs": {
+      "0": "e0f519a5187dd623811a79b5d632cadcbdde13096b4590f0012366cdde80b162",
+      "1": "17f2a2eafca874e5f12706420f8d9ecf3e1b299cb1cbec3d9661b236ee5c9c75",
+      "2": "889245b06cdb4b86de9e4dbe2472a9dbdc640ef27dfe759bfb3d6c09f7afa938",
+      "3": "4550d42ce1dba7697844f151fb0e9331804541aeb11711fb29e96ab86d6ab52e",
+      "4": "a06fea6aa280a0d5b14b264a3641be478c35030aad95cf32a9b435f254bf2a3c",
+      "5": "dbb5d2b65187885ca584f3863b62cee49620fa5158db17b7c66871d912446269",
+      "6": "e505d852bbb6eff38007470f77325627561da7a852963bb7a811fab9e23d7f9b",
+      "7": "fc599c9d9532667fcf6adf961d04fef34612049063780d3b62f0e7ccf57e385f"
+    },
+    "required_pcrs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "ak_ref": "keys.json#ak"
+  },
+  "intent_frame": {
+    "t": "intent",
+    "intent": {
+      "typ": "dk-vote-intent-2",
+      "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+      "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+      "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+      "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+      "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+      "approve": true,
+      "ts": 1796170203500,
+      "app_version": "2.0.0",
+      "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+      "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+      "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+    },
+    "sig": "LWLYT6LYLiiZCEpsfR0wlMJb1L682rW_I9uMCUHB1GD65VqWMueXw8_30KbrLul_kzNqyVCXwtG06_pU_jt2LdmXjdXFmvEJoCwhhcriiiFMlaXczNHu9RAqRXS95pITxjtq6yzVp46Ph-Fq7dGqD3xTGTp-xJJ8NZ-SuQYz20Mj1bgUW4Z_goFcDTB2EE3QLyu-7DW1heD2U7vj_8z-5CfyL2g6g8muPIhKZl-OIKPBEpw0OYwVkdNduSYvYkdNcj6-9Y5xp_qcIDgEGtdSqyK4tIHOZdUJylHDY2_lUWc_uelcbzxsQ_sAOFFg31q_-sputllGpCpft8NdRuPJTA",
+    "quote": {
+      "attest": "_1RDR4AYACIAC4nzwAUu0nNtqYbd1MBnvNJpfWsTXtcqUfTO_RB9Ho2FACC8Cg4ERMI2XAUendWnbcJP5LcuqbJJ4f6NiDfgdrrW3wAAAAAHc1k_AAAABQAAAAABAAEAAgADAAQAAAABAAsD_wAAACCStKt_HDUjRPrS_fIUdGHO52i9Haezod5eAyVZ4u2TIQ",
+      "sig": "GdAKLUNxYN_c7uiR-sRh_0F6L9rS1gYB0o9-xu3aVM6iwiZXWZoEBYaZjJSQY14vtJDDCD8en9zhmpq82cJThxrCkPINHk1Mg8ZAHB8b1wItfJXJhdEFbOPABJiTI_NeBRG0js69h_soarM-DMA_R3_KTN-JORnJ-xeozdfK_cXOBROdNmZOUwKf_Oi-9LGrG6WaUF8r3wVYJiV6WcY5qleH_jw1XZbvg7ZlKP-9HgV9DMReRP7AwGVxcMjoJtVl5pXJAy09BycT9qaRydxBzOxcRuqRD889gw-jLc2U8LngOLbS2u_b5UbB5wv783q-y9qsriLKgnc5DKHopClEPg",
+      "pcr_values": [
+        "e0f519a5187dd623811a79b5d632cadcbdde13096b4590f0012366cdde80b162",
+        "17f2a2eafca874e5f12706420f8d9ecf3e1b299cb1cbec3d9661b236ee5c9c75",
+        "889245b06cdb4b86de9e4dbe2472a9dbdc640ef27dfe759bfb3d6c09f7afa938",
+        "4550d42ce1dba7697844f151fb0e9331804541aeb11711fb29e96ab86d6ab52e",
+        "a06fea6aa280a0d5b14b264a3641be478c35030aad95cf32a9b435f254bf2a3c",
+        "dbb5d2b65187885ca584f3863b62cee49620fa5158db17b7c66871d912446269",
+        "e505d852bbb6eff38007470f77325627561da7a852963bb7a811fab9e23d7f9b",
+        "fc599c9d9532667fcf6adf961d04fef34612049063780d3b62f0e7ccf57e385f"
+      ]
+    }
+  },
+  "intent_encrypted": {
+    "dir": "c2s",
+    "e": 1,
+    "q": 1,
+    "inner": {
+      "t": "intent",
+      "intent": {
+        "typ": "dk-vote-intent-2",
+        "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+        "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+        "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+        "approve": true,
+        "ts": 1796170203500,
+        "app_version": "2.0.0",
+        "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+      },
+      "sig": "LWLYT6LYLiiZCEpsfR0wlMJb1L682rW_I9uMCUHB1GD65VqWMueXw8_30KbrLul_kzNqyVCXwtG06_pU_jt2LdmXjdXFmvEJoCwhhcriiiFMlaXczNHu9RAqRXS95pITxjtq6yzVp46Ph-Fq7dGqD3xTGTp-xJJ8NZ-SuQYz20Mj1bgUW4Z_goFcDTB2EE3QLyu-7DW1heD2U7vj_8z-5CfyL2g6g8muPIhKZl-OIKPBEpw0OYwVkdNduSYvYkdNcj6-9Y5xp_qcIDgEGtdSqyK4tIHOZdUJylHDY2_lUWc_uelcbzxsQ_sAOFFg31q_-sputllGpCpft8NdRuPJTA",
+      "quote": {
+        "attest": "_1RDR4AYACIAC4nzwAUu0nNtqYbd1MBnvNJpfWsTXtcqUfTO_RB9Ho2FACC8Cg4ERMI2XAUendWnbcJP5LcuqbJJ4f6NiDfgdrrW3wAAAAAHc1k_AAAABQAAAAABAAEAAgADAAQAAAABAAsD_wAAACCStKt_HDUjRPrS_fIUdGHO52i9Haezod5eAyVZ4u2TIQ",
+        "sig": "GdAKLUNxYN_c7uiR-sRh_0F6L9rS1gYB0o9-xu3aVM6iwiZXWZoEBYaZjJSQY14vtJDDCD8en9zhmpq82cJThxrCkPINHk1Mg8ZAHB8b1wItfJXJhdEFbOPABJiTI_NeBRG0js69h_soarM-DMA_R3_KTN-JORnJ-xeozdfK_cXOBROdNmZOUwKf_Oi-9LGrG6WaUF8r3wVYJiV6WcY5qleH_jw1XZbvg7ZlKP-9HgV9DMReRP7AwGVxcMjoJtVl5pXJAy09BycT9qaRydxBzOxcRuqRD889gw-jLc2U8LngOLbS2u_b5UbB5wv783q-y9qsriLKgnc5DKHopClEPg",
+        "pcr_values": [
+          "e0f519a5187dd623811a79b5d632cadcbdde13096b4590f0012366cdde80b162",
+          "17f2a2eafca874e5f12706420f8d9ecf3e1b299cb1cbec3d9661b236ee5c9c75",
+          "889245b06cdb4b86de9e4dbe2472a9dbdc640ef27dfe759bfb3d6c09f7afa938",
+          "4550d42ce1dba7697844f151fb0e9331804541aeb11711fb29e96ab86d6ab52e",
+          "a06fea6aa280a0d5b14b264a3641be478c35030aad95cf32a9b435f254bf2a3c",
+          "dbb5d2b65187885ca584f3863b62cee49620fa5158db17b7c66871d912446269",
+          "e505d852bbb6eff38007470f77325627561da7a852963bb7a811fab9e23d7f9b",
+          "fc599c9d9532667fcf6adf961d04fef34612049063780d3b62f0e7ccf57e385f"
+        ]
+      }
+    },
+    "plaintext": "{\"intent\":{\"app_version\":\"2.0.0\",\"approve\":true,\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"eb\":\"1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a\",\"fp_all\":\"4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1\",\"hc\":\"25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520\",\"initiative_id\":\"0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"n\":\"4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4\",\"offer_id\":\"40gYcnifzqVEk-cyT_Ak-A\",\"season_id\":\"0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e\",\"th\":\"2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e\",\"ts\":1796170203500,\"typ\":\"dk-vote-intent-2\"},\"quote\":{\"attest\":\"_1RDR4AYACIAC4nzwAUu0nNtqYbd1MBnvNJpfWsTXtcqUfTO_RB9Ho2FACC8Cg4ERMI2XAUendWnbcJP5LcuqbJJ4f6NiDfgdrrW3wAAAAAHc1k_AAAABQAAAAABAAEAAgADAAQAAAABAAsD_wAAACCStKt_HDUjRPrS_fIUdGHO52i9Haezod5eAyVZ4u2TIQ\",\"pcr_values\":[\"e0f519a5187dd623811a79b5d632cadcbdde13096b4590f0012366cdde80b162\",\"17f2a2eafca874e5f12706420f8d9ecf3e1b299cb1cbec3d9661b236ee5c9c75\",\"889245b06cdb4b86de9e4dbe2472a9dbdc640ef27dfe759bfb3d6c09f7afa938\",\"4550d42ce1dba7697844f151fb0e9331804541aeb11711fb29e96ab86d6ab52e\",\"a06fea6aa280a0d5b14b264a3641be478c35030aad95cf32a9b435f254bf2a3c\",\"dbb5d2b65187885ca584f3863b62cee49620fa5158db17b7c66871d912446269\",\"e505d852bbb6eff38007470f77325627561da7a852963bb7a811fab9e23d7f9b\",\"fc599c9d9532667fcf6adf961d04fef34612049063780d3b62f0e7ccf57e385f\"],\"sig\":\"GdAKLUNxYN_c7uiR-sRh_0F6L9rS1gYB0o9-xu3aVM6iwiZXWZoEBYaZjJSQY14vtJDDCD8en9zhmpq82cJThxrCkPINHk1Mg8ZAHB8b1wItfJXJhdEFbOPABJiTI_NeBRG0js69h_soarM-DMA_R3_KTN-JORnJ-xeozdfK_cXOBROdNmZOUwKf_Oi-9LGrG6WaUF8r3wVYJiV6WcY5qleH_jw1XZbvg7ZlKP-9HgV9DMReRP7AwGVxcMjoJtVl5pXJAy09BycT9qaRydxBzOxcRuqRD889gw-jLc2U8LngOLbS2u_b5UbB5wv783q-y9qsriLKgnc5DKHopClEPg\"},\"sig\":\"LWLYT6LYLiiZCEpsfR0wlMJb1L682rW_I9uMCUHB1GD65VqWMueXw8_30KbrLul_kzNqyVCXwtG06_pU_jt2LdmXjdXFmvEJoCwhhcriiiFMlaXczNHu9RAqRXS95pITxjtq6yzVp46Ph-Fq7dGqD3xTGTp-xJJ8NZ-SuQYz20Mj1bgUW4Z_goFcDTB2EE3QLyu-7DW1heD2U7vj_8z-5CfyL2g6g8muPIhKZl-OIKPBEpw0OYwVkdNduSYvYkdNcj6-9Y5xp_qcIDgEGtdSqyK4tIHOZdUJylHDY2_lUWc_uelcbzxsQ_sAOFFg31q_-sputllGpCpft8NdRuPJTA\",\"t\":\"intent\"}",
+    "nonce_hex": "664b98c1b86c976b70555864",
+    "aad_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f6672616d65007b22636f6e6e223a22375f566b4e4a756859506d652d4d7343314c46686251222c22646972223a22633273222c2265223a312c2271223a317d",
+    "frame": {
+      "t": "x",
+      "e": 1,
+      "q": 1,
+      "c": "tK7hYZ2mnLb62kkVvOJro3X5lB2Cbw5yUR1O5KNZatR-9Scqnbzh-4dA0GYA4lwVdWB7dmpqOwDTKtofw82zVmb2CZNodj9Dyn3KYvlgu_wCwhFcwGgR2R2PhU3S38X7UqYI-gSUmJnv_Jil684k0CSdvbhRilrzlwLnIgHWeNIoeiX4VvxQyT0_GEjEWpbhMozO0VnygAzHO1CirbwYZJyFXJlUKnZhLbsHdR8LJUke-edXBARi7MF7BtLWCDaa31STnlh6PFQWM87OVGMrTwRSgPbTmbH0z36MNC7VYOoD1YLkUMmdE7jYh_mrF3naf5pJOkKLA7P7ISMMAcvGoTB8OfgK0gLbzln96vEKC1IcUhR-qjuyPgb3rYVnoLB3ZmaJc1ZLISgo6ehjcYHqsNEs_5rkGZVZya0ve2KO7PKQ18yjzjKkDxe88StYbU8yuwQmN60BzLrU2fqZKn9-3eRTRqbpjsuv5GUabEJ1XjHwoBgmR7lhnb_KoAsMWOg4tv8baKh4hCw2XDlF_jAgwIwkNiivZW1P3pm7i6dtWXNPgJHXT0OihFn4-B1lE5qVJgl9y6OGESLWy0wekhVLtZ47OijUpePVU0D18yViW10SAprilhQnjLFmRRd1FoBNtWnLxjHgqVvboc8adh38X1HbwothtiCWVLVhFtQnixpt8rt7jVijcJtp-OIwRSJgdFkI7_SbLeVQdR9jqCsIgxzdL443Yqs-jqXsGoAGP5z6efkIbSRID6xaPchoPA6UdfSHbanZHNC60R023Slj75JVs8YXQrSETee1ltjVwQGp3x82dSu4npfPADbInez0Wl0CG9KGW7FXrFSXRAw1FnpQxxN7KdfUJczVhGi5HS704fs-suhRI_y1snsiTvwmj3O07gkK_m05gFu-0GtUWCKyh5oWrdwtvOKmW1ZW2cBNGUGLFg-Qakkz8peaUjJCqEw8bHrXXeyq-JrUW39E9OX-qbPN-GhnP3vuqTCKww_hHy_Ofqi8HfKfXFvCZDfSvaNTTigTWwwQPuOMb6eCO2P5mkuum5DKjKyJ3ppFkES6RqZU-1zp4_yorFZ5QFkDrqwIO_tsYRh-DS4jpZuGEo3Zwb1-PuHRFa947a11kOKRgITfTzwJ6k0hdafC6yzZ4f4IGDJCCgpSL-_JguzAk-AmVjB92mT-FjxLlYew26RtoUlKNriPf2QZt3la717tn1FaPNF2N0JA1_eFGYyz_JM-La-XMeGbFtcHAdOP4AuihSfV-j6AYxpA2LL9QqWkqy5UgJhLnQOSrNnABRzM6uRIwVjq0W4l8JOQ9C8Dp1jghWW03gsylJFOMY0RIuFl-EAoekYOLaboCAyyRxovyySzygLW0hboIk-NHXgO5Cqca0CiWGYQldJ4bZwE3k0TEoEA27QDG3Lxj1HHng024KEsGvXrdHzliAatJq70w7urJGzWyxaVrgOMygr33HMy4MnTJNWhShWItshQe21-sSLNnH7kwCJ9u0JMAKBhAwp4OaTdhbU1okjfv7t0IJwGZpn7w1ysGPDZ6ijP9Qqu9AEhcc_nIWgY5EKTJ_wIhFStmpVArRo7gZBCFbMJ6GfqergptuJscR_c5I6E3-5OrrhG40llZjHZQKB1aUR1pUf5dSRSqwUn56Z_1P9sVyPaEY6Hv9JJNXF8NNh8AKxHi4LvlO9xn439LF9PVioogpQAL2GhMeoWxFQUJIBIx_6DGnes-DW90zq5e_f7oiwILUTM49C7rqhc_3CJ3eVI0foZ7gzPCnUwul3QtGunmDUk8e_Xuk45PQU2X_Kg0z5N82YtumKbmeFqEJqINABbVNu12FojqnOF2DjrdQQVMARdY12eHoDy189crCh2V0ol1gAHEKZqqWq4OZmbkZBavW-Iq5R2FTCGYWrOB42CtOFs3kvGO4kv4ixvvOT0R_vb256LNBSE-2T-bWjE5MEY22P6v2kUuq7Zo-q161hBJvKEI_lNTLvHJAZRaB4OrNd2Ys0HmU9tGx5p2D7LNG1FhvUokO54aRcLu9vv76LqANUNErqbmFZo3gGGS0HS2To5EYAsFhSZPPtSX18cWhnYNmKuAWyiDYGgAQbhv6hZY6tLNxKycXXdpD0KH8prpYJPHzqD7H77TWD35F-ByNGaSunk9uHtz1d3KFgNG9rcmM3f1jh1f1HIrNTl7Z1f2SnzsVdDVh4qSB7ezdvuSblmvCkQcdhU9vCQbkwhIcBGFezvAEy7A4PtBf9B3oceUTT2Hnbho7lNC_L3PH5fKRXvtE2ToD5Yrbp1vTzMAWom8sdT3Q6TfdTDQYHCP-2iX20Ts-D0ula58X_oJ4O9tyu4G-63UAvLmuE8sk-X4wBM8OZ7Kv5UZJqF0ZrWxPItz3t-ZuQ2icyIxnlTTNS0uOjIiYVRVbfGlJ6iABzS52ywDbcOoVVAumfuT9_wCSYCgNG5IDE0xUt-oVJAkkOc6sCXap6293Bv_rOz8_hUrZj0OJXdcO-5tEwdj3Y9M5hMjAnMseN3rOUda0VkMNI7Vcfm0K8A9UKZtbIEga-rV4Xrup7coqN1dRrditW7MmD2o1gEpWsPpEHIhsoArQOJ2BJcB59xhzNDgPpBi4tVsGQE52XsQUJBUzFpRLotNCLEztojo_ZeYr_dnEYh4IL9XnGwLZkJ4mP_F_sCHsclcpW2ZmGQuOFhL85VnstO6i4IJz63xX8r1FFsxaLSp379XySDbF6zFmGt2aMvVAeOzXRVom8hwDccYUaphI-2C3cM3X6T1yhibRIRAsswTKtFhQSXlH3k7nYGeJ_GIM-ZLrUuAGi5CsjFAATkuq50iw"
+    }
+  },
+  "intent_result": {
+    "t": "intent_result",
+    "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+    "status": "accepted",
+    "next": "site_confirm",
+    "expires_in": 180
+  },
+  "decisions": [
+    {
+      "name": "accepted",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "accepted",
+        "code": null,
+        "reason": null
+      }
+    },
+    {
+      "name": "offer_of_another_connection",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "SqJ0u20DNgkkVug93P3FCQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "session_unbound",
+        "reason": "conn"
+      }
+    },
+    {
+      "name": "th_of_another_session",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "70aaa125b169d39ef6f00952d69892d0efc792a7be57bf60132aff781e1c1cef",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "session_unbound",
+        "reason": "th"
+      }
+    },
+    {
+      "name": "hc_not_the_last_heartbeat",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "af6ba3c0bff33b6ae90cd2511267ac1a4b25b380e67ebbcb6c9823e199fd1861",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "session_unbound",
+        "reason": "hc"
+      }
+    },
+    {
+      "name": "eb_other_vote_entry",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "aca04a38416db851591a11c920e9b0e2352e99e4e0b908239bcab118b9c179d2",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "offer_mismatch",
+        "reason": "entry"
+      }
+    },
+    {
+      "name": "expired_60s",
+      "state": {
+        "now": 1796170262000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "offer_gone",
+        "reason": "expired"
+      }
+    },
+    {
+      "name": "no_offer",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": null,
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "offer_gone",
+        "reason": null
+      }
+    },
+    {
+      "name": "bad_dsk_signature",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": false,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "bad_signature",
+        "reason": null
+      }
+    },
+    {
+      "name": "quote_invalid",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": false,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "quote_invalid",
+        "reason": null
+      }
+    },
+    {
+      "name": "inventory_stale",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "7bc66198baf43eb724c9af795c33cdfb99c5470907bfb094a6d50ed9820c137d",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "offer_mismatch",
+        "reason": "inventory_stale"
+      }
+    },
+    {
+      "name": "parallel_second_intent",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": true,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 0
+      },
+      "expect": {
+        "status": "rejected",
+        "code": "offer_used",
+        "reason": null
+      }
+    },
+    {
+      "name": "declined",
+      "state": {
+        "now": 1796170204000,
+        "skew_s": 30,
+        "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+        "session_device": "1af48ff0deb8cf2eacaae322afc06376",
+        "offer": {
+          "state": "offered",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "conn": "7_VkNJuhYPme-MsC1LFhbQ",
+          "exp": 1796170262000
+        },
+        "intent": {
+          "typ": "dk-vote-intent-2",
+          "offer_id": "40gYcnifzqVEk-cyT_Ak-A",
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+          "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+          "n": "4vKRg-CnSmoCRQMTJTrb5EXDcKVhBUe1gaq-ig2vJd4",
+          "eb": "1bf8e446c1239cb261c1a5d538b680c221b2547986d91c22a473649c380c116a",
+          "approve": false,
+          "ts": 1796170203500,
+          "app_version": "2.0.0",
+          "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+          "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+          "hc": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520"
+        },
+        "sig_ok": true,
+        "th": "2d88893fcc486b70933c951792e0369ef95829ef10bb855282054babcdc9e41e",
+        "hc_last": "25b37c5a81e97909732d29812fbc433efa5e9ee345524b16e3bc5841af4a9520",
+        "quote_ok": true,
+        "version_ok": true,
+        "fp_all_last": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "vote_block": false,
+        "state_refusal": false,
+        "rows_updated": 1
+      },
+      "expect": {
+        "status": "declined",
+        "code": null,
+        "reason": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,683 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APPLE: macOS ilovasi uchun protokol qo&#x27;shimchasi (App Attest, `apple_se`), v1</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="apple-macos-ilovasi-uchun-protokol-qoshimchasi-app-attest-apple_se-v1">APPLE: macOS ilovasi uchun protokol qo'shimchasi (App Attest, <code>apple_se</code>), v1</h1>
+<p>Sana: 2026-11-27. Holat: <strong>v1 qoralama, normativ</strong> (PROTOCOL.md / CRYPTO.md ga qo'shimcha; ular bilan zid kelgan joyda macOS uchun shu hujjat ustun). Server implementatsiyasi: <code>src/Modules/Desktop/Apple/</code> (hali RegistrationService'ga ulanmagan, ulash: <code>src/Modules/Desktop/Apple/INTEGRATION.md</code>). Vektorlar: <code>test-vectors/apple.json</code> (<code>tools/gen_apple_vectors.mjs</code>, deterministik). Tahlil asosi: <code>desktop-app/docs/09-MACOS-TAHLIL.md</code>.</p>
+<p>Belgilar: <strong>SHART</strong> / <strong>TAQIQ</strong> / <strong>TAVSIYA</strong> (CRYPTO.md bilan bir xil). <strong>[F]</strong> = Apple rasmiy hujjati shu seansda o'qilgan; <strong>[F-2]</strong> = forum/ikkilamchi; <strong>[T]</strong> = taxmin, PoC'da tekshiriladi.</p>
+<h2 id="1-egasi-qarorlari-kirish-shartlari">1. Egasi qarorlari (kirish shartlari)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qaror</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td><code>apple_se</code> ishonch darajasi = <strong>Apple Silicon + macOS 27 yoki yangi + App Attest + seriya/UUID xeshi</strong></td>
+</tr>
+<tr>
+<td>Q2</td>
+<td><strong>Rad</strong>: Intel Mac (T2 ham), virtual mashina, SIP o'chiq, Reduced/Permissive Security, Rosetta ostida ishlash</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Telefon tasdig'i <strong>yo'q</strong> (PROTOCOL §2.6 bilan bir xil)</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>Safari: <code>ws://127.0.0.1</code> ishlamaydi, shuning uchun macOS'da ulash <strong>server orqali</strong> <code>obvote://</code> havolasi bilan (alohida spec, §11)</td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>Apple Developer hisobi bor; <strong>Team ID keyin beriladi</strong> (<code>desktop.apple.team_id</code>). Team ID o'zgarsa barcha macOS kalitlari yangidan attestatsiya qilinadi (reg o'zgarmaydi, §5)</td>
+</tr>
+<tr>
+<td>Q6</td>
+<td>Panel standarti eng qattiq: <code>desktop.attestation.apple_se = reject</code> (yoqish = yumshatish: superadmin + step-up + audit)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-ishonch-modeli-qisqa">2. Ishonch modeli (qisqa)</h2>
+<p>TPM'da qurilma = EK (ishlab chiqaruvchi zanjiri). macOS'da Apple qurilma identifikatorini <strong>bermaydi</strong> [F]; o'rniga:</p>
+<ol>
+<li><strong>App Attest attestatsiyasi</strong> (Apple serveri imzolagan <code>credCert</code>, Apple App Attestation Root CA'ga zanjir): kalit haqiqiy Apple qurilmasining Secure Enclave'ida, bizning imzolangan o'zgartirilmagan ilovamiz (RP ID = Team ID + imzo identifikatori) ichida yaratilgan; macOS'da kalit siyosati <strong>SIP + Full Security</strong> ga bog'langan (<code>aclBlob</code>, §6.1 #6) [F].</li>
+<li><strong>Seriya + UUID xeshi</strong> shu attestatsiyalangan so'rovning <code>clientData</code> ichida keladi: qurilma ID (reg) qayta o'rnatishdan omon qoladi (§5).</li>
+<li><strong>Secure Enclave DSK</strong> (CryptoKit <code>SecureEnclave.P256.Signing</code>, ES256): mavjud protokoldagi DSK rolini bajaradi (so'rov, <code>hello</code>, <code>hb</code>, intent, ulash imzosi). U attestatsiya <code>clientData</code>'sida nomlanadi = App Attest kalitiga bog'lanadi.</li>
+<li><strong>Har muhim freymda App Attest assertion</strong>: o'sha DSK imzolagan baytlar ustida, <code>counter</code> monoton (replay va kalit nusxasi himoyasi).</li>
+</ol>
+<p>Qoldiq xavf (09 §2.5): macOS yadro 0-day, Apple xizmatiga bog'liqlik (faqat ro'yxat vaqtida; assertion lokal tekshiriladi), haqiqiy Mac fermalari (kvota 2, tamper/anomaliya qoidalari).</p>
+<h2 id="3-kodlash">3. Kodlash</h2>
+<ul>
+<li>base64url paddingsiz (CRYPTO §3). Maydon nomlaridagi <code>_b64</code> qo'shimchasi tarixiy: qiymat <strong>base64url</strong> (qat'iy decoder).</li>
+<li>Attestation va assertion obyektlari Apple bergan <strong>CBOR</strong> baytlari, o'zgartirilmasdan yuboriladi.</li>
+<li>ES256 imzolar (DSK): <strong>xom <code>r || s</code>, 64 bayt</strong> (CryptoKit <code>rawRepresentation</code>), base64url (86 belgi). App Attest assertion ichidagi imzo esa Apple'ning DER ECDSA'si (o'zgartirilmaydi).</li>
+<li>Domen ajratish: <code>M(label, doc)</code> (CRYPTO §2.4). Yangi yorliqlar: <code>ob.dk.apple.attest.v1</code> (attestatsiya clientData), <code>ob.dk.apple.dsk.v1</code> (DSK egalik isboti).</li>
+</ul>
+<h3 id="31-qatiy-cbor-server-shart-mijoz-tavsiya">3.1. Qat'iy CBOR (server SHART, mijoz TAVSIYA)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qoida</th>
+<th>Buzilsa (<code>apple.json -&gt; cbor.cases[].error</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Faqat aniq uzunlik (definite); indefinite / <code>break</code></td>
+<td><code>indefinite</code></td>
+</tr>
+<tr>
+<td>Butun son PHP int64 oralig'ida</td>
+<td><code>int_range</code></td>
+</tr>
+<tr>
+<td>Matn = to'g'ri UTF-8</td>
+<td><code>bad_utf8</code></td>
+</tr>
+<tr>
+<td>Map kaliti faqat int yoki matn; takror kalit yo'q</td>
+<td><code>bad_key</code>, <code>dup_key</code></td>
+</tr>
+<tr>
+<td>Major 7: faqat <code>false</code>/<code>true</code>/<code>null</code>; float yo'q; <code>undefined</code> va boshqa simple yo'q</td>
+<td><code>float</code>, <code>simple</code></td>
+</tr>
+<tr>
+<td>Teglar (major 6) yo'q; additional info 28-30</td>
+<td><code>tag</code>, <code>reserved</code></td>
+</tr>
+<tr>
+<td>Chuqurlik &lt;= 8 (skalyar 7 ta massiv ichida = 8), konteynerda &lt;= 256 element, hujjatda &lt;= 4096 element, kirish &lt;= 64 KiB (attestatsiya 32 KiB, assertion 4 KiB)</td>
+<td><code>too_deep</code>, <code>too_many</code>, <code>too_large</code></td>
+</tr>
+<tr>
+<td>Har uzunlik o'qishdan <strong>oldin</strong> qolgan baytlar bilan solishtiriladi</td>
+<td><code>truncated</code></td>
+</tr>
+<tr>
+<td>To'liq hujjatdan keyin bayt qolmaydi</td>
+<td><code>trailing</code></td>
+</tr>
+<tr>
+<td>Minimal uzunlik kodlash talab <strong>qilinmaydi</strong> (Apple encoderi kanonik deb hujjatlanmagan)</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-royxat-ketma-ketligi-macos">4. Ro'yxat ketma-ketligi (macOS)</h2>
+<h3 id="41-ilova-tomonida-oldindan">4.1. Ilova tomonida oldindan</h3>
+<ol>
+<li><code>DCAppAttestService.shared.isSupported</code> (faqat macOS 27+, to'liq ilova jarayoni, foydalanuvchi konteksti [F-2]). <code>false</code> = <code>UNSUPPORTED</code> holati, serverga hech narsa yuborilmaydi.</li>
+<li>Posture signallari (§4.2 <code>posture</code>) yig'iladi; ilova o'zi ham rad qiladi (Intel/Rosetta/VM/SIP), lekin <strong>qaror serverda</strong>.</li>
+<li>App Attest kaliti: <code>generateKey</code> -&gt; <code>keyId</code> (Keychain'da saqlanadi; Apple: "har foydalanuvchi va qurilma uchun bitta kalit").</li>
+<li>DSK: <code>SecureEnclave.P256.Signing.PrivateKey()</code> (data-protection keychain, eksport qilinmaydi); <code>dsk_spki</code> = uning SubjectPublicKeyInfo DER (91 bayt).</li>
+<li><code>serial_hash = H("system.serial", "serial", IOPlatformSerialNumber)</code>, <code>uuid_hash = H("firmware.smbios_uuid", "uuid", IOPlatformUUID)</code> (INVENTORY §4.4; inventardagi <code>system.serial_h</code> / <code>firmware.smbios_uuid_h</code> bilan <strong>bir xil</strong> qiymat).</li>
+</ol>
+<h3 id="42-post-apidesktopv1registerbegin">4.2. <code>POST /api/desktop/v1/register/begin</code></h3>
+<p>So'rov PROTOCOL §4 dagidek (<code>proto</code>, <code>install_id</code>, <code>app</code> (<code>platform = "macos"</code>, <code>arch = "arm64"</code>), <code>inventory</code>, <code>fp</code>, <code>consent?</code>), faqat <code>attestation</code>:</p>
+<pre><code class="language-json">&quot;attestation&quot;: {
+  &quot;kind&quot;: &quot;apple_se&quot;,
+  &quot;apple_se&quot;: {
+    &quot;dsk_spki&quot;: &quot;&lt;base64url P-256 SPKI DER&gt;&quot;,
+    &quot;hw_model&quot;: &quot;Mac15,12&quot;,
+    &quot;os&quot;: &quot;27.1&quot;,
+    &quot;arch&quot;: &quot;arm64&quot;,
+    &quot;posture&quot;: { &quot;sip&quot;: true, &quot;security&quot;: &quot;full&quot;, &quot;vmm&quot;: false, &quot;translated&quot;: false }
+  }
+}
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Manba (ilova)</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hw_model</code></td>
+<td><code>sysctl hw.model</code></td>
+<td><code>^[A-Za-z]{2,20}[0-9]{1,3},[0-9]{1,3}$</code></td>
+</tr>
+<tr>
+<td><code>os</code></td>
+<td><code>ProcessInfo.operatingSystemVersion</code></td>
+<td><code>NN.N[.N]</code></td>
+</tr>
+<tr>
+<td><code>arch</code></td>
+<td><code>uname -m</code> / native arch</td>
+<td><code>arm64</code></td>
+</tr>
+<tr>
+<td><code>posture.sip</code></td>
+<td><code>csrutil status</code> ekvivalenti (<code>csr_get_active_config</code>) [T]</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>posture.security</code></td>
+<td>Startup Security (LocalPolicy) [T]</td>
+<td><code>full</code> / <code>reduced</code> / <code>permissive</code></td>
+</tr>
+<tr>
+<td><code>posture.vmm</code></td>
+<td><code>sysctl kern.hv_vmm_present</code></td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>posture.translated</code></td>
+<td><code>sysctl sysctl.proc_translated</code></td>
+<td><code>false</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Server tekshiruvi (birinchi rad bilan to'xtaydi): <code>desktop.attestation.apple_se = allow</code> va <code>desktop.apple.*</code> sozlangan (aks holda <code>attestation_kind_unsupported</code>); sxema; versiya siyosati (<code>macos/arm64</code>); rate limit; <strong>posture</strong> (<code>AppleDeviceIdentity::checkPosture</code>): VM -&gt; <code>apple_vm</code>; <code>arch != arm64</code> / Rosetta / ma'lum Intel model -&gt; <code>apple_unsupported_hw</code>; SIP yoki xavfsizlik rejimi -&gt; <code>apple_sip_off</code>; <code>os &lt; desktop.apple.min_os</code> -&gt; <code>apple_os_too_old</code> (<code>details.min_os</code>); <code>dsk_spki</code> kanonik P-256 SPKI (aks holda <code>apple_attest_invalid</code>/<code>dsk</code>); inventar + <code>fp</code> (mavjud qoidalar). Posture o'z-o'zidan isbot emas: soxta mijoz yolg'on yozishi mumkin, <strong>isbot = attestatsiya</strong> (aclBlob, RP ID, Apple zanjiri).</p>
+<p>Javob (<code>begin_response</code>, macOS varianti; TPM maydonlari yo'q):</p>
+<pre><code class="language-json">{ &quot;data&quot;: { &quot;reg_session&quot;: &quot;&lt;16 B&gt;&quot;, &quot;nonce&quot;: &quot;&lt;32 B&gt;&quot;, &quot;expires_in&quot;: 120, &quot;server_time&quot;: 1795780800000, &quot;kind&quot;: &quot;apple_se&quot; } }
+</code></pre>
+<h3 id="43-ilova-attestatsiya">4.3. Ilova: attestatsiya</h3>
+<pre><code>clientData     = M(&quot;ob.dk.apple.attest.v1&quot;, {
+                   &quot;dsk&quot;: hex(SHA-256(dsk_spki DER)), &quot;hw_model&quot;, &quot;inv&quot;: hex(SHA-256(OB-CJ1(inventory))), &quot;key_id&quot;: base64url(keyId),
+                   &quot;nonce&quot;: &lt;begin nonce&gt;, &quot;os&quot;, &quot;reg_session&quot;, &quot;serial_hash&quot;, &quot;uuid_hash&quot; })
+clientDataHash = SHA-256(clientData)
+attestation    = DCAppAttestService.attestKey(keyId, clientDataHash)
+dsk_sig        = ES256_DSK( M(&quot;ob.dk.apple.dsk.v1&quot;, {&quot;key_id&quot;: base64url(keyId), &quot;nonce&quot;, &quot;reg_session&quot;}) )     ; xom r||s
+</code></pre>
+<p><code>attestKey</code> <code>serverUnavailable</code> qaytarsa ilova keyinroq <strong>shu kalit</strong> bilan qayta urinadi; boshqa xatoda kalitni tashlab yangisini yaratadi (Apple) [F].</p>
+<h3 id="44-post-apidesktopv1registerfinish">4.4. <code>POST /api/desktop/v1/register/finish</code></h3>
+<pre><code class="language-json">{ &quot;reg_session&quot;: &quot;...&quot;, &quot;apple_se&quot;: {
+    &quot;attestation_b64&quot;: &quot;&lt;base64url CBOR&gt;&quot;, &quot;key_id_b64&quot;: &quot;&lt;base64url 32 B&gt;&quot;,
+    &quot;serial_hash&quot;: &quot;&lt;hex64&gt;&quot;, &quot;uuid_hash&quot;: &quot;&lt;hex64&gt;&quot;, &quot;hw_model&quot;: &quot;Mac15,12&quot;, &quot;os&quot;: &quot;27.1&quot;,
+    &quot;dsk_sig&quot;: &quot;&lt;base64url 64 B&gt;&quot; } }
+</code></pre>
+<p>Server (<code>AppleRegistration::finish</code>, birinchi rad bilan to'xtaydi):</p>
+<ol>
+<li>Sessiya bir martalik (<code>reg_session_gone</code>).</li>
+<li><code>hw_model</code>, <code>os</code> = begin'dagi (aks holda <code>apple_attest_invalid</code>/<code>binding</code>).</li>
+<li><code>serial_hash</code>, <code>uuid_hash</code> = 64 hex; begin inventaridagi <code>system.serial_h</code>/<code>firmware.smbios_uuid_h</code> berilgan bo'lsa ular bilan teng (<code>identity</code>).</li>
+<li><code>clientData</code> ni <strong>server o'zi</strong> quradi (sessiyadagi nonce, reg_session, DSK xeshi, inventar xeshi + finish maydonlari) va attestatsiyani §6.1 bo'yicha tekshiradi.</li>
+<li><code>dsk_sig</code> (ES256, begin'dagi DSK) (<code>dsk</code>).</li>
+<li><code>reg_source = AppleDeviceIdentity::regSource(serial_hash, uuid_hash)</code> -&gt; <code>RegistryPort::deviceIdOf(reg_source)</code> (EK xeshi o'rnida); <code>revoked</code>/<code>blocked</code> holat qayta o'rnatishdan keyin ham saqlanadi.</li>
+<li>Registr: kanal <code>desktop</code>, ishonch <code>apple_se</code> (kvota <code>desktop.apple.device_quota</code>, standart 2); <code>desktop_keys</code> ga App Attest ochiq kaliti (PEM), <code>key_id</code>, <code>counter = 0</code>, receipt, DSK SPKI (<code>alg = es256</code>); javob <code>finish_response</code> (<code>trust_level = "apple_se"</code>).</li>
+</ol>
+<p>Bir <code>key_id</code> boshqa qurilmaga allaqachon bog'langan bo'lsa rad (Apple: "public key boshqa foydalanuvchiga bog'lanmaganini tekshiring") [F] - INTEGRATION 4-qadam.</p>
+<h2 id="5-qurilma-identifikatori-reg">5. Qurilma identifikatori (reg)</h2>
+<pre><code>serial_hash = H(&quot;system.serial&quot;, &quot;serial&quot;, IOPlatformSerialNumber)        ; INVENTORY §4.4, kalitsiz domen ajratilgan SHA-256
+uuid_hash   = H(&quot;firmware.smbios_uuid&quot;, &quot;uuid&quot;, IOPlatformUUID)
+reg_input   = &quot;reg1|desktop|mac|&quot; + hex(SHA-256(serial_hash + &quot;|&quot; + uuid_hash))
+reg_source  = hex(SHA-256(reg_input))            ; RegistryPort::deviceIdOf(reg_source) -&gt; device_id (K_device HMAC)
+reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohida pepper kerak bo'lsa)
+</code></pre>
+<ul>
+<li>Xom seriya serverga <strong>yetmaydi</strong> (09 M15). Xeshlar <strong>faqat</strong> attestatsiya tekshiruvidan o'tgan <code>clientData</code> ichida qabul qilinadi.</li>
+<li>09 §2.2 dagi <code>sha256(serial || uuid)</code> o'rniga ikkita domen ajratilgan inventar xeshi ishlatiladi: server xom qiymatni bilmaydi, inventar bilan solishtirish va drift (seriya yoki UUID alohida o'zgardimi) mumkin bo'ladi.</li>
+<li>Qayta o'rnatish / yangi macOS foydalanuvchisi: yangi App Attest kaliti, <strong>reg o'sha</strong> (limit nolga qaytmaydi). <code>desktop.macos.reinstall_limit</code> (09 §5) shu reg bo'yicha yangi kalitlar sonini sanaydi (INTEGRATION).</li>
+</ul>
+<h2 id="6-server-tekshiruvlari">6. Server tekshiruvlari</h2>
+<h3 id="61-attestatsiya-appleattestationverifier-xato-apple_attest_invalid-detailsreason">6.1. Attestatsiya (<code>AppleAttestationVerifier</code>, xato <code>apple_attest_invalid</code> + <code>details.reason</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qadam</th>
+<th><code>reason</code></th>
+<th>Manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Qat'iy CBOR <code>{fmt, attStmt {x5c, receipt}, authData}</code> (aynan shu kalitlar)</td>
+<td><code>cbor</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>fmt = "apple-appattest"</code></td>
+<td><code>fmt</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>x5c</code> = <code>[credCert, intermediate, ...]</code> (2-4 ta DER, har biri &lt;= 8 KiB)</td>
+<td><code>x5c</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Zanjir: credCert -&gt; oraliq -&gt; <strong>sozlangan ildiz</strong> (<code>desktop.apple.root_pem</code>, ixtiyoriy pin <code>desktop.apple.root_sha256</code>); issuer baytlari = subject baytlari; OpenSSL imzo tekshiruvi; issuer'larda <code>CA:TRUE</code> <strong>va</strong> keyUsage <code>keyCertSign</code>, credCert CA emas (2026-11-28 audit); barcha sertifikatlar va ildiz hozir amal qiladi</td>
+<td><code>chain</code>, <code>root</code>, <code>expired</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>nonce = SHA-256(authData || clientDataHash)</code> = credCert kengaytmasi <strong>1.2.840.113635.100.8.2</strong> ichidagi yagona OCTET STRING</td>
+<td><code>nonce</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>6</td>
+<td>macOS: kengaytma <strong>1.2.840.113635.100.8.6</strong> (<code>aclBlob</code>) ichidagi yagona OCTET STRING = <code>MEAMAjExMDowCQwCb2uhAwEB/zAJDAJvYaEDAQH/MAsMBG9kZWyhAwEB/zAVDARvc2duoAYMBHJzZWMwBaYDAgEB</code> (base64). Apple: bu qiymat "SIP va full security mode ikkalasi yoqilgan" kalit siyosatining xeshi, "faqat aynan shu qiymatga ishoning", "macOS versiyalari bo'ylab o'zgarmaydi". <code>desktop.apple.acl_policy = strict</code> (standart) rad; <code>flag</code> = qabul + <code>acl_ok = false</code> (karantin/jurnal uchun)</td>
+<td><code>acl</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>7</td>
+<td>credCert kaliti P-256, X9.62 siqilmagan nuqta; <code>SHA-256(nuqta) = keyId</code></td>
+<td><code>key</code>, <code>key_id</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>8</td>
+<td>authData: 32+1+4, AT bayrog'i, aaguid, credentialId uzunligi 32, COSE kalit, ixtiyoriy kengaytmalar xaritasi (qolgan baytlar aynan bitta CBOR map; ED bit'iga ishonilmaydi, chunki Apple namunasida ED yo'q, kengaytma bor)</td>
+<td><code>auth_data</code></td>
+<td>[F] + Apple namunasi</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>rpIdHash = SHA-256(TeamID + "." + imzo_identifikatori)</code> (macOS'da bundle ID o'rnida <strong>signing identifier</strong>)</td>
+<td><code>rp_id</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>counter = 0</code></td>
+<td><code>counter</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>aaguid</code>: production = <code>"appattest"</code> + 7 x <code>0x00</code>, development = <code>"appattestdevelop"</code> (<code>desktop.apple.environment</code>); aralashtirilmaydi</td>
+<td><code>aaguid</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>credentialId = keyId</code></td>
+<td><code>credential_id</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>13</td>
+<td>COSE kaliti EC2/ES256/P-256 va credCert kaliti bilan bir xil nuqta (WebAuthn izchilligi; Apple ro'yxatida yo'q, qo'shimcha)</td>
+<td><code>cose_key</code></td>
+<td>WebAuthn</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>apple_validation_category_01</code> ruxsat ro'yxatida (<code>desktop.apple.validation_categories</code>, standart <code>[6]</code> = Developer ID). Qiymat: CBOR uint <strong>yoki</strong> 4 baytli little-endian bayt satri (Apple namunasi: <code>01 00 00 00</code>)</td>
+<td><code>category</code></td>
+<td>[F] + namuna</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>apple_bundle_version_01</code> &gt;= <code>desktop.apple.min_bundle_version</code> (berilgan bo'lsa)</td>
+<td><code>bundle_version</code></td>
+<td>[F]</td>
+</tr>
+<tr>
+<td>-</td>
+<td>Team ID / imzo identifikatori / ildiz sozlanmagan</td>
+<td><code>not_configured</code></td>
+<td>fail-closed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Validation category qiymatlari (XNU <code>cs_blobs.h</code>): 1 platform, 2 TestFlight, 3 development, 4 App Store, 5 enterprise, <strong>6 Developer ID</strong>, 7 local signing, 8 Rosetta, 9 OOP-JIT, 10 none [F].</p>
+<p>Receipt saqlanadi (fraud metric uchun keyingi alohida job: <code>data.appattest.apple.com</code>, Apple Root CA G3) - v1 server unga murojaat qilmaydi.</p>
+<h3 id="62-assertion-appleassertionverifier">6.2. Assertion (<code>AppleAssertionVerifier</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qadam</th>
+<th>Xato / <code>reason</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Qat'iy CBOR <code>{signature: bytes, authenticatorData: bytes}</code> (aynan 2 kalit, &lt;= 4 KiB)</td>
+<td><code>apple_assertion_invalid</code> / <code>cbor</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>authData 37 bayt + ixtiyoriy kengaytmalar; AT bayrog'i TAQIQ</td>
+<td><code>apple_assertion_invalid</code> / <code>auth_data</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>clientDataHash = SHA-256(M(label, freym - sig - assertion))</code> (server o'zi qayta quradi); <code>nonce = SHA-256(authenticatorData || clientDataHash)</code>; ECDSA P-256/SHA-256 imzosi <code>nonce</code> <strong>xabari</strong> ustida (ya'ni egri <code>SHA-256(nonce)</code> ni imzolaydi; Apple "signature is valid for nonce")</td>
+<td><code>apple_assertion_invalid</code> / <code>signature</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>rpIdHash</code> = App ID xeshi</td>
+<td><code>apple_assertion_invalid</code> / <code>rp_id</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Qat'iy:</strong> <code>counter &gt; saqlangan counter</code> (attestatsiyadan keyin 0); klon kalitni aniqlash. Zaxira <code>desktop.apple.counter_window = N &gt; 0</code>: <code>saqlangan - N &lt;= counter &lt; saqlangan</code> ham qabul, <strong>faqat</strong> ko'rilmagan counter va <code>clientDataHash</code> ichidagi server nonce yangi va bir martalik bo'lsa</td>
+<td><code>apple_assertion_replay</code> / <code>counter</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Kengaytmada <code>apple_validation_category_01</code> bo'lsa ruxsat ro'yxatida [T: macOS assertion'da kengaytma bo'lishi hujjatda aniq emas; yo'q = qabul]</td>
+<td><code>apple_assertion_invalid</code> / <code>category</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Challenge: freym ichidagi server nonce zanjiri (<code>n</code>, offer <code>n</code>, link <code>challenge</code>) mavjud qoidalar bo'yicha tekshiriladi; boshqa challenge = boshqa xesh = 3-qadam</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>Server har kalit uchun oxirgi <code>counter</code> ni <strong>atomik</strong> saqlaydi (compare-and-set). Ikki parallel so'rov bir counter bilan o'tolmaydi; <code>counter &lt;= oxirgi</code> = rad (standart <code>counter_window = 0</code>).</p>
+<p><strong>Ilova tomoni:</strong> assertion YARATISH va YUBORISH bitta serial FIFO navbat orqali (WS, REST, sayt/link yo'llari uchun bir xil tartib): keyingisi oldingisi serverga yetkazilgandan keyin yaratiladi, shu sabab server qat'iy tartibni ko'radi.</p>
+<h2 id="7-assertion-bilan-imzolanadigan-freymlar-mac">7. Assertion bilan imzolanadigan freymlar (Mac)</h2>
+<p>Mac qurilmasida <code>sig</code> = <strong>ES256 (DSK)</strong>, qo'shimcha <code>assertion</code> a'zosi (base64url CBOR). Ikkalasi ham <strong>bir xil baytlar</strong> ustida: <code>M(label, freym - sig - assertion)</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Freym / so'rov</th>
+<th>Yorliq</th>
+<th><code>assertion</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WS <code>hello</code></td>
+<td><code>ob.dk.ws.hello.v1</code></td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>WS <code>hb</code> (imzolanganlari, <code>desktop.hb.sign_every</code>)</td>
+<td><code>ob.dk.hb.v1</code></td>
+<td>har <code>desktop.apple.assert_every</code>-chi imzolangan hb (standart 1 = har biri)</td>
+</tr>
+<tr>
+<td>vote intent</td>
+<td><code>ob.dk.vote.v1</code></td>
+<td>SHART (TPM quote o'rnida)</td>
+</tr>
+<tr>
+<td>ulash javobi (<code>site/link/finish</code> dagi qurilma imzosi)</td>
+<td>LOCAL-PORT / §11</td>
+<td>SHART</td>
+</tr>
+<tr>
+<td><code>POST /inventory</code>, <code>POST /revoke</code></td>
+<td><code>ob.dk.req.v1</code></td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>boshqa imzolangan REST (<code>/config</code>)</td>
+<td><code>ob.dk.req.v1</code></td>
+<td>TAVSIYA (yo'q bo'lsa faqat DSK)</td>
+</tr>
+</tbody>
+</table></div>
+<p>HTTP so'rovlarda assertion <code>X-DK-Assert: &lt;base64url&gt;</code> sarlavhasida (imzolangan so'rov qoidasi CRYPTO §8.3, imzo satri o'zgarmaydi). Apple assertion soniga cheklov qo'ymaydi [F]; 15 s heartbeat = sutkada ~5 760 counter, uint32 yetarli.</p>
+<h2 id="8-xato-kodlari-yangi">8. Xato kodlari (yangi)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>HTTP</th>
+<th>WS</th>
+<th>Qayta urinish</th>
+<th>Ilova harakati</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>apple_unsupported_hw</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>Apple Silicon emas (Intel/T2) yoki Rosetta; <code>details.reason</code> = <code>intel</code>/<code>rosetta</code>/<code>model</code></td>
+</tr>
+<tr>
+<td><code>apple_vm</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>macOS virtual mashina (<code>VirtualMac*</code>, <code>kern.hv_vmm_present</code>)</td>
+</tr>
+<tr>
+<td><code>apple_sip_off</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>show_unsupported</code></td>
+<td>SIP o'chiq yoki Reduced/Permissive Security; <code>details.reason</code> = <code>sip</code>/<code>security</code></td>
+</tr>
+<tr>
+<td><code>apple_os_too_old</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>update_os</code> (yangi)</td>
+<td>macOS &lt; <code>desktop.apple.min_os</code>; <code>details.min_os</code></td>
+</tr>
+<tr>
+<td><code>apple_attest_invalid</code></td>
+<td>403</td>
+<td>-</td>
+<td>yo'q</td>
+<td><code>restart_registration</code></td>
+<td>attestatsiya rad (§6.1 <code>reason</code>); ilova kalitni tashlab yangisini yaratadi</td>
+</tr>
+<tr>
+<td><code>apple_assertion_invalid</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>assertion rad (§6.2)</td>
+</tr>
+<tr>
+<td><code>apple_assertion_replay</code></td>
+<td>401</td>
+<td>4401</td>
+<td>yo'q</td>
+<td><code>reregister</code></td>
+<td>counter o'smadi (replay yoki kalit ombori nusxasi)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>attestation_kind_unsupported</code> (mavjud) = panelda <code>apple_se = reject</code> yoki sozlanmagan. Katalogga qo'shish: INTEGRATION 1-qadam (<code>errors.json</code> + <code>Errors::CODES</code>).</p>
+<h2 id="9-panel-sozlamalari-taklif-appleconfigsettings">9. Panel sozlamalari (taklif; <code>AppleConfig::SETTINGS</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Standart (eng qattiq)</th>
+<th>Qiymatlar</th>
+<th>Yumshatish</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.attestation.apple_se</code></td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code> / <code>allow</code></td>
+<td><code>allow</code></td>
+<td>mavjud kalit; <code>allow</code> qo'shiladi</td>
+</tr>
+<tr>
+<td><code>desktop.apple.environment</code></td>
+<td><strong><code>production</code></strong></td>
+<td><code>production</code> / <code>development</code></td>
+<td><code>development</code></td>
+<td>development faqat staging</td>
+</tr>
+<tr>
+<td><code>desktop.apple.team_id</code></td>
+<td><code>""</code></td>
+<td>10 belgi <code>[A-Z0-9]</code></td>
+<td>-</td>
+<td>panel sozlamasi; bo'sh = macOS yopiq (fail-closed)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.bundle_id</code></td>
+<td><code>uz.openbudget.desktop</code></td>
+<td>imzo identifikatori (App ID)</td>
+<td>-</td>
+<td>RP ID = <code>&lt;team_id&gt;.uz.openbudget.desktop</code></td>
+</tr>
+<tr>
+<td><code>desktop.apple.counter_window</code></td>
+<td><strong>0</strong></td>
+<td>0..16</td>
+<td>oshirish</td>
+<td>0 = qat'iy; &gt;0: oxirgi N ichidagi ko'rilmagan counter qabul, faqat yangi bir martalik server nonce bilan</td>
+</tr>
+<tr>
+<td><code>desktop.apple.root_pem</code></td>
+<td><code>""</code></td>
+<td>PEM fayl yo'li (yoki PEM matni)</td>
+<td>-</td>
+<td>Apple App Attestation Root CA; bo'sh/o'qilmaydi = yopiq</td>
+</tr>
+<tr>
+<td><code>desktop.apple.root_sha256</code></td>
+<td><code>""</code></td>
+<td>64 hex</td>
+<td>-</td>
+<td>ildiz DER pini (TAVSIYA: to'ldiring)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.acl_policy</code></td>
+<td><strong><code>strict</code></strong></td>
+<td><code>strict</code> / <code>flag</code></td>
+<td><code>flag</code></td>
+<td>aclBlob (SIP + Full Security)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.validation_categories</code></td>
+<td><strong><code>[6]</code></strong></td>
+<td>1..10 ro'yxat</td>
+<td>kengaytirish</td>
+<td>3 (development) faqat staging</td>
+</tr>
+<tr>
+<td><code>desktop.apple.min_bundle_version</code></td>
+<td><code>""</code></td>
+<td>versiya</td>
+<td>pasaytirish</td>
+<td>ixtiyoriy</td>
+</tr>
+<tr>
+<td><code>desktop.apple.min_os</code></td>
+<td><strong><code>27.0</code></strong></td>
+<td>&gt;= 27.0</td>
+<td>-</td>
+<td>App Attest macOS 27 dan</td>
+</tr>
+<tr>
+<td><code>desktop.apple.device_quota</code></td>
+<td><strong>2</strong></td>
+<td>0..5</td>
+<td>oshirish</td>
+<td>ovoz/Mac/mavsum (<code>vote.registry.max.apple_se</code>; TPM = 5)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.assert_every</code></td>
+<td><strong>1</strong></td>
+<td>1..20</td>
+<td>oshirish</td>
+<td>har N-chi imzolangan hb'da assertion</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bundan tashqari 09 §5 dagi <code>desktop.macos.*</code> / <code>desktop.apple.risk_metric.*</code> / <code>devicecheck.*</code> kalitlari keyingi bosqichda (receipt/metric jobi, DeviceCheck PoC) qo'shiladi. Panel qo'llanmasi (<code>12-PANEL-YORIQNOMA.md</code>) shu kalitlar ulanganda yangilanadi.</p>
+<h2 id="10-test-vektorlari-test-vectorsapplejson">10. Test vektorlari (<code>test-vectors/apple.json</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bo'lim</th>
+<th>Nima</th>
+<th>Kim tekshiradi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cbor</code></td>
+<td>26 holat (ijobiy + xato kodlari), chegaralar</td>
+<td>server (PHP), mijoz (Swift ObCore)</td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td>seriya/UUID -&gt; <code>serial_hash</code>, <code>uuid_hash</code>, <code>reg_input</code>, <code>reg_source</code>, <code>reg_fp_hmac</code></td>
+<td>ikkalasi</td>
+</tr>
+<tr>
+<td><code>ca</code></td>
+<td>TEST ildiz + oraliq (P-384), <strong>Apple'niki emas</strong></td>
+<td>server</td>
+</tr>
+<tr>
+<td><code>registration</code></td>
+<td>begin bloki, nonce, <code>clientData</code> (hex), <code>clientDataHash</code>, attestation obyekti, <code>dsk_sig</code>, finish bloki, kutilgan natijalar; development varianti</td>
+<td>server; mijoz <code>clientData</code>/<code>dsk_sig</code> qismini</td>
+</tr>
+<tr>
+<td><code>attestation_negative</code></td>
+<td>20 mutatsiya (nonce, acl, aaguid, counter, rp_id, key_id, credential_id, cose_key, category, chain (+ keyCertSign'siz oraliq, CA leaf: 2026-11-28), expired, fmt, cbor, bundle_version)</td>
+<td>server</td>
+</tr>
+<tr>
+<td><code>assertions</code></td>
+<td>hb (counter 1), intent (counter 2), DSK imzolari; replay, boshqa kalit/clientData/RP ID, CBOR xato</td>
+<td>server; mijoz <code>clientDataHash</code>/DSK qismini</td>
+</tr>
+<tr>
+<td><code>apple_doc_sample</code></td>
+<td>Apple'ning <strong>o'z</strong> namunasi (Attestation Object Validation Guide, iOS) va undan ajratib olinishi kerak bo'lgan qiymatlar</td>
+<td>server (zanjir faqat leaf -&gt; oraliq)</td>
+</tr>
+</tbody>
+</table></div>
+<p>ECDSA tasodifiy bo'lgani uchun generator RFC 6979 deterministik <code>k</code> ishlatadi (har imzo <code>node:crypto</code> bilan qayta tekshiriladi); <code>--check</code> bayt-bayt bir xillikni tekshiradi. Haqiqiy Mac attestatsiyasi PoC'da olinib, vektorlarga <strong>alohida</strong> (<code>apple_poc_*</code>) qo'shiladi.</p>
+<h2 id="11-mahalliy-port-va-obvote-egasi-qarori">11. Mahalliy port va <code>obvote://</code> (egasi qarori)</h2>
+<p>Egasi qarori: <strong>Chrome/Firefox/Edge</strong> uchun macOS'da ham <strong>tasodifiy mahalliy port</strong> (<code>127.0.0.1:0</code>, PROTOCOL / LOCAL-PORT bo'yicha: loopback, Origin allowlist, <code>Host</code>, subprotocol, <code>hello.local_port</code>). <strong>Safari</strong> uchun server-mediated <strong><code>obvote://link</code></strong>: sayt <code>site/link/begin</code> -&gt; server <code>obvote://link?c=&lt;challenge&gt;</code> (<code>desktop.link.url_scheme</code>) -&gt; ilova havolani ochadi, challenge'ni DSK + assertion bilan imzolab <strong>serverga</strong> yuboradi (<code>link_claim</code>) -&gt; sayt holatni so'raydi. Bu yo'lda <strong><code>desktop.link.require_same_ip = true</code> majburiy</strong> (link_claim va <code>site/link/*</code> bir IP'dan). Server <code>desktop.local.enabled = false</code> qilib portni o'chira oladi (config <code>local_enabled</code>): ilova portni e'lon qilmaydi, sayt to'g'ridan-to'g'ri <code>url_scheme</code> ga o'tadi. Avvalgi "macOS'da mahalliy port yo'q" (09 M9, <code>desktop.macos.local_port = off</code>) bekor qilindi. Tafsilot: <code>macos/docs/SPEC-QOSHIMCHA.md</code> §3.</p>
+<h2 id="12-taxminlar-va-ochiq-savollar">12. Taxminlar va ochiq savollar</h2>
+<ol>
+<li><strong>aclBlob o'rami</strong> [T]: Apple qiymatni "yagona OCTET STRING" deydi; namunada u <code>[3]</code> explicit teg ichida. Server ikkala shaklni (teg bilan va tegsiz) qabul qiladi, qiymat esa <strong>aynan</strong> tenglik bilan solishtiriladi. Haqiqiy macOS 27 attestatsiyasida kengaytma doim borligi PoC'da tasdiqlanadi; bo'lmasa <code>acl_policy = flag</code> bilan vaqtincha yumshatiladi.</li>
+<li><strong>Apple namunasidagi nomuvofiqliklar</strong> [F-2, forum 842509]: namunada <code>clientDataHash</code> o'rnida xom challenge, <code>bundle_version = "1"</code> (matnda "1.0"), category = 4 baytli LE bayt satri, ED bitsiz kengaytma. Server shularning hammasini <strong>bir ma'noda</strong> hal qiladi (§6.1 #8, #14); <code>clientDataHash</code> har doim mijoz <code>attestKey</code> ga bergan 32 bayt (bizda <code>SHA-256(clientData)</code>).</li>
+<li><strong>Assertion imzo xeshi</strong>: Apple "signature is valid for nonce"; amaliyotda ECDSA-SHA256 <code>nonce</code> xabari ustida (ikki marta xesh) [F-2, forum 662477/803133]. iOS 27 da kengaytmali assertion tekshiruvi muammosi haqida ochiq savol bor [F-2, forum 852281] -&gt; PoC'da haqiqiy Mac assertion bilan tasdiqlanadi.</li>
+<li><strong>Assertion kengaytmalari</strong> macOS'da bormi [T]; yo'q bo'lsa qabul.</li>
+<li><strong>Posture signallari</strong> (<code>csr_get_active_config</code>, LocalPolicy security mode o'qish usuli) [T]; isbot baribir aclBlob.</li>
+<li><strong>Intel model ro'yxati</strong> [T]: noma'lum oila rad etilmaydi (yangi model nomlari bloklanmasin), attestatsiya hal qiladi.</li>
+<li><strong>Developer ID ilovasi production AAGUID oladimi</strong> [F-2, forum 850096: dev build'da ham production]; category 6 hujjatda bor [F].</li>
+<li>Team ID va haqiqiy Apple ildiz sertifikati <strong>hali yo'q</strong>: egasi beradi / ruxsat beradi (ildizni yuklab olish = alohida ruxsat).</li>
+</ol>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Validating apps that connect to your server (attestatsiya va assertion qadamlari, macOS aclBlob, signing identifier, category/bundle version): https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server</li>
+<li>Attestation Object Validation Guide (Apple namunasi va kutilgan qiymatlar): https://developer.apple.com/documentation/devicecheck/attestation-object-validation-guide</li>
+<li>Establishing your app's integrity (kalit, challenge &gt;= 16 bayt, serverUnavailable, reinstall'da yangi kalit): https://developer.apple.com/documentation/devicecheck/establishing-your-app-s-integrity</li>
+<li>ValidationCategory: https://developer.apple.com/documentation/lightweightcoderequirements/validationcategory ; raqamlar: XNU <code>osfmk/kern/cs_blobs.h</code> (https://github.com/apple-oss-distributions/xnu)</li>
+<li>Apple PKI (App Attest root): https://www.apple.com/certificateauthority/private</li>
+<li>Namunadagi nomuvofiqlik: https://developer.apple.com/forums/thread/842509 ; assertion ikki marta xesh: https://developer.apple.com/forums/thread/662477 , https://developer.apple.com/forums/thread/803133 ; iOS 27 assertion savoli: https://developer.apple.com/forums/thread/852281</li>
+<li>WebAuthn authenticator data / extensions: https://www.w3.org/TR/webauthn/#sec-authenticator-data ; CBOR: RFC 8949 ; COSE: RFC 8152</li>
+<li>Repo: <code>desktop-app/docs/09-MACOS-TAHLIL.md</code>, <code>spec/PROTOCOL.md</code>, <code>spec/CRYPTO.md</code>, <code>spec/INVENTORY.md</code> §4.4</li>
+</ul></main></body></html>

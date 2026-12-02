@@ -1,0 +1,29 @@
+[package]
+name = "ob-platform-linux"
+description = "Linux layer: read-only inventory (sysfs/procfs/udev db), TPM 2.0 via tss-esapi (tpm2-tss), virtualization detection"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["tpm"]
+# TPM backend through the system tpm2-tss (libtss2-esys.so.0, dynamic; a package dependency of the .deb/.rpm).
+tpm = ["dep:tss-esapi"]
+# LAN / dev package only (enabled by ob-app `lan`): honour the OB_TCTI / OB_CONFIG test overrides in a release-profile build.
+# Production packages never enable it: there the TPM is always device:/dev/tpmrm0 and the config always /etc/ob-companion.
+dev-env = []
+
+[dependencies]
+ob-core = { path = "../ob-core" }
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+zeroize.workspace = true
+log.workspace = true
+libc.workspace = true
+tss-esapi = { version = "7.6", optional = true, default-features = false }
+
+[dev-dependencies]
+ob-mock-gw = { path = "../../tools/mock-gw" }

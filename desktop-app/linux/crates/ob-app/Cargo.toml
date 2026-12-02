@@ -1,0 +1,123 @@
+[package]
+name = "ob-app"
+description = "Open Budget desktop companion for Linux: tray icon + TPM attestation + presence channel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ob-companion"
+path = "src/main.rs"
+
+[features]
+# developer builds only (never packaged): log file + stderr + `diag` command
+debug-log = []
+# LAN / dev package only: an http:// base (allow_http in config) is accepted; production builds refuse it
+lan = ["ob-platform-linux/dev-env"]
+
+[dependencies]
+ob-core = { path = "../ob-core" }
+ob-platform-linux = { path = "../ob-platform-linux" }
+serde.workspace = true
+libc.workspace = true
+serde_json.workspace = true
+ring.workspace = true
+zeroize.workspace = true
+hex.workspace = true
+log.workspace = true
+async-trait.workspace = true
+tokio = { workspace = true, features = ["process", "signal"] }
+ksni = { version = "0.3", default-features = false, features = ["tokio"] }
+
+[package.metadata.deb]
+name = "ob-companion"
+maintainer = "Open Budget <noreply@example.invalid>"
+copyright = "Open Budget"
+section = "utils"
+priority = "optional"
+extended-description = """\
+Open Budget desktop companion: registers this computer with its TPM 2.0 (EK certificate, attestation key, \
+signing key), keeps the presence channel to the server, shows a tray icon (colour = state); no windows. \
+Reads hardware information only; serial numbers are hashed locally. Computers without TPM 2.0 cannot vote."""
+depends = "libc6 (>= 2.31), libtss2-esys-3.0.2-0 | libtss2-esys-3.0.2-0t64, libtss2-mu0 | libtss2-mu-4.0.1-0t64, libtss2-sys1 | libtss2-sys1t64, libtss2-tctildr0 | libtss2-tctildr0t64, libtss2-tcti-device0 | libtss2-tcti-device0t64"
+suggests = "gnome-shell-extension-appindicator"
+conf-files = ["/etc/ob-companion/config.json"]
+maintainer-scripts = "../../packaging/deb"
+assets = [
+  ["target/release/ob-companion", "usr/bin/", "755"],
+  ["../../packaging/generated/binary.sha256", "usr/lib/ob-companion/binary.sha256", "644"],
+  ["../../packaging/config.json", "etc/ob-companion/config.json", "644"],
+  ["../../packaging/udev/70-ob-companion-tpm.rules", "usr/lib/udev/rules.d/", "644"],
+  ["../../packaging/desktop/uz.openbudget.Companion.desktop", "usr/share/applications/", "644"],
+  ["../../packaging/desktop/ob-companion-autostart.desktop", "etc/xdg/autostart/ob-companion.desktop", "644"],
+  ["../../packaging/systemd/ob-companion.service", "usr/lib/systemd/user/", "644"],
+  ["../../packaging/systemd/ob-companion-policy.service", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/systemd/ob-companion-policy.path", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/tmpfiles/ob-companion.conf", "usr/lib/tmpfiles.d/", "644"],
+  ["../../packaging/icons/ob-companion.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+  ["../../README.md", "usr/share/doc/ob-companion/README.md", "644"],
+]
+
+# LAN / dev package (scripts/package.sh: binary built with feature `lan`, config with the LAN base)
+[package.metadata.deb.variants.lan]
+name = "ob-companion"
+assets = [
+  ["target/release/ob-companion", "usr/bin/", "755"],
+  ["../../packaging/generated/binary-lan.sha256", "usr/lib/ob-companion/binary.sha256", "644"],
+  ["../../packaging/config-lan.json", "etc/ob-companion/config.json", "644"],
+  ["../../packaging/udev/70-ob-companion-tpm.rules", "usr/lib/udev/rules.d/", "644"],
+  ["../../packaging/desktop/uz.openbudget.Companion.desktop", "usr/share/applications/", "644"],
+  ["../../packaging/desktop/ob-companion-autostart.desktop", "etc/xdg/autostart/ob-companion.desktop", "644"],
+  ["../../packaging/systemd/ob-companion.service", "usr/lib/systemd/user/", "644"],
+  ["../../packaging/systemd/ob-companion-policy.service", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/systemd/ob-companion-policy.path", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/tmpfiles/ob-companion.conf", "usr/lib/tmpfiles.d/", "644"],
+  ["../../packaging/icons/ob-companion.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+  ["../../README.md", "usr/share/doc/ob-companion/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "ob-companion"
+summary = "Open Budget desktop companion (TPM 2.0 attestation, tray, presence)"
+license = "Proprietary"
+auto-req = "no"
+post_install_script = "packaging/rpm/post.sh"
+pre_uninstall_script = "packaging/rpm/preun.sh"
+post_uninstall_script = "packaging/rpm/postun.sh"
+assets = [
+  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "755" },
+  { source = "packaging/generated/binary.sha256", dest = "/usr/lib/ob-companion/binary.sha256", mode = "644" },
+  { source = "packaging/config.json", dest = "/etc/ob-companion/config.json", mode = "644", config = "noreplace" },
+  { source = "packaging/udev/70-ob-companion-tpm.rules", dest = "/usr/lib/udev/rules.d/70-ob-companion-tpm.rules", mode = "644" },
+  { source = "packaging/desktop/uz.openbudget.Companion.desktop", dest = "/usr/share/applications/uz.openbudget.Companion.desktop", mode = "644" },
+  { source = "packaging/desktop/ob-companion-autostart.desktop", dest = "/etc/xdg/autostart/ob-companion.desktop", mode = "644" },
+  { source = "packaging/systemd/ob-companion.service", dest = "/usr/lib/systemd/user/ob-companion.service", mode = "644" },
+  { source = "packaging/systemd/ob-companion-policy.service", dest = "/usr/lib/systemd/system/ob-companion-policy.service", mode = "644" },
+  { source = "packaging/systemd/ob-companion-policy.path", dest = "/usr/lib/systemd/system/ob-companion-policy.path", mode = "644" },
+  { source = "packaging/tmpfiles/ob-companion.conf", dest = "/usr/lib/tmpfiles.d/ob-companion.conf", mode = "644" },
+  { source = "packaging/icons/ob-companion.svg", dest = "/usr/share/icons/hicolor/scalable/apps/ob-companion.svg", mode = "644" },
+  { source = "README.md", dest = "/usr/share/doc/ob-companion/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+tpm2-tss = ">= 3.0"
+glibc = ">= 2.31"
+procps-ng = "*"
+
+[package.metadata.generate-rpm.variants.lan]
+assets = [
+  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "755" },
+  { source = "packaging/generated/binary-lan.sha256", dest = "/usr/lib/ob-companion/binary.sha256", mode = "644" },
+  { source = "packaging/config-lan.json", dest = "/etc/ob-companion/config.json", mode = "644", config = "noreplace" },
+  { source = "packaging/udev/70-ob-companion-tpm.rules", dest = "/usr/lib/udev/rules.d/70-ob-companion-tpm.rules", mode = "644" },
+  { source = "packaging/desktop/uz.openbudget.Companion.desktop", dest = "/usr/share/applications/uz.openbudget.Companion.desktop", mode = "644" },
+  { source = "packaging/desktop/ob-companion-autostart.desktop", dest = "/etc/xdg/autostart/ob-companion.desktop", mode = "644" },
+  { source = "packaging/systemd/ob-companion.service", dest = "/usr/lib/systemd/user/ob-companion.service", mode = "644" },
+  { source = "packaging/systemd/ob-companion-policy.service", dest = "/usr/lib/systemd/system/ob-companion-policy.service", mode = "644" },
+  { source = "packaging/systemd/ob-companion-policy.path", dest = "/usr/lib/systemd/system/ob-companion-policy.path", mode = "644" },
+  { source = "packaging/tmpfiles/ob-companion.conf", dest = "/usr/lib/tmpfiles.d/ob-companion.conf", mode = "644" },
+  { source = "packaging/icons/ob-companion.svg", dest = "/usr/share/icons/hicolor/scalable/apps/ob-companion.svg", mode = "644" },
+  { source = "README.md", dest = "/usr/share/doc/ob-companion/README.md", mode = "644", doc = true },
+]

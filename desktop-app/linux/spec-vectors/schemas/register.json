@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/register.json",
+  "title": "Registration: POST /api/desktop/v1/register/begin and /register/finish",
+  "description": "Responses are wrapped as {\"data\": <response>} (mobile API convention); errors use error.json.",
+  "$defs": {
+    "tpm2_attestation": {
+      "type": "object", "additionalProperties": false, "required": ["ek_pub", "ek_certs", "ek_cert_source", "ak_pub", "tpm_info"],
+      "properties": {
+        "ek_pub": { "description": "EK TPMT_PUBLIC (RSA-2048, template L-1), no TPM2B size prefix", "$ref": "common.json#/$defs/b64u" },
+        "ek_certs": { "description": "DER certificates the app found, EK leaf first, then intermediates; may be empty (server fetches, CRYPTO.md 4.3)", "type": "array", "maxItems": 5, "items": { "$ref": "common.json#/$defs/b64u" } },
+        "ek_cert_source": { "enum": ["nv", "os_store", "none"] },
+        "ak_pub": { "description": "AK TPMT_PUBLIC (RSA-2048 restricted signing, scheme RSASSA + SHA-256 ONLY: any other scheme, e.g. the Windows PCP AIK RSASSA + SHA-1, is ak_invalid; CRYPTO.md 5.3, keys.json -> ak_scheme_cases)", "$ref": "common.json#/$defs/b64u" },
+        "tpm_info": {
+          "type": "object", "additionalProperties": false, "required": ["manufacturer"],
+          "properties": {
+            "manufacturer": { "type": "string", "pattern": "^[A-Za-z0-9]{1,4}$" },
+            "vendor_string": { "$ref": "common.json#/$defs/text" },
+            "fw_version": { "$ref": "common.json#/$defs/text" },
+            "spec_revision": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 }
+          }
+        }
+      }
+    },
+    "apple_se_attestation": {
+      "description": "macOS App Attest (APPLE.md 4.2). Accepted only with desktop.attestation.apple_se = allow and the desktop.apple.* settings configured (else 403 attestation_kind_unsupported).",
+      "type": "object", "additionalProperties": false, "required": ["dsk_spki", "hw_model", "os", "arch", "posture"],
+      "properties": {
+        "dsk_spki": { "description": "Secure Enclave P-256 SubjectPublicKeyInfo DER (91 bytes)", "$ref": "common.json#/$defs/b64u" },
+        "hw_model": { "type": "string", "pattern": "^[A-Za-z]{2,20}[0-9]{1,3},[0-9]{1,3}$" },
+        "os": { "type": "string", "pattern": "^[0-9]{2}\\.[0-9]{1,3}(\\.[0-9]{1,3})?$" },
+        "arch": { "enum": ["arm64", "x64"] },
+        "posture": {
+          "type": "object", "additionalProperties": false, "required": ["sip", "security", "vmm", "translated"],
+          "properties": { "sip": { "type": "boolean" }, "security": { "enum": ["full", "reduced", "permissive"] }, "vmm": { "type": "boolean" }, "translated": { "type": "boolean" } }
+        }
+      }
+    },
+    "apple_se_finish": {
+      "description": "macOS register/finish block (APPLE.md 4.4)",
+      "type": "object", "additionalProperties": false, "required": ["attestation_b64", "key_id_b64", "serial_hash", "uuid_hash", "hw_model", "os", "dsk_sig"],
+      "properties": {
+        "attestation_b64": { "description": "App Attest attestation object (CBOR), base64url", "$ref": "common.json#/$defs/b64u" },
+        "key_id_b64": { "description": "32-byte key identifier, base64url", "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+        "serial_hash": { "$ref": "common.json#/$defs/hex64" },
+        "uuid_hash": { "$ref": "common.json#/$defs/hex64" },
+        "hw_model": { "type": "string", "pattern": "^[A-Za-z]{2,20}[0-9]{1,3},[0-9]{1,3}$" },
+        "os": { "type": "string", "pattern": "^[0-9]{2}\\.[0-9]{1,3}(\\.[0-9]{1,3})?$" },
+        "dsk_sig": { "$ref": "common.json#/$defs/sig_es256" }
+      }
+    },
+    "begin_request": {
+      "type": "object", "additionalProperties": false, "required": ["proto", "install_id", "app", "attestation", "inventory", "fp"],
+      "properties": {
+        "proto": { "description": "the highest protocol version the app speaks: 1 (v1 app) or 2 (v2 app, 2026-11-27 (5))", "$ref": "common.json#/$defs/proto" },
+        "protos": { "description": "optional (v2): every version the app speaks, ascending, e.g. [1, 2]; the server answers proto", "type": "array", "items": { "$ref": "common.json#/$defs/proto" }, "minItems": 1, "maxItems": 4, "uniqueItems": true },
+        "app_attest": { "description": "optional (2026-11-27 (5), TAMPER.md 4: desktop.tamper.register_policy): what the app reports about its own binary at registration, the same shape as tamper (bin_sha256, code_sig, signer, flags); a signal, the server decides", "$ref": "common.json#/$defs/tamper" },
+        "install_id": { "description": "random per installation, kept by the app; statistics only, never identity", "$ref": "common.json#/$defs/nonce16" },
+        "download_token_hash": { "description": "optional: SHA-256 hex of the download token if the installer kept it (funnel only)", "$ref": "common.json#/$defs/hex64" },
+        "app": { "$ref": "common.json#/$defs/app" },
+        "attestation": {
+          "type": "object", "additionalProperties": false, "required": ["kind"],
+          "properties": {
+            "kind": { "enum": ["tpm2", "apple_se"] },
+            "tpm2": { "$ref": "#/$defs/tpm2_attestation" },
+            "apple_se": { "$ref": "#/$defs/apple_se_attestation" }
+          },
+          "oneOf": [
+            { "properties": { "kind": { "const": "tpm2" } }, "required": ["tpm2"], "not": { "required": ["apple_se"] } },
+            { "properties": { "kind": { "const": "apple_se" } }, "required": ["apple_se"], "not": { "required": ["tpm2"] } }
+          ]
+        },
+        "inventory": { "$ref": "inventory.json" },
+        "fp": { "$ref": "common.json#/$defs/fp" },
+        "consent": {
+          "description": "required only while desktop.consent.mode is app_short / app_full (the server answers bad_schema $.consent when it is missing or its version is not the current one); absent in site / off",
+          "type": "object", "additionalProperties": false, "required": ["version", "accepted_at", "lang"],
+          "properties": {
+            "version": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(\\.[0-9]{1,3})?$" },
+            "accepted_at": { "$ref": "common.json#/$defs/ts_ms" },
+            "lang": { "enum": ["uz", "oz", "ru", "en", "kp"] }
+          }
+        }
+      }
+    },
+    "begin_response": {
+      "oneOf": [ { "$ref": "#/$defs/begin_response_tpm2" }, { "$ref": "#/$defs/begin_response_apple_se" } ]
+    },
+    "begin_response_apple_se": {
+      "description": "macOS (APPLE.md 4.2): no TPM fields",
+      "type": "object", "additionalProperties": false, "required": ["reg_session", "nonce", "expires_in", "server_time", "kind"],
+      "properties": {
+        "reg_session": { "$ref": "common.json#/$defs/nonce16" },
+        "nonce": { "$ref": "common.json#/$defs/nonce32" },
+        "expires_in": { "type": "integer", "minimum": 10, "maximum": 600 },
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" },
+        "kind": { "const": "apple_se" }
+      }
+    },
+    "begin_response_tpm2": {
+      "type": "object", "additionalProperties": false, "required": ["reg_session", "nonce", "expires_in", "credential_blob", "encrypted_secret", "pcrs", "server_time"],
+      "properties": {
+        "reg_session": { "$ref": "common.json#/$defs/nonce16" },
+        "nonce": { "$ref": "common.json#/$defs/nonce32" },
+        "expires_in": { "type": "integer", "minimum": 10, "maximum": 600 },
+        "credential_blob": { "description": "TPM2B_ID_OBJECT incl. 2-byte size", "$ref": "common.json#/$defs/b64u" },
+        "encrypted_secret": { "description": "TPM2B_ENCRYPTED_SECRET incl. 2-byte size", "$ref": "common.json#/$defs/b64u" },
+        "pcrs": { "description": "PCR indices (SHA-256 bank) the quote must cover, ascending", "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 23 }, "minItems": 1, "maxItems": 24 },
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" },
+        "proto": { "description": "optional (v2): the version the server chose from protos", "$ref": "common.json#/$defs/proto" },
+        "srv": {
+          "description": "optional (v2, CRYPTO-v2.md 11.3): the ONLINE key vouches for this answer before the app spends TPM time on ActivateCredential: sig = Ed25519(srv) over M(L/reg/begin, {cb: hex(SHA-256(credential_blob bytes)), es: hex(SHA-256(encrypted_secret bytes)), nonce, reg_session, server_time})",
+          "type": "object", "additionalProperties": false, "required": ["kid", "kch", "kc", "sig"],
+          "properties": { "kid": { "$ref": "common.json#/$defs/kid_v2" }, "kch": { "$ref": "common.json#/$defs/kch" }, "kc": { "$ref": "server-docs.json#/$defs/kcert" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" } }
+        }
+      }
+    },
+    "finish_request": {
+      "oneOf": [ { "$ref": "#/$defs/finish_request_tpm2" }, { "$ref": "#/$defs/finish_request_apple_se" } ]
+    },
+    "finish_request_apple_se": {
+      "type": "object", "additionalProperties": false, "required": ["reg_session", "apple_se"],
+      "properties": { "reg_session": { "$ref": "common.json#/$defs/nonce16" }, "apple_se": { "$ref": "#/$defs/apple_se_finish" } }
+    },
+    "finish_request_tpm2": {
+      "type": "object", "additionalProperties": false, "required": ["reg_session", "secret", "dsk", "quote"],
+      "properties": {
+        "reg_session": { "$ref": "common.json#/$defs/nonce16" },
+        "secret": { "description": "the 32-byte secret ActivateCredential returned", "$ref": "common.json#/$defs/nonce32" },
+        "dsk": {
+          "type": "object", "additionalProperties": false, "required": ["pub", "certify"],
+          "properties": {
+            "pub": { "description": "DSK TPMT_PUBLIC (RSA-2048 non-restricted signing)", "$ref": "common.json#/$defs/b64u" },
+            "certify": {
+              "description": "TPM2_Certify(DSK) by the AK, qualifyingData = SHA-256(M(\"ob.dk.certify.v1\", {reg_session, nonce}))",
+              "type": "object", "additionalProperties": false, "required": ["attest", "sig"],
+              "properties": { "attest": { "$ref": "common.json#/$defs/b64u" }, "sig": { "$ref": "common.json#/$defs/sig_rs256" } }
+            }
+          }
+        },
+        "quote": { "description": "qualifyingData = SHA-256(M(\"ob.dk.reg.v1\", {reg_session, nonce, inv, dsk_name, ak_name}))", "$ref": "common.json#/$defs/quote" }
+      }
+    },
+    "finish_response": {
+      "type": "object", "additionalProperties": false, "required": ["device_id", "reg_number", "trust_level", "status", "created", "drift", "config", "server_time"],
+      "properties": {
+        "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "reg_number": { "$ref": "common.json#/$defs/reg_number" },
+        "trust_level": { "description": "dev_virtual = DEV ONLY (virtual TPM, desktop.tpm.allow_virtual; never in production)", "enum": ["desktop_attested", "apple_se", "dev_virtual"] },
+        "status": { "enum": ["active", "quarantined"] },
+        "created": { "type": "boolean" },
+        "drift": { "$ref": "common.json#/$defs/drift" },
+        "config": { "$ref": "server-docs.json#/$defs/config_doc" },
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" }
+      }
+    }
+  }
+}

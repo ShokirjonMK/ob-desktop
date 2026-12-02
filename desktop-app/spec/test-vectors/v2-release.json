@@ -1,0 +1,887 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 2,
+  "file": {
+    "name": "ObOvoz-2.1.0-x64.msi",
+    "content_utf8_TEST": "ob-dk-v2-test|installer|windows|2.1.0",
+    "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+    "size": 37
+  },
+  "about": "CRYPTO-v2.md 12: dk-release-2 is signed OFFLINE by the RELEASE key (Ed25519 over M(L/release, doc without sig)); online values live in dk-rollout-2 (upd/srv key, M(L/rollout, ...)). update: the app decision, in this order: manifest chain + window (E-UP-1) -> rollout (wait) -> no downgrade (E-UP-5) -> SHA-256 + size (E-UP-2) -> OS signature (E-UP-3) -> signer in manifest signers AND in the build pins (E-UP-4) -> install. bucket = uint16be(HMAC-SHA256(K_rollout, device_id + \"|\" + version)[0..2]) mod 100; the device gets the update when bucket < rollout_percent (always when below min_version). check: the server answer to update/check.",
+  "generator": "spec/tools/gen_vectors_v2.mjs (run by gen_vectors.mjs)",
+  "manifest": {
+    "typ": "dk-release-2",
+    "kid": "ShokirjonMK-rel-2026",
+    "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+    "seq": 12,
+    "platform": "windows",
+    "arch": "x64",
+    "channel": "stable",
+    "distro": "*",
+    "version": "2.1.0",
+    "min_version": "2.0.0",
+    "file": "ObOvoz-2.1.0-x64.msi",
+    "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+    "size": 37,
+    "signers": [
+      "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+    ],
+    "nb": 1795651200000,
+    "na": 1811203200000,
+    "allow_downgrade": false,
+    "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+  },
+  "manifest_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f72656c65617365007b22616c6c6f775f646f776e6772616465223a66616c73652c2261726368223a22783634222c226368616e6e656c223a22737461626c65222c2264697374726f223a222a222c2266696c65223a224f624f766f7a2d322e312e302d7836342e6d7369222c226b6368223a2265656565376262336565353462326135386162366365346433373563386338666262643566633836643662393030663362346161343934323965316566616431222c226b6964223a2253686f6b69726a6f6e4d4b2d72656c2d32303236222c226d696e5f76657273696f6e223a22322e302e30222c226e61223a313831313230333230303030302c226e62223a313739353635313230303030302c22706c6174666f726d223a2277696e646f7773222c22736571223a31322c22736861323536223a2237333831396132643536616638623166326165386563663432643531653935333330623864643232656238386536333239623939643535386236363831646632222c227369676e657273223a5b2262386335333538663062356163646664323561323337363431383635333130313634316632643366656433346161353133643235353863643065303363396261225d2c2273697a65223a33372c22747970223a22646b2d72656c656173652d32222c2276657273696f6e223a22322e312e30227d",
+  "rollout": {
+    "typ": "dk-rollout-2",
+    "kid": "ShokirjonMK-upd-20261201",
+    "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+    "version": "2.1.0",
+    "force": false,
+    "deadline": 1797379200000,
+    "percent": 25,
+    "halted": false,
+    "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+    "iat": 1796169600000,
+    "exp": 1796173200000,
+    "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+  },
+  "rollout_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f726f6c6c6f7574007b22646561646c696e65223a313739373337393230303030302c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c22657870223a313739363137333230303030302c22666f726365223a66616c73652c2268616c746564223a66616c73652c22696174223a313739363136393630303030302c226b6368223a2239313435396232303731376135363161663135663466353664616661653131333631363438363137396531383537323062643537613465316631653835653536222c226b6964223a2253686f6b69726a6f6e4d4b2d7570642d3230323631323031222c2270657263656e74223a32352c22747970223a22646b2d726f6c6c6f75742d32222c2276657273696f6e223a22322e312e30227d",
+  "update_check_request": {
+    "platform": "windows",
+    "arch": "x64",
+    "channel": "stable",
+    "current_version": "2.0.0"
+  },
+  "update_check_response": {
+    "manifest": {
+      "typ": "dk-release-2",
+      "kid": "ShokirjonMK-rel-2026",
+      "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+      "seq": 12,
+      "platform": "windows",
+      "arch": "x64",
+      "channel": "stable",
+      "distro": "*",
+      "version": "2.1.0",
+      "min_version": "2.0.0",
+      "file": "ObOvoz-2.1.0-x64.msi",
+      "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+      "size": 37,
+      "signers": [
+        "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+      ],
+      "nb": 1795651200000,
+      "na": 1811203200000,
+      "allow_downgrade": false,
+      "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+    },
+    "rollout": {
+      "typ": "dk-rollout-2",
+      "kid": "ShokirjonMK-upd-20261201",
+      "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+      "version": "2.1.0",
+      "force": false,
+      "deadline": 1797379200000,
+      "percent": 25,
+      "halted": false,
+      "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+      "iat": 1796169600000,
+      "exp": 1796173200000,
+      "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+    },
+    "download": {
+      "url": "/api/desktop/v1/update/file/u41blfk7YgrEYRNMaiMlg900P2i164IS",
+      "expires_in": 300
+    }
+  },
+  "update_report_request": {
+    "version": "2.1.0",
+    "result": "failed",
+    "code": "E-UP-4"
+  },
+  "k_rollout_hex_TEST_ONLY": "8aecb05e44f31c4c113ee39c373d8b2d616740699ff6d5128e5a6eb695b5db4e",
+  "buckets": [
+    {
+      "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+      "version": "2.1.0",
+      "bucket": 14
+    },
+    {
+      "device_id": "6c74c5debdeac5723a6a0897e60a2797",
+      "version": "2.1.0",
+      "bucket": 21
+    },
+    {
+      "device_id": "8445a522a2dcf3da229c172092ec151a",
+      "version": "2.1.0",
+      "bucket": 46
+    },
+    {
+      "device_id": "0a376fe981c96684b387d36135df4ae6",
+      "version": "2.1.0",
+      "bucket": 51
+    },
+    {
+      "device_id": "90b6924636a4a6e291e765072a2a126c",
+      "version": "2.1.0",
+      "bucket": 17
+    },
+    {
+      "device_id": "99fedb9fb2229409546c2739f79aee70",
+      "version": "2.1.0",
+      "bucket": 10
+    }
+  ],
+  "update": [
+    {
+      "name": "install",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "install",
+        "code": null
+      }
+    },
+    {
+      "name": "manifest_signature_broken",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.2.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-1"
+      }
+    },
+    {
+      "name": "manifest_signed_by_online_key",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-srv-20261201",
+          "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.2.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "_UBtlDhJh-F0NlkP9T9yQqyhAKbfrHLDa9sX-jIC062otvu7A7yWpivpZWg3zfav2WQGANTCNeMjXzytS5spBw"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-1"
+      }
+    },
+    {
+      "name": "manifest_window_over",
+      "input": {
+        "now": 1811289600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-1"
+      }
+    },
+    {
+      "name": "rollout_halted",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": true,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "q9qn-y_IeYhwZUAPEs4-aZgbeY6TYZi-_VyMd4rgr7DQbgHU8-PsLhHLQCiZQPebaIMwe4-twAtyAKTNARf7Aw"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "wait",
+        "code": "halted"
+      }
+    },
+    {
+      "name": "rollout_of_another_device",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "6c74c5debdeac5723a6a0897e60a2797",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "wait",
+        "code": "rollout_invalid"
+      }
+    },
+    {
+      "name": "downgrade",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.1.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-5"
+      }
+    },
+    {
+      "name": "hash_mismatch",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "b5c1fb2efc6d6b4674c2fdcc48ce01b43a3b7c03763c0c3355de0099ee0f8c73",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-2"
+      }
+    },
+    {
+      "name": "os_signature_invalid",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": false,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-3"
+      }
+    },
+    {
+      "name": "other_signer",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "24f7964c4205f1f9b57ef1906cefcb3e392ccbe8a6297a700c6bb04f0217454d",
+        "build_pins": [
+          "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-4"
+      }
+    },
+    {
+      "name": "signer_in_manifest_not_in_build_pins",
+      "input": {
+        "now": 1796169600000,
+        "platform": "windows",
+        "arch": "x64",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "installed": "2.0.0",
+        "manifest": {
+          "typ": "dk-release-2",
+          "kid": "ShokirjonMK-rel-2026",
+          "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1",
+          "seq": 12,
+          "platform": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "file": "ObOvoz-2.1.0-x64.msi",
+          "sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+          "size": 37,
+          "signers": [
+            "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba"
+          ],
+          "nb": 1795651200000,
+          "na": 1811203200000,
+          "allow_downgrade": false,
+          "sig": "w7wFq5I_Tw31r8HOGEn0IhtijxU7DZ2DswMhXrE2Mfss18bSfObRoaBKUIdOLbZa6vabc9U8yWCRT62mcKWUBQ"
+        },
+        "rollout": {
+          "typ": "dk-rollout-2",
+          "kid": "ShokirjonMK-upd-20261201",
+          "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56",
+          "version": "2.1.0",
+          "force": false,
+          "deadline": 1797379200000,
+          "percent": 25,
+          "halted": false,
+          "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+          "iat": 1796169600000,
+          "exp": 1796173200000,
+          "sig": "UBvGAsyaIDKwTCoEwWto-OX0rO4LjoHhO_g1afkEeAQNZME26X9eScCpC3kbZaXuBi1IlGJt6JqUE-QXI2eHBQ"
+        },
+        "file_sha256": "73819a2d56af8b1f2ae8ecf42d51e95330b8dd22eb88e6329b99d558b6681df2",
+        "file_size": 37,
+        "os_sig_valid": true,
+        "os_signer": "b8c5358f0b5acdfd25a2376418653101641f2d3fed34aa513d2558cd0e03c9ba",
+        "build_pins": [
+          "e783ddff2397e3a1be57d34647225ca297ed99ba275a680f984510be8e9315df"
+        ],
+        "rel_kcert_ref": "v2-kcert.json#kcerts.rel_prod",
+        "rollout_kcert_ref": "v2-kcert.json#kcerts.upd_prod"
+      },
+      "expect": {
+        "action": "reject",
+        "code": "E-UP-4"
+      }
+    }
+  ],
+  "check": [
+    {
+      "name": "in_bucket",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "2.0.0",
+        "row": {
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "rollout_percent": 25,
+          "halted": false,
+          "force": false
+        }
+      },
+      "expect": {
+        "result": "offer",
+        "force": false
+      }
+    },
+    {
+      "name": "up_to_date",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "2.1.0",
+        "row": {
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "rollout_percent": 25,
+          "halted": false,
+          "force": false
+        }
+      },
+      "expect": {
+        "result": "update_unavailable"
+      }
+    },
+    {
+      "name": "halted",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "2.0.0",
+        "row": {
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "rollout_percent": 25,
+          "halted": true,
+          "force": false
+        }
+      },
+      "expect": {
+        "result": "update_unavailable"
+      }
+    },
+    {
+      "name": "rollout_0",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "2.0.0",
+        "row": {
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "rollout_percent": 0,
+          "halted": false,
+          "force": false
+        }
+      },
+      "expect": {
+        "result": "update_unavailable"
+      }
+    },
+    {
+      "name": "below_min_ignores_rollout",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "1.9.0",
+        "row": {
+          "version": "2.1.0",
+          "min_version": "2.0.0",
+          "rollout_percent": 0,
+          "halted": false,
+          "force": false
+        }
+      },
+      "expect": {
+        "result": "offer",
+        "force": true
+      }
+    },
+    {
+      "name": "no_row",
+      "state": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "current": "2.0.0",
+        "row": null
+      },
+      "expect": {
+        "result": "update_unavailable"
+      }
+    }
+  ]
+}

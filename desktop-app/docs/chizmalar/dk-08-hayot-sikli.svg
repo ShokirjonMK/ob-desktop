@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2160" width="1600" height="2160" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="m334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#334155"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker><marker id="m1d4ed8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1d4ed8"/></marker><marker id="m0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0f766e"/></marker><marker id="mb91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#b91c1c"/></marker><marker id="mc2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#c2410c"/></marker></defs>
+<rect width="1600" height="2160" fill="#f8fafc"/>
+<text x="30" y="38" font-size="24" font-weight="700" fill="#0f172a">dk-08. Ilova - sayt - server: to&#x27;liq hayot sikli</text>
+<text x="30" y="62" font-size="13" fill="#475569">O&#x27;rnatish &gt; ro&#x27;yxatdan o&#x27;tish &gt; onlayn &gt; ovoz berish &gt; uzilish/boshqaruv. Telefon yo&#x27;q, kod kiritish yo&#x27;q; bitta base URL; hamma qoida paneldan.</text>
+<line x1="126.2" y1="143" x2="126.2" y2="1890" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="38.0" y="85" width="176.5" height="58" rx="8" fill="#334155" stroke="#334155" stroke-width="1.7"/>
+<text x="126.2" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Brauzer</text>
+<text x="126.2" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">sayt, OneID</text>
+<line x1="318.8" y1="143" x2="318.8" y2="1890" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="230.5" y="85" width="176.5" height="58" rx="8" fill="#0f766e" stroke="#0f766e" stroke-width="1.7"/>
+<text x="318.8" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Ilova</text>
+<text x="318.8" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">xizmat + tray</text>
+<line x1="511.2" y1="143" x2="511.2" y2="1890" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="423.0" y="85" width="176.5" height="58" rx="8" fill="#7c3aed" stroke="#7c3aed" stroke-width="1.7"/>
+<text x="511.2" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">TPM 2.0</text>
+<text x="511.2" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">EK, AK, DSK</text>
+<line x1="703.8" y1="143" x2="703.8" y2="1890" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="615.5" y="85" width="176.5" height="58" rx="8" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.7"/>
+<text x="703.8" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Server API</text>
+<text x="703.8" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">PHP, Desktop</text>
+<line x1="896.2" y1="143" x2="896.2" y2="1890" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="808.0" y="85" width="176.5" height="58" rx="8" fill="#0f766e" stroke="#0f766e" stroke-width="1.7"/>
+<text x="896.2" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Gateway</text>
+<text x="896.2" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">WSS</text>
+<line x1="1088.8" y1="143" x2="1088.8" y2="1890" stroke="#b91c1c" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="1000.5" y="85" width="176.5" height="58" rx="8" fill="#b91c1c" stroke="#b91c1c" stroke-width="1.7"/>
+<text x="1088.8" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Redis</text>
+<text x="1088.8" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">presence</text>
+<line x1="1281.2" y1="143" x2="1281.2" y2="1890" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="1193.0" y="85" width="176.5" height="58" rx="8" fill="#7c3aed" stroke="#7c3aed" stroke-width="1.7"/>
+<text x="1281.2" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">PostgreSQL</text>
+<text x="1281.2" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">registr, jurnal</text>
+<line x1="1473.8" y1="143" x2="1473.8" y2="1890" stroke="#c2410c" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="1385.5" y="85" width="176.5" height="58" rx="8" fill="#c2410c" stroke="#c2410c" stroke-width="1.7"/>
+<text x="1473.8" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Vote Core</text>
+<text x="1473.8" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">Gate + Mongo</text>
+<line x1="30" y1="180" x2="1570" y2="180" stroke="#334155" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="168" width="93" height="24" rx="12" fill="#334155"/>
+<text x="40.0" y="184.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">A. O&#x27;rnatish</text>
+<path d="M130.2,224.0 L699.8,224.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="213.2" y="205.5" width="403.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="218.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">ovoz sahifasi: ilova topilmadi &gt; &#x27;Ilovani yuklab oling&#x27; + qisqa rozilik jumlasi</text>
+<path d="M707.8,266.0 L1277.2,266.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="830.7" y="247.5" width="323.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="992.5" y="260.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">desktop_downloads: user, vaqt, IP, brauzer, rozilik versiyasi</text>
+<path d="M699.8,308.0 L130.2,308.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="236.3" y="289.5" width="357.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="302.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">MSI (rasmiy domen, EV imzo, SHA-256) - o&#x27;rnatishda 1 marta UAC</text>
+<line x1="30" y1="362" x2="1570" y2="362" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="350" width="358" height="24" rx="12" fill="#7c3aed"/>
+<text x="40.0" y="366.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">B. Ro&#x27;yxatdan o&#x27;tish (birinchi ishga tushish, avtomatik)</text>
+<path d="M322.8,406.0 L507.2,406.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="330.8" y="387.5" width="289.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="334.8" y="400.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="start">EK ochiq kaliti + EK sertifikat zanjiri (NV), AK yaratish</text>
+<path d="M322.8,448.0 L699.8,448.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="330.8" y="429.5" width="324.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="334.8" y="442.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="start">register/begin: EK zanjiri, AK, inventar (dk-inv-1), OS, versiya</text>
+<path d="M707.8,490.0 L1277.2,490.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="808.3" y="471.5" width="368.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="992.5" y="484.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">tekshiruv: EK ildizi panelda? VM/TPMsiz rad, versiya ruxsatmi, klon?</text>
+<path d="M699.8,532.0 L322.8,532.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="374.5" y="513.5" width="273.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="511.2" y="526.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">MakeCredential: sir faqat shu EK&#x27;li TPM ocha oladi</text>
+<path d="M322.8,574.0 L507.2,574.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="330.8" y="555.5" width="367.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="334.8" y="568.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="start">ActivateCredential (AK shu TPM&#x27;da isboti); DSK yaratish + AK Certify</text>
+<path d="M322.8,616.0 L699.8,616.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="405.8" y="597.5" width="211.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="511.2" y="610.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">register/finish: sir + DSK certify + quote</text>
+<path d="M707.8,658.0 L1277.2,658.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="823.5" y="639.5" width="337.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="992.5" y="652.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">vote_device_registry (desktop_attested, o&#x27;zgarmas), reg_number</text>
+<path d="M699.8,700.0 L322.8,700.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="330.8" y="681.5" width="363.8" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="334.8" y="694.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="start">reg_number + imzolangan config (base URL, pinlar, qoidalar, versiya)</text>
+<line x1="30" y1="754" x2="1570" y2="754" stroke="#0f766e" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="742" width="212" height="24" rx="12" fill="#0f766e"/>
+<text x="40.0" y="758.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">C. Onlayn (har ishga tushishda)</text>
+<rect x="223.75" y="784" width="190" height="54" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+<text x="255.8" y="804.0" font-size="12" font-weight="700" fill="#0f766e" text-anchor="start">Tasodifiy port</text>
+<text x="233.8" y="822.0" font-size="11" font-weight="400" fill="#334155" text-anchor="start">127.0.0.1:0 (OS beradi)</text>
+<path d="M322.8,856.0 L892.2,856.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="503.4" y="837.5" width="208.2" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="607.5" y="850.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">WSS hello {reg, local_port} - DSK imzo</text>
+<path d="M900.2,898.0 L1084.8,898.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="908.2" y="879.5" width="130.5" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="912.2" y="892.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="start">presence SETEX (TTL)</text>
+<path d="M322.8,940.0 L892.2,940.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="463.0" y="921.5" width="289.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="607.5" y="934.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">heartbeat: imzolangan zanjir + tamper hisobot (har N s)</text>
+<path d="M892.2,982.0 L322.8,982.0" fill="none" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m0f766e)"/>
+<rect x="486.7" y="963.5" width="241.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="607.5" y="976.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">config-push / yangilash / bekor qilish buyrug&#x27;i</text>
+<line x1="30" y1="1036" x2="1570" y2="1036" stroke="#c2410c" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="1024" width="249" height="24" rx="12" fill="#c2410c"/>
+<text x="40.0" y="1040.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">D. Ovoz berish (fuqaro saytda bosadi)</text>
+<path d="M130.2,1080.0 L699.8,1080.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="325.0" y="1061.5" width="179.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="1074.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">site/link/begin (OneID sessiyasi)</text>
+<path d="M707.8,1122.0 L1084.8,1122.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="756.3" y="1103.5" width="280.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="896.2" y="1116.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="middle">shu ommaviy IP&#x27;dan onlayn kompyuterlar va portlari</text>
+<path d="M699.8,1164.0 L130.2,1164.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="291.0" y="1145.5" width="248.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="1158.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">bir martalik challenge (60 s) + nomzod port(lar)</text>
+<path d="M130.2,1206.0 L314.8,1206.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="138.2" y="1187.5" width="260.3" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="142.2" y="1200.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="start">ws://127.0.0.1:port {challenge} - Origin tekshiruvi</text>
+<path d="M322.8,1248.0 L507.2,1248.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="370.5" y="1229.5" width="89.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="1242.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">DSK bilan imzo</text>
+<path d="M314.8,1290.0 L130.2,1290.0" fill="none" stroke="#0f766e" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m0f766e)"/>
+<rect x="138.2" y="1271.5" width="164.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="142.2" y="1284.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="start">{reg, imzo} - maxfiy narsa yo&#x27;q</text>
+<path d="M130.2,1332.0 L699.8,1332.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="344.9" y="1313.5" width="140.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="415.0" y="1326.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">site/link/finish {reg, imzo}</text>
+<path d="M707.8,1374.0 L1277.2,1374.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="779.3" y="1355.5" width="426.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="992.5" y="1368.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">imzo, holat, drift, tamper, versiya, rozilik &gt; desktop_links (user, sessiya, qurilma)</text>
+<path d="M699.8,1416.0 L322.8,1416.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="330.8" y="1397.5" width="334.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="334.8" y="1410.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="start">taklif (WSS): user + qurilma + mavsum + tashabbus, qisqa TTL</text>
+<path d="M322.8,1458.0 L699.8,1458.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="371.5" y="1439.5" width="279.5" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="511.2" y="1452.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">vote-intent: DSK imzo + AK quote + tamper (oynasiz)</text>
+<path d="M707.8,1500.0 L1469.8,1500.0" fill="none" stroke="#c2410c" stroke-width="1.7" marker-end="url(#mc2410c)"/>
+<rect x="922.3" y="1481.5" width="333.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1088.8" y="1494.0" font-size="11.5" font-weight="600" fill="#c2410c" text-anchor="middle">vote_citizen_state, limit 5/qurilma, presence &gt; 180 s ovoz yo&#x27;li</text>
+<path d="M130.2,1542.0 L1469.8,1542.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="723.8" y="1523.5" width="152.3" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="800.0" y="1536.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">ovoz (bir martalik yo&#x27;l bilan)</text>
+<path d="M1469.8,1584.0 L130.2,1584.0" fill="none" stroke="#c2410c" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#mc2410c)"/>
+<rect x="649.1" y="1565.5" width="301.7" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="800.0" y="1578.0" font-size="11.5" font-weight="600" fill="#c2410c" text-anchor="middle">Mongo yozuvi, kvitansiya; holat=voted; qurilma hisobi +1</text>
+<line x1="30" y1="1638" x2="1570" y2="1638" stroke="#b91c1c" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="1626" width="243" height="24" rx="12" fill="#b91c1c"/>
+<text x="40.0" y="1642.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">E. Uzilish va boshqaruv (fail-closed)</text>
+<path d="M322.8,1682.0 L892.2,1682.0" fill="none" stroke="#b91c1c" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#mb91c1c)"/>
+<rect x="454.7" y="1663.5" width="305.5" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="607.5" y="1676.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="middle">heartbeat to&#x27;xtadi (internet, ilova yopildi, jarayon o&#x27;ldirildi)</text>
+<path d="M1084.8,1724.0 L707.8,1724.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="715.8" y="1705.5" width="411.7" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="719.8" y="1718.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="start">presence TTL tugadi &gt; taklif va ovoz yo&#x27;li bekor; sayt: &#x27;ilovani ishga tushiring&#x27;</text>
+<path d="M707.8,1766.0 L1277.2,1766.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="763.2" y="1747.5" width="458.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="992.5" y="1760.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="middle">drift (hard) / tamper &gt; karantin; panel: bekor, majburiy yangilash, base URL almashtirish</text>
+<rect x="30" y="1910" width="1540" height="230" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.7"/>
+<text x="40.0" y="1932.0" font-size="14" font-weight="700" fill="#b91c1c" text-anchor="start">Asoslar (nega shunday)</text>
+<text x="40.0" y="1951.5" font-size="12" font-weight="400" fill="#334155" text-anchor="start">EK sertifikat zanjiri (masalan Intel OnDie ildizi) &gt; kalit haqiqiy apparat TPM&#x27;da; VM/emulyator vTPM zanjirsiz rad etiladi.</text>
+<text x="40.0" y="1968.1" font-size="12" font-weight="400" fill="#334155" text-anchor="start">ActivateCredential &gt; AK aynan shu EK&#x27;li TPM ichida (boshqa kompyuterdan nusxa olib bo&#x27;lmaydi); DSK AK bilan Certify qilinadi, kalitlar TPM&#x27;dan chiqmaydi.</text>
+<text x="40.0" y="1984.6" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Tasodifiy port + bir martalik challenge + bir xil ommaviy IP + Origin &gt; tashqaridan port topib ovoz yuborib bo&#x27;lmaydi; brauzer hech qanday sir ko&#x27;rmaydi.</text>
+<text x="40.0" y="2001.2" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Ovoz yo&#x27;li faqat ilova imzolagan intent&#x27;dan keyin, presence tirikligida va 180 s ichida; uzilsa server o&#x27;zi bekor qiladi (front qila olmaydi).</text>
+<text x="40.0" y="2017.7" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Config Ed25519 bilan imzolangan &gt; base URL, pinlar va qoidalarni server xavfsiz almashtiradi; mahalliy holatga ishonilmaydi, haqiqat manbai server.</text>
+<text x="40.0" y="2034.3" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Qurilma limiti (5/mavsum), drift/klon karantini, tamper signallari va anomaliya qoidalari &gt; yig&#x27;ilgan OneID loginlari bilan ommaviy ovoz cheklanadi.</text>
+<circle cx="109.25" cy="224" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="109.25" y="228.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="686.75" cy="266" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="686.75" y="270.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="109.25" cy="308" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="109.25" y="312.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="301.75" cy="406" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="301.75" y="410.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="301.75" cy="448" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="452.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<circle cx="686.75" cy="490" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="686.75" y="494.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<circle cx="301.75" cy="532" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="301.75" y="536.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+<circle cx="301.75" cy="574" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="301.75" y="578.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">8</text>
+<circle cx="301.75" cy="616" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="620.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">9</text>
+<circle cx="686.75" cy="658" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="686.75" y="662.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">10</text>
+<circle cx="301.75" cy="700" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="301.75" y="704.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">11</text>
+<circle cx="239.75" cy="800" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="239.75" y="804.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">12</text>
+<circle cx="301.75" cy="856" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="860.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">13</text>
+<circle cx="879.25" cy="898" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="879.25" y="902.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">14</text>
+<circle cx="301.75" cy="940" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="944.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">15</text>
+<circle cx="301.75" cy="982" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="986.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">16</text>
+<circle cx="109.25" cy="1080" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="109.25" y="1084.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">17</text>
+<circle cx="686.75" cy="1122" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="686.75" y="1126.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">18</text>
+<circle cx="109.25" cy="1164" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="109.25" y="1168.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">19</text>
+<circle cx="109.25" cy="1206" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="109.25" y="1210.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">20</text>
+<circle cx="301.75" cy="1248" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="301.75" y="1252.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">21</text>
+<circle cx="109.25" cy="1290" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="109.25" y="1294.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">22</text>
+<circle cx="109.25" cy="1332" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="109.25" y="1336.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">23</text>
+<circle cx="686.75" cy="1374" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="686.75" y="1378.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">24</text>
+<circle cx="301.75" cy="1416" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="301.75" y="1420.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">25</text>
+<circle cx="301.75" cy="1458" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="301.75" y="1462.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">26</text>
+<circle cx="686.75" cy="1500" r="11" fill="#c2410c" stroke="#fff" stroke-width="2"/><text x="686.75" y="1504.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">27</text>
+<circle cx="109.25" cy="1542" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="109.25" y="1546.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">28</text>
+<circle cx="109.25" cy="1584" r="11" fill="#c2410c" stroke="#fff" stroke-width="2"/><text x="109.25" y="1588.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">29</text>
+<circle cx="301.75" cy="1682" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="301.75" y="1686.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">30</text>
+<circle cx="686.75" cy="1724" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="686.75" y="1728.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">31</text>
+<circle cx="686.75" cy="1766" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="686.75" y="1770.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">32</text>
+</svg>

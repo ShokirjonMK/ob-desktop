@@ -1,0 +1,250 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hisobot: macOS desktop ilovasi (ObOvoz, Swift) — 2026-11-27</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="hisobot-macos-desktop-ilovasi-obovoz-swift-2026-11-27">Hisobot: macOS desktop ilovasi (ObOvoz, Swift) — 2026-11-27</h1>
+<p>Loyiha: Open Budget (new-open). Papka: <code>desktop-app/macos/</code> (mustaqil; boshqa OS papkalariga va server kodiga tegilmadi). Git commit/push yo'q.</p>
+<h2 id="qisqa-xulosa">Qisqa xulosa</h2>
+<ul>
+<li>macOS ilovasi yozildi: <strong>platformadan mustaqil yadro <code>ObCore</code></strong> (protokol, kanonik JSON, Ed25519 hujjatlar, inventar/fingerprint, base_url qoidalari, App Attest CBOR tahlili, mahalliy port, <code>obvote://link</code> -&gt; <code>link_claim</code>, holat mashinasi, dvigatel) va <strong>Mac qatlami <code>ObMac</code></strong> (Secure Enclave DSK, App Attest, IOKit inventar, posture, tamper, URLSession/WebSocket + SPKI pin, NWListener, menyu satri, login item, Keychain).</li>
+<li>Spec'ga <strong>aynan</strong> moslik: ish davomida server agenti <code>APPLE.md</code>, <code>apple.json</code>, <code>link.json</code> (url_scheme), <code>errors.json</code> (v2 kodlari) ni qo'shdi — ilova shularga moslab qayta yozildi; vektorlar bayt-bayt.</li>
+<li><strong>Linux konteynerda (Docker <code>swift:6.1-jammy</code>) <code>swift build</code> + <code>swift test</code> yashil: 32 test, 0 xato</strong> (Swift 6 qat'iy concurrency, ogohlantirishsiz), shu jumladan to'liq <strong>E2E</strong> (mock gateway bilan: ro'yxat -&gt; WSS -&gt; heartbeat -&gt; mahalliy port ulash -&gt; Safari <code>link_claim</code> -&gt; ovoz intent -&gt; revoke).</li>
+<li>Mac qismi (<code>ObMac</code>, <code>ObOvozApp</code>) bu yerda faqat <strong>sintaksis</strong> bo'yicha tekshirildi (<code>swiftc -parse</code>); to'liq kompilyatsiya va sinov egasining Apple Silicon Mac'ida (Xcode 27, macOS 27).</li>
+<li>Spec'ga takliflar: <code>docs/SPEC-QOSHIMCHA.md</code> (sxemalar ES256/assertion, intent'da assertion joyi, macOS mahalliy porti, <strong>assertion counter tartibi xavfi</strong>, macOS tamper/inventar jadvallari).</li>
+</ul>
+<h2 id="1-nima-yozildi">1. Nima yozildi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qism</th>
+<th>Fayllar</th>
+<th>Mazmuni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Yadro <code>ObCore</code> (~3 100 qator)</td>
+<td><code>Sources/ObCore/*.swift</code></td>
+<td>OB-CJ1 + qat'iy parser; SHA-256/HMAC/Ed25519/ES256 (Mac: CryptoKit, Linux: swift-crypto, <code>#if canImport(CryptoKit)</code>); dk-inv-1 normalizatsiya, H-xesh, raw-&gt;wire, 22 komponent, <code>fp_all</code>, drift; reg_number formati; versiya/siyosat; Origin/Host; base_url <code>check/decide/fallback</code> (E-BASE-1..5, 7); config/offer/revoke/release tekshiruvi (+ <code>next_keys</code>, seq monotonligi, muddat); xato katalogi (50 + APPLE §8); dk-tamper-1 quruvchi; App Attest: qat'iy CBOR (APPLE §3.1), attestatsiya/authData/kengaytmalar/leaf X.509 (nonce, aclBlob) tahlili, ilova o'z-tekshiruvi, assertion tekshiruvi; RFC 6455 freymlash; mahalliy port sessiyasi; <code>obvote://link</code> qoidasi (LOCAL-PORT §8.3, <code>b</code> tegi); dvigatel (actor)</td>
+</tr>
+<tr>
+<td>Dvigatel</td>
+<td><code>Engine.swift</code></td>
+<td>apple_se ro'yxat (APPLE §4: <code>begin.apple_se</code>, <code>clientData</code>, <code>attestKey</code>, <code>dsk_sig</code>, <code>finish.apple_se</code>), <code>serverUnavailable</code> = shu kalit bilan qayta, boshqa xato = yangi kalit; WSS <code>challenge -&gt; hello(+assertion) -&gt; ready</code>, <code>hb</code> (jitter <code>hb_s*U[0.8,1]</code>, zanjir, <code>sign_every</code>, <code>assert_every</code>), <code>hb_ack</code> 2 x hb_s kelmasa offline; <code>vote_offer</code> -&gt; oynasiz intent (ES256 + assertion), <code>offer_cancel</code>, <code>config</code> (+ base ko'chishi), <code>revoke</code> (n = challenge), <code>update_required</code>, <code>inventory_request</code>, <code>bye</code>; <code>link_claim</code> (faqat <code>link_url_scheme = true</code>, bitta "yo'lda", 3 s); yopish kodlari §5.5 (4401 x3 -&gt; qayta ro'yxat); kill-switch; base fallback; <strong>assertion counter tartibi uchun bitta "yo'lda" qoidasi</strong>; <code>unregister</code> (revoke)</td>
+</tr>
+<tr>
+<td>Mac qatlami <code>ObMac</code> (~1 000 qator)</td>
+<td><code>Sources/ObMac/*.swift</code></td>
+<td><code>SecureEnclaveSigner</code> (SE P-256, AfterFirstUnlockThisDeviceOnly), <code>AppAttestService</code> (DCAppAttestService), <code>KeychainStore</code> (data-protection), <code>MacPosture</code> (hw.model, os, SIP <code>csr_get_active_config</code>, <code>kern.hv_vmm_present</code>, <code>sysctl.proc_translated</code>, <code>hw.optional.arm64</code>), <code>MacPlatform</code> (IOKit/sysctl/SystemConfiguration/CoreGraphics/USB inventar), <code>TamperProbe</code> (P_TRACED, DYLD_*, SSH, jarayonlar, dyld modullar, SecStaticCode + Team ID, bin_sha256, PT_DENY_ATTACH), <code>MacHTTP</code>/<code>MacWSConnector</code> (SPKI pin, http faqat dev), <code>LocalListener</code> (NWListener 127.0.0.1:0), <code>StatusMenu</code> (rangli nuqta, Holat/Qayta ulash/Chiqish), <code>LoginItem</code> (SMAppService.mainApp), <code>BuildConfig</code> (bootstrap.json)</td>
+</tr>
+<tr>
+<td>Ilova</td>
+<td><code>Sources/ObOvozApp/main.swift</code>, <code>Resources/</code>, <code>project.yml</code></td>
+<td>LSUIElement, LSMultipleInstancesProhibited, arm64-only, <code>obvote</code> URL sxemasi (kAEGetURL), <code>--uninstall</code>; Info.plist (+ Dev: ATS istisnosi faqat LAN http uchun), entitlements (<code>com.apple.developer.devicecheck.appattest-environment</code> production/development, keychain access group, sandbox yo'q), bootstrap.dev.json (<code>http://172.28.83.82:8090</code>, dk-srv-1-dev, dk-rel-1-dev), XcodeGen (Debug/Dev/Release, hardened runtime, <code>-Osize</code>)</td>
+</tr>
+<tr>
+<td>O'rnatgich</td>
+<td><code>installer/</code></td>
+<td>distribution.xml (arm64, macOS 14+), postinstall (konsol foydalanuvchisi nomidan ishga tushirish; login item'ni ilova o'zi yoqadi), uninstall.sh (revoke + login item + Keychain tozalash)</td>
+</tr>
+<tr>
+<td>Skriptlar</td>
+<td><code>scripts/</code></td>
+<td><code>test-core-linux.sh</code> (Docker), <code>parse-mac-sources.sh</code> (sintaksis), <code>sync-spec.sh</code>, <code>build-mac.sh</code> (Mac: xcodegen, archive, export Developer ID, codesign tekshiruvlari, pkgbuild/productbuild/productsign, notarytool, stapler, SHA256, hajm, <code>release-bins.txt</code>)</td>
+</tr>
+<tr>
+<td>Test vositalari</td>
+<td><code>tools/mock-gw/</code>, <code>Tests/ObCoreTests/</code></td>
+<td>POSIX transport (HTTP/WS), soxta App Attest (assertion haqiqiy CBOR formatida), mock gateway (windows <code>server.mjs</code> va linux <code>mock-gw</code> g'oyasi, apple_se + url_scheme bilan), <code>ob-mock-gw</code> buyrug'i; 32 test</td>
+</tr>
+<tr>
+<td>Hujjatlar</td>
+<td><code>README.md</code>, <code>docs/SPEC-QOSHIMCHA.md</code>, shu hisobot</td>
+<td>qurish/sinov qo'llanmasi, takliflar</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-linuxda-nima-sinaldi-docker-bash-scriptstest-core-linuxsh">2. Linux'da nima sinaldi (Docker, <code>bash scripts/test-core-linux.sh</code>)</h2>
+<p><strong>Vektorlar (spec nusxasi <code>spec/test-vectors</code>, fayldan o'qiladi):</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fayl</th>
+<th>Nima tekshirildi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>canonical.json</code> (V01)</td>
+<td>28 holat: kanonik matn, sha256, xato kodlari</td>
+</tr>
+<tr>
+<td><code>normalization.json</code> (V02)</td>
+<td>invalid/bogus ro'yxatlari, display/text, 22 H-xesh</td>
+</tr>
+<tr>
+<td><code>fingerprint.json</code> (V03)</td>
+<td>7 holat: raw -&gt; wire (bayt-bayt), proyeksiyalar, 22 komponent, <code>fp_all</code>, <code>fp_hard</code></td>
+</tr>
+<tr>
+<td><code>drift.json</code> (V04)</td>
+<td>9 holat (ilova uchun TAVSIYA)</td>
+</tr>
+<tr>
+<td><code>reg_number.json</code> (V05)</td>
+<td>validatsiya + formula</td>
+</tr>
+<tr>
+<td><code>signatures.json</code> (V07)</td>
+<td>barcha <code>message_hex</code>; Ed25519 server hujjatlari; config qabul (seq, muddat, base bloki), offer (qurilma, muddat), revoke (kanal); xabar quruvchilari (hello, link, http) bir xil bayt</td>
+</tr>
+<tr>
+<td><code>misc.json</code> (V10)</td>
+<td>versiya, siyosat (11), soat, Origin (8), Host (7)</td>
+</tr>
+<tr>
+<td><code>errors.json</code> (V11)</td>
+<td>50 kod: HTTP, WS, qayta urinish, harakat (matn: egasi qarori bo'yicha ilovada ko'rsatilmaydi)</td>
+</tr>
+<tr>
+<td><code>tamper.json</code> (V12)</td>
+<td>imzolangan hb/intent xabarlari, sxema negativlari, hukm (19), hb ritmi, tasdiq tezligi</td>
+</tr>
+<tr>
+<td><code>base.json</code></td>
+<td>URL qoidalari (38), hosil qilish, config qarorlari (13), fallback (3)</td>
+</tr>
+<tr>
+<td><code>link.json</code> (V13)</td>
+<td><code>b</code> tegi, URL qoidasi (14), <code>link_claim</code> xabari, freym shakli</td>
+</tr>
+<tr>
+<td><code>apple.json</code></td>
+<td>CBOR (26 + chegaralar), identity (3: serial_hash, uuid_hash, reg_input, reg_source, reg_fp_hmac), begin bloki, <code>clientData</code> hex/hash, <code>dsk_doc</code>/<code>dsk_sig</code>, attestatsiya tahlili (key_id, counter, aaguid, kategoriya, bundle version, aclBlob, nonce, leaf), development varianti, salbiy attestatsiyalarning mijoz qamraydigan qismi, assertion'lar (2 ijobiy, 6 salbiy), Apple'ning o'z namunasi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Birlik testlari:</strong> mahalliy port handshake (RFC 6455 namunasi), 11 rad holati (Origin yo'q/null/http/katta harf/subdomen, Host, port, subprotocol, yo'l, metod, takror Origin), PNA preflight, hello/link/link_result (+assertion), xatolar (proto, not_ready, no_tpm, bad_message), 2 KiB, maskasiz freym, 5 s hello; WS freymlash; backoff va jitter; yopish kodlari; tamper quruvchisi.</p>
+<p><strong>E2E (mock gateway, haqiqiy TCP soketlar, soxta App Attest):</strong>
+1. To'liq oqim: ro'yxatdan oldin mahalliy port <code>not_ready</code> -&gt; ro'yxat (apple_se) -&gt; <code>ready</code> -&gt; <code>hello.local_port</code> -&gt; &gt;= 3 heartbeat (zanjir, imzo, assertion, tamper sxemasi, jitter) -&gt; mahalliy port orqali sayt ulashi (<code>site/link/finish</code>, assertion bilan) -&gt; begona Origin/Host 403 -&gt; Safari <code>obvote://link</code> -&gt; <code>link_claim</code> -&gt; <code>linked</code>, takror da'vo <code>link_gone/used</code>, <code>obvote://pair</code> e'tiborsiz -&gt; <code>vote_offer</code> -&gt; intent (ES256 + assertion, maydonlar) -&gt; soxta kalitli offer rad -&gt; <code>inventory_request</code> -&gt; boshqa kanal revoke e'tiborsiz -&gt; haqiqiy revoke -&gt; <code>REVOKED</code>. Mock'ning barcha server tekshiruvlari yashil.
+2. App Attest yo'q / Intel / macOS &lt; 27: <code>unsupported</code>, serverga <strong>hech narsa</strong> yuborilmaydi; mahalliy port <code>no_tpm</code>.
+3. Server <code>apple_se</code> ni rad etadi (E07): <code>unsupported(attestation_kind_unsupported)</code>.
+4. Qayta o'rnatish: yangi ombor + yangi SE kaliti + birinchi App Attest kaliti yaroqsiz -&gt; yangi kalit; <strong>o'sha device_id</strong>.
+5. Server 1001 bilan yopadi -&gt; qayta ulanish; <code>revoke(quarantined)</code> -&gt; <code>QUARANTINED</code>.
+6. <code>link_url_scheme = false</code> -&gt; <code>link_claim</code> yuborilmaydi.
+7. <code>unregister</code> -&gt; <code>POST /revoke</code> (imzo + <code>X-DK-Assert</code>), mahalliy holat tozalanadi.</p>
+<p>Natija: <code>Executed 32 tests, with 0 failures</code> (E2E 3 marta takrorlandi — barqaror). Release build (<code>swift build -c release</code>) ham o'tadi.</p>
+<h2 id="3-faqat-macda-sinaladi-bu-yerda-mumkin-emas">3. Faqat Mac'da sinaladi (bu yerda mumkin emas)</h2>
+<ol>
+<li><code>ObMac</code> va <code>ObOvozApp</code> ning <strong>to'liq kompilyatsiyasi</strong> (AppKit, IOKit, DeviceCheck, CryptoKit SecureEnclave, ServiceManagement, Network, SystemConfiguration) — bu yerda faqat <code>swiftc -parse</code>.</li>
+<li><strong>App Attest</strong>: <code>isSupported</code> menyu satri (LSUIElement) + login item jarayonida <code>true</code> ekanligi (09 M8 farazi); haqiqiy attestatsiya serverda o'tishi (Apple Root CA zanjiri, <code>aclBlob</code> = macOS full, RP ID = <code>&lt;TeamID&gt;.uz.openbudget.desktop</code>, kategoriya 6, aaguid production/development); assertion'lar (counter, imzo).</li>
+<li><strong>Secure Enclave</strong> kaliti: yaratish, Keychain'da blob saqlash, ekran qulflanganda imzo (AfterFirstUnlock), qayta ishga tushishda ochilishi.</li>
+<li><strong>IOKit inventar</strong>: <code>IOPlatformSerialNumber</code>/<code>IOPlatformUUID</code>, <code>system-firmware-version</code>, <code>target-type</code>, <code>IOBlockStorageDevice</code> kalitlari Apple Silicon'da, ekran, USB, tarmoq; server bilan <code>fp</code> mosligi; 24 soatlik drift (barqarorlik).</li>
+<li><strong>Posture</strong>: <code>csr_get_active_config</code> (SIP) mavjudligi, <code>kern.hv_vmm_present</code>, <code>sysctl.proc_translated</code>, <code>hw.model</code>; Startup Security o'qib bo'lmasligi ([T]).</li>
+<li><strong>Tamper</strong>: P_TRACED, PT_DENY_ATTACH, jarayon nomlari (Screen Sharing, AnyDesk...), SecStaticCode (Developer ID + Team ID -&gt; <code>valid</code>), <code>bin_sha256</code> panel bilan.</li>
+<li><strong>Tarmoq</strong>: URLSessionWebSocketTask + <code>Sec-WebSocket-Protocol</code> sarlavhasi, siqish muzokara qilinmasligi, SPKI pin (prod), http faqat Dev (ATS istisnosi), uzilish/qayta ulanish, uyqu.</li>
+<li><strong>Mahalliy port</strong>: NWListener 127.0.0.1 tasodifiy port, Chrome LNA so'rovi, Firefox, Edge.</li>
+<li><strong>Safari</strong>: <code>obvote://link</code> -&gt; "ObOvoz'ni ochish" so'rovi, ilova ishlamayotganda URL bilan ishga tushishi (kAEGetURL), <code>link_claim</code>.</li>
+<li><strong>O'rnatgich</strong>: pkg (postinstall, login item), notarizatsiya, staple, Gatekeeper; uninstall; hajm (&lt; 3 MB).</li>
+<li>Haqiqiy dev server (<code>http://172.28.83.82:8090</code>) bilan E2E (server agentining <code>src/Modules/Desktop/Apple/</code> integratsiyasi tayyor bo'lgach).</li>
+</ol>
+<h2 id="4-egasidan-kerak">4. Egasidan kerak</h2>
+<ol>
+<li><strong>Team ID</strong> (10 belgi) — <code>OB_TEAM_ID</code>; serverda <code>desktop.apple.team_id</code>. Team ID o'zgarsa barcha macOS kalitlari qayta attestatsiya qilinadi (reg o'zgarmaydi).</li>
+<li>Apple Developer (tashkilot) portalida: App ID <code>uz.openbudget.desktop</code> + <strong>App Attest</strong> capability; <strong>Developer ID provisioning profile</strong> (shu App ID); <strong>Developer ID Application</strong> va <strong>Developer ID Installer</strong> sertifikatlari (Mac keychain'ida); notarytool kredensiali (<code>store-credentials</code>).</li>
+<li><strong>Apple Silicon Mac</strong>, <strong>macOS 27+</strong> (SIP yoqiq, Full Security), <strong>Xcode 27+</strong>, <code>xcodegen</code>. (Mac modeli va macOS versiyasini ayting: sinov matritsasi uchun.)</li>
+<li>Prod uchun <code>Resources/bootstrap.prod.json</code>: https <code>base_url</code>, &gt;= 2 SPKI pin (joriy + zaxira), dk-srv va dk-rel kalitlari (2 tadan).</li>
+<li>Server/panel: <code>desktop.attestation.apple_se = allow</code> (staging), <code>desktop.apple.*</code> (environment, bundle_id, root_pem — Apple App Attestation Root CA'ni yuklashga ruxsat), versiya siyosati qatori <code>macos/arm64/stable/*</code>, <code>desktop.link.url_scheme = true</code>, har relizda <code>bin_sha256</code> (macOS) "Ruxsat etilgan binar xeshlari"ga.</li>
+<li><code>SPEC-QOSHIMCHA.md</code> takliflari bo'yicha qaror (ayniqsa §4 counter oynasi va §3 macOS mahalliy porti — APPLE.md §11 bilan farq).</li>
+</ol>
+<h2 id="5-xavflar">5. Xavflar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Xavf</th>
+<th>Ta'sir</th>
+<th>Chora / holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Assertion counter tartibi</strong> (WS + REST + sayt yo'li bitta counter)</td>
+<td>sayt <code>link/finish</code> yoki REST kech yetib borsa <code>apple_assertion_replay</code> (401/4401)</td>
+<td>ilovada "bitta yo'lda" qoidasi; server uchun sirpanuvchi oyna taklifi (SPEC-QOSHIMCHA §4)</td>
+</tr>
+<tr>
+<td>App Attest LSUIElement/login item jarayonida <code>isSupported=false</code> bo'lishi (09 M8, [T])</td>
+<td>macOS umuman ishlamaydi</td>
+<td>PoC'ning birinchi qadami; kerak bo'lsa oddiy (Dock'li, yashirin oynali) ilova</td>
+</tr>
+<tr>
+<td>Developer ID ilovasi uchun App Attest muhiti/kategoriyasi (forum 850096)</td>
+<td>attestatsiya rad (<code>aaguid</code>/<code>category</code>)</td>
+<td>panelda environment/kategoriyalar; Dev yig'ma = development</td>
+</tr>
+<tr>
+<td><code>aclBlob</code> haqiqiy macOS 27 attestatsiyasida boshqa shaklda/yo'q ([T], APPLE §12.1)</td>
+<td>barcha Mac'lar rad</td>
+<td><code>acl_policy = flag</code> vaqtincha; ilova o'z-tekshiruvi hisoblagichi (<code>attest_selfcheck_acl</code>)</td>
+</tr>
+<tr>
+<td>IOKit kalit nomlari Apple Silicon'da farq qilishi (<code>IOBlockStorageDevice</code>, <code>target-type</code>)</td>
+<td>inventar maydonlari <code>null</code> -&gt; <code>fp</code> barqaror, lekin kamroq signal</td>
+<td>Mac'da tekshirish; <code>null</code> drift emas</td>
+</tr>
+<tr>
+<td>Spec sxemalari hali <code>sig_rs256</code></td>
+<td>eski/qat'iy sxema validatori macOS freymlarini rad etadi</td>
+<td>SPEC-QOSHIMCHA §1 (server avval)</td>
+</tr>
+<tr>
+<td>Dev yig'mada http (ATS istisnosi, pinsiz)</td>
+<td>trafik ochiq</td>
+<td>faqat LAN; prod yig'ma http'ni rad etadi</td>
+</tr>
+<tr>
+<td>Mac fermalari / macOS 0-day (09 §2.5)</td>
+<td>qoldiq</td>
+<td>kvota 2, tamper/anomaliya, bir IP sharti, karantin (server)</td>
+</tr>
+<tr>
+<td>Protokol v2 (CRYPTO-v2) parallel ishlab chiqilmoqda</td>
+<td>macOS v1 da qoladi</td>
+<td><code>desktop.protocol.min_version = 1</code> standart; v2 keyingi bosqich</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-fayllar">6. Fayllar</h2>
+<pre><code>desktop-app/macos/
+  Package.swift  Package.resolved  project.yml  README.md  .gitignore
+  Sources/ObCore/{JSON,Encoding,Crypto,Inventory,Rules,ServerDocs,Protocol,AppAttest,WebSocket,LocalPort,AppState,Transport,Engine}.swift
+  Sources/ObMac/{SecureEnclaveSigner,AppAttestService,KeychainStore,MacSystem,MacInventory,TamperProbe,MacNetwork,LocalListener,StatusMenu,BuildConfig}.swift
+  Sources/ObOvozApp/main.swift
+  Tests/ObCoreTests/{Support,VectorTests,UnitTests,E2ETests}.swift
+  tools/mock-gw/Sources/ObTestKit/{Net,PosixTransport,PosixLocalServer,TestDoubles,MockGateway}.swift
+  tools/mock-gw/Sources/ob-mock-gw/main.swift
+  Resources/{Info.plist,Info-Dev.plist,ObOvoz.entitlements,ObOvoz-Dev.entitlements,bootstrap.dev.json,bootstrap.prod.json.example}
+  installer/{distribution.xml,uninstall.sh,scripts/postinstall}
+  scripts/{test-core-linux.sh,parse-mac-sources.sh,sync-spec.sh,build-mac.sh}
+  spec/  (desktop-app/spec nusxasi: md, schemas, test-vectors)
+  docs/{SPEC-QOSHIMCHA.md,HISOBOT-2026-11-27.md}
+ob-docs/hisobot/2026-11-27-desktop-macos.{md,html}
+</code></pre>
+<p>Manbalar (API nomlari): DCAppAttestService — https://developer.apple.com/documentation/devicecheck/dcappattestservice ; SecureEnclave.P256.Signing.PrivateKey — https://developer.apple.com/documentation/cryptokit/secureenclave/p256/signing/privatekey ; SMAppService — https://developer.apple.com/documentation/servicemanagement/smappservice ; NWParameters.requiredLocalEndpoint — https://developer.apple.com/documentation/network/nwparameters/requiredlocalendpoint ; App Attest server tekshiruvi — https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server ; qolganlari <code>spec/APPLE.md</code> va <code>docs/09-MACOS-TAHLIL.md</code> manbalarida.</p>
+<h2 id="7-qoshimcha-egasi-qarorlari-app-attest-counter-va-mahalliy-port">7. Qo'shimcha (egasi qarorlari, App Attest counter va mahalliy port)</h2>
+<ul>
+<li><code>spec/APPLE.md</code> (+ <code>.html</code>): §11 almashtirildi (Chrome/Firefox/Edge = tasodifiy <code>127.0.0.1:0</code>; Safari = <code>obvote://link</code>, <code>require_same_ip=true</code> majburiy; server portni o'chira oladi); §6.2 #5 counter QAT'IY + CAS, zaxira <code>desktop.apple.counter_window</code> (standart 0, maks 16, faqat yangi bir martalik server nonce bilan); bundle ID <code>uz.openbudget.desktop</code>, Team ID = <code>desktop.apple.team_id</code>. <code>docs/SPEC-QOSHIMCHA.md</code> §8 qo'shildi (64 bitli oyna taklifi qabul qilinmagan).</li>
+<li><code>Sources/ObCore/Engine.swift</code>: <code>assertBusyUntil</code> (poll + muddat) o'rniga bitta serial FIFO navbat (<code>acquireAssert</code>/<code>releaseAssert</code>, ijara muddati bilan): WS hello/hb, link_claim, REST <code>X-DK-Assert</code>, sayt <code>localLink</code> — hammasi bir navbatdan; yaratish va yuborish tartibi bir xil, keyingisi oldingisi yetkazilgach (javob/ack) yaratiladi. Barcha assertion chaqiruvlari Engine orqali o'tgani uchun <code>ObMac/AppAttestService.swift</code> o'zgarmadi.</li>
+<li>Mock gateway (<code>tools/mock-gw/.../MockGateway.swift</code>): counter tekshiruvi+saqlash atomik; <code>acceptedCounters</code>, <code>counterReplayRejects</code> qo'shildi.</li>
+<li>Yangi test <code>E2ETests.testAssertionCounterStrictlyIncreasesAcrossPaths</code>: 3 parallel yo'l (WS hb, REST /inventory, sayt link/finish), counter qat'iy oshishi, replay yo'qligi.</li>
+<li>Holat: <code>scripts/parse-mac-sources.sh</code> OK. <strong><code>test-core-linux.sh</code> ISHGA TUSHIRILMADI</strong>: bo'sh xotira ~25 daqiqa 1.4-2.4 GB (&lt; 3000 MB) bo'lib qoldi. Yangi kod va test Linux'da hali kompilyatsiya/sinovdan o'tmagan.</li>
+</ul></main></body></html>

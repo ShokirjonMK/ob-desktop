@@ -1,0 +1,450 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 2,
+  "file": "v2-negotiation.json",
+  "about": "PROTOCOL.md 11 / CRYPTO-v2.md 2: min_eff = max(desktop.protocol.min_version, now >= v1_sunset > 0 ? 2 : 1); the server picks the highest common version in [min_eff, max_version], none = proto_unsupported (WS: HTTP 400; REST X-DK-Proto: 400). hello: the DSK-signed versions list must be the client offer and proto the best common one (downgrade by a MITM that strips ob-dk.v2 from the header). app: the app refuses v1 once it has seen v2 or a signed config with max >= 2 (E-DG-1), unless the signed config says max = 1.",
+  "generator": "spec/tools/gen_vectors_v2.mjs (run by gen_vectors.mjs)",
+  "cases": [
+    {
+      "name": "default_v2_app",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 2
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "default_v1_app",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 1
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "v2_only_offer",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        2
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 2
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "v2_kill_switch_max_1",
+      "server": {
+        "min_version": 1,
+        "max_version": 1,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 1
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 1
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "proto_unsupported"
+      }
+    },
+    {
+      "name": "min_2_v1_app",
+      "server": {
+        "min_version": 2,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1
+      ],
+      "min_eff": 2,
+      "expect": {
+        "error": "proto_unsupported"
+      },
+      "config_protocol": {
+        "min": 2,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "proto_unsupported",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "min_2_v2_app",
+      "server": {
+        "min_version": 2,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "min_eff": 2,
+      "expect": {
+        "proto": 2
+      },
+      "config_protocol": {
+        "min": 2,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "proto_unsupported",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "sunset_passed_v1_app",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 1796169599999,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1
+      ],
+      "min_eff": 2,
+      "expect": {
+        "error": "proto_unsupported"
+      },
+      "config_protocol": {
+        "min": 2,
+        "max": 2,
+        "sunset": 1796169599999
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "proto_unsupported",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "sunset_passed_v2_app",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 1796169599999,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "min_eff": 2,
+      "expect": {
+        "proto": 2
+      },
+      "config_protocol": {
+        "min": 2,
+        "max": 2,
+        "sunset": 1796169599999
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "proto_unsupported",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "sunset_in_10_days",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 1797033600000,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 1
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2,
+        "sunset": 1797033600000
+      },
+      "sunset_warn": true,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "sunset_in_30_days",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 1798761600000,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "min_eff": 1,
+      "expect": {
+        "proto": 2
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2,
+        "sunset": 1798761600000
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    },
+    {
+      "name": "unknown_v3_only",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        3
+      ],
+      "min_eff": 1,
+      "expect": {
+        "error": "proto_unsupported"
+      },
+      "config_protocol": {
+        "min": 1,
+        "max": 2
+      },
+      "sunset_warn": false,
+      "rest": {
+        "1": "ok",
+        "2": "ok"
+      }
+    }
+  ],
+  "hello": [
+    {
+      "name": "ok",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "hello": {
+        "proto": 2,
+        "versions": [
+          1,
+          2
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "mitm_stripped_v2_from_header",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "hello": {
+        "proto": 1,
+        "versions": [
+          1,
+          2
+        ]
+      },
+      "expect": "proto_unsupported"
+    },
+    {
+      "name": "versions_not_the_offer",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1,
+        2
+      ],
+      "hello": {
+        "proto": 2,
+        "versions": [
+          2
+        ]
+      },
+      "expect": "proto_unsupported"
+    },
+    {
+      "name": "versions_without_2",
+      "server": {
+        "min_version": 1,
+        "max_version": 2,
+        "v1_sunset": 0,
+        "sunset_warn_days": 14,
+        "now": 1796169600000
+      },
+      "offers": [
+        1
+      ],
+      "hello": {
+        "proto": 1,
+        "versions": [
+          1
+        ]
+      },
+      "expect": "proto_unsupported"
+    }
+  ],
+  "app": [
+    {
+      "name": "first_run_v1_server",
+      "app": {
+        "v2_seen": false,
+        "signed": null
+      },
+      "selected": 1,
+      "expect": "ok"
+    },
+    {
+      "name": "seen_v2_then_v1",
+      "app": {
+        "v2_seen": true,
+        "signed": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "selected": 1,
+      "expect": "E-DG-1"
+    },
+    {
+      "name": "signed_max_2_never_connected_v2",
+      "app": {
+        "v2_seen": false,
+        "signed": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "selected": 1,
+      "expect": "E-DG-1"
+    },
+    {
+      "name": "server_switched_v2_off",
+      "app": {
+        "v2_seen": true,
+        "signed": {
+          "min": 1,
+          "max": 1
+        }
+      },
+      "selected": 1,
+      "expect": "ok"
+    },
+    {
+      "name": "v2_selected",
+      "app": {
+        "v2_seen": true,
+        "signed": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "selected": 2,
+      "expect": "ok"
+    }
+  ]
+}

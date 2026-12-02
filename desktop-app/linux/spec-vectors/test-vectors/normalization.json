@@ -1,0 +1,260 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "normalization.json",
+  "about": "Field normalisers and client-side field hash H(path,type,raw) = hex(SHA-256(\"ob-dk-h1|\" + path + \"|\" + N_type(raw))), null when N returns null.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "invalid_values": [
+    "0",
+    "N/A",
+    "NA",
+    "NONE",
+    "NULL",
+    "NIL",
+    "UNKNOWN",
+    "INVALID",
+    "EMPTY",
+    "DEFAULT",
+    "DEFAULT STRING",
+    "NOT APPLICABLE",
+    "NOT AVAILABLE",
+    "NOT SPECIFIED",
+    "NOT SETTABLE",
+    "NOT DEFINED",
+    "UNDEFINED",
+    "TBD",
+    "TO BE FILLED",
+    "TO BE FILLED BY O.E.M.",
+    "TO BE FILLED BY OEM",
+    "FILL BY OEM",
+    "OEM",
+    "O.E.M.",
+    "OEM DEFAULT",
+    "SYSTEM SERIAL NUMBER",
+    "SYSTEM PRODUCT NAME",
+    "SYSTEM MANUFACTURER",
+    "SYSTEM VERSION",
+    "SYSTEM NAME",
+    "BASE BOARD SERIAL NUMBER",
+    "BASEBOARD SERIAL NUMBER",
+    "BASE BOARD PRODUCT NAME",
+    "BASE BOARD MANUFACTURER",
+    "CHASSIS SERIAL NUMBER",
+    "CHASSIS MANUFACTURE",
+    "CHASSIS MANUFACTURER",
+    "SERIAL",
+    "SERIAL NUMBER",
+    "SERIALNUMBER",
+    "SN",
+    "S/N",
+    "ASSET TAG",
+    "NO ASSET TAG",
+    "ASSET-1234567890",
+    "PLEASE CHANGE ME",
+    "CHANGE ME",
+    "ALL SERIES",
+    "TYPE1PRODUCTCONFIGID",
+    "0123456789",
+    "123456789",
+    "1234567890",
+    "12345678",
+    "1234567",
+    "ABCDEFGHIJ",
+    "XXXXXXXXXXXX",
+    "INTEL CORPORATION SERIAL NUMBER"
+  ],
+  "bogus_uuids": [
+    "03000200-0400-0500-0006-000700080009",
+    "00020003-0004-0005-0006-000700080009",
+    "12345678-1234-5678-90AB-CDDEEFAABBCC"
+  ],
+  "space_class": "U+0000..U+0020, U+007F..U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF",
+  "text_cases": [
+    {
+      "raw": "  Dell   Inc.  ",
+      "display": "Dell Inc.",
+      "text": "DELL INC."
+    },
+    {
+      "raw": "ASUSTeK\tCOMPUTER INC.",
+      "display": "ASUSTeK COMPUTER INC.",
+      "text": "ASUSTEK COMPUTER INC."
+    },
+    {
+      "raw": "To be filled by O.E.M.",
+      "display": null,
+      "text": null
+    },
+    {
+      "raw": "n/a",
+      "display": null,
+      "text": null
+    },
+    {
+      "raw": "ÄÖü lower",
+      "display": "ÄÖü lower",
+      "text": "ÄÖü LOWER"
+    },
+    {
+      "raw": "\u0000\u0000",
+      "display": null,
+      "text": null
+    }
+  ],
+  "hash_cases": [
+    {
+      "type": "serial",
+      "path": "system.serial",
+      "raw": "  abc-123 x  ",
+      "normalized": "ABC-123 X",
+      "hash": "021ba9bca0c94c15622b4508bb146ad9baf8d9c895345cac263375244347242a"
+    },
+    {
+      "type": "serial",
+      "path": "system.serial",
+      "raw": "To Be Filled By O.E.M.",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "serial",
+      "path": "system.serial",
+      "raw": "Default string",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "serial",
+      "path": "board.serial",
+      "raw": "00000000",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "serial",
+      "path": "board.serial",
+      "raw": "..--..",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "serial",
+      "path": "board.serial",
+      "raw": "AB",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "serial",
+      "path": "board.serial",
+      "raw": "A\u0000B  C",
+      "normalized": "A B C",
+      "hash": "01773261b303be23508aa85c0a240a0c7ce5b80dd5d9e4c991aaa6b402064eba"
+    },
+    {
+      "type": "serial",
+      "path": "storage.serial",
+      "raw": "S5GXNX0T123456A",
+      "normalized": "S5GXNX0T123456A",
+      "hash": "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6"
+    },
+    {
+      "type": "serial",
+      "path": "storage.serial",
+      "raw": "s5gxnx0t123456a",
+      "normalized": "S5GXNX0T123456A",
+      "hash": "ef443b402d8b7ed327702e51428f96e832b7a2b32040d5095ebb948e4a0664c6"
+    },
+    {
+      "type": "serial",
+      "path": "storage.serial",
+      "raw": "серия-12",
+      "normalized": "серия-12",
+      "hash": "67c2e7185ced4341b145274faa8695818f3944179fdaa70fbaba2046b31d378b"
+    },
+    {
+      "type": "uuid",
+      "path": "firmware.smbios_uuid",
+      "raw": "{4c4c4544-0042-3510-8053-b4c04f4e3132}",
+      "normalized": "4C4C4544-0042-3510-8053-B4C04F4E3132",
+      "hash": "3d239b118e98e7ad8e5b9066812d502509b53382ffada7562388cac46c13687a"
+    },
+    {
+      "type": "uuid",
+      "path": "firmware.smbios_uuid",
+      "raw": "4C4C454400423510 8053B4C04F4E3132",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "uuid",
+      "path": "firmware.smbios_uuid",
+      "raw": "03000200-0400-0500-0006-000700080009",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "uuid",
+      "path": "firmware.smbios_uuid",
+      "raw": "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "uuid",
+      "path": "firmware.smbios_uuid",
+      "raw": "not-a-uuid",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "mac",
+      "path": "network.adapters.mac",
+      "raw": "f4:26:79:12:34:56",
+      "normalized": "F42679123456",
+      "hash": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c"
+    },
+    {
+      "type": "mac",
+      "path": "network.adapters.mac",
+      "raw": "F4-26-79-12-34-56",
+      "normalized": "F42679123456",
+      "hash": "2306b66b99fe1a05ff677ac7ab67973a2feff51ba220199cbd42b4dc087f286c"
+    },
+    {
+      "type": "mac",
+      "path": "network.adapters.mac",
+      "raw": "00:00:00:00:00:00",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "mac",
+      "path": "network.adapters.mac",
+      "raw": "ff:ff:ff:ff:ff:ff",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "mac",
+      "path": "network.adapters.mac",
+      "raw": "12:34",
+      "normalized": null,
+      "hash": null
+    },
+    {
+      "type": "hexid",
+      "path": "ids.machine_id",
+      "raw": "5f2b9d0c8e7a41c3b6d2e1f0a9b8c7d6",
+      "normalized": "5F2B9D0C8E7A41C3B6D2E1F0A9B8C7D6",
+      "hash": "59cd4b64a3283ba6824f745dd8a7839ebbae8526c2e809d4ff1bfa91ec51f3bc"
+    },
+    {
+      "type": "hexid",
+      "path": "ids.machine_id",
+      "raw": "00000000000000000000000000000000",
+      "normalized": null,
+      "hash": null
+    }
+  ]
+}

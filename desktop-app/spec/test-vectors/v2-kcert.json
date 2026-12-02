@@ -1,0 +1,771 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 2,
+  "file": "v2-kcert.json",
+  "about": "CRYPTO-v2.md 3: server key hierarchy. ROOT (offline) signs dk-kcert-2 for ONLINE (srv, upd) and RELEASE (rel) keys and the dk-krl-2 revocation list; sig = Ed25519(ROOT) over M(L + \"/kcert\" | \"/krl\", doc without sig), L = \"ShokirjonMK/ob-desktop/v2\" (prod) or \"MKdev/ob-desktop/v2\" (dev). kch = hex(SHA-256(OB-CJ1(kcert with sig))). cases: the app check (first failure wins), expect = ok or the app diagnostic code. Keys are TEST keys: seed = SHA-256(\"ob-dk-v2-test|\" + kid).",
+  "generator": "spec/tools/gen_vectors_v2.mjs (run by gen_vectors.mjs)",
+  "now": 1796169600000,
+  "labels": {
+    "prod": "ShokirjonMK/ob-desktop/v2",
+    "dev": "MKdev/ob-desktop/v2"
+  },
+  "kid_pattern": "^(ShokirjonMK|MKdev)-(root|srv|rel|upd)-[0-9]{4}([0-9]{4})?[a-z]?$",
+  "max_life_ms": {
+    "srv": 2592000000,
+    "upd": 2592000000,
+    "rel": 34560000000
+  },
+  "keys": [
+    {
+      "kid": "ShokirjonMK-root-2026",
+      "seed_hex_TEST_ONLY": "5a45159bef86890a0c02e5d2496352719d879256792d904ccbac95c6454c3bde",
+      "public_raw_b64u": "7Vv3bb6Z7_w4NGpR7D4mIzihVBTnvnxHfNse17X3v3Y"
+    },
+    {
+      "kid": "ShokirjonMK-root-2026b",
+      "seed_hex_TEST_ONLY": "0cc36b1c1250877bfd0cb71d49b41b5b594e34561f7c41e7faf818071a6c64c8",
+      "public_raw_b64u": "8Z4A8TENVCTKYY4uE5zcL9oo8yWRciPYlP2SfU6nRKw"
+    },
+    {
+      "kid": "ShokirjonMK-root-2027",
+      "seed_hex_TEST_ONLY": "c400008df592f44724f65c40fdb4ff3225008425c9f9e34bb77c16ad9b0c3ad3",
+      "public_raw_b64u": "hPGfOPgqDykQeq-1WEXPC9rP2yiENBg07R7AfG19XC8"
+    },
+    {
+      "kid": "MKdev-root-2026",
+      "seed_hex_TEST_ONLY": "09e378a02bba03f0cf6b8a924a337871e26755ea460f80124d8c441d15e90e56",
+      "public_raw_b64u": "lOC2GIT9q2UAXAHo58hUlKyKmPNY292CemVC4GIpyWg"
+    },
+    {
+      "kid": "ShokirjonMK-srv-20261201",
+      "seed_hex_TEST_ONLY": "6e18751450b9862c44d0b0cd9627db585852fc2e8d9a62d04d0214990d8eb334",
+      "public_raw_b64u": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU"
+    },
+    {
+      "kid": "ShokirjonMK-srv-20261117",
+      "seed_hex_TEST_ONLY": "eefb92688e9a0a5555866c03f78850af60af01820472d31ed46fc7892eb93a7b",
+      "public_raw_b64u": "k7RgAifgDLqpL1RbVkt6vc9bFfdBIs13V5rabZC2Tj8"
+    },
+    {
+      "kid": "MKdev-srv-20261201",
+      "seed_hex_TEST_ONLY": "36336580286bbb03b6acdf28bc5cc8ad4565f40b902958ae4a8e6b6e21f6afb4",
+      "public_raw_b64u": "Wsk-mYONlpUxvmIT-4IWpHz4DVieznleZ-OyXowhMPc"
+    },
+    {
+      "kid": "ShokirjonMK-rel-2026",
+      "seed_hex_TEST_ONLY": "58c7b8556336cc1a0842b45a78398b7a48319f6089eff82971c73f186e73deb8",
+      "public_raw_b64u": "f2_Ytv9T7PXgOWjkXgSXSjlxR1W7aOg2kCD4st_tiEM"
+    },
+    {
+      "kid": "MKdev-rel-2026",
+      "seed_hex_TEST_ONLY": "bbd2705601ac376f3d4034f722213a5cb4292c548ee4c4e93762a85beacd6e12",
+      "public_raw_b64u": "mWVP_YOJUCiFxgyiTN9JbiCh2bdi9qxPBNo90-7_0dE"
+    },
+    {
+      "kid": "ShokirjonMK-upd-20261201",
+      "seed_hex_TEST_ONLY": "ae25a8ef1133abe3475ddf0f3cedfcd0f9e7d43c4a142d409e3f1480fc8a9d0a",
+      "public_raw_b64u": "lcyAz4OtzZ1SAS9NqL30An-b1miwOGaGzRAYbf7V8Do"
+    }
+  ],
+  "roots": {
+    "prod": [
+      {
+        "kid": "ShokirjonMK-root-2026",
+        "pub": "7Vv3bb6Z7_w4NGpR7D4mIzihVBTnvnxHfNse17X3v3Y"
+      },
+      {
+        "kid": "ShokirjonMK-root-2026b",
+        "pub": "8Z4A8TENVCTKYY4uE5zcL9oo8yWRciPYlP2SfU6nRKw"
+      }
+    ],
+    "dev": [
+      {
+        "kid": "MKdev-root-2026",
+        "pub": "lOC2GIT9q2UAXAHo58hUlKyKmPNY292CemVC4GIpyWg"
+      }
+    ]
+  },
+  "kcerts": {
+    "srv_prod": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "kch": "c66650a78fdb3d294dd4d2280d47e6aebf0407e7e7ca6be227e798b84fa086f2"
+    },
+    "srv_prod_old": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261117",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "k7RgAifgDLqpL1RbVkt6vc9bFfdBIs13V5rabZC2Tj8",
+        "env": "prod",
+        "nb": 1794873600000,
+        "na": 1796342400000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 40,
+        "sig": "kTTybyQm4Xp9Y6jS1C8rLWAi7Zl0EIBescTJgbUER56bNnMD6jTavbAyZy6le5M7TviSyTj0AF0hFNrc-JJaBg"
+      },
+      "kch": "7341e5d2ded4f02779fcb0d098a6047af926cd3803bd449dcabeb50af220fc30"
+    },
+    "srv_dev": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "MKdev-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "Wsk-mYONlpUxvmIT-4IWpHz4DVieznleZ-OyXowhMPc",
+        "env": "dev",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "MKdev-root-2026",
+        "seq": 3,
+        "sig": "I4aby56rBOQ8eR-2rVgaAydT6Igy8IcNZw4B4hvI3OWyepa7_gpMcTcR62ytmJBaOFRkiHo2B7yvrGfTdoXzDw"
+      },
+      "kch": "006ffb2e31c2fdaea605fb571443f0eed5fb2fd047b89954fdfcaa43ccfaa225"
+    },
+    "rel_prod": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-rel-2026",
+        "role": "rel",
+        "alg": "ed25519",
+        "pub": "f2_Ytv9T7PXgOWjkXgSXSjlxR1W7aOg2kCD4st_tiEM",
+        "env": "prod",
+        "nb": 1795651200000,
+        "na": 1827187200000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 39,
+        "sig": "0wWdWX7AYyUf8OclrC4rMJVzJMs_p8z3c-yv0vY8ZPylkKU13tlVXilR9yvH8k_08lgReb3EolhHoIr9_7R7AA"
+      },
+      "kch": "eeee7bb3ee54b2a58ab6ce4d375c8c8fbbd5fc86d6b900f3b4aa49429e1efad1"
+    },
+    "rel_dev": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "MKdev-rel-2026",
+        "role": "rel",
+        "alg": "ed25519",
+        "pub": "mWVP_YOJUCiFxgyiTN9JbiCh2bdi9qxPBNo90-7_0dE",
+        "env": "dev",
+        "nb": 1795651200000,
+        "na": 1827187200000,
+        "iss": "MKdev-root-2026",
+        "seq": 2,
+        "sig": "Z0m7jbU-KmaVI00EJD7yUkV8cT3P6U9SRYbE2jzGg07DERBOehkQ3E3xbZCDZjYOpKy3TBpoRD9SzsYKFw20DA"
+      },
+      "kch": "5c929bec053e553b70f6da834fbae6ea913ebacafae114aa841217ff1bb8b473"
+    },
+    "upd_prod": {
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-upd-20261201",
+        "role": "upd",
+        "alg": "ed25519",
+        "pub": "lcyAz4OtzZ1SAS9NqL30An-b1miwOGaGzRAYbf7V8Do",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 42,
+        "sig": "z5RH05lqoY_39_KfMJeb0fRSgMo50rrQifUPocBnrtK1V0z8AdauJNfcET7rjufVTq-U1J4K0SyhVVXwEhTlBQ"
+      },
+      "kch": "91459b20717a561af15f4f56dafae113616486179e185720bd57a4e1f1e85e56"
+    }
+  },
+  "krl": {
+    "typ": "dk-krl-2",
+    "iss": "ShokirjonMK-root-2026",
+    "seq": 7,
+    "iat": 1796166000000,
+    "revoked": [
+      "ShokirjonMK-srv-20261117"
+    ],
+    "sig": "rBO-6lQ23u99u3eY-Sed2CqoApc3DcShowo46M213uJtfVYm53_2QSiZEHQuECo0Co6UXZ2xJxcOQtyIEPjBBg"
+  },
+  "krl_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f6b726c007b22696174223a313739363136363030303030302c22697373223a2253686f6b69726a6f6e4d4b2d726f6f742d32303236222c227265766f6b6564223a5b2253686f6b69726a6f6e4d4b2d7372762d3230323631313137225d2c22736571223a372c22747970223a22646b2d6b726c2d32227d",
+  "srv_prod_kcert_message_hex": "53686f6b69726a6f6e4d4b2f6f622d6465736b746f702f76322f6b63657274007b22616c67223a2265643235353139222c22656e76223a2270726f64222c22697373223a2253686f6b69726a6f6e4d4b2d726f6f742d32303236222c226b6964223a2253686f6b69726a6f6e4d4b2d7372762d3230323631323031222c226e61223a313739373239323830303030302c226e62223a313739363038333230303030302c22707562223a22314a3244464b5074773057484d7859636c6e4d41454963643533774a74526c344d4d36492d535f69325355222c22726f6c65223a22737276222c22736571223a34312c22747970223a22646b2d6b636572742d32227d",
+  "cases": [
+    {
+      "name": "srv_prod_ok",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "srv_dev_ok_in_dev_build",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "MKdev-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "Wsk-mYONlpUxvmIT-4IWpHz4DVieznleZ-OyXowhMPc",
+        "env": "dev",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "MKdev-root-2026",
+        "seq": 3,
+        "sig": "I4aby56rBOQ8eR-2rVgaAydT6Igy8IcNZw4B4hvI3OWyepa7_gpMcTcR62ytmJBaOFRkiHo2B7yvrGfTdoXzDw"
+      },
+      "ctx": {
+        "channel": "dev",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": []
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "rel_prod_ok",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-rel-2026",
+        "role": "rel",
+        "alg": "ed25519",
+        "pub": "f2_Ytv9T7PXgOWjkXgSXSjlxR1W7aOg2kCD4st_tiEM",
+        "env": "prod",
+        "nb": 1795651200000,
+        "na": 1827187200000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 39,
+        "sig": "0wWdWX7AYyUf8OclrC4rMJVzJMs_p8z3c-yv0vY8ZPylkKU13tlVXilR9yvH8k_08lgReb3EolhHoIr9_7R7AA"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "rel"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "upd_prod_ok",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-upd-20261201",
+        "role": "upd",
+        "alg": "ed25519",
+        "pub": "lcyAz4OtzZ1SAS9NqL30An-b1miwOGaGzRAYbf7V8Do",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 42,
+        "sig": "z5RH05lqoY_39_KfMJeb0fRSgMo50rrQifUPocBnrtK1V0z8AdauJNfcET7rjufVTq-U1J4K0SyhVVXwEhTlBQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "upd",
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "signed_by_backup_root_ok",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026b",
+        "seq": 41,
+        "sig": "j7yUBJbH5VGdbyLlRQKg1YCe_HE9BOqXB7mZUgacCPVMPvcxtjL--cNxDrZJbAbfAnoGDWLVw7MQVCcpmvBvAg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "mkdev_kcert_in_prod_build",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "MKdev-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "Wsk-mYONlpUxvmIT-4IWpHz4DVieznleZ-OyXowhMPc",
+        "env": "dev",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "MKdev-root-2026",
+        "seq": 3,
+        "sig": "I4aby56rBOQ8eR-2rVgaAydT6Igy8IcNZw4B4hvI3OWyepa7_gpMcTcR62ytmJBaOFRkiHo2B7yvrGfTdoXzDw"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-2"
+    },
+    {
+      "name": "prod_kcert_in_dev_build",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "ctx": {
+        "channel": "dev",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": []
+      },
+      "expect": "E-KC-2"
+    },
+    {
+      "name": "env_field_mismatch",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "dev",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "h9zGst5Y6x6tPknqp4i0IL7rBv56Sepz5_hYt14XzUDTH_5GSTCdnhqyNEcIHe9NzvV-WEU2xROhrkPAXTgYBw"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-2"
+    },
+    {
+      "name": "unpinned_root",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2027",
+        "seq": 41,
+        "sig": "QX9J4cy7-gyxGHUFSrC4xZ5dv0RZd-FI_WU0-e6hhZZ-kYg-_nI6wLnguP8jSayYAvOH6oE1LTPPzjWOhBdVCg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-1"
+    },
+    {
+      "name": "pub_changed_after_signing",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "k7RgAifgDLqpL1RbVkt6vc9bFfdBIs13V5rabZC2Tj8",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-1"
+    },
+    {
+      "name": "signed_by_srv_not_root",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "DaH46r64fGqcVp4jlxQLCXkvRSmA8LOKuQOHfnu_sT14y2q4J8xbVK7hsgkATh-wRMpdHLOrJmPk4mB-ha8HCw"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-1"
+    },
+    {
+      "name": "signed_with_dev_label",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "qya4slTLMUnaJTvPnKP_CmBt-w5vno7ojdPMj_dx2s29TtsdRRggaF3UnHj74FM2dfsBbSv2CI0DYPCGW_eEAA"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-1"
+    },
+    {
+      "name": "rel_key_used_for_srv_document",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-rel-2026",
+        "role": "rel",
+        "alg": "ed25519",
+        "pub": "f2_Ytv9T7PXgOWjkXgSXSjlxR1W7aOg2kCD4st_tiEM",
+        "env": "prod",
+        "nb": 1795651200000,
+        "na": 1827187200000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 39,
+        "sig": "0wWdWX7AYyUf8OclrC4rMJVzJMs_p8z3c-yv0vY8ZPylkKU13tlVXilR9yvH8k_08lgReb3EolhHoIr9_7R7AA"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-5"
+    },
+    {
+      "name": "role_field_not_kid_role",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "rel",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "9IncbJIMRulT6km3EKw5VRAJkBVNhpt3Fho1wv1WUPK8fC953lCMukxFvZQGs_l6cNwvFFqQc4c5upJ7NGdqAA"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "rel"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-5"
+    },
+    {
+      "name": "lifetime_31_days",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1798761600000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "pi4D2cTyPfgrhYvMVA_erPzOfv_EkEO22Z_nmTW42kPc3ALzOzB-kFDYsx1XwJ9jbYY4XacEZW2bdzG7dk_KDw"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-3"
+    },
+    {
+      "name": "expired",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1797292800000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-3"
+    },
+    {
+      "name": "not_yet_valid",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261201",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "1J2DFKPtw0WHMxYclnMAEIcd53wJtRl4MM6I-S_i2SU",
+        "env": "prod",
+        "nb": 1796083200000,
+        "na": 1797292800000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 41,
+        "sig": "tQnXhCbZjczMqf7t0vBI82_nTcxBS8IHwpFyTEFt20jk7UuH0w6NPgYEcZuchYgUWHph1MRQ2cBZbxXCL2xMAQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796083199999,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-3"
+    },
+    {
+      "name": "revoked_in_krl",
+      "kcert": {
+        "typ": "dk-kcert-2",
+        "kid": "ShokirjonMK-srv-20261117",
+        "role": "srv",
+        "alg": "ed25519",
+        "pub": "k7RgAifgDLqpL1RbVkt6vc9bFfdBIs13V5rabZC2Tj8",
+        "env": "prod",
+        "nb": 1794873600000,
+        "na": 1796342400000,
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 40,
+        "sig": "kTTybyQm4Xp9Y6jS1C8rLWAi7Zl0EIBescTJgbUER56bNnMD6jTavbAyZy6le5M7TviSyTj0AF0hFNrc-JJaBg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "now": 1796169600000,
+        "role": [
+          "srv"
+        ],
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ]
+      },
+      "expect": "E-KC-4"
+    }
+  ],
+  "krl_cases": [
+    {
+      "name": "krl_ok",
+      "krl": {
+        "typ": "dk-krl-2",
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 7,
+        "iat": 1796166000000,
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ],
+        "sig": "rBO-6lQ23u99u3eY-Sed2CqoApc3DcShowo46M213uJtfVYm53_2QSiZEHQuECo0Co6UXZ2xJxcOQtyIEPjBBg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "held_seq": 6
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "krl_same_seq_ok",
+      "krl": {
+        "typ": "dk-krl-2",
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 7,
+        "iat": 1796166000000,
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ],
+        "sig": "rBO-6lQ23u99u3eY-Sed2CqoApc3DcShowo46M213uJtfVYm53_2QSiZEHQuECo0Co6UXZ2xJxcOQtyIEPjBBg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "held_seq": 7
+      },
+      "expect": "ok"
+    },
+    {
+      "name": "krl_older_seq",
+      "krl": {
+        "typ": "dk-krl-2",
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 7,
+        "iat": 1796166000000,
+        "revoked": [
+          "ShokirjonMK-srv-20261117"
+        ],
+        "sig": "rBO-6lQ23u99u3eY-Sed2CqoApc3DcShowo46M213uJtfVYm53_2QSiZEHQuECo0Co6UXZ2xJxcOQtyIEPjBBg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "held_seq": 8
+      },
+      "expect": "E-KC-6"
+    },
+    {
+      "name": "krl_signed_by_online_key",
+      "krl": {
+        "typ": "dk-krl-2",
+        "iss": "ShokirjonMK-root-2026",
+        "seq": 8,
+        "iat": 1796166000000,
+        "revoked": [],
+        "sig": "kM444AZK1d1zs_KzjZ9GpWKhV9hMmf2bxQkBzRDZU19nTtpCkkYfkiukLXKc1SHW---2Ow3Z2ZyFDbLpqimCCQ"
+      },
+      "ctx": {
+        "channel": "prod",
+        "held_seq": 7
+      },
+      "expect": "E-KC-1"
+    },
+    {
+      "name": "dev_krl_in_prod_build",
+      "krl": {
+        "typ": "dk-krl-2",
+        "iss": "MKdev-root-2026",
+        "seq": 9,
+        "iat": 1796166000000,
+        "revoked": [],
+        "sig": "fc2BvBVFYvqtadXn67XY6xVwdYVuE_i1Jufn48-NoejkJvo8tZmh6m8wDq33cnk2ahMsbgbn4TTuXUvQL2_rAg"
+      },
+      "ctx": {
+        "channel": "prod",
+        "held_seq": 0
+      },
+      "expect": "E-KC-2"
+    }
+  ]
+}

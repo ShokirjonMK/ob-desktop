@@ -1,0 +1,192 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "canonical.json",
+  "about": "OB-CJ1 canonical JSON. input = JSON text; expect = canonical UTF-8 text or {error}. Implementations: parse strictly, validate, encode.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "cases": [
+    {
+      "name": "sort_keys",
+      "input": "{\"b\":1,\"a\":2}",
+      "expect": "{\"a\":2,\"b\":1}",
+      "expect_sha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    },
+    {
+      "name": "nested_sort_and_whitespace",
+      "input": " { \"z\" : [ 3 , 1 , { \"y\" : null , \"x\" : true } ] , \"a\" : { \"c\" : false , \"b\" : \"s\" } } ",
+      "expect": "{\"a\":{\"b\":\"s\",\"c\":false},\"z\":[3,1,{\"x\":true,\"y\":null}]}",
+      "expect_sha256": "58b3e0d15d162d714d22ed8b587fa933d75fa0589b6414cda3a20e9041fb8982"
+    },
+    {
+      "name": "list_order_kept",
+      "input": "{\"v\":[3,2,1,\"b\",\"a\"]}",
+      "expect": "{\"v\":[3,2,1,\"b\",\"a\"]}",
+      "expect_sha256": "0fa1e954179124b12eab46fb4fb89f2413a9645167e2aa01633f9ffdf9198688"
+    },
+    {
+      "name": "empty_list_ok",
+      "input": "{\"a\":[]}",
+      "expect": "{\"a\":[]}",
+      "expect_sha256": "50e8660084976a10f0b3b9b3a6352d5881cbd219b5587a26224971a60ff2cc55"
+    },
+    {
+      "name": "negative_and_bounds",
+      "input": "{\"a\":-9007199254740991,\"b\":9007199254740991,\"c\":0}",
+      "expect": "{\"a\":-9007199254740991,\"b\":9007199254740991,\"c\":0}",
+      "expect_sha256": "ab1a34e60969286c2b6c7e60d5e24157dc2fb4c6a8a2f664ea60a3337380781c"
+    },
+    {
+      "name": "unicode_raw_utf8",
+      "input": "{\"t\":\"O\\u2018zbekiston \\u00e9 \\ud83d\\ude00 Ўзбекистон\"}",
+      "expect": "{\"t\":\"O‘zbekiston é 😀 Ўзбекистон\"}",
+      "expect_sha256": "72ec3bb938d9615c82268f186c90b1dc03f4bb029b03ed794c620b6d0258cc39"
+    },
+    {
+      "name": "slash_not_escaped",
+      "input": "{\"u\":\"https:\\/\\/openbudget.uz/app\"}",
+      "expect": "{\"u\":\"https://openbudget.uz/app\"}",
+      "expect_sha256": "6b0b75566d2466b9f5aeb57ac64b484638dc9dc47b1c476653a0b4e7d4cbc0a4"
+    },
+    {
+      "name": "quote_and_backslash_escaped",
+      "input": "{\"q\":\"a\\\"b\\\\c\"}",
+      "expect": "{\"q\":\"a\\\"b\\\\c\"}",
+      "expect_sha256": "9a93ef123b38ad702f7eaa7c46a13c64dae09bd0b8782232b46d875f890bb19c"
+    },
+    {
+      "name": "tilde_ok",
+      "input": "{\"s\":\"~\"}",
+      "expect": "{\"s\":\"~\"}",
+      "expect_sha256": "829a40132c5f4c7f5b4f6a9b9e6536db6484d345821b6363dcb9ec20382dfcdb"
+    },
+    {
+      "name": "c1_control_allowed_raw",
+      "input": "{\"s\":\"ab\"}",
+      "expect": "{\"s\":\"ab\"}",
+      "expect_sha256": "044c9aef035e8c0ec55c17c26fe79a59d91db7477b2016a594f22d2dc82de06a"
+    },
+    {
+      "name": "key_order_is_bytewise",
+      "input": "{\"b_1\":1,\"b\":2,\"a9\":3,\"a_\":4,\"aa\":5}",
+      "expect": "{\"a9\":3,\"a_\":4,\"aa\":5,\"b\":2,\"b_1\":1}",
+      "expect_sha256": "a27640af56d51c012f54b852d2c9f300d394323a489a8c637355e0796d9c8cf6"
+    },
+    {
+      "name": "deep_ok_16",
+      "input": "{\"a\":[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]}",
+      "expect": "{\"a\":[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]}",
+      "expect_sha256": "39ea2c2f657862ef106bd10ae04009726013a5cb0d9d4ab5de21e220255f9f35"
+    },
+    {
+      "name": "top_level_list",
+      "input": "[{\"b\":1,\"a\":0},null]",
+      "expect": "[{\"a\":0,\"b\":1},null]",
+      "expect_sha256": "c8f80dfa315a5a55c93fa21d8fc3cd5c0f1355f42e3dbae9c9dd67b2a11a078c"
+    },
+    {
+      "name": "err_float",
+      "input": "{\"a\":1.5}",
+      "expect": {
+        "error": "float"
+      }
+    },
+    {
+      "name": "err_float_integral",
+      "input": "{\"a\":1.0}",
+      "expect": {
+        "error": "float"
+      }
+    },
+    {
+      "name": "err_exponent",
+      "input": "{\"a\":1e3}",
+      "expect": {
+        "error": "float"
+      }
+    },
+    {
+      "name": "err_neg_zero",
+      "input": "{\"a\":-0}",
+      "expect": {
+        "error": "neg_zero"
+      }
+    },
+    {
+      "name": "err_int_range",
+      "input": "{\"a\":9007199254740992}",
+      "expect": {
+        "error": "int_range"
+      }
+    },
+    {
+      "name": "err_empty_object",
+      "input": "{\"a\":{}}",
+      "expect": {
+        "error": "empty_object"
+      }
+    },
+    {
+      "name": "err_dup_key",
+      "input": "{\"a\":1,\"a\":2}",
+      "expect": {
+        "error": "dup_key"
+      }
+    },
+    {
+      "name": "err_key_uppercase",
+      "input": "{\"A\":1}",
+      "expect": {
+        "error": "bad_key"
+      }
+    },
+    {
+      "name": "err_key_numeric",
+      "input": "{\"1\":1}",
+      "expect": {
+        "error": "bad_key"
+      }
+    },
+    {
+      "name": "err_control_char",
+      "input": "{\"a\":\"x\\ny\"}",
+      "expect": {
+        "error": "bad_char"
+      }
+    },
+    {
+      "name": "err_line_separator",
+      "input": "{\"a\":\"x\\u2028y\"}",
+      "expect": {
+        "error": "bad_char"
+      }
+    },
+    {
+      "name": "err_del",
+      "input": "{\"a\":\"\\u007f\"}",
+      "expect": {
+        "error": "bad_char"
+      }
+    },
+    {
+      "name": "err_lone_surrogate",
+      "input": "{\"a\":\"\\ud800\"}",
+      "expect": {
+        "error": "bad_unicode"
+      }
+    },
+    {
+      "name": "err_too_deep_17",
+      "input": "{\"a\":[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]}",
+      "expect": {
+        "error": "too_deep"
+      }
+    },
+    {
+      "name": "err_trailing_comma",
+      "input": "{\"a\":1,}",
+      "expect": {
+        "error": "syntax"
+      }
+    }
+  ]
+}

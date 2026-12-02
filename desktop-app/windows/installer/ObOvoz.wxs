@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Open Budget Ovoz: per-machine MSI (bitta UAC). Linux konteynerda `wixl -a x64` (msitools) bilan yig'iladi.
+  - %ProgramFiles%\ObOvoz\ObOvoz.exe (+ .config)
+  - ObOvozSvc xizmati: LocalSystem, avtomatik start, `ObOvoz.exe -service` (ServiceInstall/ServiceControl; crash'da qayta tiklash
+    sozlamasini xizmat o'zi ChangeServiceConfig2 bilan qo'yadi)
+  - HKLM Run "ObOvoz" = tray (har foydalanuvchi sessiyasida oddiy autostart, oyna yo'q)
+  - obvote:// URL sxemasi (HKLM\Software\Classes\obvote -> `ObOvoz.exe -url "%1"`): URL xizmatga pipe orqali, oyna ochilmaydi
+  - WER: ObOvoz.exe crash dump/hisobotdan istisno
+  - %ProgramData%\ObOvoz: `ObOvoz.exe -prepare-data` (SYSTEM, deferred) qat'iy ACL bilan yaratadi (W-05)
+  - o'chirishda: tray'lar to'xtatiladi, xizmat to'xtatiladi va o'chiriladi, %ProgramData%\ObOvoz (holat + TPM kalit bloblari) tozalanadi;
+    YANGILASHDA holat saqlanadi (cleanup faqat to'liq o'chirishda)
+  - UI (K4): wixl dialog jadvallarini qo'llamaydi, shuning uchun MSI ikki marta bosilganda Windows Installer'ning o'z oddiy oynasi
+    (tayyorlanmoqda -> UAC -> progress) ko'rinadi; UAC'da imzodagi dastur nomi va nashriyotchi. Jim o'rnatish (/qn) faqat korporativ/avtomatik yangilash.
+  - O'rnatish tugagach tray'ni XIZMAT o'zi faol sessiyalarda ishga tushiradi (/qn va avtomatik yangilashda ham); keyingi kirishda HKLM Run.
+  - Shartlar (aniq sabab MSI oynasida va log'ida): .NET Framework 4.8; yangiroq versiya o'rnatilmagan.
+  O'zgaruvchilar (wixl -D): Version, Manufacturer, HelpUrl. UpgradeCode HECH QACHON o'zgartirilmasin.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="Open Budget Ovoz"
+           Language="1033"
+           Codepage="1252"
+           Version="$(var.Version)"
+           Manufacturer="$(var.Manufacturer)"
+           UpgradeCode="6C1F4E2A-3B7D-4E59-9A8C-2D5F0B7E1A93">
+
+    <!-- per-machine: ALLUSERS=1 (wixl 0.101 da InstallScope="perMachine" ALLUSERS ni takrorlab MSI yozishni buzadi) -->
+    <Package Id="*"
+             InstallerVersion="500"
+             Compressed="yes"
+             InstallPrivileges="elevated"
+             SummaryCodepage="1252"
+             Platform="x64"
+             Description="Open Budget Ovoz (kompyuter ilovasi)"
+             Keywords="Open Budget, Ovoz, TPM"
+             Comments="Faqat rasmiy saytdan (tizimga kirib) yuklab oling. Ochish, keyin UAC oynasida Ha."
+             Manufacturer="$(var.Manufacturer)" />
+
+    <Media Id="1" Cabinet="ob.cab" EmbedCab="yes" />
+
+    <Icon Id="ObOvoz.ico" SourceFile="ObOvoz.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ObOvoz.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ALLUSERS" Value="1" />
+    <Property Id="ARPHELPLINK" Value="$(var.HelpUrl)" />
+    <Property Id="ARPURLINFOABOUT" Value="$(var.HelpUrl)" />
+    <Property Id="ARPCOMMENTS" Value="Kompyuterdan ovoz berish xizmati (TPM). Oyna yo'q: holat tray belgisida, xabarlar saytda." />
+
+    <!-- .NET Framework 4.8 (Release >= 528040): yo'q bo'lsa o'rnatish boshlanmaydi, sabab oynada va log'da -->
+    <Property Id="OB_NETFX48">
+      <RegistrySearch Id="ObNetFx48" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Open Budget Ovoz uchun .NET Framework 4.8 kerak (Windows 10 1903+ va Windows 11 da bor): Windows Update orqali yangilang. Requires .NET Framework 4.8.">Installed OR (OB_NETFX48 AND OB_NETFX48 &gt;= "#528040")</Condition>
+
+    <Upgrade Id="6C1F4E2A-3B7D-4E59-9A8C-2D5F0B7E1A93">
+      <!-- IncludeMaximum=yes: shu versiyaning boshqa build'i ham almashtiriladi (aks holda "Ilovalar"da ikki nusxa qolardi) -->
+      <UpgradeVersion Minimum="0.0.1" Maximum="$(var.Version)" IncludeMinimum="yes" IncludeMaximum="yes" Property="OB_UPGRADE_FOUND" />
+      <UpgradeVersion Minimum="$(var.Version)" IncludeMinimum="no" OnlyDetect="yes" Property="OB_NEWER_FOUND" />
+    </Upgrade>
+    <Condition Message="Open Budget Ovoz ning yangiroq versiyasi allaqachon o'rnatilgan.">NOT OB_NEWER_FOUND</Condition>
+
+    <!-- Komponent GUID'lari HAR build uchun yangi (build-inner.sh, -D Guid*): eski va yangi mahsulot komponentlari hech qachon bir xil bo'lmaydi.
+         Bir xil GUID bilan yangilashda Windows Installer yangi mahsulot komponentini "allaqachon o'rnatilgan" deb hisoblaydi (CostFinalize), keyin
+         RemoveExistingProducts eski fayllarni, xizmatni va reyestrni o'chiradi, yangi mahsulot esa ularni qayta yozmaydi (1.0.22 -> 1.0.23, 2026-12-01). -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="ObOvoz">
+          <Component Id="AppFiles" Guid="$(var.GuidApp)" Win64="yes">
+            <File Id="ObOvozExe" Name="ObOvoz.exe" Source="ObOvoz.exe" KeyPath="yes" />
+            <File Id="ObOvozConfig" Name="ObOvoz.exe.config" Source="ObOvoz.exe.config" />
+            <ServiceInstall Id="ObOvozSvcInstall" Name="ObOvozSvc" DisplayName="Open Budget Ovoz"
+                            Description="Open Budget: kompyuterdan ovoz berish xizmati (TPM, server bilan aloqa)."
+                            Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem" Arguments="--service" Vital="yes" />
+            <ServiceControl Id="ObOvozSvcControl" Name="ObOvozSvc" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+          </Component>
+          <Component Id="TrayAutoStart" Guid="$(var.GuidTray)" Win64="yes">
+            <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="ObOvoz" Type="string" Value="&quot;[INSTALLDIR]ObOvoz.exe&quot; --tray" KeyPath="yes" />
+          </Component>
+          <Component Id="UrlScheme" Guid="$(var.GuidUrl)" Win64="yes">
+            <RegistryValue Root="HKLM" Key="Software\Classes\obvote" Type="string" Value="URL:Open Budget Ovoz" KeyPath="yes" />
+            <RegistryValue Root="HKLM" Key="Software\Classes\obvote" Name="URL Protocol" Type="string" Value="" />
+            <RegistryValue Root="HKLM" Key="Software\Classes\obvote\DefaultIcon" Type="string" Value="&quot;[INSTALLDIR]ObOvoz.exe&quot;,0" />
+            <RegistryValue Root="HKLM" Key="Software\Classes\obvote\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]ObOvoz.exe&quot; --url &quot;%1&quot;" />
+          </Component>
+          <Component Id="WerExclusion" Guid="$(var.GuidWer)" Win64="yes">
+            <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\Windows Error Reporting\ExcludedApplications" Name="ObOvoz.exe" Type="integer" Value="1" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Main" Title="Open Budget Ovoz" Level="1">
+      <ComponentRef Id="AppFiles" />
+      <ComponentRef Id="TrayAutoStart" />
+      <ComponentRef Id="UrlScheme" />
+      <ComponentRef Id="WerExclusion" />
+    </Feature>
+
+    <!-- 2753 ("File not marked for installation") himoyasi: uchala amal ham fayl jadvaliga (FileKey) emas, o'rnatish papkasidagi exe yo'liga (property OBEXE, type 50) bog'langan:
+         komponent holati (eski versiya bilan umumiy komponent, qayta o'rnatish, o'chirish) ularga ta'sir qilmaydi. -->
+    <!-- Tray'larni to'xtatish (fayl almashtirilishidan oldin; yangilash va o'chirish): eski exe, Global\ hodisa -->
+    <CustomAction Id="SetObExe" Property="OBEXE" Value="[INSTALLDIR]ObOvoz.exe" />
+    <!-- Fayl ishlatilmoqda (tray eski exe'ni ushlab turadi) -> yangi exe yozilmaydi va PrepareData 1721 bilan yiqiladi. Tray'lar (sessiya != 0) majburan yopiladi;
+         xizmat (sessiya 0) MSI ServiceControl bilan to'xtatiladi. Return=ignore: tray bo'lmasa xato emas. -->
+    <CustomAction Id="SetTaskkill" Property="OBTASKKILL" Value="[SystemFolder]taskkill.exe" />
+    <CustomAction Id="KillTrays" Property="OBTASKKILL" ExeCommand="/F /IM ObOvoz.exe /FI &quot;SESSION ne 0&quot;" Execute="immediate" Return="ignore" />
+    <!-- W-05: %ProgramData%\ObOvoz ni SYSTEM sifatida qat'iy ACL bilan yaratish/tuzatish (egasi SYSTEM, faqat SYSTEM + Administrators,
+         meros o'chiq). MSI LockPermissions/CreateFolder ATAYLAB ishlatilmaydi: ular yo'l bo'yicha ishlaydi va oldindan qo'yilgan junction
+         orqali begona papkaning ACL'ini o'zgartiradi. Exe handle bo'yicha ishlaydi (reparse point kuzatilmaydi, havola o'chiriladi,
+         begona yozuvlar o'chiriladi). Muvaffaqiyatsiz = o'rnatish to'xtaydi (fail-closed). Fayllar yozilgandan keyin, xizmat startidan oldin. -->
+    <!-- To'liq o'chirish (SYSTEM, deferred): %ProgramData%\ObOvoz (holat, TPM kalit bloblari). Xizmat to'xtatilgandan keyin. -->
+    <CustomAction Id="UninstallCleanup" Property="OBEXE" ExeCommand="--uninstall" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SetTaskkill" Sequence="1383"></Custom>
+      <Custom Action="KillTrays" Sequence="1384"></Custom>
+      <Custom Action="SetObExe" Sequence="1385"></Custom>
+      <RemoveExistingProducts After="InstallValidate" />
+      <Custom Action="UninstallCleanup" Sequence="1950">Installed AND (REMOVE~="ALL") AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1300" viewBox="0 0 1720 1300" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1720" height="1300" fill="#f8fafc"/>
+<defs><marker id="asite" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#2563eb"/></marker><marker id="asrv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker><marker id="aapp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0f766e"/></marker><marker id="abad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#b91c1c"/></marker><marker id="agray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<text x="30.0" y="42.0" font-size="26" font-weight="700" fill="#0f172a" text-anchor="start">dk-09. Ilova - Server - Sayt: aylana bo'ylab to'liq jarayon (qadamma-qadam)</text>
+<text x="30.0" y="70.0" font-size="14" font-weight="400" fill="#475569" text-anchor="start">Raqam = ketma-ketlik. Strelka rangi = kim yuboradi (yashil: ilova, binafsha: server, ko'k: sayt). O'ngda har qadam izohi va asosi.</text>
+<circle cx="560" cy="680" r="380" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="8 8"/>
+<circle cx="560.0" cy="300.0" r="120" fill="#ffffff" stroke="#7c3aed" stroke-width="5"/>
+<text x="560.0" y="260.0" font-size="24" font-weight="700" fill="#7c3aed" text-anchor="middle">SERVER</text>
+<text x="560.0" y="290.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">loyiha (Yii3) + gateway</text>
+<text x="560.0" y="310.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">registr, presence,</text>
+<text x="560.0" y="330.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">ovoz yo'li, Mongo,</text>
+<text x="560.0" y="350.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">panel: hamma qoidalar</text>
+<circle cx="230.9" cy="870.0" r="120" fill="#ffffff" stroke="#0f766e" stroke-width="5"/>
+<text x="230.9" y="830.0" font-size="24" font-weight="700" fill="#0f766e" text-anchor="middle">ILOVA</text>
+<text x="230.9" y="860.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">kompyuterdagi xizmat</text>
+<text x="230.9" y="880.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">TPM 2.0 kalitlari</text>
+<text x="230.9" y="900.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">tasodifiy mahalliy port</text>
+<text x="230.9" y="920.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">oynasiz, faqat tray</text>
+<circle cx="889.1" cy="870.0" r="120" fill="#ffffff" stroke="#2563eb" stroke-width="5"/>
+<text x="889.1" y="830.0" font-size="24" font-weight="700" fill="#2563eb" text-anchor="middle">SAYT</text>
+<text x="889.1" y="860.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">brauzer + OneID</text>
+<text x="889.1" y="880.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">ovoz berish joyi</text>
+<text x="889.1" y="900.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">holat xabarlari</text>
+<text x="889.1" y="920.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="middle">shu yerda chiqadi</text>
+<path d="M294.9,759.1 Q458.9,625.1 493.0,416.0" fill="none" stroke="#0f766e" stroke-width="3.4" marker-end="url(#aapp)"/>
+<rect x="320.0" y="639.1" width="147.6" height="28" rx="14" fill="#0f766e"/>
+<text x="393.8" y="659.1" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">3 · 5 · 6 · 13</text>
+<path d="M496.0,410.9 Q332.0,544.9 297.9,754.0" fill="none" stroke="#7c3aed" stroke-width="3.4" marker-end="url(#asrv)"/>
+<rect x="342.1" y="496.9" width="110.0" height="28" rx="14" fill="#7c3aed"/>
+<text x="397.1" y="516.9" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">4 · 6 · 12</text>
+<path d="M624.0,410.9 Q658.1,619.9 822.1,754.0" fill="none" stroke="#7c3aed" stroke-width="3.4" marker-end="url(#asrv)"/>
+<rect x="668.2" y="633.9" width="110.0" height="28" rx="14" fill="#7c3aed"/>
+<text x="723.2" y="653.9" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">2 · 8 · 14</text>
+<path d="M825.1,759.1 Q791.0,550.1 627.0,416.0" fill="none" stroke="#2563eb" stroke-width="3.4" marker-end="url(#asite)"/>
+<rect x="647.4" y="502.1" width="157.0" height="28" rx="14" fill="#2563eb"/>
+<text x="725.9" y="522.1" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">1 · 7 · 11 · 15</text>
+<path d="M761.1,870.0 Q563.0,805.0 364.9,870.0" fill="none" stroke="#2563eb" stroke-width="3.4" marker-end="url(#asite)"/>
+<rect x="550.3" y="820.5" width="25.4" height="28" rx="14" fill="#2563eb"/>
+<text x="563.0" y="840.5" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">9</text>
+<path d="M358.9,870.0 Q557.0,935.0 755.1,870.0" fill="none" stroke="#0f766e" stroke-width="3.4" marker-end="url(#aapp)"/>
+<rect x="539.6" y="885.5" width="34.8" height="28" rx="14" fill="#0f766e"/>
+<text x="557.0" y="905.5" font-size="15" font-weight="700" fill="#ffffff" text-anchor="middle">10</text>
+<rect x="385" y="690" width="350" height="86" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+<text x="560.0" y="718.0" font-size="14" font-weight="700" fill="#9a3412" text-anchor="middle">Hammasi bitta base URL orqali (dev):</text>
+<text x="560.0" y="742.0" font-size="17" font-weight="700" fill="#9a3412" text-anchor="middle">http://172.28.83.82:8090</text>
+<text x="560.0" y="764.0" font-size="12.5" font-weight="400" fill="#9a3412" text-anchor="middle">REST /api/desktop/v1/*  +  WebSocket /ws</text>
+<text x="560.0" y="805.0" font-size="14" font-weight="700" fill="#475569" text-anchor="middle">Aylana: ilova &gt; server &gt; sayt &gt; ilova &gt; sayt &gt; server</text>
+<rect x="40" y="1150" width="1040" height="125" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+<text x="58.0" y="1180.0" font-size="16" font-weight="700" fill="#b91c1c" text-anchor="start">16) ALOQA UZILSA (fail-closed)</text>
+<text x="58.0" y="1205.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">Ilova heartbeat yubormasa (internet yo'q, ilova yopilgan, jarayon o'ldirilgan) server 'onlayn' belgisini o'chiradi:</text>
+<text x="58.0" y="1226.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">taklif va ovoz yo'li o'zi bekor bo'ladi, saytda 'Ilovani ishga tushiring' chiqadi.</text>
+<text x="58.0" y="1247.0" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">Saytdan ilovasiz ovoz yuborib bo'lmaydi: server faqat ilova TPM bilan imzolagan taklif bo'yicha ochilgan yo'lni qabul qiladi.</text>
+<rect x="1104" y="92" width="596" height="1182" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1120.0" y="122.0" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">A. O'RNATISH VA RO'YXATDAN O'TISH (bir marta)</text>
+<circle cx="1132" cy="142" r="12.5" fill="#2563eb"/>
+<text x="1132.0" y="147.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="1154.0" y="147.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Sayt &gt; Server: OneID bilan kirgan fuqaro kompyuterdan 'Ovoz'</text>
+<text x="1154.0" y="165.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">bosadi; server bu kompyuterda onlayn ilova yo'qligini</text>
+<text x="1154.0" y="183.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">ko'radi.</text>
+<circle cx="1132" cy="206" r="12.5" fill="#7c3aed"/>
+<text x="1132.0" y="211.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="1154.0" y="211.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Server &gt; Sayt: 'Ilovani yuklab oling' (rasmiy imzolangan</text>
+<text x="1154.0" y="229.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">MSI). Yuklash reyestrga yoziladi.</text>
+<circle cx="1132" cy="252" r="12.5" fill="#0f766e"/>
+<text x="1132.0" y="257.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="1154.0" y="257.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Ilova &gt; Server: o'rnatilgach (1 marta UAC) xizmat o'zi ishga</text>
+<text x="1154.0" y="275.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tushadi: TPM EK sertifikat zanjiri, AK va kompyuter</text>
+<text x="1154.0" y="293.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">inventarini yuboradi.</text>
+<circle cx="1132" cy="316" r="12.5" fill="#7c3aed"/>
+<text x="1132.0" y="321.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="1154.0" y="321.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Server &gt; Ilova: sir (MakeCredential) - uni faqat shu EK'li</text>
+<text x="1154.0" y="339.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">TPM ocha oladi.</text>
+<circle cx="1132" cy="362" r="12.5" fill="#0f766e"/>
+<text x="1132.0" y="367.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="1154.0" y="367.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Ilova &gt; Server: sir ochildi (ActivateCredential) + imzo</text>
+<text x="1154.0" y="385.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">kaliti tasdig'i. Server kompyuterni registrga yozadi, reg</text>
+<text x="1154.0" y="403.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">raqami va imzolangan sozlamalarni beradi.</text>
+<circle cx="1132" cy="426" r="12.5" fill="#0f766e"/>
+<text x="1132.0" y="431.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
+<text x="1154.0" y="431.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Ilova &lt;&gt; Server: doimiy WebSocket: hello (tasodifiy mahalliy</text>
+<text x="1154.0" y="449.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">port e'loni) + imzolangan heartbeat. Server: 'onlayn'.</text>
+<text x="1120.0" y="486.0" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">B. OVOZ BERISH (har safar)</text>
+<circle cx="1132" cy="506" r="12.5" fill="#2563eb"/>
+<text x="1132.0" y="511.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">7</text>
+<text x="1154.0" y="511.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Sayt &gt; Server: link/begin (fuqaroning OneID sessiyasi</text>
+<text x="1154.0" y="529.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">bilan).</text>
+<circle cx="1132" cy="552" r="12.5" fill="#7c3aed"/>
+<text x="1132.0" y="557.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">8</text>
+<text x="1154.0" y="557.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Server &gt; Sayt: bir martalik challenge (60 s) + shu IP'dagi</text>
+<text x="1154.0" y="575.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">onlayn ilovaning porti.</text>
+<circle cx="1132" cy="598" r="12.5" fill="#2563eb"/>
+<text x="1132.0" y="603.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">9</text>
+<text x="1154.0" y="603.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Sayt &gt; Ilova: ws://127.0.0.1:port ga challenge (Origin</text>
+<text x="1154.0" y="621.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tekshiriladi).</text>
+<circle cx="1132" cy="644" r="12.5" fill="#0f766e"/>
+<text x="1132.0" y="649.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">10</text>
+<text x="1154.0" y="649.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Ilova &gt; Sayt: challenge TPM kaliti bilan imzolangan javob</text>
+<text x="1154.0" y="667.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">(hech qanday sir chiqmaydi).</text>
+<circle cx="1132" cy="690" r="12.5" fill="#2563eb"/>
+<text x="1132.0" y="695.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">11</text>
+<text x="1154.0" y="695.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Sayt &gt; Server: link/finish - server imzo, holat, versiya,</text>
+<text x="1154.0" y="713.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tamperni tekshirib fuqaro + sessiya + kompyuterni bog'laydi.</text>
+<circle cx="1132" cy="736" r="12.5" fill="#7c3aed"/>
+<text x="1132.0" y="741.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">12</text>
+<text x="1154.0" y="741.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Server &gt; Ilova: taklif (fuqaro + kompyuter + mavsum +</text>
+<text x="1154.0" y="759.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tashabbus, qisqa muddat).</text>
+<circle cx="1132" cy="782" r="12.5" fill="#0f766e"/>
+<text x="1132.0" y="787.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">13</text>
+<text x="1154.0" y="787.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Ilova &gt; Server: oynasiz, TPM bilan imzolangan vote-intent (+</text>
+<text x="1154.0" y="805.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">quote va tamper hisobot).</text>
+<circle cx="1132" cy="828" r="12.5" fill="#7c3aed"/>
+<text x="1132.0" y="833.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">14</text>
+<text x="1154.0" y="833.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Server &gt; Sayt: tekshiruvlar o'tdi (ovoz holati, 5/kompyuter</text>
+<text x="1154.0" y="851.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">limiti, onlayn) - 180 s li bir martalik ovoz yo'li.</text>
+<circle cx="1132" cy="874" r="12.5" fill="#2563eb"/>
+<text x="1132.0" y="879.0" font-size="12.5" font-weight="700" fill="#ffffff" text-anchor="middle">15</text>
+<text x="1154.0" y="879.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Sayt &gt; Server: ovoz yuboriladi &gt; Mongo'ga yoziladi,</text>
+<text x="1154.0" y="897.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">kvitansiya, holat 'ovoz bergan'.</text>
+<text x="1120.0" y="934.0" font-size="15" font-weight="700" fill="#0f172a" text-anchor="start">ASOSLAR</text>
+<text x="1128.0" y="959.0" font-size="18" font-weight="700" fill="#475569" text-anchor="start">•</text>
+<text x="1154.0" y="959.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Kalitlar TPM ichida: boshqa kompyuterga ko'chirib yoki</text>
+<text x="1154.0" y="977.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">virtual mashinada yasab bo'lmaydi (3-5).</text>
+<text x="1128.0" y="1005.0" font-size="18" font-weight="700" fill="#475569" text-anchor="start">•</text>
+<text x="1154.0" y="1005.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Port tasodifiy, challenge bir martalik, IP bir xil:</text>
+<text x="1154.0" y="1023.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">tashqaridan ulanib ovoz berib bo'lmaydi (8-10).</text>
+<text x="1128.0" y="1051.0" font-size="18" font-weight="700" fill="#475569" text-anchor="start">•</text>
+<text x="1154.0" y="1051.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Telefon ham, kod kiritish ham, ilovada oyna ham yo'q:</text>
+<text x="1154.0" y="1069.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">bog'lash avtomatik (7-11).</text>
+<text x="1128.0" y="1097.0" font-size="18" font-weight="700" fill="#475569" text-anchor="start">•</text>
+<text x="1154.0" y="1097.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">Hamma qoida, versiya va base URL paneldan; sozlamalar server</text>
+<text x="1154.0" y="1115.0" font-size="13" font-weight="400" fill="#334155" text-anchor="start">imzosi bilan keladi (5, 6).</text>
+</svg>

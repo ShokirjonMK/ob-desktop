@@ -1,0 +1,478 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "signatures.json",
+  "about": "Signed documents. message = label || 0x00 || canonical(doc without \"sig\"). rs256 = RSASSA-PKCS1-v1_5/SHA-256 (deterministic); ed25519 = RFC 8032 (deterministic).",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+  "cases": [
+    {
+      "name": "ws_hello",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.ws.hello.v1",
+      "doc": {
+        "t": "hello",
+        "proto": 1,
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "app": {
+          "version": "1.0.0",
+          "platform": "windows",
+          "arch": "x64",
+          "build": "b20261126"
+        },
+        "cfg_seq": 7,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "ts": 1795651205000,
+        "local_port": 53211
+      },
+      "canonical": "{\"app\":{\"arch\":\"x64\",\"build\":\"b20261126\",\"platform\":\"windows\",\"version\":\"1.0.0\"},\"cfg_seq\":7,\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"local_port\":53211,\"n\":\"_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc\",\"proto\":1,\"t\":\"hello\",\"ts\":1795651205000}",
+      "message_hex": "6f622e646b2e77732e68656c6c6f2e7631007b22617070223a7b2261726368223a22783634222c226275696c64223a22623230323631313236222c22706c6174666f726d223a2277696e646f7773222c2276657273696f6e223a22312e302e30227d2c226366675f736571223a372c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c226c6f63616c5f706f7274223a35333231312c226e223a225f33477941623158757a7a674b2d525253335034766e576648375a426a39614e5f47757463336254534d63222c2270726f746f223a312c2274223a2268656c6c6f222c227473223a313739353635313230353030307d",
+      "message_sha256": "e7aa63cb9eefe79421b50a5a1a4f253dda04886b87ef10bc858635e49d317707",
+      "sig_b64u": "YtdQ-xaqLphAsnkGfKYtVtubGtZpwKO1vCWkvqvUTMlDe8AEoFgOIU8BC5Xzi5FgpcP69s2vIyn-_gE7FWsGR2FIM302jYSBXTktZaPGosXhQSKrP3rBvVJpnNmiV0MTMWUHFpehFJkmW_JtWRkPlBp3OWPp9TJZ7plIqON_fBMoBgJ0GMpgdNHubocAfItlsx9WB2YwrV-d2E4138h9h_8ibEXf4WZV5fpQeI-ef_GNPf4v4d6vUKIEUNedgbL4JqSrRXJVQ8YScloVLAh2RVhIjanwW01meDmjKKHJSAKPnefhEB6sEFDR9Qc86ll0-vkqBV_7Gv-8Jx-fIMajng",
+      "frame": {
+        "t": "hello",
+        "proto": 1,
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "app": {
+          "version": "1.0.0",
+          "platform": "windows",
+          "arch": "x64",
+          "build": "b20261126"
+        },
+        "cfg_seq": 7,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "ts": 1795651205000,
+        "local_port": 53211,
+        "sig": "YtdQ-xaqLphAsnkGfKYtVtubGtZpwKO1vCWkvqvUTMlDe8AEoFgOIU8BC5Xzi5FgpcP69s2vIyn-_gE7FWsGR2FIM302jYSBXTktZaPGosXhQSKrP3rBvVJpnNmiV0MTMWUHFpehFJkmW_JtWRkPlBp3OWPp9TJZ7plIqON_fBMoBgJ0GMpgdNHubocAfItlsx9WB2YwrV-d2E4138h9h_8ibEXf4WZV5fpQeI-ef_GNPf4v4d6vUKIEUNedgbL4JqSrRXJVQ8YScloVLAh2RVhIjanwW01meDmjKKHJSAKPnefhEB6sEFDR9Qc86ll0-vkqBV_7Gv-8Jx-fIMajng"
+      }
+    },
+    {
+      "name": "heartbeat",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.hb.v1",
+      "doc": {
+        "t": "hb",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "seq": 42,
+        "n": "PC9tcgwmwjt7-J2OVau0TpatJDZYO2sHu4dhG1EbUws",
+        "ts": 1795651835000,
+        "state": "idle",
+        "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1"
+      },
+      "canonical": "{\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"fp_all\":\"4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1\",\"n\":\"PC9tcgwmwjt7-J2OVau0TpatJDZYO2sHu4dhG1EbUws\",\"seq\":42,\"state\":\"idle\",\"t\":\"hb\",\"ts\":1795651835000}",
+      "message_hex": "6f622e646b2e68622e7631007b226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c2266705f616c6c223a2234343531633838353430653331353061336538363734323936613033613061356366356465643138383431373635303632396663653866653561643066376631222c226e223a22504339746367776d776a74372d4a324f56617530547061744a445a594f3273487534646847314562557773222c22736571223a34322c227374617465223a2269646c65222c2274223a226862222c227473223a313739353635313833353030307d",
+      "message_sha256": "d107484805ea9849ba0d91d23157da62ec3f8754713025ef537595a765cf226d",
+      "sig_b64u": "g2FBfXeQK1pN6FjMWB-j6M0_zGyetxtwdNrqiS_Iwh26rR83I76tf3IenX6JmafqZ3eUQeeTSjN2LWXPKL6fjSK0IBLKjnpE3Acn_PTcyMSgmgJGDOo8kZawQ6DEOeaXHtEUTHcVt9d_Zcqn3mSG_v-d96nn7G7uY3jcQ7eVY8yIOv_rD31wXLrTyMrHc4TZ1cUB6l8FcyuCSfnuF1CU29aN0lOW35ZxvfV7jirlgDMNL_F2-cefsTiJb0NG5WdkkOPAD5_YshJsdhlGQAziFzIFTxpNVFFYsEo_2kP98qPhmpx14m6aWnGtDekQpwCtPAJCutderRcL4IgGGiCgQQ",
+      "frame": {
+        "t": "hb",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "seq": 42,
+        "n": "PC9tcgwmwjt7-J2OVau0TpatJDZYO2sHu4dhG1EbUws",
+        "ts": 1795651835000,
+        "state": "idle",
+        "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "sig": "g2FBfXeQK1pN6FjMWB-j6M0_zGyetxtwdNrqiS_Iwh26rR83I76tf3IenX6JmafqZ3eUQeeTSjN2LWXPKL6fjSK0IBLKjnpE3Acn_PTcyMSgmgJGDOo8kZawQ6DEOeaXHtEUTHcVt9d_Zcqn3mSG_v-d96nn7G7uY3jcQ7eVY8yIOv_rD31wXLrTyMrHc4TZ1cUB6l8FcyuCSfnuF1CU29aN0lOW35ZxvfV7jirlgDMNL_F2-cefsTiJb0NG5WdkkOPAD5_YshJsdhlGQAziFzIFTxpNVFFYsEo_2kP98qPhmpx14m6aWnGtDekQpwCtPAJCutderRcL4IgGGiCgQQ"
+      }
+    },
+    {
+      "name": "http_request",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.req.v1",
+      "doc": {
+        "d": "1af48ff0deb8cf2eacaae322afc06376",
+        "m": "POST",
+        "p": "/api/desktop/v1/pair/finish",
+        "ts": 1795651207000,
+        "n": "X0NvE7cpjZg3-TXYp-M1VA",
+        "b": "67dbab135ade0c9c551adb65fe9fa170b69a6a971bf112199892701b0208ed7f"
+      },
+      "canonical": "{\"b\":\"67dbab135ade0c9c551adb65fe9fa170b69a6a971bf112199892701b0208ed7f\",\"d\":\"1af48ff0deb8cf2eacaae322afc06376\",\"m\":\"POST\",\"n\":\"X0NvE7cpjZg3-TXYp-M1VA\",\"p\":\"/api/desktop/v1/pair/finish\",\"ts\":1795651207000}",
+      "message_hex": "6f622e646b2e7265712e7631007b2262223a2236376462616231333561646530633963353531616462363566653966613137306236396136613937316266313132313939383932373031623032303865643766222c2264223a223161663438666630646562386366326561636161653332326166633036333736222c226d223a22504f5354222c226e223a2258304e76453763706a5a67332d545859702d4d315641222c2270223a222f6170692f6465736b746f702f76312f706169722f66696e697368222c227473223a313739353635313230373030307d",
+      "message_sha256": "15b787a4ecfbd31135fd470740f4e948c9815e1cbd5682534fa706d0f2476c38",
+      "sig_b64u": "3xMOFXXeEmIzF82H4yii8IBjvdNsUGKx1JqknJkVgUetEmOTr_oriD1I_Czg0e-TQfF480q17XtUMY-StYqU57b_Fr4CXuwh3XHeyq_rmERzpF05SJGRMc8NPujv9VoSU92_DmgYMame6_1upqd9UGekD0BUJs_WYP0iJsfHACO5GWZOcV5Sw1Qs9WAD5vGSbA6X6lag9NHijBzakxpaAWP6SGMj5yRobkVwmb0dChFI9DUf4cm70h1FTL63rTM9w13BWd3PJJdDAYT-gTJJj8wELxFHxwIRQ0kNcdpLWocmghR_m3gMEuiADuI8fQkGIzxUlqiyCXCOAnixqamYNQ",
+      "frame": {
+        "d": "1af48ff0deb8cf2eacaae322afc06376",
+        "m": "POST",
+        "p": "/api/desktop/v1/pair/finish",
+        "ts": 1795651207000,
+        "n": "X0NvE7cpjZg3-TXYp-M1VA",
+        "b": "67dbab135ade0c9c551adb65fe9fa170b69a6a971bf112199892701b0208ed7f",
+        "sig": "3xMOFXXeEmIzF82H4yii8IBjvdNsUGKx1JqknJkVgUetEmOTr_oriD1I_Czg0e-TQfF480q17XtUMY-StYqU57b_Fr4CXuwh3XHeyq_rmERzpF05SJGRMc8NPujv9VoSU92_DmgYMame6_1upqd9UGekD0BUJs_WYP0iJsfHACO5GWZOcV5Sw1Qs9WAD5vGSbA6X6lag9NHijBzakxpaAWP6SGMj5yRobkVwmb0dChFI9DUf4cm70h1FTL63rTM9w13BWd3PJJdDAYT-gTJJj8wELxFHxwIRQ0kNcdpLWocmghR_m3gMEuiADuI8fQkGIzxUlqiyCXCOAnixqamYNQ"
+      }
+    },
+    {
+      "name": "link",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.link.v1",
+      "doc": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "ch": "Gus2WNtD-p8eQwPLXySwLgMmfrcuDa3ujh0LsYOY3IE",
+        "ts": 1795651206000
+      },
+      "canonical": "{\"ch\":\"Gus2WNtD-p8eQwPLXySwLgMmfrcuDa3ujh0LsYOY3IE\",\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"ts\":1795651206000}",
+      "message_hex": "6f622e646b2e6c696e6b2e7631007b226368223a2247757332574e74442d7038655177504c587953774c674d6d66726375446133756a68304c73594f59334945222c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c227473223a313739353635313230363030307d",
+      "message_sha256": "7dd7e376828d6b5558f9787a7e489e859ce796306f5ff8f454aee39866ef7a9f",
+      "sig_b64u": "huBevCnuXcldGygEjx6AZkhwEla7flGqseiUM-ZRI7wo179ri_PWAu4Wv1ejMopY_09meusX6eavYeLSUelK15kyzkHXGb6fR8-o_zzkyJ-ZrFMt_t5BtgQvEZuWQ1G3NrcaWH_Qp_CI_p5RiHFXaIp5BzPOBktLaeodRfMxgEpH2I9TUmDNd4pSPjbXGwYqW-TA4PM1Mtoor2pbH0eDflsxsEBwMxa01y7-CC-r9Y8yxLBFvJJGh11pm8AzanmgHer8qRgcZy22P06stb8xYPtbsLcEzXoN4f6AHY-tg9_rz7Xpb_5uOqxGeePQ2vm1itjlhCvqnUYBDOulL2i8jw",
+      "frame": {
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "ch": "Gus2WNtD-p8eQwPLXySwLgMmfrcuDa3ujh0LsYOY3IE",
+        "ts": 1795651206000,
+        "sig": "huBevCnuXcldGygEjx6AZkhwEla7flGqseiUM-ZRI7wo179ri_PWAu4Wv1ejMopY_09meusX6eavYeLSUelK15kyzkHXGb6fR8-o_zzkyJ-ZrFMt_t5BtgQvEZuWQ1G3NrcaWH_Qp_CI_p5RiHFXaIp5BzPOBktLaeodRfMxgEpH2I9TUmDNd4pSPjbXGwYqW-TA4PM1Mtoor2pbH0eDflsxsEBwMxa01y7-CC-r9Y8yxLBFvJJGh11pm8AzanmgHer8qRgcZy22P06stb8xYPtbsLcEzXoN4f6AHY-tg9_rz7Xpb_5uOqxGeePQ2vm1itjlhCvqnUYBDOulL2i8jw"
+      }
+    },
+    {
+      "name": "vote_intent",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.vote.v1",
+      "doc": {
+        "typ": "dk-vote-intent-1",
+        "offer_id": "BzgdBPEGg2mw-Uvy7lxBag",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+        "n": "wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA",
+        "ts": 1795651209000,
+        "approve": true,
+        "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "app_version": "1.0.0"
+      },
+      "canonical": "{\"app_version\":\"1.0.0\",\"approve\":true,\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"fp_all\":\"4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1\",\"initiative_id\":\"0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"n\":\"wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA\",\"offer_id\":\"BzgdBPEGg2mw-Uvy7lxBag\",\"season_id\":\"0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e\",\"ts\":1795651209000,\"typ\":\"dk-vote-intent-1\"}",
+      "message_hex": "6f622e646b2e766f74652e7631007b226170705f76657273696f6e223a22312e302e30222c22617070726f7665223a747275652c226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c2266705f616c6c223a2234343531633838353430653331353061336538363734323936613033613061356366356465643138383431373635303632396663653866653561643066376631222c22696e69746961746976655f6964223a2230313933613162322d633364342d376535662d386139622d306331643265336634613562222c226e223a22774a6461736334324465485034454a5939786b417076757a4c48663052676973615f4f504c754550307541222c226f666665725f6964223a22427a67644250454767326d772d557679376c78426167222c22736561736f6e5f6964223a2230313932663065312d643263332d376234612d396638652d376436633562346133663265222c227473223a313739353635313230393030302c22747970223a22646b2d766f74652d696e74656e742d31227d",
+      "message_sha256": "c19a1b4e74622a212ab33156be98514dd7bb83d31a05b3768417fbdb1e1266cf",
+      "sig_b64u": "iPQoidXYIsQM4JhyswzRyYOTycCG1XJuS6n8aZYdx8wB7VjPltmg1Ojv4MPF55TUbXOYHdT5XqAS498mAxYcVGsNDv2c0sNv6cV9XHrsJBGWWzM3aXvfLu2yeNDkJWAsvuURB7tKbWqhotlqc33T3e9vs9tnp3eZFDBxVSnHkN3-wY5oGnKMfIc1BZbB1rc1hCJz670bwdNjQFYeE6yudwux_0TMDQVfFSgr6U6zSmKZ4mksB83wnNeHlpuKCrWV4z2A1J4bT5ZLR0Hle508hNxD6tMnVEwrxkOMTPNNHXzjRBze0YSABNOh5Sq76ugPK_VZwsW0EIqNfFoCI1ffWQ",
+      "frame": {
+        "typ": "dk-vote-intent-1",
+        "offer_id": "BzgdBPEGg2mw-Uvy7lxBag",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+        "n": "wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA",
+        "ts": 1795651209000,
+        "approve": true,
+        "fp_all": "4451c88540e3150a3e8674296a03a0a5cf5ded188417650629fce8fe5ad0f7f1",
+        "app_version": "1.0.0",
+        "sig": "iPQoidXYIsQM4JhyswzRyYOTycCG1XJuS6n8aZYdx8wB7VjPltmg1Ojv4MPF55TUbXOYHdT5XqAS498mAxYcVGsNDv2c0sNv6cV9XHrsJBGWWzM3aXvfLu2yeNDkJWAsvuURB7tKbWqhotlqc33T3e9vs9tnp3eZFDBxVSnHkN3-wY5oGnKMfIc1BZbB1rc1hCJz670bwdNjQFYeE6yudwux_0TMDQVfFSgr6U6zSmKZ4mksB83wnNeHlpuKCrWV4z2A1J4bT5ZLR0Hle508hNxD6tMnVEwrxkOMTPNNHXzjRBze0YSABNOh5Sq76ugPK_VZwsW0EIqNfFoCI1ffWQ"
+      }
+    },
+    {
+      "name": "server_config",
+      "alg": "ed25519",
+      "key": "server_ed25519",
+      "label": "ob.dk.config.v1",
+      "doc": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 12,
+        "issued_at": 1795651200000,
+        "expires_at": 1795737600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120
+        }
+      },
+      "canonical": "{\"expires_at\":1795737600000,\"issued_at\":1795651200000,\"kid\":\"dk-srv-test-1\",\"scope\":\"global\",\"seq\":12,\"settings\":{\"clock_skew_s\":30,\"heartbeat_s\":15,\"inventory\":{\"displays\":true,\"lan\":true,\"peripherals\":true},\"kill_switch\":false,\"local_origins\":[\"https://openbudget.uz\",\"https://www.openbudget.uz\"],\"min_version\":\"1.0.0\",\"offline_grace_s\":0,\"presence_ttl_s\":35,\"tls_pins\":[\"sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM\",\"sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc\"],\"vote_offer_ttl_s\":120},\"typ\":\"dk-config-1\"}",
+      "message_hex": "6f622e646b2e636f6e6669672e7631007b22657870697265735f6174223a313739353733373630303030302c226973737565645f6174223a313739353635313230303030302c226b6964223a22646b2d7372762d746573742d31222c2273636f7065223a22676c6f62616c222c22736571223a31322c2273657474696e6773223a7b22636c6f636b5f736b65775f73223a33302c226865617274626561745f73223a31352c22696e76656e746f7279223a7b22646973706c617973223a747275652c226c616e223a747275652c227065726970686572616c73223a747275657d2c226b696c6c5f737769746368223a66616c73652c226c6f63616c5f6f726967696e73223a5b2268747470733a2f2f6f70656e6275646765742e757a222c2268747470733a2f2f7777772e6f70656e6275646765742e757a225d2c226d696e5f76657273696f6e223a22312e302e30222c226f66666c696e655f67726163655f73223a302c2270726573656e63655f74746c5f73223a33352c22746c735f70696e73223a5b227368613235362f74594d453770466a66364a3233462d4a696f4e445a434b6e465965346170756363765241352d643871574d222c227368613235362f32554f786f434a4b67336f30724e44513173395744746553615f4367646f59776b3842314d4c5752666463225d2c22766f74655f6f666665725f74746c5f73223a3132307d2c22747970223a22646b2d636f6e6669672d31227d",
+      "message_sha256": "6649336899b03d7f27beb4fb5f2666f9960afecb57842f4ced0fa3a91469b630",
+      "sig_b64u": "4O4JjLyTnpae11PLurQxi7NNPenhppFAJW2gmd5Q6X_XIz26Z-IdHMhhmy3TxaNMpKlhsgotvTFH6NvOtiUkDQ",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 12,
+        "issued_at": 1795651200000,
+        "expires_at": 1795737600000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120
+        },
+        "sig": "4O4JjLyTnpae11PLurQxi7NNPenhppFAJW2gmd5Q6X_XIz26Z-IdHMhhmy3TxaNMpKlhsgotvTFH6NvOtiUkDQ"
+      }
+    },
+    {
+      "name": "server_config_base",
+      "alg": "ed25519",
+      "key": "server_ed25519",
+      "label": "ob.dk.config.v1",
+      "doc": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795654800000,
+        "expires_at": 1795741200000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        }
+      },
+      "canonical": "{\"expires_at\":1795741200000,\"issued_at\":1795654800000,\"kid\":\"dk-srv-test-1\",\"scope\":\"global\",\"seq\":13,\"settings\":{\"base\":{\"next\":{\"not_before\":1796256000000,\"pins\":[\"sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M\",\"sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8\"],\"url\":\"https://vote.openbudget.uz/ob\"},\"pins\":[\"sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0\",\"sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4\"],\"url\":\"https://openbudget.uz\"},\"clock_skew_s\":30,\"consent\":{\"mode\":\"site\",\"version\":\"2026-11-27\"},\"heartbeat_s\":15,\"inventory\":{\"displays\":true,\"lan\":true,\"peripherals\":true},\"kill_switch\":false,\"local_origins\":[\"https://openbudget.uz\",\"https://www.openbudget.uz\"],\"min_version\":\"1.0.0\",\"offline_grace_s\":0,\"presence_ttl_s\":35,\"tls_pins\":[\"sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM\",\"sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc\"],\"vote_offer_ttl_s\":120},\"typ\":\"dk-config-1\"}",
+      "message_hex": "6f622e646b2e636f6e6669672e7631007b22657870697265735f6174223a313739353734313230303030302c226973737565645f6174223a313739353635343830303030302c226b6964223a22646b2d7372762d746573742d31222c2273636f7065223a22676c6f62616c222c22736571223a31332c2273657474696e6773223a7b2262617365223a7b226e657874223a7b226e6f745f6265666f7265223a313739363235363030303030302c2270696e73223a5b227368613235362f47574b73634d614274494d414d744961316552685a75784756356f5a694c684c4f634648316e523443374d222c227368613235362f6f544c383647735745343250396c5a5337387558554351766a78325a7673553455677872684c3839786738225d2c2275726c223a2268747470733a2f2f766f74652e6f70656e6275646765742e757a2f6f62227d2c2270696e73223a5b227368613235362f4e76593349586e753043465a73484f3464725045757279374151577a30414638425856513154765f777530222c227368613235362f56415033537539367836634c7857746b6e323366417a33736b664d70666d335a34656463756b566c694534225d2c2275726c223a2268747470733a2f2f6f70656e6275646765742e757a227d2c22636c6f636b5f736b65775f73223a33302c22636f6e73656e74223a7b226d6f6465223a2273697465222c2276657273696f6e223a22323032362d31312d3237227d2c226865617274626561745f73223a31352c22696e76656e746f7279223a7b22646973706c617973223a747275652c226c616e223a747275652c227065726970686572616c73223a747275657d2c226b696c6c5f737769746368223a66616c73652c226c6f63616c5f6f726967696e73223a5b2268747470733a2f2f6f70656e6275646765742e757a222c2268747470733a2f2f7777772e6f70656e6275646765742e757a225d2c226d696e5f76657273696f6e223a22312e302e30222c226f66666c696e655f67726163655f73223a302c2270726573656e63655f74746c5f73223a33352c22746c735f70696e73223a5b227368613235362f74594d453770466a66364a3233462d4a696f4e445a434b6e465965346170756363765241352d643871574d222c227368613235362f32554f786f434a4b67336f30724e44513173395744746553615f4367646f59776b3842314d4c5752666463225d2c22766f74655f6f666665725f74746c5f73223a3132307d2c22747970223a22646b2d636f6e6669672d31227d",
+      "message_sha256": "abc7f69f421506a76063acdcf8bcc90faec37795dc89511d5d8ed70ff68713a0",
+      "sig_b64u": "FLJgLzan3amr3eCyfSGzH7dRmlDnkiHyKVQCTLOo3OlTJv2nvqzJRS8Mxs9FqK9caHpn-QJSfD5ypJlLinntAw",
+      "frame": {
+        "typ": "dk-config-1",
+        "kid": "dk-srv-test-1",
+        "seq": 13,
+        "issued_at": 1795654800000,
+        "expires_at": 1795741200000,
+        "scope": "global",
+        "settings": {
+          "heartbeat_s": 15,
+          "presence_ttl_s": 35,
+          "offline_grace_s": 0,
+          "clock_skew_s": 30,
+          "min_version": "1.0.0",
+          "kill_switch": false,
+          "local_origins": [
+            "https://openbudget.uz",
+            "https://www.openbudget.uz"
+          ],
+          "tls_pins": [
+            "sha256/tYME7pFjf6J23F-JioNDZCKnFYe4apuccvRA5-d8qWM",
+            "sha256/2UOxoCJKg3o0rNDQ1s9WDteSa_CgdoYwk8B1MLWRfdc"
+          ],
+          "inventory": {
+            "peripherals": true,
+            "displays": true,
+            "lan": true
+          },
+          "vote_offer_ttl_s": 120,
+          "consent": {
+            "mode": "site",
+            "version": "2026-11-27"
+          },
+          "base": {
+            "url": "https://openbudget.uz",
+            "pins": [
+              "sha256/NvY3IXnu0CFZsHO4drPEury7AQWz0AF8BXVQ1Tv_wu0",
+              "sha256/VAP3Su96x6cLxWtkn23fAz3skfMpfm3Z4edcukVliE4"
+            ],
+            "next": {
+              "url": "https://vote.openbudget.uz/ob",
+              "pins": [
+                "sha256/GWKscMaBtIMAMtIa1eRhZuxGV5oZiLhLOcFH1nR4C7M",
+                "sha256/oTL86GsWE42P9lZS78uXUCQvjx2ZvsU4UgxrhL89xg8"
+              ],
+              "not_before": 1796256000000
+            }
+          }
+        },
+        "sig": "FLJgLzan3amr3eCyfSGzH7dRmlDnkiHyKVQCTLOo3OlTJv2nvqzJRS8Mxs9FqK9caHpn-QJSfD5ypJlLinntAw"
+      }
+    },
+    {
+      "name": "server_revoke",
+      "alg": "ed25519",
+      "key": "server_ed25519",
+      "label": "ob.dk.revoke.v1",
+      "doc": {
+        "typ": "dk-revoke-1",
+        "kid": "dk-srv-test-1",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "reason": "staff_revoked",
+        "issued_at": 1795651210000,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc"
+      },
+      "canonical": "{\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"issued_at\":1795651210000,\"kid\":\"dk-srv-test-1\",\"n\":\"_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc\",\"reason\":\"staff_revoked\",\"typ\":\"dk-revoke-1\"}",
+      "message_hex": "6f622e646b2e7265766f6b652e7631007b226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c226973737565645f6174223a313739353635313231303030302c226b6964223a22646b2d7372762d746573742d31222c226e223a225f33477941623158757a7a674b2d525253335034766e576648375a426a39614e5f47757463336254534d63222c22726561736f6e223a2273746166665f7265766f6b6564222c22747970223a22646b2d7265766f6b652d31227d",
+      "message_sha256": "5735cd55281a6329dee3d42d141e253a977de72c4e43aa66bbf7eaf2853c5689",
+      "sig_b64u": "b-VTPs9SI4vCaSsA5E_g9Y2KbMqGjI5UKDw8NO4VLQRrmYN9QkGwsFBpFIyVVoT21GZywJikALj5P9Ae_OwGBw",
+      "frame": {
+        "typ": "dk-revoke-1",
+        "kid": "dk-srv-test-1",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "reason": "staff_revoked",
+        "issued_at": 1795651210000,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "sig": "b-VTPs9SI4vCaSsA5E_g9Y2KbMqGjI5UKDw8NO4VLQRrmYN9QkGwsFBpFIyVVoT21GZywJikALj5P9Ae_OwGBw"
+      }
+    },
+    {
+      "name": "server_vote_offer",
+      "alg": "ed25519",
+      "key": "server_ed25519",
+      "label": "ob.dk.offer.v1",
+      "doc": {
+        "typ": "dk-vote-offer-1",
+        "kid": "dk-srv-test-1",
+        "offer_id": "BzgdBPEGg2mw-Uvy7lxBag",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+        "title": "Mahalla bolalar maydonchasini ta'mirlash",
+        "intent_url": "/api/desktop/v1/vote/intent/TCZvLARqKWl2Yv1xaluDNtxM_qGydVG_",
+        "n": "wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA",
+        "issued_at": 1795651208000,
+        "expires_at": 1795651328000
+      },
+      "canonical": "{\"device_id\":\"1af48ff0deb8cf2eacaae322afc06376\",\"expires_at\":1795651328000,\"initiative_id\":\"0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\",\"intent_url\":\"/api/desktop/v1/vote/intent/TCZvLARqKWl2Yv1xaluDNtxM_qGydVG_\",\"issued_at\":1795651208000,\"kid\":\"dk-srv-test-1\",\"n\":\"wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA\",\"offer_id\":\"BzgdBPEGg2mw-Uvy7lxBag\",\"season_id\":\"0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e\",\"title\":\"Mahalla bolalar maydonchasini ta'mirlash\",\"typ\":\"dk-vote-offer-1\"}",
+      "message_hex": "6f622e646b2e6f666665722e7631007b226465766963655f6964223a223161663438666630646562386366326561636161653332326166633036333736222c22657870697265735f6174223a313739353635313332383030302c22696e69746961746976655f6964223a2230313933613162322d633364342d376535662d386139622d306331643265336634613562222c22696e74656e745f75726c223a222f6170692f6465736b746f702f76312f766f74652f696e74656e742f54435a764c4152714b576c3259763178616c75444e74784d5f7147796456475f222c226973737565645f6174223a313739353635313230383030302c226b6964223a22646b2d7372762d746573742d31222c226e223a22774a6461736334324465485034454a5939786b417076757a4c48663052676973615f4f504c754550307541222c226f666665725f6964223a22427a67644250454767326d772d557679376c78426167222c22736561736f6e5f6964223a2230313932663065312d643263332d376234612d396638652d376436633562346133663265222c227469746c65223a224d6168616c6c6120626f6c616c6172206d6179646f6e63686173696e69207461276d69726c617368222c22747970223a22646b2d766f74652d6f666665722d31227d",
+      "message_sha256": "bd2d6b9aed25acf30278e8d215c465009d2e4907e3be683680f99d393fbf39ac",
+      "sig_b64u": "3438oklFMLacFhoSxFM9q0DmIxOeJsVL-QxUdi28pyqRJabe2bKizIMMDRz652n4F6SWd7KQA8mGKDNQbNvHAw",
+      "frame": {
+        "typ": "dk-vote-offer-1",
+        "kid": "dk-srv-test-1",
+        "offer_id": "BzgdBPEGg2mw-Uvy7lxBag",
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "initiative_id": "0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "season_id": "0192f0e1-d2c3-7b4a-9f8e-7d6c5b4a3f2e",
+        "title": "Mahalla bolalar maydonchasini ta'mirlash",
+        "intent_url": "/api/desktop/v1/vote/intent/TCZvLARqKWl2Yv1xaluDNtxM_qGydVG_",
+        "n": "wJdasc42DeHP4EJY9xkApvuzLHf0Rgisa_OPLuEP0uA",
+        "issued_at": 1795651208000,
+        "expires_at": 1795651328000,
+        "sig": "3438oklFMLacFhoSxFM9q0DmIxOeJsVL-QxUdi28pyqRJabe2bKizIMMDRz652n4F6SWd7KQA8mGKDNQbNvHAw"
+      }
+    }
+  ],
+  "negative": [
+    {
+      "name": "tampered_field",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.ws.hello.v1",
+      "frame": {
+        "t": "hello",
+        "proto": 1,
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "app": {
+          "version": "1.0.0",
+          "platform": "windows",
+          "arch": "x64",
+          "build": "b20261126"
+        },
+        "cfg_seq": 8,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "ts": 1795651205000,
+        "local_port": 53211,
+        "sig": "YtdQ-xaqLphAsnkGfKYtVtubGtZpwKO1vCWkvqvUTMlDe8AEoFgOIU8BC5Xzi5FgpcP69s2vIyn-_gE7FWsGR2FIM302jYSBXTktZaPGosXhQSKrP3rBvVJpnNmiV0MTMWUHFpehFJkmW_JtWRkPlBp3OWPp9TJZ7plIqON_fBMoBgJ0GMpgdNHubocAfItlsx9WB2YwrV-d2E4138h9h_8ibEXf4WZV5fpQeI-ef_GNPf4v4d6vUKIEUNedgbL4JqSrRXJVQ8YScloVLAh2RVhIjanwW01meDmjKKHJSAKPnefhEB6sEFDR9Qc86ll0-vkqBV_7Gv-8Jx-fIMajng"
+      },
+      "expect": "bad_signature"
+    },
+    {
+      "name": "wrong_label",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.hb.v1",
+      "frame": {
+        "t": "hello",
+        "proto": 1,
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "app": {
+          "version": "1.0.0",
+          "platform": "windows",
+          "arch": "x64",
+          "build": "b20261126"
+        },
+        "cfg_seq": 7,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "ts": 1795651205000,
+        "local_port": 53211,
+        "sig": "YtdQ-xaqLphAsnkGfKYtVtubGtZpwKO1vCWkvqvUTMlDe8AEoFgOIU8BC5Xzi5FgpcP69s2vIyn-_gE7FWsGR2FIM302jYSBXTktZaPGosXhQSKrP3rBvVJpnNmiV0MTMWUHFpehFJkmW_JtWRkPlBp3OWPp9TJZ7plIqON_fBMoBgJ0GMpgdNHubocAfItlsx9WB2YwrV-d2E4138h9h_8ibEXf4WZV5fpQeI-ef_GNPf4v4d6vUKIEUNedgbL4JqSrRXJVQ8YScloVLAh2RVhIjanwW01meDmjKKHJSAKPnefhEB6sEFDR9Qc86ll0-vkqBV_7Gv-8Jx-fIMajng"
+      },
+      "expect": "bad_signature"
+    },
+    {
+      "name": "signed_by_ak_not_dsk",
+      "alg": "rs256",
+      "key": "dsk",
+      "label": "ob.dk.ws.hello.v1",
+      "frame": {
+        "t": "hello",
+        "proto": 1,
+        "device_id": "1af48ff0deb8cf2eacaae322afc06376",
+        "app": {
+          "version": "1.0.0",
+          "platform": "windows",
+          "arch": "x64",
+          "build": "b20261126"
+        },
+        "cfg_seq": 7,
+        "n": "_3GyAb1XuzzgK-RRS3P4vnWfH7ZBj9aN_Gutc3bTSMc",
+        "ts": 1795651205000,
+        "local_port": 53211,
+        "sig": "IUPZJhD2ftsPJd1K1_5GgSMukXQbHxtTQ-gu_QCTmGc7lY0CxvPpu2cTWEM1NmCZ12GOCc3jMHvARAIiqUCYE0zwje4bgJELd_IHAazxDeoh0O3AGjnub3BJtQ7AHXxyoz42Kigbkj8zxaNBV78Y5BDspNmPbyReZUZStK2OtKuEz7c47laWH23lcsWKu8aco5IcpxsTQZs5omNMTwHpbO4LGzjuCysb5Iru7IRrTo4DSUreoY4d568_pBHsrFXIghXANznDbE6xOdXlCDaBIAKPcul61W_USrhvpXe6gbYP1Ay9Iy0hI7p3VUhXsIUqJ54c4ZXiCUsxJxxkPyxipA"
+      },
+      "expect": "bad_signature"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Open Budget companion as a systemd USER service (graphical session). Started by the XDG autostart entry
+# (`systemctl --user start`), falls back to a plain start where the user manager is unavailable.
+# TPM access (audit L-02, 2026-11-28): /usr/bin/ob-companion is setgid `tss` (/dev/tpmrm0 root:tss 0660); the desktop user is
+# not in `tss`. In a user manager every sandboxing directive (NoNewPrivileges, SystemCallFilter, RestrictAddressFamilies,
+# MemoryDenyWriteExecute, Protect*, LockPersonality, RestrictRealtime, ...) IMPLIES no_new_privs or a user namespace, and either
+# one makes the kernel ignore the setgid bit: the companion would lose the TPM. They are therefore not set here; the process
+# applies the equivalent itself right after start (umask 077, not dumpable, RLIMIT_CORE 0, no_new_privs, seccomp deny of
+# ptrace/process_vm_*), and every child it starts drops the tss group first.
+[Unit]
+Description=Open Budget desktop companion
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/ob-companion run
+Restart=on-failure
+RestartSec=10
+UMask=0077
+LimitCORE=0
+StateDirectory=ob-companion
+StateDirectoryMode=0700
+KeyringMode=private
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,13 @@
+{
+  "profile": "prod",
+  "base_url": "https://openbudget.uz",
+  "pins": ["sha256/<JORIY_SERVER_SPKI_B64U>", "sha256/<ZAXIRA_SPKI_B64U>"],
+  "alt_bases": [
+    { "base_url": "https://<ZAXIRA_OMMAVIY_HOST>", "tls_pins": ["sha256/<ORALIQ_CA_SPKI_B64U>", "sha256/<ILDIZ_CA_SPKI_B64U>"] }
+  ],
+  "srv_keys": { "<dk-srv kid>": "<Ed25519 public raw b64u>", "<dk-srv zaxira kid>": "<...>" },
+  "rel_keys": { "<dk-rel kid>": "<...>", "<dk-rel zaxira kid>": "<...>" },
+  "local_origins": ["https://openbudget.uz", "https://www.openbudget.uz"],
+  "channel": "stable",
+  "extended_tamper_flags": false
+}

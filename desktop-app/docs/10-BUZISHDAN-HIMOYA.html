@@ -1,0 +1,412 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>10. Ilovani buzishdan himoya: halol tahlil va qaror</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="10-ilovani-buzishdan-himoya-halol-tahlil-va-qaror">10. Ilovani buzishdan himoya: halol tahlil va qaror</h1>
+<p>Sana: 2026-11-27. Holat: <strong>qaror + amalga oshirilgan</strong> (spec <code>desktop-app/spec/TAMPER.md</code>, server <code>src/Modules/Desktop</code>, Windows va Linux ilovalari). Belgilar: <strong>[K]</strong> kodda bor (shu ishda), <strong>[F]</strong> manba bilan, <strong>[T]</strong> taxmin yoki sinalmagan. Oldingi tahlil: <code>04-XAVF-VA-QARSHILIKLAR.md</code> (bu hujjat uni to'ldiradi).</p>
+<p>Egasi talabi: <em>"Ilovani buzishni imkonsiz qilish kerak."</em> Asosiy tahdid: yig'ilgan OneID loginlari bilan ommaviy ovoz (firibgarlar va dasturchilar). Qoida: hamma narsa paneldan, standart ENG QATTIQ.</p>
+<h2 id="1-qisqa-xulosa-halol">1. Qisqa xulosa (halol)</h2>
+<ol>
+<li><strong>Ilovani buzib bo'lmaydigan qilish mumkin emas.</strong> Bu muhandislik kamchiligi emas, matematik va fizik fakt (§2 isbot). Kompyuter egasi (yoki uning kompyuterini boshqarayotgan firibgar) ilova kodini, xotirasini, OS yadrosini va kiritish qurilmalarini to'liq boshqaradi. Har qanday "o'zini tekshirish" kodi ham shu kompyuterda ishlaydi va o'chirib qo'yilishi yoki yolg'on javob berishga majburlanishi mumkin.</li>
+<li><strong>To'g'ri maqsad boshqa: ilovani buzish hujumchiga FOYDA bermasin.</strong> Ishonch ilovada emas, <strong>serverda va TPM ichida</strong>: kalitlar TPM'dan chiqmaydi, har ovoz TPM AK quote + DSK imzosi bilan, EK sertifikati ishlab chiqaruvchi zanjiriga bog'langan, VM/emulyator rad, klon aniqlanadi, telefon 2FA har ovozda, qurilma limiti (5/mavsum). Buzilgan ilova ham faqat <strong>o'sha bitta haqiqiy kompyuter</strong> nomidan va <strong>o'sha telefon tasdig'i bilan</strong> ishlay oladi.</li>
+<li>Bu ishda qo'shildi [K]: (a) ilova o'zi ko'rgan <strong>buzish signallarini</strong> (debugger, hook, injeksiya, RDP/masofaviy boshqaruv, avtomatlashtirish dasturi, sun'iy bosish, o'z faylining SHA-256 xeshi, kod imzosi) har heartbeat va har ovoz intentida <strong>TPM kaliti bilan imzolab</strong> yuboradi; (b) <strong>qarorni server</strong> qiladi: har signal uchun panel harakati (karantin / ovozni bloklash / belgi / e'tiborsiz), standart eng qattiq; (c) server <strong>ruxsat etilgan release xeshlari</strong> ro'yxati (panel "Versiyalar"); (d) <strong>server anomaliya qoidalari</strong> (heartbeat ritmi, tasdiq tezligi va bir xil ritm, bir IP'dan ko'p kompyuter, bir IP/ASN'dan to'lqin); (e) <strong>raqam moslash</strong>: ilova oynasida 2 xonali kod, telefonda 3 variantdan tanlanadi.</li>
+<li><strong>Qoldiq xavf</strong> (bartaraf etilmaydi): haqiqiy kompyuterlar fermasi + har biriga haqiqiy telefon + odam (yoki telefonni ham avtomatlashtirish); buzilgan ilova yolg'on "toza" signal yuborishi; RDP'ni yashiradigan masofaviy boshqaruv (apparat KVM, HDMI+USB); imzo kaliti/supply chain. Bularning narxi signallar bilan oshadi, lekin nolga tushmaydi (§5).</li>
+</ol>
+<h2 id="2-nega-mutlaq-himoya-imkonsiz-isbot">2. Nega mutlaq himoya imkonsiz (isbot)</h2>
+<p><strong>Tasdiq 1 (Kerckhoffs / "oq quti" modeli).</strong> Hujumchi o'z kompyuterida ilovaning bajariladigan faylini o'qiy oladi. Shuning uchun ilovadagi har qanday maxfiy qiymat (kalit, algoritm, tekshiruv) unga ma'lum. Ilovada saqlangan maxfiy narsaga tayanadigan himoya <strong>0 xavfsizlik</strong> beradi. Shu sababli bizning protokolda ilovada hech qanday sir yo'q: yagona maxfiy narsa TPM ichidagi kalitlar (eksport qilinmaydi). [K: CRYPTO.md §11]</p>
+<p><strong>Tasdiq 2 (o'zini tekshirish muammosi).</strong> Ilova <code>f(o'zim) = "toza"</code> deb tekshirsin. Hujumchi bajariladigan kodni o'zgartira oladi: u <code>f</code> ni har doim <code>"toza"</code> qaytaradigan <code>f'</code> bilan almashtiradi (patch, hook, debugger orqali registrni o'zgartirish yoki tekshiruvni chetlab o'tish). <code>f'</code> ni aniqlash uchun <code>g</code> kerak, <code>g</code> ni ham o'sha hujumchi o'zgartiradi, va hokazo: cheksiz regress. Yagona chiqish yo'li tekshiruvchi <strong>hujumchi nazoratidan tashqarida</strong> bo'lishi: bu bizda <strong>TPM</strong> (alohida chip/firmware, kalitni chiqarmaydi) va <strong>server</strong>. Shuning uchun ilova signallari faqat <strong>maslahat</strong> (narxni oshiradi), qaror serverda.</p>
+<p><strong>Tasdiq 3 (protokolni qayta yozish).</strong> Server ilova bilan faqat tarmoq orqali gaplashadi. Server ko'radigan narsa: baytlar. Agar hujumchi to'g'ri baytlarni (to'g'ri imzo bilan) yubora olsa, server "rasmiy ilova" bilan "o'z mijozini" farqlay olmaydi. Imzo uchun TPM kerak: o'z mijozi ham <strong>o'sha TPM'dan</strong> imzo so'raydi. Demak protokolni teskari muhandislik qilish <strong>apparatni almashtirmaydi</strong>: har bir haqiqiy TPM = bitta registr qatori = 5 ovoz/mavsum + har ovozga telefon tasdig'i.</p>
+<p><strong>Tasdiq 4 (kiritish).</strong> Ovoz tugmasini kim bosganini OS kiritish stekidan bilamiz. Lekin yadro drayveri yoki apparat (USB HID emulyator, Arduino, KVM) kiritishni "haqiqiy klaviatura/sichqoncha" sifatida beradi; user-mode ilova buni farqlay olmaydi [F: learn.microsoft.com, <code>INPUT_MESSAGE_ORIGIN_ID</code>]. Shuning uchun "odam bosdimi" savoliga ilova to'liq javob bera olmaydi; javobni <strong>ikkinchi, mustaqil qurilma</strong> (telefon) beradi.</p>
+<p>Xulosa: "imkonsiz qilish" o'rniga <strong>"foydasiz va qimmat qilish"</strong> strategiyasi tanlandi. Bu xalqaro amaliyot: anti-cheat (Vanguard, EAC) ham 2025 dan TPM + Secure Boot ga o'tdi, chunki user-mode tekshiruvlar yetarli emas [F: hothardware.com/news/cod-black-ops-7-battlefield-6-require-tpm-20-secure-boot].</p>
+<h2 id="3-himoya-qatlamlari-kim-nimaga-kafolat-beradi">3. Himoya qatlamlari (kim nimaga kafolat beradi)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qatlam</th>
+<th>Kafolat</th>
+<th>Buzilgan ilova bilan nima o'zgaradi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TPM EK zanjiri (ishlab chiqaruvchi CA, panel allowlist)</td>
+<td>haqiqiy TPM chipi</td>
+<td>hech narsa: soxta TPM zanjirni o'tmaydi</td>
+</tr>
+<tr>
+<td>AK (restricted, TPM'da) + DSK (AK tomonidan Certify)</td>
+<td>kalit shu TPM ichida</td>
+<td>hech narsa: kalit chiqmaydi, imzo faqat shu kompyuterda</td>
+</tr>
+<tr>
+<td>Har ovoz: AK quote (PCR 0-7) + DSK imzo + offer <code>n</code></td>
+<td>ovoz shu TPM'dan, shu daqiqada, shu offer uchun</td>
+<td>hech narsa: boshqa joyda imzolab bo'lmaydi</td>
+</tr>
+<tr>
+<td>VM/emulyator, bulut ASN, klon (<code>fp_hard</code>), drift</td>
+<td>virtual va klon kompyuter rad</td>
+<td>VM belgilarini yashirish mumkin, lekin vTPM zanjiri o'tmaydi</td>
+</tr>
+<tr>
+<td>Qurilma limiti 5/mavsum, 1 kompyuter/hisob</td>
+<td>1 apparat = ko'pi bilan 5 ovoz</td>
+<td>hech narsa</td>
+</tr>
+<tr>
+<td>Telefon 2FA + <strong>raqam moslash</strong> [K]</td>
+<td>profilga ulangan telefon egasi har ovozni ko'radi</td>
+<td>bot ikkinchi qurilmani ham avtomatlashtirishi shart</td>
+</tr>
+<tr>
+<td>Buzish signallari [K]</td>
+<td>debugger, hook, RDP, avtomatlashtirish, sun'iy bosish, noma'lum binar</td>
+<td>rasmiy ilova ushlaydi; buzilgan ilova yolg'on "toza" deyishi mumkin (§5)</td>
+</tr>
+<tr>
+<td>Server anomaliyalari [K]</td>
+<td>bot ritmi, juda tez tasdiq, bir IP'dan ferma</td>
+<td>ilova bilan bog'liq emas: server o'zi o'lchaydi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-hujum-ssenariylari-jadvali">4. Hujum ssenariylari jadvali</h2>
+<p>Baho: <strong>Y</strong> = yopiladi, <strong>Q</strong> = qisman (narx oshadi), <strong>B</strong> = bartaraf etilmaydi (qoldiq xavf). "Signal" ustunidagi nomlar <code>desktop.tamper.&lt;signal&gt;</code> panel kalitlari.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Hujum</th>
+<th>Nimaga erishadi</th>
+<th>Qanday to'xtatiladi</th>
+<th>Signal / panel</th>
+<th>Baho</th>
+<th>Qoldiq xavf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Patch qilingan ilova</strong> (tekshiruvlarni o'chirgan)</td>
+<td>rasmiy ilova o'rniga o'z kodi</td>
+<td>server xeshni tekshiradi: <code>bin_sha256</code> ruxsat ro'yxatida bo'lmasa <code>bin_unknown</code>; Windows'da Authenticode imzosi buziladi -&gt; <code>code_sig</code>; kalitlar baribir TPM'da</td>
+<td><code>bin_unknown</code>, <code>code_sig</code> -&gt; block_vote</td>
+<td><strong>Q</strong></td>
+<td>patch xeshni ham yolg'on yuborsa (rasmiy xeshni nusxalasa) server bilmaydi; lekin u faqat shu bitta TPM nomidan ishlaydi (5 ovoz) va telefon tasdig'i kerak</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Debugger / hook / DLL injeksiya</strong></td>
+<td>ilova xotirasini o'zgartirish, tasdiq oynasini chetlab o'tish</td>
+<td>Windows: <code>IsDebuggerPresent</code>, <code>CheckRemoteDebuggerPresent</code>, <code>NtQueryInformationProcess</code> (DebugPort/Flags/ObjectHandle), muhim API'larda inline hook naqshi, begona modullar (<code>EnumProcessModules</code>), AppInit_DLLs; Linux: <code>TracerPid</code>, <code>LD_PRELOAD</code>/<code>LD_AUDIT</code>/<code>ld.so.preload</code>, <code>/proc/self/maps</code> begona <code>.so</code>, <code>PR_SET_DUMPABLE=0</code></td>
+<td><code>debugger</code>, <code>hook</code> -&gt; <strong>quarantine</strong>; <code>preload</code>, <code>injected_module</code> -&gt; block_vote</td>
+<td><strong>Q</strong></td>
+<td>yadro darajasidagi debugger yoki tekshiruvni avval o'chirgan hook ko'rinmaydi</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Ilovani VM'da</strong> ishga tushirish</td>
+<td>ko'p "kompyuter" bitta apparatda</td>
+<td>vTPM (Hyper-V, VMware, QEMU, bulut) EK zanjiri allowlist'da yo'q -&gt; <code>tpm_untrusted</code>; CPUID/SMBIOS -&gt; <code>vm_detected</code></td>
+<td><code>desktop.vm.policy = reject</code></td>
+<td><strong>Y</strong></td>
+<td>fizik TPM'ni VM'ga passthrough: baribir 1 TPM = 1 qurilma</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>TPM emulyatori</strong> (swtpm, IBM sim)</td>
+<td>soxta TPM bilan cheksiz qurilma</td>
+<td>EK sertifikati ishlab chiqaruvchi CA'ga zanjirlanmaydi (<code>IBM</code>/<code>MSFT</code> ro'yxatda yo'q)</td>
+<td><code>desktop.ek.roots</code>, <code>desktop.ek.manufacturers</code></td>
+<td><strong>Y</strong></td>
+<td>allowlist xatosi (operatsion xavf)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Tasdiqni avtomatlashtirish</strong> (bot tugmani bosadi)</td>
+<td>odamsiz ovoz</td>
+<td>Windows: tasdiq tugmasida <code>GetCurrentInputMessageSource</code> (<code>IMO_INJECTED</code>, kirish xabarisiz <code>BM_CLICK</code>/UI Automation) [F]; avtomatlashtirish dasturlari ro'yxati; server: tasdiq juda tez (<code>&lt; 1.5 s</code>), bir xil ritm; <strong>raqam moslash</strong> telefonda</td>
+<td><code>injected_input</code>, <code>automation_tool</code>, <code>vote_speed</code>, <code>vote_rhythm</code> -&gt; block_vote; <code>desktop.vote.match_code = required</code></td>
+<td><strong>Q</strong></td>
+<td>yadro/apparat kiritish emulyatori <code>IMO_HARDWARE</code> ko'rinadi; telefon ham avtomatlashtirilsa (ferma) - narx yuqori</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Bitta haqiqiy kompyuterda ko'p hisob</strong></td>
+<td>bitta apparatdan ko'p ovoz</td>
+<td>5 ovoz/qurilma/mavsum (<code>DeviceGuard</code>), 5 hisob/kompyuter (<code>desktop.pair.max_accounts_per_device</code>)</td>
+<td>mavjud limitlar</td>
+<td><strong>Y</strong></td>
+<td>5 ovozgacha (oila uchun ataylab)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>RDP / masofaviy boshqaruv</strong> (boshqa odam kompyuteri)</td>
+<td>birovning kompyuteridan ovoz</td>
+<td><code>SM_REMOTESESSION</code>/<code>SM_REMOTECONTROL</code>; SSH, X11 forwarding, XRDP; TeamViewer/AnyDesk/RustDesk/VNC jarayonlari; telefon tasdig'i + raqam moslash</td>
+<td><code>remote_session</code>, <code>remote_control</code> -&gt; block_vote</td>
+<td><strong>Q</strong></td>
+<td>jarayon nomini o'zgartirgan yoki apparat KVM (HDMI+USB) bilan boshqarish ko'rinmaydi</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Ko'p haqiqiy kompyuter (ferma)</strong></td>
+<td>har biri 5 ovoz</td>
+<td>bir IP'dan &gt; 10 kompyuter/soat (<code>ip_crowd</code>), &gt; 5 intent/daq (<code>ip_burst</code>), ASN to'lqini (<code>asn_burst</code>), heartbeat ritmi (<code>hb_rhythm</code>), bulut ASN rad, ro'yxat tezligi limitlari (IP/ASN/EK)</td>
+<td><code>ip_crowd</code>, <code>ip_burst</code>, <code>asn_burst</code> -&gt; block_vote</td>
+<td><strong>B/Q</strong></td>
+<td>turli IP'lar (mobil proksi) va har kompyuterga haqiqiy telefon bilan ferma iqtisodiy jihatdan qimmat, lekin imkonsiz emas: <strong>asosiy qoldiq xavf</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Tarmoq MITM / proksi</strong></td>
+<td>trafikni o'qish/o'zgartirish</td>
+<td>TLS 1.3 + SPKI pinlar (build + imzolangan config); hujjatlar Ed25519 bilan, so'rovlar DSK bilan imzolangan</td>
+<td>-</td>
+<td><strong>Y</strong></td>
+<td>o'z kompyuterida root CA qo'shish pinni o'tmaydi (ilova ulanmaydi)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Eski (zaif) versiya</strong></td>
+<td>tuzatilgan zaiflikdan foydalanish</td>
+<td>versiya siyosati (<code>min_version</code>, <code>blocked_versions</code>, <code>force_update</code>), release xeshi faqat o'z versiyasi uchun</td>
+<td><code>bin_unknown</code>, <code>app_version_blocked</code></td>
+<td><strong>Y</strong></td>
+<td>-</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Protokolni teskari muhandislik qilib o'z mijozini yozish</strong></td>
+<td>rasmiy ilovasiz ishlash</td>
+<td>imzo uchun baribir TPM kerak (Tasdiq 3); <code>tamper</code> hisoboti yo'q -&gt; <code>report_missing</code>; qat'iy taymerli heartbeat -&gt; <code>hb_rhythm</code>; xesh/imzo yolg'on bo'lishi kerak</td>
+<td><code>report_missing</code>, <code>hb_rhythm</code> -&gt; block_vote</td>
+<td><strong>Q</strong></td>
+<td>rasmiy ilova xatti-harakatini to'liq nusxalagan mijoz signallarni chetlab o'tadi; TPM + telefon chegarasi qoladi</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Kalitni xotiradan o'g'irlash</strong></td>
+<td>imzoni boshqa joyda qilish</td>
+<td>kalitlar TPM'da, eksport qilinmaydi (AK restricted, <code>fixedTPM</code>); ilova xotirasida maxfiy qiymat yo'q; Linux <code>PR_SET_DUMPABLE=0</code></td>
+<td>-</td>
+<td><strong>Y</strong></td>
+<td>TPM'ning o'zidagi zaiflik (fTPM side-channel, faulTPM [F: arxiv.org/abs/2304.14717]) - laboratoriya hujumi, 1 kompyuter</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Mahalliy portga boshqa sayt/jarayon ulanishi</strong></td>
+<td>juftlash kodini o'g'irlash, soxta taklif</td>
+<td>Origin/Host allowlist; mahalliy kanal faqat qulaylik, isbot emas; har amal ilova oynasida tasdiqlanadi va server imzosi bilan</td>
+<td>LOCAL-PORT.md</td>
+<td><strong>Y</strong></td>
+<td>boshqa mahalliy jarayon (zararli dastur) foydalanuvchini aldashi mumkin -&gt; telefon tasdig'i</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>O'rnatgichni soxtalashtirish / supply chain</strong></td>
+<td>zararli ilova tarqatish</td>
+<td>rasmiy host (<code>desktop.download.host</code>), EV Authenticode, GPG (deb/rpm), <code>sha256</code> manifestda; soxta ilova server kalitisiz ro'yxatdan o'tmaydi; noma'lum xesh -&gt; <code>bin_unknown</code></td>
+<td><code>bin_unknown</code>, <code>code_sig</code></td>
+<td><strong>Q</strong></td>
+<td>build serveri yoki imzo kaliti buzilsa: eng og'ir ssenariy (jarayon bilan: HSM, ikki kishilik tasdiq, reproduktiv build, SBOM)</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Yangilanish kanalini buzish</strong></td>
+<td>zararli yangilanish</td>
+<td>release manifest alohida Ed25519 kaliti (<code>dk-rel</code>, offline), monoton versiya, <code>sha256</code> + Authenticode/GPG tekshiruvi, faqat rasmiy host</td>
+<td>E26</td>
+<td><strong>Q</strong></td>
+<td><code>dk-rel</code> kaliti o'g'irlansa (HSM, offline saqlash)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-qoldiq-xavf-halol-royxat">5. Qoldiq xavf (halol ro'yxat)</h2>
+<ol>
+<li><strong>Buzilgan ilova yolg'on "toza" hisobot yuborishi.</strong> Signal hisoboti TPM kaliti bilan imzolangan, lekin uning <strong>mazmunini</strong> ilova yozadi. Mutaxassis rasmiy xeshni nusxalab, signallarni o'chirib yuborishi mumkin (Tasdiq 2). Natija: bitta haqiqiy kompyuter, 5 ovoz, har biriga telefon tasdig'i va raqam moslash. Ommaviy hujum uchun baribir ko'p apparat + ko'p telefon kerak.</li>
+<li><strong>Haqiqiy kompyuter fermasi</strong> (ssenariy 8): asosiy iqtisodiy chegara. Taxminiy narx [T]: 100 000 ovoz = 20 000 TPM'li kompyuter + 20 000 ulangan telefon (yoki telefon avtomatlashtirish) + turli IP'lar. Server qoidalari (bir IP, ritm, tezlik) arzon fermani ushlaydi; qimmat fermani faqat telefon tomoni (mobil ilova attestatsiyasi, <code>ob-docs</code> mobil hujjatlari) va OneID tomonidagi signallar ushlaydi.</li>
+<li><strong>Apparat darajasidagi kiritish va masofaviy boshqaruv</strong> (KVM, HDMI capture + USB HID): user-mode ilovaga ko'rinmaydi.</li>
+<li><strong>TPM zaifliklari</strong> (fTPM side-channel): laboratoriya hujumi, ommaviy emas.</li>
+<li><strong>Imzo kalitlari va supply chain</strong> (14, 15): texnik emas, jarayon bilan kamaytiriladi.</li>
+<li><strong>Yolg'on ijobiy</strong> (halol xarajat): screen reader / UI Automation bilan ishlaydigan nogironligi bor foydalanuvchi <code>injected_input</code> oladi; AutoHotkey ishlatadigan foydalanuvchi uni yopishi kerak; antivirus DLL'lari <code>mods</code> da ko'rinadi (panel <code>desktop.tamper.modules_allowed</code> ga qo'shiladi); umumiy NAT (maktab, ofis, operator CGNAT) ortidagi ko'p kompyuter <code>ip_crowd</code> oladi. Barchasi paneldan yumshatiladi (superadmin + audit).</li>
+</ol>
+<h2 id="6-inson-tasdigi-nega-raqam-moslash">6. Inson tasdig'i: nega raqam moslash</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Botga qarshi</th>
+<th>Qulaylik</th>
+<th>Qaror</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tugmalarni tasodifiy joylashtirish / tartib</td>
+<td>past: skrinshot + OCR yoki accessibility daraxti bilan topiladi</td>
+<td>yomonlashadi (nogironligi bor foydalanuvchilar uchun ayniqsa)</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Ilovada kod terish (CAPTCHA kabi)</td>
+<td>o'rtacha: OCR</td>
+<td>sekin, xatoga moyil</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td><strong>Raqam moslash</strong> (ilova 2 xonali kod ko'rsatadi, telefon 3 variant beradi)</td>
+<td><strong>yuqori</strong>: botdan ikki mustaqil qurilmani (kompyuter oynasi + telefon ilovasi) birga avtomatlashtirishni talab qiladi; telefon tasdig'i allaqachon bor</td>
+<td>+~2 soniya, bitta bosish</td>
+<td><strong>tanlandi</strong> (<code>desktop.vote.match_code = required</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Asos: Microsoft Authenticator'da 2023-05-08 dan majburiy (MFA fatigue / push-bombing'ga qarshi) [F: bleepingcomputer.com/news/microsoft/microsoft-enforces-number-matching-to-fight-mfa-fatigue-attacks/]; Okta "number challenge". Cheklov: bu kelishib ishlaydigan hisob egasini (hisobini sotgan odam) to'xtatmaydi, faqat "ko'r-ko'rona tasdiqlash" va bir qurilmali botni to'xtatadi. Kod saytga berilmaydi, jurnalga yozilmaydi; noto'g'ri tanlov = tasdiq rad, offer bekor, <code>match_fail</code> (bitta urinish).</p>
+<h2 id="7-ilgor-platforma-variantlari-tadqiqot-manba-bilan">7. Ilg'or platforma variantlari (tadqiqot, manba bilan)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Nima beradi</th>
+<th>Talab / mavjudligi</th>
+<th>Mustaqil server tekshira oladimi</th>
+<th>Tavsiya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>VBS enclave</strong> (Windows 11 24H2+, build 26100.2314+)</td>
+<td>jarayon ichida gipervizor bilan ajratilgan anklav: kalit va kod hatto admin'dan himoyalangan; <code>EnclaveGetAttestationReport</code></td>
+<td>VBS/HVCI yoqilgan; anklav DLL C/C++ (MSVC <code>/ENCLAVE</code>), <strong>Trusted Signing "VBS Enclave" profili bilan imzolanishi shart</strong>; Public Trust faqat AQSh, Kanada, EI, UK, Avstraliya, Yangi Zelandiya, Yaponiya, Koreya, Singapur, Shveytsariya, Norvegiya, Isroil tashkilotlariga - <strong>O'zbekiston yo'q</strong>; Windows 10 da yo'q [F: learn.microsoft.com/windows/win32/trusted-execution/vbs-enclaves, learn.microsoft.com/azure/artifact-signing/quickstart]</td>
+<td>hisobotni amalda Microsoft Azure Attestation (MAA) tekshiradi (JWT) [F: learn.microsoft.com/azure/attestation/virtualization-based-security-protocol]; o'zimiz to'g'ridan-to'g'ri tekshirish hujjatlanmagan</td>
+<td><strong>hozir amaliy emas</strong> (imzo geografiyasi). Anklav ham foydalanuvchi niyatini isbotlamaydi (bot UI'ni boshqaraveradi). Hamkor yuridik shaxs orqali imzo imkoni paydo bo'lsa qayta ko'rib chiqiladi</td>
+</tr>
+<tr>
+<td><strong>Device Health Attestation (DHA)</strong></td>
+<td>Secure Boot, BitLocker, ELAM, kod yaxlitligi hisoboti</td>
+<td>faqat MDM (Intune/OMA-DM) orqali; Intune 2027 ga qadar MAA ga o'tmoqda [F: learn.microsoft.com/windows/client-management/mdm/healthattestation-csp]</td>
+<td>yo'q (per-user ilova chaqira olmaydi)</td>
+<td><strong>amaliy emas</strong></td>
+</tr>
+<tr>
+<td><strong>MAA TPM attestatsiyasi</strong> (Intune'siz)</td>
+<td>o'z siyosatimiz bilan TCG log + quote tekshiruvi, JWT</td>
+<td>Microsoft bulutidagi AIK sertifikati kerak; ba'zi Intel PTT/Pluton kompyuterlarida AIK olishda xatolar qayd etilgan [F: learn.microsoft.com/azure/attestation/tpm-attestation-concepts]</td>
+<td>ha (MAA orqali)</td>
+<td><strong>pilot</strong> (Azure bog'liqligi, ma'lumotlar joylashuvi)</td>
+</tr>
+<tr>
+<td><strong>O'z WBCL (o'lchangan yuklash jurnali) tahlilimiz</strong></td>
+<td><code>Tbsi_Get_TCG_Log</code> + mavjud AK quote PCR 0-7 <strong>va 11-14</strong>; serverda jurnalni PCR'larga qayta hisoblab Secure Boot, test-signing, kernel debug, HVCI, yuklangan drayverlar holatini <strong>kriptografik</strong> olish</td>
+<td>Windows 10/11; ochiq parser: Google <code>go-attestation</code> (<code>ParseWinEvents</code>, <code>ParseSecurebootState</code>) [F: pkg.go.dev/github.com/google/go-attestation/attest]; standart foydalanuvchi huquqi bilan o'qilishi [T] sinash kerak</td>
+<td><strong>ha, to'liq o'zimiz</strong></td>
+<td><strong>tavsiya: keyingi bosqich (v1.1)</strong>. Ilova runtime'ini emas, yuklashni isbotlaydi, lekin test-signing/kernel debug/self-signed drayver (kiritish emulyatori) ni ko'rsatadi</td>
+</tr>
+<tr>
+<td><strong>Smart App Control</strong></td>
+<td>Microsoft boshqaradigan App Control: imzosiz kodni bloklaydi</td>
+<td>Windows 11 22H2+ toza o'rnatish (2026 buildlarida qayta yoqish haqida xabarlar [T]); holat <code>HKLM\...\CI\Policy\VerifiedAndReputablePolicyState</code> (hujjatlanmagan) [F: learn.microsoft.com/windows/security/application-security/application-control/smart-app-control]</td>
+<td>yo'q (o'zi haqida ilova aytadi)</td>
+<td><strong>mos bo'lish</strong>: har bir PE faylni imzolash (SAC yoqilgan kompyuterda imzosiz ilova ishlamaydi). Holati past vaznli signal bo'lishi mumkin (v1 da yo'q)</td>
+</tr>
+<tr>
+<td><strong>WDAC / App Control for Business</strong></td>
+<td>qaysi kod ishlashi siyosati</td>
+<td>admin / MDM / GPO kerak</td>
+<td>yo'q</td>
+<td><strong>amaliy emas</strong> (iste'molchi kompyuteri). HVCI holati (<code>Win32_DeviceGuard</code>) faqat o'z-o'zidan hisobot; ishonchlisi WBCL dan</td>
+</tr>
+<tr>
+<td><strong>Linux IMA/EVM</strong> (PCR 10)</td>
+<td>bajarilgan fayllar o'lchovi, quote'da PCR 10</td>
+<td>o'lchov ro'yxati faqat root o'qiydi; distributivlarda standart siyosat yo'q (<code>ima_policy=tcb</code> yoki maxsus siyosat kerak); referens tekshiruvchi Keylime [F: kernel.org/doc/Documentation/ABI/testing/ima_policy, keylime.readthedocs.io]</td>
+<td>ha (PCR 10 + jurnal)</td>
+<td><strong>ommaviy foydalanuvchi uchun amaliy emas</strong>; ixtiyoriy "yuqori ishonch" pilot (root yordamchi xizmati bilan)</td>
+</tr>
+<tr>
+<td><strong>AppArmor / SELinux profili, Yama</strong></td>
+<td>ilovaning o'zini cheklaydi; <code>PR_SET_DUMPABLE=0</code> bir xil foydalanuvchi ptrace'ini yopadi [F: docs.kernel.org/admin-guide/LSM/Yama.html]</td>
+<td>Ubuntu <code>ptrace_scope=1</code>, Debian/Fedora 0</td>
+<td>yo'q</td>
+<td><code>PR_SET_DUMPABLE=0</code> qilindi [K]; profil gigiyena sifatida (egasiga qarshi foydasi past)</td>
+</tr>
+<tr>
+<td><strong>Authenticode EV / SmartScreen</strong></td>
+<td>nashriyotchi kimligi</td>
+<td>2024 dan EV SmartScreen'ni darhol "ishonchli" qilmaydi: obro' fayl xeshi bo'yicha to'planadi [F: learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation]; Trusted Signing Public Trust O'zbekistonda yo'q</td>
+<td>serverda: <code>desktop.tamper.signers</code> (leaf SHA-256) [K]</td>
+<td><strong>hozir</strong>: Trusted Root CA dan OV/EV sertifikat (vazirlik nomida, HSM), har PE va MSI imzolanadi, kam va barqaror relizlar</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-net-obfuskatsiya-qarori">8. .NET obfuskatsiya qarori</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>ConfuserEx (va forklari)</th>
+<th>Obfuscar (faqat nom o'zgartirish)</th>
+<th>Tijoriy (Dotfuscator, .NET Reactor, Eazfuscator)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Teskari muhandislikka qarshi</td>
+<td>ommaviy deobfuskator bor (de4dot-cex) [F: github.com/ViRb3/de4dot-cex]</td>
+<td>deyarli yo'q (dnSpy o'qiydi)</td>
+<td>kunlar-haftalar sekinlashtiradi</td>
+</tr>
+<tr>
+<td>Antivirus yolg'on ijobiysi</td>
+<td><strong>yuqori</strong>: zararli .NET dasturlari ko'p ishlatadi, generik/ML aniqlash [F: live.paloaltonetworks.com (VT generic ML)]</td>
+<td>past</td>
+<td>o'rtacha</td>
+</tr>
+<tr>
+<td>Davlat ilovasi obro'si</td>
+<td>xavfli</td>
+<td>neytral</td>
+<td>neytral, pullik</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Qaror: standart o'chiq (obfuskatsiyasiz).</strong> Asos: bizda ilovada sir yo'q (Tasdiq 1), shuning uchun obfuskatsiya himoya qiladigan narsa yo'q; u faqat AV yolg'on ijobiysini va SmartScreen/SAC muammosini oshiradi. Agar egasi baribir xohlasa: faqat tijoriy vosita, faqat nom o'zgartirish + satr shifrlash, packer/anti-debug yo'q, har build VirusTotal va Defender'da sinaladi. Bu <code>windows/README.md</code> da hujjatlangan; build skriptida yoqish kaliti yo'q.</p>
+<h2 id="9-panel-sozlamalari-yangi-standart-eng-qattiq">9. Panel sozlamalari (yangi, standart = eng qattiq)</h2>
+<p>To'liq ro'yxat: <code>spec/PANEL-SETTINGS.md §14</code>, <code>spec/TAMPER.md §8</code>. Qisqacha:</p>
+<ul>
+<li><code>desktop.tamper.&lt;signal&gt;</code> (20 ta): <code>debugger</code>, <code>hook</code> = <strong>quarantine</strong>; qolganlari (<code>preload</code>, <code>remote_session</code>, <code>remote_control</code>, <code>automation_tool</code>, <code>injected_input</code>, <code>bin_location</code>, <code>report_missing</code>, <code>bin_unknown</code>, <code>code_sig</code>, <code>injected_module</code>, <code>unknown_flag</code>, <code>hb_rhythm</code>, <code>vote_speed</code>, <code>vote_rhythm</code>, <code>ip_crowd</code>, <code>ip_burst</code>, <code>asn_burst</code>, <code>match_fail</code>) = <strong>block_vote</strong>.</li>
+<li><code>desktop.tamper.block_hold</code> 3600 s; <code>desktop.tamper.signers</code> bo'sh (= hech bir Windows ilovasi o'tmaydi, EV sertifikat qo'shilishi shart); <code>desktop.tamper.dev_signing</code> = reject; <code>desktop.tamper.modules_allowed</code> bo'sh.</li>
+<li><code>desktop.anomaly.hb_window</code> 20, <code>.hb_min_jitter_ms</code> 150, <code>.min_confirm_ms</code> 1500, <code>.confirm_rhythm_ms</code> 150, <code>.ip_devices_hour</code> 10, <code>.ip_intents_min</code> 5, <code>.asn_intents_min</code> 600.</li>
+<li><code>desktop.vote.match_code</code> = required.</li>
+<li>Panel sahifalari: <code>/control/desktop/tamper</code> (signallar va harakatlar, hodisalar jurnali, filtrlar), "Versiyalar" -&gt; "Ruxsat etilgan ilova fayllari (SHA-256)" (qo'shish / bekor qilish, step-up, audit), kompyuter kartasida "Buzishdan himoya" (oxirgi hodisalar, ovoz blokini olib tashlash: sabab + step-up + audit).</li>
+</ul>
+<h2 id="10-egasi-qarorlari-kerak">10. Egasi qarorlari kerak</h2>
+<ol>
+<li><strong>RDP siyosati</strong>: standart <code>remote_session = block_vote</code> (masofaviy ishlaydigan halol foydalanuvchi ham ovoz bera olmaydi). Variant: <code>flag</code> (faqat jurnal). Tavsiya: block_vote qolsin.</li>
+<li><strong>Umumiy NAT</strong> (maktab, ofis, operator CGNAT): <code>ip_devices_hour = 10</code> CGNAT ortidagi foydalanuvchilarni bloklashi mumkin; ishga tushirishdan oldin pilot ma'lumoti bilan sozlash kerak. Shuningdek <code>asn_burst</code> hujumchi tomonidan "qo'shni" foydalanuvchilarni bloklash uchun ishlatilishi mumkin (DoS) - ASN ma'lumoti ulanmaguncha qoida ishlamaydi.</li>
+<li><strong>Obfuskatsiya</strong>: tavsiya - yo'q (§8).</li>
+<li><strong>VBS enclave</strong>: hozir yo'q (imzo geografiyasi); <strong>WBCL tahlili</strong> (PCR 11-14 + Secure Boot/test-signing/kernel debug) v1.1 ga rejalashtirilsinmi - tavsiya: ha.</li>
+<li><strong>Raqam moslash</strong> mobil ilova tomonida (INTEGRATION-PATCH P-2): mobil jamoa ishi; qo'llanmaguncha kompyuter ovozi telefon tasdig'idan o'tmaydi (fail-closed). Sinov davrida <code>off</code> qilish = yumshatish.</li>
+<li><strong>Kirish imkoniyati</strong> (screen reader): <code>injected_input</code> UI Automation bilan bosishni ham ushlaydi; nogironligi bor foydalanuvchilar uchun alternativ (masalan faqat telefon tasdig'i bilan) kerakmi.</li>
+<li><strong>Tijoriy imzo sertifikati</strong>: Trusted Root CA'dan vazirlik nomida OV/EV, HSM'da; leaf SHA-256 <code>desktop.tamper.signers</code> ga.</li>
+</ol>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Microsoft Learn: VBS enclaves (learn.microsoft.com/windows/win32/trusted-execution/vbs-enclaves), VBS attestation protocol (learn.microsoft.com/azure/attestation/virtualization-based-security-protocol), Artifact (Trusted) Signing quickstart (learn.microsoft.com/azure/artifact-signing/quickstart), TPM attestation (learn.microsoft.com/azure/attestation/tpm-attestation-concepts), HealthAttestation CSP (learn.microsoft.com/windows/client-management/mdm/healthattestation-csp), Smart App Control (learn.microsoft.com/windows/security/application-security/application-control/smart-app-control), SmartScreen reputation (learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation), <code>INPUT_MESSAGE_ORIGIN_ID</code> (learn.microsoft.com/windows/win32/api/winuser/ne-winuser-input_message_origin_id), <code>MSLLHOOKSTRUCT</code> (learn.microsoft.com/windows/win32/api/winuser/ns-winuser-msllhookstruct), measured boot logs (learn.microsoft.com/troubleshoot/windows-client/windows-security/decode-measured-boot-logs-to-track-pcr-changes).</li>
+<li>Google go-attestation (pkg.go.dev/github.com/google/go-attestation/attest), go-eventlog (github.com/google/go-eventlog).</li>
+<li>Linux: IMA policy ABI (kernel.org/doc/Documentation/ABI/testing/ima_policy), Yama (docs.kernel.org/admin-guide/LSM/Yama.html), RHEL kernel integrity (docs.redhat.com, RHEL 9 "Enhancing security with the kernel integrity subsystem"), Keylime runtime IMA (keylime.readthedocs.io).</li>
+<li>Akamai: VBS enclave zaifligi (akamai.com/blog/security-research/2025/aug/virtualized-insecurity-attackers-weaponize-vbs-enclaves).</li>
+<li>Number matching: BleepingComputer (2023), The Register (2023-05-09).</li>
+<li>ConfuserEx deobfuskatsiyasi: github.com/ViRb3/de4dot-cex.</li>
+<li>faulTPM: arxiv.org/abs/2304.14717.</li>
+</ul></main></body></html>

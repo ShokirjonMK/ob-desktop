@@ -1,0 +1,369 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reliz manifesti `dk-release-manifest-1` (server agentlari uchun format)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="reliz-manifesti-dk-release-manifest-1-server-agentlari-uchun-format">Reliz manifesti <code>dk-release-manifest-1</code> (server agentlari uchun format)</h1>
+<p>Sana: 2026-11-27. Holat: <strong>v1, normativ</strong> (shu papkadagi kod: <code>lib/manifest.mjs</code>, mustaqil tekshiruvchi <code>tools/check_manifest.py</code>, sxema <code>release-manifest.v1.schema.json</code>). Maqsad: K6 (13-SENIOR-PM-TAHLIL): reliz xeshlari panelga <strong>qo'lda emas</strong>, bitta imzolangan fayl orqali import qilinsin (xato xesh = hamma ovozi bloklanadi).</p>
+<h2 id="1-qisqa">1. Qisqa</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Narsa</th>
+<th>Qiymat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fayl</td>
+<td><code>release-manifest.v1.json</code>, <strong>OB-CJ1 kanonik JSON</strong> (spec CRYPTO §2.1), oxirida yangi qator yo'q</td>
+</tr>
+<tr>
+<td>Hujjat turi</td>
+<td><code>typ = "dk-release-manifest-1"</code></td>
+</tr>
+<tr>
+<td>Imzo</td>
+<td>Ed25519, <strong>dk-rel</strong> (offline release kaliti, CRYPTO §4), <code>sig = Ed25519(M("ob.dk.release.manifest.v1", manifest sig'siz))</code>, <code>M</code> = CRYPTO §2.4 (<code>label || 0x00 || OB-CJ1</code>)</td>
+</tr>
+<tr>
+<td>Kalit nomi (<code>kid</code>)</td>
+<td>prod: <code>dk-rel-&lt;YYYY&gt;</code> (zaxira <code>dk-rel-&lt;YYYY&gt;b</code>), dev: <code>dk-rel-dev-&lt;nom&gt;</code>; ikkalasi spec v1 <code>kid</code> naqshiga mos</td>
+</tr>
+<tr>
+<td>Bitta manifest</td>
+<td>bitta reliz, barcha platformalar (Windows MSI, Linux deb/rpm, macOS pkg)</td>
+</tr>
+<tr>
+<td>Kim yaratadi</td>
+<td><code>release/make-manifest.mjs</code> (dist papkalaridan), imzolaydi: oflayn marosim (RELEASE.md §4)</td>
+</tr>
+<tr>
+<td>Kim o'qiydi</td>
+<td>server: <code>php yii desktop:release:import</code> (§6); CI va odam: <code>release/verify-manifest.mjs</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Yorliq <code>ob.dk.release.manifest.v1</code> <strong>yangi</strong> (spec CRYPTO §2.4 jadvalidagi <code>ob.dk.release.v1</code> (bitta platformaning <code>release_doc</code>) bilan to'qnashmaydi: bir turdagi imzo boshqa tur sifatida ishlatilmaydi). Spec'ga kiritish taklifi: CRYPTO §2.4 jadvaliga bitta qator (orqaga mos, mavjud vektorlar o'zgarmaydi); bu ish doirasida spec fayllariga tegilmadi.</p>
+<h2 id="2-nega-alohida-manifest-mavjud-release_doc-dk-release-2-bilan-farqi">2. Nega alohida manifest (mavjud <code>release_doc</code> / <code>dk-release-2</code> bilan farqi)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hujjat</th>
+<th>Kim uchun</th>
+<th>Kim imzolaydi</th>
+<th>Nima beradi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dk-release-manifest-1</code> (shu)</td>
+<td><strong>server importi</strong> (panel jadvallari)</td>
+<td>dk-rel, oflayn, relizda bir marta</td>
+<td>barcha fayllar xeshi, o'rnatilgan binar xeshi, imzolovchi, build/git ma'lumoti</td>
+</tr>
+<tr>
+<td><code>release_doc</code> <code>dk-release-1</code> (spec PROTOCOL §4.3)</td>
+<td>ilova (<code>GET /version</code>)</td>
+<td>release kaliti</td>
+<td>bitta platforma siyosati</td>
+</tr>
+<tr>
+<td><code>dk-release-2</code> (CRYPTO-v2 §12.1)</td>
+<td>ilova avtomatik yangilanishi (<code>update/check</code>)</td>
+<td>v2 <code>rel</code> kaliti (oflayn, kcert bilan)</td>
+<td>bitta fayl uchun imzolangan yozuv</td>
+</tr>
+</tbody>
+</table></div>
+<p>Manifest ixtiyoriy ravishda har yozuv uchun tayyor <strong><code>dk-release-2</code></strong> hujjatlarini (<code>docs_v2</code>) va ularning <code>kc_v2</code> sertifikatini olib yuradi: shu marosimda imzolanadi, server ularni o'zgartirmay <code>update/check</code> javobida beradi (server oflayn <code>rel</code> kalitisiz yangi binar e'lon qila olmaydi: CRYPTO-v2 §12.1 maqsadi saqlanadi).</p>
+<h2 id="3-maydonlar">3. Maydonlar</h2>
+<h3 id="31-yuqori-daraja">3.1. Yuqori daraja</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Tur</th>
+<th>Majburiy</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>typ</code></td>
+<td>const</td>
+<td>ha</td>
+<td><code>dk-release-manifest-1</code></td>
+</tr>
+<tr>
+<td><code>kid</code></td>
+<td>string</td>
+<td>ha</td>
+<td>imzo kaliti (§1)</td>
+</tr>
+<tr>
+<td><code>env</code></td>
+<td><code>prod</code> | <code>dev</code></td>
+<td>ha</td>
+<td><code>kid</code> turi bilan teng bo'lishi SHART; prod server faqat <code>prod</code>, dev/staging server ikkalasini (sozlamaga qarab) qabul qiladi</td>
+</tr>
+<tr>
+<td><code>seq</code></td>
+<td>int &gt;= 1</td>
+<td>ha</td>
+<td><code>env</code> bo'yicha <strong>monoton</strong>: server oxirgi import qilinganidan kichik yoki tengini rad etadi (bayt-bayt bir xil fayl = idempotent, jim OK). Tavsiya: <code>YYYYMMDDNN</code></td>
+</tr>
+<tr>
+<td><code>release_id</code></td>
+<td>string</td>
+<td>ha</td>
+<td>odam o'qiydigan nom (<code>2026.12.01-1</code>)</td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>ts ms</td>
+<td>ha</td>
+<td>manifest yaratilgan vaqt</td>
+</tr>
+<tr>
+<td><code>git</code></td>
+<td><code>{commit, dirty, ref?}</code></td>
+<td>ha</td>
+<td><code>commit</code> 40 hex; <code>dirty = true</code> prod'da TAQIQ</td>
+</tr>
+<tr>
+<td><code>build_id</code></td>
+<td>string</td>
+<td>ha</td>
+<td>CI pipeline (<code>gl-123456</code>) yoki <code>local-&lt;ts&gt;</code></td>
+</tr>
+<tr>
+<td><code>entries</code></td>
+<td>massiv 1..64</td>
+<td>ha</td>
+<td>§3.2</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>massiv</td>
+<td>yo'q</td>
+<td><code>[{platform, version, reason}]</code>: import shu versiyalarni <code>blocked_versions</code> ga <strong>qo'shadi</strong> (orqaga qaytarish, RELEASE.md §8)</td>
+</tr>
+<tr>
+<td><code>notes</code></td>
+<td><code>{uz\|oz\|ru\|en\|kp: [qator...]}</code></td>
+<td>yo'q</td>
+<td>o'zgarishlar matni (siyosat qatorlariga ko'chiriladi)</td>
+</tr>
+<tr>
+<td><code>kc_v2</code></td>
+<td><code>dk-kcert-2</code></td>
+<td><code>docs_v2</code> bo'lsa ha</td>
+<td><code>docs_v2</code> ni imzolagan v2 <code>rel</code> kalitining sertifikati</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>b64u 86</td>
+<td>ha</td>
+<td>§1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-yozuv-entries">3.2. Yozuv (<code>entries[]</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Ma'nosi</th>
+<th>Serverda qayerga</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platform</code></td>
+<td><code>windows</code> | <code>linux</code> | <code>macos</code></td>
+<td>siyosat qatori <code>os</code></td>
+</tr>
+<tr>
+<td><code>arch</code></td>
+<td><code>x64</code> | <code>arm64</code></td>
+<td><code>arch</code></td>
+</tr>
+<tr>
+<td><code>os_family</code></td>
+<td><code>windows</code>, <code>debian</code> (.deb: Ubuntu/Debian/Kali), <code>rhel</code> (.rpm: RHEL/Rocky/Alma), <code>linux</code> (yalang binar), <code>macos</code></td>
+<td>ma'lumot</td>
+</tr>
+<tr>
+<td><code>distros</code></td>
+<td>siyosat qatorlari: Windows/macOS <code>["*"]</code>, .deb <code>["debian","kali","ubuntu"]</code>, .rpm <code>["rhel"]</code></td>
+<td><code>distro</code> (PROTOCOL §4.3)</td>
+</tr>
+<tr>
+<td><code>channel</code></td>
+<td><code>pilot</code> | <code>stable</code></td>
+<td><code>channel</code></td>
+</tr>
+<tr>
+<td><code>flavor</code></td>
+<td><code>prod</code> | <code>lan</code> | <code>local</code> (LAN/local = http bazali dev build, <strong>faqat <code>env = dev</code></strong>)</td>
+<td>prod serverda faqat <code>prod</code></td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>semver</td>
+<td><code>latest</code></td>
+</tr>
+<tr>
+<td><code>min_version</code></td>
+<td>semver yoki <code>null</code></td>
+<td><code>null</code> = o'zgartirmaydi; qiymat faqat <strong>oshiradi</strong> (import hech qachon pasaytirmaydi)</td>
+</tr>
+<tr>
+<td><code>recommended_version</code></td>
+<td>semver</td>
+<td>faqat oshiradi</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>msi</code>, <code>deb</code>, <code>rpm</code>, <code>bin</code>, <code>pkg</code>, <code>dmg</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>file</code>, <code>size</code>, <code>sha256</code></td>
+<td>foydalanuvchi yuklaydigan fayl</td>
+<td><code>url = https://&lt;desktop.download.host&gt;/&lt;yo'l&gt;/&lt;file&gt;</code>, <code>sha256</code>, <code>size</code></td>
+</tr>
+<tr>
+<td><code>bin_name</code>, <code>bin_sha256</code>, <code>bin_size</code></td>
+<td><strong>o'rnatilgan</strong> bajariladigan fayl (Windows <code>ObOvoz.exe</code>, Linux <code>/usr/bin/ob-companion</code>)</td>
+<td><code>desktop_release_bins (os, version, sha256)</code> = TAMPER <code>bin_unknown</code> tekshiruvi</td>
+</tr>
+<tr>
+<td><code>signer</code></td>
+<td><code>{type, value}</code>: <code>authenticode</code> = leaf sertifikat DER SHA-256 (64 hex, <code>desktop.tamper.signers</code> bilan bir xil), <code>gpg</code> = v4 barmoq izi (40 hex), <code>apple_team</code> = Team ID (10), <code>none</code> = imzosiz (<code>value = null</code>, faqat dev)</td>
+<td>§6.3</td>
+</tr>
+<tr>
+<td><code>built_at</code></td>
+<td>ts ms yoki <code>null</code></td>
+<td>ma'lumot</td>
+</tr>
+<tr>
+<td><code>docs_v2</code></td>
+<td>ixtiyoriy: har <code>distros</code> elementi uchun bitta <code>dk-release-2</code> (o'z <code>sig</code> i bilan)</td>
+<td><code>update/check</code> javobi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-sxemadan-tashqari-qoidalar-shart-libmanifestmjs-semanticerrors-toolscheck_manifestpy-rules">4. Sxemadan tashqari qoidalar (SHART; <code>lib/manifest.mjs semanticErrors</code>, <code>tools/check_manifest.py rules</code>)</h2>
+<ol>
+<li><code>kid</code> turi (prod/dev) = <code>env</code>.</li>
+<li><code>env = prod</code>: <code>git.dirty = false</code>; har yozuv <code>flavor = prod</code> va <code>signer.type != none</code>.</li>
+<li><code>platform</code> / <code>os_family</code> / <code>kind</code> / <code>distros</code> mosligi (yuqoridagi jadval); <code>signer.type</code> platformaga mos (Windows = authenticode, Linux = gpg, macOS = apple_team) yoki <code>none</code>.</li>
+<li><code>min_version &lt;= recommended_version &lt;= version</code> (<code>min_version</code> null bo'lmasa).</li>
+<li><code>(platform, arch, channel, flavor, kind)</code> va <code>file</code> takrorlanmaydi.</li>
+<li><code>blocked</code> dagi versiya shu manifestda chiqarilmaydi.</li>
+<li><code>docs_v2</code>: distrolar to'plami <code>distros</code> ga teng; har hujjat <code>platform, arch, channel, version, file, sha256, size</code> yozuvga teng, <code>signers</code> ichida yozuv imzolovchisi, kid prefiksi <code>env</code> ga mos (<code>ShokirjonMK</code> = prod, <code>MKdev</code> = dev), <code>kch == kch(kc_v2)</code>; <code>kc_v2.role = rel</code>.</li>
+</ol>
+<h2 id="5-tekshiruv-tartibi-server-va-verify-manifestmjs-birinchi-xato-bilan-toxtash-shart-emas-lekin-bitta-xato-import-yoq">5. Tekshiruv tartibi (server va <code>verify-manifest.mjs</code>, birinchi xato bilan to'xtash shart emas, lekin bitta xato = import yo'q)</h2>
+<ol>
+<li>Fayl &lt;= 1 MiB; <strong>qat'iy parse</strong> (takror kalit, float, <code>-0</code>, butun son oralig'i: CRYPTO §2.1; PHP'da <code>json_decode</code> dan <strong>oldin</strong> profil tekshiruvi, CRYPTO §2.2).</li>
+<li><code>OB-CJ1(parse(fayl)) == fayl baytlari</code> (kanonik bo'lmagan fayl rad: bitta imzo = bitta bayt ketma-ketligi).</li>
+<li>JSON Schema (<code>release-manifest.v1.schema.json</code>) + §4.</li>
+<li><code>kid</code> serverda pinlangan release kalitlaridan biri va kalit <code>env</code> i manifest <code>env</code> iga teng; prod server <code>dev</code> kalitni umuman yuklamaydi (preflight FAIL).</li>
+<li>Ed25519 imzo (<code>M("ob.dk.release.manifest.v1", manifest sig'siz)</code>).</li>
+<li><code>seq</code> &gt; oxirgi import (<code>env</code> bo'yicha); teng <code>seq</code> faqat bayt-bayt bir xil faylda (idempotent).</li>
+<li><code>docs_v2</code> bo'lsa: <code>kc_v2</code> ROOT zanjiri (CRYPTO-v2 §3.4: kanal, ROOT pin, rol <code>rel</code>, muddat, KRL) va har hujjat imzosi.</li>
+<li>(ixtiyoriy, <code>--files</code>) server fayl omboridagi fayllar <code>size</code>/<code>sha256</code> ga mos.</li>
+</ol>
+<h2 id="6-server-buyrugi-desktopreleaseimport-asosiy-sessiya-uchun-spetsifikatsiya">6. Server buyrug'i <code>desktop:release:import</code> (asosiy sessiya uchun spetsifikatsiya)</h2>
+<h3 id="61-interfeys">6.1. Interfeys</h3>
+<pre><code>php yii desktop:release:import &lt;manifest-fayl&gt;
+    [--dry-run]                 # hech narsa yozmaydi, rejani chiqaradi (standart: yo'q)
+    [--channel-only=pilot]      # faqat shu kanal yozuvlari
+    [--apply-min]               # entries[].min_version ni ham qo'llash (standart: faqat latest/recommended/bins)
+    [--add-signers]             # yangi imzolovchini desktop.tamper.signers ga qo'shish (loosen: superadmin + step-up)
+    [--create-rows]             # yo'q siyosat qatorini yaratish (yangi platforma ochiladi = loosen: superadmin)
+    [--files=&lt;dir&gt;]             # fayllarni xesh bo'yicha qayta tekshirish (5.8)
+    [--actor=&lt;admin login&gt;]     # audit uchun (CLI'da majburiy)
+</code></pre>
+<p>Chiqish kodlari: <code>0</code> import qilindi (yoki idempotent), <code>1</code> tekshiruv xatosi (hech narsa yozilmagan), <code>2</code> noto'g'ri argument, <code>3</code> <code>seq</code> eski, <code>4</code> yozishda xato (tranzaksiya qaytarildi).</p>
+<h3 id="62-nima-yoziladi-bitta-tranzaksiyada">6.2. Nima yoziladi (bitta tranzaksiyada)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Jadval / sozlama</th>
+<th>Amal</th>
+<th>Yo'nalish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop_release_manifests</code> (yangi)</td>
+<td><code>id, env, seq, release_id, kid, sha256 (fayl), git_commit, build_id, created_at, imported_at, imported_by, raw (fayl baytlari)</code></td>
+<td>jurnal; <code>UNIQUE(env, seq)</code></td>
+</tr>
+<tr>
+<td><code>desktop_release_bins</code></td>
+<td>har yozuv: <code>(os = platform, version, sha256 = bin_sha256, arch, flavor, manifest_id)</code> qo'shiladi (bor bo'lsa o'zgarishsiz)</td>
+<td>qo'shish = yumshatish emas (PANEL-SETTINGS §14)</td>
+</tr>
+<tr>
+<td><code>desktop_versions</code> (siyosat qatorlari, PROTOCOL §4.3)</td>
+<td>har yozuv va har <code>distros</code> elementi uchun qator <code>(os, arch, channel, distro)</code>: <code>latest = version</code>, <code>url</code>, <code>sha256</code>, <code>size</code>, <code>published_at = created_at</code>, <code>notes</code>; <code>recommended_version = max(eski, yangi)</code>; <code>--apply-min</code> bilan <code>min_version = max(eski, yangi)</code>; <code>force_update</code> o'zgarmaydi</td>
+<td>faqat qattiqlashadi yoki <code>latest</code> yangilanadi; qator yo'q bo'lsa <strong>yaratiladi</strong> (bu yumshatish: yangi platforma ochiladi, shuning uchun yangi qator yaratish uchun <code>--create-rows</code> + superadmin)</td>
+</tr>
+<tr>
+<td><code>blocked_versions</code></td>
+<td><code>blocked[]</code> qo'shiladi</td>
+<td>qattiqlashtirish</td>
+</tr>
+<tr>
+<td><code>desktop.tamper.signers</code></td>
+<td>imzolovchi ro'yxatda bo'lmasa: <strong>ogohlantirish</strong> (standart) yoki <code>--add-signers</code> bilan qo'shish</td>
+<td>qo'shish = loosen (superadmin + step-up + kritik audit)</td>
+</tr>
+<tr>
+<td><code>desktop_release_docs_v2</code> (yangi)</td>
+<td><code>docs_v2</code> va <code>kc_v2</code> o'zgarishsiz saqlanadi (<code>update/check</code> javobi uchun)</td>
+<td></td>
+</tr>
+<tr>
+<td>audit</td>
+<td><code>desktop.release.import</code> (kritik), rejaning to'liq farqi</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Hech qachon: <code>min_version</code> yoki <code>recommended_version</code> ni pasaytirish, <code>blocked_versions</code> dan olib tashlash, <code>desktop_release_bins</code> qatorini o'chirish (bekor qilish alohida panel amali), <code>flavor != prod</code> yozuvni prod serverga yozish.</p>
+<h3 id="63-dry-run-chiqishi-namuna">6.3. Dry-run chiqishi (namuna)</h3>
+<pre><code>manifest 2026.12.01-1 env=prod seq=2026120101 kid=dk-rel-2026 git=1a2b3c4d5e6f sha256=...
+  + bins     windows 1.1.0 ObOvoz.exe       9f86d0...  (yangi)
+  ~ policy   windows/x64/pilot/*            latest 1.0.1 -&gt; 1.1.0, recommended 1.0.1 -&gt; 1.1.0, min 1.0.0 (o'zgarmaydi)
+  ! signer   authenticode 31db9c... desktop.tamper.signers da yo'q (--add-signers yoki panel)
+  + blocked  windows 1.0.0 &quot;CVE-...&quot;
+OK: 4 amal (dry-run, hech narsa yozilmadi)
+</code></pre>
+<h3 id="64-release-kalitlarini-pinlash">6.4. Release kalitlarini pinlash</h3>
+<p>Standart (kodda, <code>DesktopLimits</code> uslubida): prod <code>dk-rel-&lt;YYYY&gt;</code> va zaxira <code>dk-rel-&lt;YYYY&gt;b</code> ochiq kalitlari (32 bayt b64u). Panel kaliti taklifi: <code>desktop.release.manifest_keys</code> (list, <code>kid:public_raw_b64u:env</code>, loosen = <code>grow</code>: qo'shish superadmin + step-up + kritik audit; kodda yo'q dev kalit prod serverda <strong>umuman</strong> qabul qilinmaydi). Ochiq kalitlar repoda <code>release/keys/*.pub.json</code> (faqat ochiq kalit; maxfiysi hech qachon).</p>
+<h2 id="7-namuna">7. Namuna</h2>
+<p><code>release/examples/release-manifest.v1.example.json</code> (TEST kaliti <code>dk-rel-dev-test</code>, ochiq kaliti <code>examples/dk-rel-dev-test.pub.json</code>, seed = <code>SHA-256("ob-dk-rel-test|dk-rel-dev-test")</code>, <strong>prodda ishonilmasin</strong>). Tekshirish:</p>
+<pre><code>node desktop-app/release/verify-manifest.mjs desktop-app/release/examples/release-manifest.v1.example.json --pub desktop-app/release/examples/dk-rel-dev-test.pub.json
+python -I desktop-app/release/tools/check_manifest.py desktop-app/release/examples/release-manifest.v1.example.json --pub desktop-app/release/examples/dk-rel-dev-test.pub.json
+</code></pre>
+<p>PHP implementatsiyasi uchun minimal test to'plami: namuna fayl OK; <code>"seq":1</code> -&gt; <code>"seq":2</code> = <code>bad signature</code>; chiroyli (pretty) JSON = kanonik emas; takror kalit = parse xatosi; <code>env</code> almashtirilgan = kid/env xatosi. Hammasi <code>release/test/selftest.mjs</code> da bor.</p>
+<h2 id="8-ochiq-savollar">8. Ochiq savollar</h2>
+<ol>
+<li>v1 <code>GET /version</code> <code>release_doc</code> (<code>dk-release-1</code>) ham oflayn kalit bilan imzolanadi, lekin unda panelda o'zgaradigan <code>min_version</code>/<code>force</code> bor: server buni oflayn kalitisiz qayta imzolay olmaydi. Taklif: v1 <code>release_doc</code> ni ham shu marosimda har yozuv uchun yaratib manifestga qo'shish (<code>docs_v1</code>) yoki v1 da <code>/version</code> ni faqat ma'lumot sifatida qoldirish (majburiylik WS <code>update_required</code> va <code>426</code> bilan). Qaror: spec egasi.</li>
+<li>Yalang Linux binari (<code>ob-companion-linux-x86_64</code>) rasmiy tarqatiladimi? Hozir manifestga kirmaydi (<code>kind = bin</code> sxemada band).</li>
+<li>macOS: <code>macos/dist/&lt;pkg&gt;.meta.json</code> (versiya, binar xeshi, Team ID) Mac build skriptida yozilishi kerak (<code>macos/</code> kodiga bu ishda tegilmadi).</li>
+</ol></main></body></html>

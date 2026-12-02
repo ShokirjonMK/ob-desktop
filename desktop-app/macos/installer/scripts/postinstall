@@ -1,0 +1,21 @@
+#!/bin/bash
+# .pkg postinstall (root): ilovani konsol foydalanuvchisi nomidan ishga tushiradi. IDEMPOTENT (qayta o'rnatish/yangilash xavfsiz).
+# Login item'ni ilovaning o'zi yoqadi (SMAppService.mainApp.register(); alohida LaunchAgent YO'Q — App Attest faqat to'liq ilova
+# jarayonida, 09 §3 M8). Upgrade-in-place: Keychain'ga (device_id, Secure Enclave kalit blobi, App Attest keyId) TEGILMAYDI:
+# yangi nusxa o'sha holatni o'qiydi, qayta ro'yxat shart emas. Hech qachon o'rnatishni muvaffaqiyatsiz qilmaydi (exit 0).
+set -u
+APP="/Applications/ObOvoz.app"
+[ -d "$APP" ] || exit 0
+# karantin atributi (notarizatsiyalangan pkg'dan o'rnatilganda odatda yo'q)
+/usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+USER_NAME="$(/usr/bin/stat -f%Su /dev/console)"
+if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ] && [ "$USER_NAME" != "loginwindow" ] && USER_ID="$(/usr/bin/id -u "$USER_NAME" 2>/dev/null)"; then
+  # eski nusxa ishlayotgan bo'lsa yopiladi (yangilash), to'liq chiqquncha 5 s gacha kutiladi (aks holda `open` eski jarayonni faollashtiradi)
+  /bin/launchctl asuser "$USER_ID" /usr/bin/pkill -x ObOvoz 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    /usr/bin/pgrep -x ObOvoz >/dev/null 2>&1 || break
+    /bin/sleep 0.5
+  done
+  /bin/launchctl asuser "$USER_ID" /usr/bin/sudo -u "$USER_NAME" /usr/bin/open -g -a "$APP" || true
+fi
+exit 0

@@ -1,0 +1,129 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OB desktop ilovasi: yagona protokol spetsifikatsiyasi (v1)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="ob-desktop-ilovasi-yagona-protokol-spetsifikatsiyasi-v1">OB desktop ilovasi: yagona protokol spetsifikatsiyasi (v1)</h1>
+<p>Sana: 2026-11-26. Holat: <strong>v1 qoralama</strong> (normativ matn; PoC-A natijalari bilan [T] belgili joylar tasdiqlanadi). Kim uchun: Windows (C#), macOS (Swift), Linux (Rust) ilovalari jamoalari va server (<code>src/Modules/Desktop</code>, PHP; WebSocket gateway). Asos: <code>desktop-app/docs/00..08</code>, mavjud server kodi (<code>DeviceRegistry</code>, <code>VotePaths</code>, <code>DeviceAttestController</code>, <code>vote-kernel Canonical/Domain</code>). <code>desktop-app/crates/</code> dagi Rust qoralamasi ko'rib chiqildi; farq bo'lsa <strong>shu spetsifikatsiya ustun</strong>.</p>
+<h2 id="indeks">Indeks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fayl</th>
+<th>Mazmuni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="PROTOCOL.md">PROTOCOL.md</a></td>
+<td>transport (TLS 1.3, pinning), endpointlar, WebSocket, ovoz oqimi, holat mashinalari, xato kodlari, rate limitlar; §2.7 mijoz majburiyatlari (kutish, <code>Retry-After</code>, WS rad, config/intent qayta urinish; 2026-11-30)</td>
+</tr>
+<tr>
+<td><a href="LOCAL-PORT.md">LOCAL-PORT.md</a></td>
+<td>sayt &lt;-&gt; ilova <code>127.0.0.1:&lt;tasodifiy port&gt;</code> kanali: faqat ovoz paytida server challenge'ini imzolash; Origin/Host, LNA/PNA; §3.1 chaqiruvchi jarayonni tekshirish (2026-11-30), §4.1 brauzer korporativ siyosati, §8 <code>url_scheme</code> zaxira rejimi (<code>obvote://link</code>, Safari)</td>
+</tr>
+<tr>
+<td><a href="INVENTORY.md">INVENTORY.md</a></td>
+<td>dk-inv-1, maydon sinflari, normalizatsiya, fingerprint, drift (hard/soft), klon</td>
+</tr>
+<tr>
+<td><a href="CRYPTO.md">CRYPTO.md</a></td>
+<td>OB-CJ1 kanonik JSON, kalitlar (EK/AK/DSK/server), MakeCredential/ActivateCredential, Quote/Certify (AK faqat SHA-256), reg_number, rotatsiya</td>
+</tr>
+<tr>
+<td><a href="CRYPTO-v2.md">CRYPTO-v2.md</a></td>
+<td><strong>protokol v2</strong> (2026-11-27 (5)): offline ROOT -&gt; ONLINE kalitlar (kcert, KRL, <code>ShokirjonMK</code>/<code>MKdev</code>), WS sessiya qatlami (X25519, HKDF, AES-256-GCM, rekey), imzolangan vaqt, <code>hc</code> zanjiri, intent v2, REST javob imzosi, <code>dk-release-2</code> + <code>dk-rollout-2</code></td>
+</tr>
+<tr>
+<td><a href="CHANGELOG.md">CHANGELOG.md</a></td>
+<td>spec o'zgarishlari mijozlar (Windows/Linux/macOS) uchun nima o'zgarishi bilan</td>
+</tr>
+<tr>
+<td><a href="PANEL-SETTINGS.md">PANEL-SETTINGS.md</a></td>
+<td>barcha <code>desktop.*</code> sozlamalari (standart = eng qattiq)</td>
+</tr>
+<tr>
+<td><a href="CONFORMANCE.md">CONFORMANCE.md</a></td>
+<td>vektor (V01-V13, v2: V20-V26, V27), sxema va E2E tekshiruvlar (E01-E54, E-BASE-<em>, E-CONSENT-</em>, E-LINK-URL-<em>, E-AK-1, E-CALLER-</em>, E-REG-HOLD-<em>, E-WS-REJ-</em>, E-RETRY-1, E-CFG-1, E-INTENT-RETRY-1, E-POLICY-1, v2: E60-E80)</td>
+</tr>
+<tr>
+<td><a href="TAMPER.md">TAMPER.md</a></td>
+<td>buzishga qarshi signallar (<code>tamper</code>), server hukmi, release binar xeshlari, anomaliya qoidalari (2026-11-27)</td>
+</tr>
+<tr>
+<td><code>schemas/</code></td>
+<td>JSON Schema 2020-12: <code>common</code>, <code>inventory</code>, <code>register</code>, <code>server-docs</code>, <code>vote-intent</code>, <code>ws-frames</code>, <code>ws-frames-v2</code> (v2), <code>site-and-device</code>, <code>error</code>, <code>local-port</code></td>
+</tr>
+<tr>
+<td><code>test-vectors/</code></td>
+<td><code>keys</code>, <code>canonical</code>, <code>normalization</code>, <code>fingerprint</code>, <code>drift</code>, <code>reg_number</code>, <code>credential</code>, <code>signatures</code>, <code>attestation</code>, <code>misc</code>, <code>errors</code>, <code>tamper</code>, <code>base</code>, <code>consent</code>, <code>link</code>; v2: <code>v2-kcert</code>, <code>v2-time-resp</code>, <code>v2-negotiation</code>, <code>v2-session</code>, <code>v2-frames</code>, <code>v2-intent</code>, <code>v2-release</code>; <code>client-rules</code> (2026-11-30)</td>
+</tr>
+<tr>
+<td><code>tools/gen_vectors.mjs</code></td>
+<td>referens generator (Node &gt;= 20, qaramliksiz, deterministik); v2 qismini <code>tools/gen_vectors_v2.mjs</code> dan chaqiradi</td>
+</tr>
+<tr>
+<td><code>tools/check_vectors.py</code></td>
+<td>mustaqil tekshiruvchi (Python 3 + <code>cryptography</code>), sxemalar bilan</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="asosiy-qarorlar-qisqa">Asosiy qarorlar (qisqa)</h2>
+<ol>
+<li><strong>Transport</strong>: HTTPS (TLS 1.3, SPKI pinlari: build'dagi &gt;= 2 + imzolangan config faqat qo'shadi) bir martalik amallar uchun; <strong>doimiy aloqa = WebSocket</strong> <code>wss://&lt;base_url hosti&gt;/api/desktop/v1/ws</code> (bitta <code>base_url</code>: PROTOCOL §2.4) (darhol uzilishni bilish, server push, grace 0). HTTPS heartbeat v1 da yo'q.</li>
+<li><strong>Identifikatsiya</strong>: TPM EK (RSA-2048) + ishlab chiqaruvchi CA zanjiri (panel allowlist), <code>device_id</code>/<code>reg_number</code> mavjud <code>DeviceRegistry</code> formulasi bilan (<code>OB-XXXX-XXXX-C</code>), trust <code>desktop_attested</code>. TPMsiz, VM, <code>apple_se</code>: rad.</li>
+<li><strong>Imzo</strong>: AK va DSK = RSA-2048 RSASSA-PKCS1-v1_5 / SHA-256 (DSK AK tomonidan <code>TPM2_Certify</code> qilingan; AK sxemasi <strong>faqat SHA-256</strong>, Windows ham xom TPM2 bilan, CRYPTO §5.3); ovoz intent'i = DSK imzosi + AK quote. Server hujjatlari = Ed25519 (v2: offline ROOT ostidagi qisqa muddatli kalitlar, CRYPTO-v2).</li>
+<li><strong>Kanonik JSON</strong>: OB-CJ1 = mavjud <code>Canonical::encode</code> ning qat'iy kichik to'plami; imzo <code>label || 0x00 || canonical</code>.</li>
+<li><strong>Fingerprint</strong>: 22 komponent, har biri <code>SHA-256(M("ob.dk.fp.v1", {c, v}))</code>; seriyalar mijozda kalitsiz domen-xesh (<code>ob-dk-h1</code>), serverda HMAC; hard drift = karantin, soft = flag, 24 soatda &gt;3 soft = karantin, klon (<code>fp_hard</code> bir xil, EK boshqa) = ikkalasi karantin.</li>
+<li><strong>Ovoz</strong>: sayt -&gt; server tekshiradi -&gt; WS <code>vote_offer</code> (Ed25519) -&gt; ilova oynasiz imzolaydi: intent + quote bir martalik URL'ga -&gt; mavjud <code>VotePaths</code> path -&gt; mavjud vote endpointi; har bosqichda presence qayta tekshiriladi.</li>
+</ol>
+<h2 id="versiyalash-qoidasi">Versiyalash qoidasi</h2>
+<ul>
+<li><strong>Protokol versiyasi</strong> <code>proto</code> (butun son: <code>1</code> yoki <code>2</code>): <code>X-DK-Proto</code>, WS subprotocol (<code>ob-dk.v1</code> / <code>ob-dk.v2</code>) va <code>hello.proto</code>, <code>register/begin.proto</code> (+ v2 <code>protos</code>), mahalliy kanal <code>proto</code>. Yo'llar <code>/api/desktop/v1/...</code> (v2 yangi yo'l prefiksini talab qilmaydi; faqat <code>/api/desktop/v2/time</code> va <code>/api/desktop/v2/krl</code> yangi).</li>
+<li><strong>v2 (2026-11-27 (5), xavfsizlik auditi)</strong>: mos bo'lmagan o'zgarishlar (yangi yorliqlar <code>ShokirjonMK/ob-desktop/v2/*</code>, sessiya qatlami, intent WS ichida, javob imzosi) = <code>proto 2</code>. Server o'tish davrida ikkala versiyani parallel qo'llaydi; muzokara va pasaytirish taqiqi PROTOCOL §11. Panel: <code>desktop.protocol.min_version</code> (standart <strong>1</strong>), <code>max_version</code> (2), <code>v1_sunset</code> (0), <code>sunset_warn_days</code> (14).</li>
+<li><strong>O'tish bosqichlari</strong> (03 §13.2): 0) server qattiqlashtirish, v1 ga ham (<code>min = 1</code>); 1) server v2 ni qo'llaydi, <code>config.settings.protocol</code> e'loni (<code>min = 1, max = 2</code>); 2) Windows/Linux v2 build pilot kanalida, v1 zaxira (mezon: 2 hafta xatosiz, <code>aead_failed</code> &lt; 0.1%); 3) stable v2, <code>v1_sunset</code> belgilanadi (masalan stable + 60 kun, keyingi ovoz mavsumidan oldin); 4) sunset: samarali <code>min = 2</code>, v1 = <code>proto_unsupported</code> / <code>update_required</code>; 5) sunset + 30 kun: server v1 yo'llari va <code>dk-srv-1</code> olib tashlanadi. Reliz tartibi: <strong>server avval</strong>, keyin ilovalar; prod go-live v2 ilovalar bilan (preflight: samarali <code>min &lt; 2</code> = FAIL).</li>
+<li><strong>Orqaga mos o'zgarish (v1 ichida)</strong>: server javobiga yangi ixtiyoriy maydon, yangi xato kodi (ilova noma'lum kodni <code>internal_error</code> kabi qayta urinishsiz ko'rsatadi), yangi WS server freymi (ilova noma'lum <code>t</code> ni e'tiborsiz qoldiradi; server noma'lum freym olsa 4400), yangi panel kaliti, yangi <code>invalid_values</code> emas (bu fingerprint'ni o'zgartiradi). Server <strong>eski ilovadan</strong> kelgan so'rovni v1 sxemasi bo'yicha qabul qilishda davom etadi.</li>
+<li><strong>Mos bo'lmagan o'zgarish = <code>proto 2</code></strong>: majburiy maydon qo'shish/olib tashlash, imzo qamrovi yoki yorliq, kanonik qoida, fingerprint formulasi/komponent ro'yxati/normalizatsiya ro'yxatlari (<code>ob-dk-h2</code>, <code>ob.dk.fp.v2</code>), algoritm. Server o'tish davrida ikkala versiyani parallel qo'llaydi (<code>/api/desktop/v2/...</code>), eski versiya <code>desktop.app.min_version</code> bilan yopiladi.</li>
+<li><strong>Vektorlar</strong>: vektor fayli faqat qo'shiladi (v2 vektorlari alohida <code>v2-*.json</code> fayllarda); mavjud qiymat o'zgarsa bu xato tuzatish (spetsifikatsiya matni avval) yoki yangi proto. <code>node tools/gen_vectors.mjs --check</code> CI'da.</li>
+<li><strong>Hujjat versiyasi</strong>: har normativ o'zgarish shu README'dagi o'zgarishlar ro'yxatiga sana bilan yoziladi.</li>
+</ul>
+<h2 id="ishlatish">Ishlatish</h2>
+<pre><code>node desktop-app/spec/tools/gen_vectors.mjs           # vektorlarni yozadi (deterministik)
+node desktop-app/spec/tools/gen_vectors.mjs --check   # o'zgarish yo'qligini tekshiradi (CI)
+python -I desktop-app/spec/tools/check_vectors.py     # mustaqil tekshiruv + sxemalar
+</code></pre>
+<h2 id="ochiq-savollar-egasi-poc">Ochiq savollar (egasi / PoC)</h2>
+<ol>
+<li><strong>macOS</strong>: <code>apple_se</code> (Secure Enclave + App Attest) qabul qilinadimi va qaysi trust bilan? v1 da rad; sxemada joy bor.</li>
+<li><strong>Pluton / <code>MSFT</code></strong>: Hyper-V vTPM va Microsoft Pluton bir xil ishlab chiqaruvchi ID'si (<code>MSFT</code>): Pluton'li yangi noutbuklar hozir rad bo'ladi. Ajratish usuli (EK sertifikati ildizi bo'yicha) PoC'da.</li>
+<li><strong>ARM64</strong> (Snapdragon): standart <code>desktop.arch.allowed = x64</code>; EK sertifikati qamrovi o'lchanmagan.</li>
+<li><strong>Intel/AMD EK sertifikat xizmati</strong> URL formulasi va hostlari PoC-A da tasdiqlanadi; <code>desktop.ek.roots</code> ro'yxati ishga tushirishdan oldin to'ldirilishi shart (bo'sh = hech kim o'tmaydi).</li>
+<li><strong>WebSocket bloklangan tarmoqlar</strong> (korporativ proksi, TLS inspeksiya): pinning sababli ishlamaydi; HTTP long-poll zaxirasi v1.1 da kerakmi?</li>
+<li><strong>Bir hisobga nechta kompyuter</strong>: standart 1 (eng qattiq); uy + ish holati uchun 2 kerakmi?</li>
+<li><strong>Windows 11 minimal build</strong>: standart 22631 (23H2); faqat Microsoft qo'llab-quvvatlayotgan buildlar (24H2+) bo'lsinmi?</li>
+<li><strong>Inventar V1/V2</strong> (xom seriyalarni shifrlab saqlash): v1 = V1 (faqat xesh); V2 yurist tasdig'i bilan.</li>
+<li><strong>Har heartbeat imzosi</strong> (standart): 2 mln qurilmada RSA tekshiruv yuki va fTPM tezligi PoC'da o'lchanadi; kerak bo'lsa <code>desktop.hb.sign_every</code> paneldan.</li>
+<li><strong>Kod o'zgarishlari</strong> (bu ish doirasidan tashqari): <code>vote.registry.computer_vote</code> standarti <code>desktop_app_required</code>, <code>vote.registry.hard.desktop</code> yangi ro'yxati, <code>LimitRules</code> ga yangi formatlar, <code>desktop_keys</code>/<code>desktop_pairings</code>/<code>desktop_downloads</code>/<code>desktop_offers</code> jadvallari.</li>
+<li><strong><code>url_scheme</code> "teskari ulash" qoldig'i</strong> (PROTOCOL §4.4): umumiy NAT/CGNAT ichidagi fishing sayt o'z sessiyasining <code>obvote://link</code> ini qurbon brauzerida ochtirsa, IP sharti uni to'xtatmaydi; qo'shimcha chora (masalan ilova tray'ida "kompyuter hisobga ulandi" bildirishnomasi yoki macOS'da App Attest + foydalanuvchi harakati) kerakmi?</li>
+<li><strong>Mijoz doimiylari panelda emas</strong> (2026-11-30; PANEL-SETTINGS §17): brauzer ro'yxati, ro'yxat 4xx pol'i (5 daqiqa), <code>Retry-After</code> chegarasi, config yangilash (3 soat), intent qayta urinish. Egasining "hammasi paneldan" qoidasi (PANEL-SETTINGS §1) bilan ziddiyat: panelga o'tkazish yoki kodda qoldirish qarori kerak.</li>
+<li><strong>Chaqiruvchi ro'yxati</strong> (LOCAL-PORT §3.1): Linux'da Chromium (Debian/Ubuntu standart brauzeri) ro'yxatda yo'q; Yandex Browser <code>O=</code> qiymati real qurilmada tasdiqlanmagan; macOS brauzer Team ID'lari <code>codesign -dv</code> bilan tasdiqlanmagan; Linux ilovasi brauzer siyosatiga <code>local_origins</code> dan tashqari bootstrap <code>base_url</code> Origin'ini ham yozadi (spec: faqat <code>local_origins</code>).</li>
+</ol>
+<h2 id="ozgarishlar">O'zgarishlar</h2>
+<ul>
+<li>2026-11-26: v1 qoralama (birinchi to'liq nashr).</li>
+<li>2026-11-26 (2): orqaga mos qo'shimchalar: platforma bo'yicha <strong>versiya siyosati</strong> (PROTOCOL §4.3, <code>misc.json -&gt; version_policy</code>, <code>release_doc</code> ixtiyoriy maydonlari <code>distro</code>, <code>recommended_version</code>, <code>blocked_versions</code>, <code>force_update</code>, <code>notes</code>), yangi xato kodi <code>app_version_blocked</code> (426 / WS 4027), CONFORMANCE E41-E45; rozilik tillariga <code>en</code> qo'shildi (<code>register.json consent.lang</code>); kanonik vektor nomi tuzatildi (<code>del_and_c1_are_forbidden_but_tilde_ok</code> -&gt; <code>tilde_ok</code>; C1 belgilar normativ matnga ko'ra RUXSAT, yangi ijobiy vektor <code>c1_control_allowed_raw</code>); panel kaliti <code>desktop.tls.min</code> -&gt; <code>desktop.tls.min_version</code> (Windows 10 da TLS 1.3 yo'q); inventarga ixtiyoriy <code>platform.distro_id_like</code> (Rocky/Alma -&gt; <code>rhel</code>); config <code>settings</code> ga ixtiyoriy <code>hb_sign_every</code>, <code>local_enabled</code>; INVENTORY §8.1 Linux root'siz yig'ish qoidalari.</li>
+<li>2026-11-27: orqaga mos qo'shimcha <strong>TAMPER.md</strong>: <code>common.json</code> <code>tamper</code>/<code>vote_block</code>, <code>hb.tamper</code> va <code>intent_doc.tamper</code> (ixtiyoriy, imzo ichida), <code>hb_ack.vote_block</code>, intent javobida <code>match_code</code> (raqam moslash), <code>config_doc.settings.code_signers</code>, yangi xato kodi <code>tamper_blocked</code> (403, <code>show_tamper</code>), heartbeat oralig'i <code>hb_s * U[0.80, 1.00]</code> (SHART), yangi vektor fayli <code>tamper.json</code>, CONFORMANCE V12 va E46-E55, PANEL-SETTINGS §14, sayt holati <code>DESKTOP_TAMPER</code> (<code>site_status_response</code>). Reliz tartibi: avval server.</li>
+<li>2026-11-27 (2): orqaga mos qo'shimchalar: <strong>bitta bazaviy manzil <code>base_url</code></strong> va uni xavfsiz almashtirish (PROTOCOL §2.4; config <code>settings.base</code>; <code>test-vectors/base.json</code>, <code>signatures.json -&gt; server_config_base</code>; CONFORMANCE E-BASE-1..5), <strong>rozilik rejimlari</strong> (§2.5; config <code>settings.consent</code>; <code>register.begin.consent</code> ixtiyoriy; <code>download_token_request.consent</code>; <code>consent.json</code>; E-CONSENT-<em>), <strong>ovozda telefon tasdig'i</strong> <code>desktop.vote.phone_confirm</code> (§2.6; config <code>settings.vote</code>; E-PHONE-</em>). <code>gw.</code> hosti atamasi <code>base_url</code> ga almashtirildi.</li>
+<li>2026-11-27 (3): <strong>SODDALASHTIRISH</strong> (egasi qarori; v1 hali hech qayerda ishlatilmagan, orqaga moslik yo'q): olib tashlandi: juftlash kodi va <code>pair/*</code> endpointlari, <code>obvote://pair</code>, saytda kod/seriya kiritish, telefon tasdig'i, raqam moslash (<code>match_code</code>, <code>match_fail</code>, <code>TAMPER §7</code>), ilovadagi ovoz tasdiq oynasi, <code>ready.paired</code>, <code>pair_status</code>, qat'iy mahalliy port diapazoni (<code>desktop.local.ports/enabled</code>, <code>local_ports</code>), <code>desktop.pair.*</code>, <code>desktop.vote.match_code</code>, <code>desktop.vote.phone_confirm</code>, <code>settings.vote</code>. Qo'shildi: ovoz paytida avtomatik ulash (<code>site/link/begin|finish</code>, <code>desktop_links</code>, <code>ob.dk.link.v1</code>, tasodifiy <code>hello.local_port</code>), <code>desktop.link.ttl</code>, <code>desktop.link.require_same_ip</code>, <code>desktop.rate.link_user_min</code>, xatolar <code>not_linked</code>, <code>link_gone</code>.</li>
+<li>2026-11-27 (4): orqaga mos qo'shimcha <strong><code>url_scheme</code> ulash rejimi</strong> (Safari va mahalliy portni bloklaydigan brauzerlar/siyosatlar uchun server vositachiligidagi <code>obvote://link</code>): <code>site/link/begin</code> ixtiyoriy tanasi <code>link_begin_request {prefer}</code> va javobda <code>mode</code> (<code>local_port</code> o'zgarmagan, <code>mode</code> siz = shu; <code>url_scheme</code>: <code>link_id</code>, <code>challenge</code>, <code>url</code>, <code>expires_in</code>), yangi endpoint <code>GET site/link/status</code> (<code>link_status_response</code>), yangi WS freymlari <code>link_claim</code> (ilova -&gt; server, DSK imzo <code>ob.dk.link.claim.v1</code> over <code>{link_id, challenge, reg, ts}</code>, macOS <code>app_attest</code>) va <code>link_claim_ack</code>, config <code>settings.link_url_scheme</code>, panel <code>desktop.link.url_scheme</code> (standart true; faqat <code>require_same_ip = true</code> bilan), <code>desktop.rate.link_status_user_min</code>, <code>desktop.rate.link_claim_device_min</code>; xato katalogi o'zgarmagan (<code>link_gone</code> + <code>reason</code>). PROTOCOL §4.4, LOCAL-PORT §8, CRYPTO yorliqlar jadvali, yangi vektor fayli <code>link.json</code>, CONFORMANCE V13 va E-LINK-URL-1..8. Mavjud vektor fayllari bayt-bayt o'zgarmagan. Reliz tartibi: avval server, keyin ilovalar (ilova <code>link_claim</code> ni faqat <code>settings.link_url_scheme = true</code> da yuboradi).</li>
+<li>2026-11-27 (5): <strong>xavfsizlik auditi spec patch</strong> (<code>ob-docs/xavfsizlik/desktop/05</code> §9, S-1..S-14) va <strong>AK faqat SHA-256</strong> (Windows PCP SHA-1 istisnosi olib tashlandi: Windows ilovasi xom TPM2 yo'li bilan SHA-256 AK, Intel PTT'da tasdiqlangan). Yangi: CRYPTO-v2.md, <code>schemas/ws-frames-v2.json</code>, <code>test-vectors/v2-*.json</code> (7 fayl), <code>tools/gen_vectors_v2.mjs</code>, CHANGELOG.md; orqaga mos qo'shimchalar: <code>errors.json</code> (6 kod oxiriga), <code>keys.json</code> (<code>ak_scheme_cases</code> oxiriga), <code>common.json</code> (<code>kid_v2</code>, <code>kch</code>, <code>x25519_pub</code>, <code>proto</code>), <code>server-docs.json</code> (v2 hujjatlari, <code>settings.protocol</code>, <code>settings.user_presence</code>), <code>register.json</code> (<code>proto</code> 1|2, <code>protos</code>, <code>app_attest</code>, <code>begin_response.proto/srv</code>), <code>site-and-device.json</code> (<code>update_*</code>, <code>link_finish_request.v</code>), <code>local-port.json</code> (<code>link_result.v</code>), <code>ws-frames.json</code> (<code>hb_ack.proto_warn</code>); PROTOCOL §4.5, §5.6, §6.4, §9, §11; LOCAL-PORT §5, §7; TAMPER §4, §6.2, §8; PANEL-SETTINGS §7, §15; CONFORMANCE V20-V26, E60-E80, E-AK-1. Mavjud v1 vektor qiymatlari o'zgarmagan. Batafsil va mijozlar uchun: CHANGELOG.md.</li>
+<li>2026-11-30: orqaga mos, <strong>wire o'zgarmagan</strong>: LOCAL-PORT §3.1 (mahalliy port chaqiruvchisi: faqat ruxsat etilgan brauzer jarayoni, fail-closed <code>403</code>) va §4.1 (brauzer korporativ siyosati), PROTOCOL §2.7 (ro'yxat 4xx dan keyin &gt;= 5 daqiqa, <code>Retry-After</code> &lt;= 1 soat + 0..20% jitter, WS upgrade rad sarlavhalari va 5xx = <code>ws_unavailable</code>, config'ni 3 soat oldin yangilash, intent'ni qayta yuborish), docs/14 <code>DK-TPM-5</code> + <code>hold_wait</code> + holat -&gt; kod xaritasi, yangi <code>test-vectors/client-rules.json</code> (V27), CONFORMANCE E-CALLER-<em>, E-REG-HOLD-</em>, E-WS-REJ-*, E-RETRY-1, E-CFG-1, E-INTENT-RETRY-1, E-POLICY-1, P08-P10, PANEL-SETTINGS §17. Tafsilot: CHANGELOG.md.</li>
+</ul></main></body></html>

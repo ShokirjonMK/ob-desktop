@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/local-port.json",
+  "title": "Local channel ws://127.0.0.1:<random port>/ob-local/v1 (site <-> app), subprotocol ob-local.v1",
+  "description": "The ONLY thing the channel does: the app signs the server's one-time challenge (LOCAL-PORT.md). Max message 2 KiB. Nothing else crosses it: no vote, no offer, no key, no account data.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/hello"
+    },
+    {
+      "$ref": "#/$defs/hello_ok"
+    },
+    {
+      "$ref": "#/$defs/status_request"
+    },
+    {
+      "$ref": "#/$defs/status"
+    },
+    {
+      "$ref": "#/$defs/link"
+    },
+    {
+      "$ref": "#/$defs/link_result"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "hello": {
+      "description": "site -> app, first message",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "proto"
+      ],
+      "properties": {
+        "t": {
+          "const": "hello"
+        },
+        "proto": {
+          "const": 1
+        }
+      }
+    },
+    "hello_ok": {
+      "description": "app -> site",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "app",
+        "proto",
+        "version"
+      ],
+      "properties": {
+        "t": {
+          "const": "hello"
+        },
+        "app": {
+          "const": "ob-desktop"
+        },
+        "proto": {
+          "const": 1
+        },
+        "version": {
+          "$ref": "common.json#/$defs/semver"
+        }
+      }
+    },
+    "status_request": {
+      "description": "site -> app (2026-11-27 (6), after hello): the app state and its stable reason code (desktop-app/docs/14-SABAB-KODLARI.md) for the site's check page / error text",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t"
+      ],
+      "properties": {
+        "t": {
+          "const": "status"
+        }
+      }
+    },
+    "status": {
+      "description": "app -> site: state = app state code (PROTOCOL 7.1), dk = reason code; nothing identifying (no device_id, reg_number, port, account)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "state",
+        "dk",
+        "version"
+      ],
+      "properties": {
+        "t": {
+          "const": "status"
+        },
+        "state": {
+          "enum": [
+            "starting",
+            "no_tpm",
+            "registering",
+            "unsupported",
+            "connecting",
+            "online",
+            "offline",
+            "revoked",
+            "quarantined",
+            "update_required",
+            "disabled"
+          ]
+        },
+        "dk": {
+          "$ref": "#/$defs/dk"
+        },
+        "version": {
+          "$ref": "common.json#/$defs/semver"
+        }
+      }
+    },
+    "link": {
+      "description": "site -> app: the one-time challenge from POST /api/desktop/v1/site/link/begin",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "challenge"
+      ],
+      "properties": {
+        "t": {
+          "const": "link"
+        },
+        "challenge": {
+          "$ref": "common.json#/$defs/nonce32"
+        }
+      }
+    },
+    "link_result": {
+      "description": "app -> site: sig = RS256(DSK) over M(\"ob.dk.link.v1\", {device_id, ch: challenge, ts}) (v1) or, with v = 2, over M(L/link, {device_id, ch, ts, conn, origin}) (v2); the site hands it to POST /api/desktop/v1/site/link/finish",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "device_id",
+        "ts",
+        "sig"
+      ],
+      "properties": {
+        "t": {
+          "const": "link_result"
+        },
+        "device_id": {
+          "$ref": "common.json#/$defs/device_id"
+        },
+        "ts": {
+          "$ref": "common.json#/$defs/ts_ms"
+        },
+        "sig": {
+          "$ref": "common.json#/$defs/sig_rs256"
+        },
+        "v": {
+          "description": "optional (2026-11-27 (5), LOCAL-PORT.md 5): 2 = the app runs a v2 WS session and signed M(L/link, {device_id, ch, ts, conn, origin}) (conn = its live v2 connection, origin = the Origin of this local connection); absent = the v1 signature above",
+          "const": 2
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "code"
+      ],
+      "properties": {
+        "t": {
+          "const": "error"
+        },
+        "code": {
+          "enum": [
+            "bad_origin",
+            "bad_host",
+            "bad_message",
+            "rate_limited",
+            "proto_unsupported",
+            "not_ready",
+            "no_tpm"
+          ]
+        },
+        "dk": {
+          "description": "optional (2026-11-27 (6)) with not_ready / no_tpm: why the app is not ready (reason code)",
+          "$ref": "#/$defs/dk"
+        }
+      }
+    },
+    "dk": {
+      "description": "stable reason code (desktop-app/docs/14-SABAB-KODLARI.md), e.g. DK-NET-2, DK-REG-PAUSED",
+      "type": "string",
+      "pattern": "^DK-[A-Z]{2,6}-([0-9]|[A-Z]{2,8})$"
+    }
+  }
+}

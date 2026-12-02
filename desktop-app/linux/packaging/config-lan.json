@@ -1,0 +1,18 @@
+{
+  "base_url": "http://172.28.83.82:8090",
+  "allow_http": true,
+  "server_keys": [
+    {
+      "kid": "dk-srv-1-dev",
+      "public_raw": "j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"
+    }
+  ],
+  "release_keys": [
+    {
+      "kid": "dk-rel-1-dev",
+      "public_raw": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"
+    }
+  ],
+  "tls_pins": [],
+  "channel": "stable"
+}

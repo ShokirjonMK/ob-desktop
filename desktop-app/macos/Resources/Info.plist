@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>uz</string>
+	<key>CFBundleDisplayName</key><string>Open Budget</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>ObOvoz</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSMinimumSystemVersion</key><string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+	<!-- Dock'da yo'q, faqat menyu satri (egasi qarori: oyna yo'q) -->
+	<key>LSUIElement</key><true/>
+	<key>LSMultipleInstancesProhibited</key><true/>
+	<!-- Faqat Apple Silicon (Intel/Rosetta rad: APPLE.md Q2) -->
+	<key>LSArchitecturePriority</key><array><string>arm64</string></array>
+	<key>LSRequiresNativeExecution</key><true/>
+	<!-- Safari va mahalliy port bloklangan brauzerlar: obvote://link?l=&c=[&b=] (PROTOCOL §4.4, LOCAL-PORT §8) -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key><string>uz.openbudget.obvote</string>
+			<key>CFBundleURLSchemes</key><array><string>obvote</string></array>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+		</dict>
+	</array>
+	<!-- TamperProbe code_sig talabi uchun Team ID (build sozlamasidan) -->
+	<key>OBTeamID</key><string>$(DEVELOPMENT_TEAM)</string>
+	<key>NSHumanReadableCopyright</key><string>Open Budget</string>
+</dict>
+</plist>

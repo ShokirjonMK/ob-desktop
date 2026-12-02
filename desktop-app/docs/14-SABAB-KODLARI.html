@@ -1,0 +1,681 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: `DK-TPM-5`, `hold_wait` holat matni, holat -&gt; kod xaritasi)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="kompyuter-ilovasi-sabab-kodlari-dk-2026-11-27-yangilangan-2026-11-30-dk-tpm-5-hold_wait-holat-matni-holat-kod-xaritasi">Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: <code>DK-TPM-5</code>, <code>hold_wait</code> holat matni, holat -&gt; kod xaritasi)</h1>
+<p>Maqsad (K14, Y3): foydalanuvchi va support bir xil qisqa kodni ko'radi, murojaat 1 daqiqada aniqlanadi. Kod <strong>barqaror</strong>: ma'nosi o'zgartirilmaydi, yangi holat uchun yangi kod qo'shiladi. Kod maxfiy ma'lumot emas (qurilma identifikatori, IP, hisob yo'q).</p>
+<h2 id="1-kod-qayerda-korinadi">1. Kod qayerda ko'rinadi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Joy</th>
+<th>Ko'rinishi</th>
+<th>Manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tray menyusi "Holat" qatori va belgi ustidagi matn</td>
+<td><code>Holat: Proksi ulanishga ruxsat bermadi (DK-NET-3)</code>; onlayn holatda kodsiz <code>Holat: Onlayn</code></td>
+<td>xizmat pipe javobi <code>dk</code> (<code>Core/Ipc/PipeProtocol.cs</code>), matn <code>Strings/*.txt</code> (<code>dk_*</code>, 5 til, OS tilida)</td>
+</tr>
+<tr>
+<td><code>"C:\Program Files\ObOvoz\ObOvoz.exe" --status</code> (support)</td>
+<td><code>{"ok":true,"state":"offline",...,"dk":"DK-NET-2"}</code></td>
+<td>xuddi shu pipe javobi</td>
+</tr>
+<tr>
+<td>Sayt (mahalliy port, <code>ws://127.0.0.1:&lt;port&gt;/ob-local/v1</code>)</td>
+<td><code>hello</code> dan keyin <code>{"t":"status"}</code> -&gt; <code>{"t":"status","state":"offline","dk":"DK-NET-2","version":"1.0.2"}</code>; <code>error not_ready / no_tpm</code> da ixtiyoriy <code>dk</code></td>
+<td>spec <code>LOCAL-PORT.md</code> §5, <code>schemas/local-port.json</code> (<code>status</code>, <code>dk</code>)</td>
+</tr>
+<tr>
+<td>Tray: ro'yxat limiti kutishi</td>
+<td>pipe javobidagi <code>hold_s</code> (soniya, 0..86400) &gt; 0 va kod <code>DK-SRV-2</code> bo'lsa matn o'rniga <code>hold_wait</code> (§2.1)</td>
+<td><code>Core/Ipc/PipeProtocol.cs</code>, <code>TrayApp.Line</code></td>
+</tr>
+<tr>
+<td>Server</td>
+<td><strong>yuborilmaydi</strong>: v1 <code>hello</code>/<code>hb</code> sxemalarida maydon yo'q (server noma'lum maydonni rad etadi). Yangilanish natijasi <code>update/report.code</code> da (<code>E-UP-*</code>, <code>msi_&lt;kod&gt;</code>)</td>
+<td>PROTOCOL §4.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>Holat -&gt; kod qoidasi: §2.2. Kod xaritasi bitta joyda: <code>desktop-app/windows/src/ObCompanion.Core/Protocol/ReasonCodes.cs</code> (<code>ReasonCodes.From</code>), testlar <code>tests/ObCompanion.Core.Tests/SeniorTests.cs</code> (<code>ReasonCodeTests</code>). Linux/macOS mijozlari shu jadvalni qo'llashi kerak.</p>
+<p>Ustuvorlik (bir vaqtda bir nechta sabab bo'lsa): yangilanmoqda (<code>DK-UPD-1</code>) &gt; ovoz bloki (<code>DK-VOTE-1</code>, faqat onlayn) &gt; terminal holat (TPM yo'q, bekor qilingan, karantin, eski versiya, rad) &gt; bosqich (TPM javob bermadi / TPM'ga ruxsat yo'q / bog'lash / server manzili) &gt; oxirgi xato (tarmoq, server) &gt; jarayon holati.</p>
+<h2 id="2-kodlar-manosi-va-support-uchun-keyingi-qadam">2. Kodlar: ma'nosi va support uchun keyingi qadam</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>Ma'nosi (ichki sabab)</th>
+<th>Support uchun keyingi qadam</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DK-OK-0</code></td>
+<td>Onlayn: ro'yxatdan o'tgan, doimiy kanal ochiq, ovozga tayyor</td>
+<td>muammo ilovada emas: saytdagi holat/ovoz sahifasini tekshiring</td>
+</tr>
+<tr>
+<td><code>DK-OK-1</code></td>
+<td>Onlayn, tavsiya etilgan yangi versiya bor (<code>update_available</code>); ovoz ishlaydi</td>
+<td>"Holat" bandi bosilsa rasmiy yuklash sahifasi ochiladi; majburiy emas</td>
+</tr>
+<tr>
+<td><code>DK-RUN-1</code></td>
+<td>Ishga tushmoqda / TPM tekshirilmoqda (<code>starting</code>, <code>tpm_check</code>)</td>
+<td>1-2 daqiqa kuting; uzoq tursa <code>--status</code> va <code>DK-TPM-2</code> ga qarang</td>
+</tr>
+<tr>
+<td><code>DK-RUN-2</code></td>
+<td>Serverda ro'yxatdan o'tmoqda (<code>registering</code>)</td>
+<td>kuting; takrorlansa server jurnalida <code>register/begin</code> rad sababini qidiring</td>
+</tr>
+<tr>
+<td><code>DK-RUN-3</code></td>
+<td>Doimiy kanalga (WebSocket) ulanmoqda (<code>connecting</code>)</td>
+<td>kuting; 1 daqiqadan ko'p bo'lsa <code>DK-NET-5</code> ehtimoli</td>
+</tr>
+<tr>
+<td><code>DK-SVC-1</code></td>
+<td>Tray xizmatni topmadi: <code>ObOvozSvc</code> ishlamayapti yoki o'rnatilmagan</td>
+<td><code>sc query ObOvozSvc</code>; to'xtagan bo'lsa <code>sc start ObOvozSvc</code>; yo'q bo'lsa saytdan qayta o'rnatish; antivirus bloklamaganini tekshiring</td>
+</tr>
+<tr>
+<td><code>DK-NET-1</code></td>
+<td>Server bilan aloqa yo'q: ulanish rad etildi / taym-aut / tarmoq yetib bormadi / heartbeat javobsiz (<code>refused</code>, <code>timeout</code>, <code>unreachable</code>, <code>connect</code>, <code>network</code>, <code>hb_timeout</code>)</td>
+<td>internet bormi; brauzerda sayt ochiladimi; firewall ObOvoz.exe ni bloklamaganmi; server holati (monitoring)</td>
+</tr>
+<tr>
+<td><code>DK-NET-2</code></td>
+<td>Xavfsiz ulanish buzildi: TLS sertifikati pin'ga mos emas yoki tizim ishonmaydi (<code>pin_mismatch</code>, <code>tls_untrusted</code>) - odatda korporativ proksi/antivirus HTTPS tekshiruvi (TLS inspeksiya) yoki noto'g'ri soat</td>
+<td>antivirusda "HTTPS scanning/SSL inspection" ni o'chirish yoki sayt domenini istisnoga qo'shish; korporativ proksida domenni inspeksiyadan chiqarish; kompyuter soatini tekshirish. Pinsiz zaxira yo'l YO'Q (ataylab)</td>
+</tr>
+<tr>
+<td><code>DK-NET-3</code></td>
+<td>Proksi ulanishga ruxsat bermadi: 407 autentifikatsiya, CONNECT rad etildi yoki proksining o'ziga ulanib bo'lmadi (<code>proxy_auth</code>, <code>proxy_refused</code>, <code>proxy_connect</code>, <code>proxy_dns</code>)</td>
+<td>proksi sozlamasi (Windows "Proksi" yoki <code>netsh winhttp show proxy</code>); proksi administratoridan domen va <code>CONNECT :443</code> ruxsatini so'rash; kerak bo'lsa admin <code>HKLM\SOFTWARE\OpenBudget\ObOvoz\Proxy</code> (<code>host:port</code> yoki <code>direct</code>)</td>
+</tr>
+<tr>
+<td><code>DK-NET-4</code></td>
+<td>Server nomi topilmadi (DNS) (<code>dns</code>)</td>
+<td>DNS sozlamasi, <code>nslookup &lt;sayt domeni&gt;</code>; VPN/filtr DNS ni bloklamaganmi</td>
+</tr>
+<tr>
+<td><code>DK-NET-5</code></td>
+<td>REST ishlaydi, lekin doimiy kanal (WebSocket) bloklangan yoki uzilmoqda (<code>ws_blocked</code>, <code>ws_refused</code>, <code>ws_timeout</code>, ...)</td>
+<td>proksi/firewall WebSocket (<code>Upgrade: websocket</code>) ni o'tkazishi kerak; korporativ tarmoqda istisno; boshqa tarmoqdan sinash</td>
+</tr>
+<tr>
+<td><code>DK-NET-6</code></td>
+<td>TLS qo'l siqish o'xshamadi (<code>tls</code>): ko'pincha eski Windows 10 da TLS 1.3 yo'q, server faqat 1.3 talab qiladi</td>
+<td>Windows yangilash; panelda <code>desktop.tls.min_version</code> siyosatini tekshirish (PROTOCOL §2.1)</td>
+</tr>
+<tr>
+<td><code>DK-TPM-0</code></td>
+<td>TPM 2.0 topilmadi yoki o'chiq (<code>no_tpm</code>, <code>tpm_required</code>)</td>
+<td>BIOS/UEFI da TPM (Intel PTT / AMD fTPM) ni yoqish; <code>tpm.msc</code>; bo'lmasa telefondagi ilova orqali ovoz</td>
+</tr>
+<tr>
+<td><code>DK-TPM-1</code></td>
+<td>TPM bog'lash (ActivateCredential) bajarilmadi (<code>tpm_activate</code>) - ilova 10 daqiqada qayta urinadi</td>
+<td>TPM'ni tozalamasdan kompyuterni qayta yoqish; takrorlansa <code>--status</code>, TPM ishlab chiqaruvchisi va firmware versiyasini to'plab dasturchilarga</td>
+</tr>
+<tr>
+<td><code>DK-LIM-1</code></td>
+<td>Bu kompyuterga mavsumda bog'lanadigan turli hisoblar limiti to'ldi (<code>device_account_limit</code> 409, <code>device_limit</code> 403; <code>desktop.vote.accounts_per_device_season</code>, standart 5)</td>
+<td>fuqaroga: boshqa kompyuter yoki telefondagi ilova; support: panelda limit va <code>desktop_device_accounts</code>, shubhali bo'lsa anomaliya tekshiruvi</td>
+</tr>
+<tr>
+<td><code>DK-MAC-1</code></td>
+<td>macOS: App Attest / Secure Enclave yo'q yoki Apple attestatsiyasini rad etdi (<code>app_attest_unavailable</code>, <code>attest_rejected</code>)</td>
+<td>Apple Silicon va macOS 27+ ekanini tekshirish; Mac qayta yoqish; takrorlansa telefondagi ilova orqali ovoz</td>
+</tr>
+<tr>
+<td><code>DK-MAC-2</code></td>
+<td>macOS: SIP yoki Full Security o'chiq (<code>sip_disabled</code>, <code>reduced_security</code>)</td>
+<td>Recovery'da SIP ni yoqish (<code>csrutil enable</code>) va Startup Security Utility'da Full Security</td>
+</tr>
+<tr>
+<td><code>DK-TPM-2</code></td>
+<td>TPM javob bermadi (taym-aut) (<code>tpm_timeout</code>)</td>
+<td>qayta yoqish; Windows/BIOS yangilash; "TPM Base Services" xizmati</td>
+</tr>
+<tr>
+<td><code>DK-TPM-3</code></td>
+<td>TPM qabul qilinmadi: EK shabloni/atributlari yoki attestatsiya turi mos emas (<code>ek_invalid</code>, <code>attestation_kind_unsupported</code>)</td>
+<td>qo'llab-quvvatlanmaydigan TPM: telefondagi ilova; holatni qurilma matritsasiga (Y6) qo'shish</td>
+</tr>
+<tr>
+<td><code>DK-TPM-4</code></td>
+<td>EK sertifikati topilmadi (<code>ek_cert_missing</code>) - ilova keyinroq qayta urinadi</td>
+<td>internet (ishlab chiqaruvchi URL); BIOS yangilash; takrorlansa TPM modeli bilan murojaat</td>
+</tr>
+<tr>
+<td><code>DK-TPM-5</code></td>
+<td>TPM'ga ruxsat yo'q (Linux; 2026-11-30): TPM qurilmasi (<code>/dev/tpmrm0</code>) bor, lekin ilova uni ocha olmaydi (<code>tss</code> guruhi / udev qoidasi hali qo'llanmagan). Bu TPM javobsizligi (<code>DK-TPM-2</code>) emas</td>
+<td><code>ls -l /dev/tpmrm0</code> (egasi/guruhi <code>tss</code>) va foydalanuvchi/xizmat <code>tss</code> guruhida ekanini tekshirish; o'rnatishni qayta bajarish (paket udev qoidasi va guruhni qo'llaydi), keyin kompyuterni qayta yoqish; takrorlansa <code>--status</code> va <code>/dev/tpmrm0</code> ruxsatlari bilan dasturchilarga</td>
+</tr>
+<tr>
+<td><code>DK-CHAIN-1</code></td>
+<td>TPM ishlab chiqaruvchisi sertifikat zanjiri ruxsat etilgan ildizlarga yetmadi (<code>tpm_untrusted</code>)</td>
+<td>panelda <code>desktop.ek.roots</code> / ishlab chiqaruvchi ro'yxati; yangi ishlab chiqaruvchi bo'lsa xavfsizlik jamoasi qarori</td>
+</tr>
+<tr>
+<td><code>DK-VM-1</code></td>
+<td>Virtual mashina deb topildi (<code>vm_detected</code>)</td>
+<td>haqiqiy kompyuterdan; xato bo'lsa (Hyper-V/WSL yoqilgan host) server qarori va inventar (<code>virt.*</code>, SMBIOS) bilan dasturchilarga</td>
+</tr>
+<tr>
+<td><code>DK-OS-1</code></td>
+<td>Windows versiyasi/build panel ro'yxatida emas (<code>os_unsupported</code>)</td>
+<td>Windows yangilash; panel <code>desktop.os.allowed</code></td>
+</tr>
+<tr>
+<td><code>DK-VER-1</code></td>
+<td>Ilova versiyasi eski yoki bloklangan (<code>app_outdated</code>, <code>app_version_blocked</code>, <code>proto_unsupported</code>)</td>
+<td>avtomatik yangilanish yoqilgan bo'lsa kuting; aks holda "Holat" -&gt; rasmiy sahifadan yangi MSI</td>
+</tr>
+<tr>
+<td><code>DK-UPD-1</code></td>
+<td>Avtomatik yangilanish yuklanmoqda/o'rnatilmoqda</td>
+<td>kuting (1-3 daqiqa); kompyuterni o'chirmang</td>
+</tr>
+<tr>
+<td><code>DK-UPD-2</code></td>
+<td>Avtomatik yangilanish tekshiruvdan o'tmadi yoki o'rnatilmadi (<code>E-UP-1..5</code>, <code>msi_&lt;kod&gt;</code>); eski versiya qoldi</td>
+<td>saytdan qo'lda yangilash; server <code>update/report</code> yozuvini (kod) va <code>%ProgramData%\ObOvoz\update\install.log</code> ni ko'rish</td>
+</tr>
+<tr>
+<td><code>DK-DEV-1</code></td>
+<td>Kompyuter bekor qilingan yoki bloklangan (<code>revoked</code>)</td>
+<td>panel: qurilma tarixi, sabab; qayta ruxsat faqat operator qarori bilan</td>
+</tr>
+<tr>
+<td><code>DK-DEV-2</code></td>
+<td>Kompyuter karantinda (<code>quarantined</code>: klon gumoni, katta o'zgarish)</td>
+<td>panel: karantin sababi; kompyuterni almashtirish oqimi (Y5)</td>
+</tr>
+<tr>
+<td><code>DK-VOTE-1</code></td>
+<td>Ovoz vaqtincha bloklangan (buzish/masofaviy boshqaruv signali, <code>tamper_blocked</code>)</td>
+<td>masofaviy boshqaruv/avtomatlashtirish dasturlarini yopish; blok muddati tugashini kutish; panelda signallar</td>
+</tr>
+<tr>
+<td><code>DK-SRV-1</code></td>
+<td>Server sessiyani to'xtatdi: WS yopilish kodi 4050 (kill-switch yoki admin uzdi) yoki <code>desktop_disabled</code>; ilova darhol emas, backoff bilan (&gt;= 30 s) qayta ulanadi</td>
+<td>panelda kill-switch / sessiya uzish hodisasi; foydalanuvchiga keyinroq urinishni ayting</td>
+</tr>
+<tr>
+<td><code>DK-SRV-2</code></td>
+<td>Server band yoki ichki xato (<code>rate_limited</code>, <code>internal_error</code>, <code>registry_unavailable</code>, <code>http_5xx</code>, <code>ws_unavailable</code> = WebSocket upgrade'ga 5xx)</td>
+<td>kuting; monitoring/alertlar; takrorlansa server jurnali</td>
+</tr>
+<tr>
+<td><code>DK-REG-PAUSED</code></td>
+<td>Ro'yxatdan o'tish panelda vaqtincha to'xtatilgan (<code>registration_paused</code>, 503 + Retry-After); mavjud kompyuterlar ishlaydi, yangilari Retry-After bo'yicha (&gt;= 15 daqiqa) qayta urinadi</td>
+<td>panelda ro'yxat to'xtatilganini tasdiqlash; e'lon qilingan vaqtni aytish</td>
+</tr>
+<tr>
+<td><code>DK-TIME-1</code></td>
+<td>Soat farqi katta (<code>clock_skew</code>): ilova server vaqtiga moslanmoqda</td>
+<td>Windows soati va vaqt mintaqasini avtomatik qilish</td>
+</tr>
+<tr>
+<td><code>DK-AUTH-1</code></td>
+<td>Imzo/qurilma tanilmadi, ilova qayta ro'yxatdan o'tmoqda (<code>bad_signature</code>, <code>device_unknown</code>, <code>auth_4401</code>, <code>tpm_key_lost</code>, <code>reg_session_gone</code>)</td>
+<td>odatda o'zi tiklanadi; takrorlansa TPM tozalanganmi, server jurnali</td>
+</tr>
+<tr>
+<td><code>DK-CFG-1</code></td>
+<td>Build'da server manzili sozlanmagan (placeholder)</td>
+<td>noto'g'ri build: rasmiy saytdan qayta yuklash</td>
+</tr>
+<tr>
+<td><code>DK-CFG-2</code></td>
+<td>Panel rozilikni ilovada so'raydi (<code>app_short</code>/<code>app_full</code>), ilovada oyna yo'q (<code>consent_required</code>)</td>
+<td>panelda <code>desktop.consent.mode = site</code> (standart)</td>
+</tr>
+<tr>
+<td><code>DK-APP-1</code></td>
+<td>Ilova so'rovi rad etildi yoki ichki xato (<code>fix_client</code>: <code>bad_schema</code>, <code>inventory_invalid</code>, ... ; <code>internal:*</code>)</td>
+<td><code>--status</code>, versiya; server jurnalida <code>bad_schema details.path</code>; dasturchilarga</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-hold_wait-royxat-limiti-kutishi-kod-emas-holat-matni-2026-11-30">2.1. <code>hold_wait</code>: ro'yxat limiti kutishi (kod emas, holat matni; 2026-11-30)</h3>
+<p>Kompyuter ro'yxatdan o'tishda server rad etgach (4xx, masalan <code>rate_limited</code>) ilova keyingi urinishgacha majburiy kutadi (PROTOCOL §2.7.2). Bu paytda "Server band" (<code>DK-SRV-2</code>) noto'g'ri bo'lardi (server ishlayapti), shuning uchun <strong>kod <code>DK-SRV-2</code> bo'lib qoladi</strong> (support va <code>status</code> uchun), lekin tray matni aniq vaqt bilan almashtiriladi. Qoida: pipe javobidagi <code>hold_s</code> &gt; 0 <strong>va</strong> kod <code>DK-SRV-2</code> bo'lsa, <code>{0}</code> = (hozir + <code>hold_s</code>) mahalliy vaqti <code>HH:mm</code> (24 soat, invariant format). Kod qavsda qo'shiladi: <code>&lt;matn&gt; (DK-SRV-2)</code>. Mahalliy port <code>status</code> javobida <code>hold_s</code> yo'q (matn faqat tray uchun). Boshqa kodlar bilan (masalan kutish <code>quote_replay</code> dan keyin va holat hali <code>starting</code>) <code>hold_wait</code> ko'rsatilmaydi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>uz</th>
+<th>oz</th>
+<th>ru</th>
+<th>en</th>
+<th>kp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hold_wait</code></td>
+<td>Juda ko'p urinish bo'ldi, ilova {0} dan keyin o'zi qayta urinadi.</td>
+<td>Жуда кўп уриниш бўлди, илова {0} дан кейин ўзи қайта уринади.</td>
+<td>Слишком много попыток, приложение повторит само после {0}.</td>
+<td>Too many attempts, the app will retry by itself after {0}.</td>
+<td>Juwda ko'p urınıs boldı, qosımsha {0} den keyin o'zi qayta urınadı.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-holat-kod-xaritasi-statusstate-dk-2026-11-30">2.2. Holat -&gt; kod xaritasi (<code>status.state</code> -&gt; <code>dk</code>; 2026-11-30)</h3>
+<p><code>state</code> = PROTOCOL §7.1 holatining kichik harfli kodi (<code>schemas/local-port.json -&gt; status.state</code>). Hamma platforma shu qoidani qo'llaydi (Windows <code>ReasonCodes.From</code> manba); ustuvorlik §1 dagi tartib bilan. "Xato" = oxirgi xato kodi (<code>Fail(...)</code>, transport yoki server).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>state</code></th>
+<th>Qo'shimcha shart</th>
+<th><code>dk</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(har qanday)</td>
+<td>avtomatik yangilanish o'rnatilmoqda</td>
+<td><code>DK-UPD-1</code></td>
+</tr>
+<tr>
+<td><code>online</code></td>
+<td>tamper ovoz bloki</td>
+<td><code>DK-VOTE-1</code></td>
+</tr>
+<tr>
+<td><code>online</code></td>
+<td>oxirgi xato <code>device_account_limit</code> / <code>device_limit</code></td>
+<td><code>DK-LIM-1</code></td>
+</tr>
+<tr>
+<td><code>online</code></td>
+<td>yangi versiya bor (<code>update_available</code>)</td>
+<td><code>DK-OK-1</code></td>
+</tr>
+<tr>
+<td><code>online</code></td>
+<td>boshqa</td>
+<td><code>DK-OK-0</code></td>
+</tr>
+<tr>
+<td><code>no_tpm</code></td>
+<td></td>
+<td><code>DK-TPM-0</code></td>
+</tr>
+<tr>
+<td><code>revoked</code> / <code>quarantined</code></td>
+<td></td>
+<td><code>DK-DEV-1</code> / <code>DK-DEV-2</code></td>
+</tr>
+<tr>
+<td><code>update_required</code></td>
+<td>avtomatik yangilash o'tmadi / boshqa</td>
+<td><code>DK-UPD-2</code> / <code>DK-VER-1</code></td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td></td>
+<td><code>DK-SRV-1</code></td>
+</tr>
+<tr>
+<td><code>unsupported</code></td>
+<td>xato <code>vm_detected</code> / <code>os_unsupported</code> / <code>tpm_untrusted</code> / <code>ek_invalid</code> yoki <code>attestation_kind_unsupported</code> / <code>consent_required</code> / boshqa</td>
+<td><code>DK-VM-1</code> / <code>DK-OS-1</code> / <code>DK-CHAIN-1</code> / <code>DK-TPM-3</code> / <code>DK-CFG-2</code> / <code>DK-APP-1</code></td>
+</tr>
+<tr>
+<td><code>starting</code>, <code>registering</code>, <code>connecting</code>, <code>offline</code></td>
+<td>bosqich <code>tpm_timeout</code> / <code>tpm_activate</code> / <code>server_unset</code> (Linux: TPM'ga ruxsat yo'q)</td>
+<td><code>DK-TPM-2</code> / <code>DK-TPM-1</code> / <code>DK-CFG-1</code> / <code>DK-TPM-5</code></td>
+</tr>
+<tr>
+<td>shu to'rt holat</td>
+<td>xato kodi bo'yicha (docs/14 §2: transport <code>DK-NET-*</code>, <code>rate_limited</code> / <code>internal_error</code> / <code>registry_unavailable</code> / <code>http_5xx</code> / <code>ws_unavailable</code> = <code>DK-SRV-2</code>, <code>registration_paused</code> = <code>DK-REG-PAUSED</code>, <code>clock_skew</code> = <code>DK-TIME-1</code>, <code>ek_cert_missing</code> = <code>DK-TPM-4</code>, <code>bad_signature</code> / <code>device_unknown</code> / <code>reg_session_gone</code> = <code>DK-AUTH-1</code>, <code>app_outdated</code> va h.k. = <code>DK-VER-1</code>, <code>bad_schema</code> / <code>internal</code> va h.k. = <code>DK-APP-1</code>)</td>
+<td>shu kodlar</td>
+</tr>
+<tr>
+<td><code>registering</code> / <code>connecting</code> / <code>offline</code> / <code>starting</code></td>
+<td>boshqa</td>
+<td><code>DK-RUN-2</code> / <code>DK-RUN-3</code> / <code>DK-NET-1</code> / <code>DK-RUN-1</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bosqich (<code>tpm_*</code>, <code>server_unset</code>) xato kodidan ustun. Server ro'yxatdan o'tishni 4xx bilan rad etgan, lekin holat terminal emas: <code>starting</code> (backoff/kutish), <code>unsupported</code> emas. <code>unsupported</code> faqat yuqoridagi doimiy rad kodlari uchun.</p>
+<h2 id="3-foydalanuvchiga-matn-sayt-uchun-5-til">3. Foydalanuvchiga matn (sayt uchun, 5 til)</h2>
+<p>Tray'da shu matnning qisqa varianti (<code>Strings/*.txt</code>). Sayt <code>dk</code> bo'yicha shu jumlani va (kerak bo'lsa) yordam havolasini ko'rsatadi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>uz</th>
+<th>oz</th>
+<th>ru</th>
+<th>en</th>
+<th>kp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DK-OK-0</code></td>
+<td>Ilova ishlayapti, ovoz berishingiz mumkin.</td>
+<td>Илова ишлаяпти, овоз беришингиз мумкин.</td>
+<td>Приложение работает, можно голосовать.</td>
+<td>The app is running, you can vote.</td>
+<td>Qosımsha islep tur, dawıs bere alasız.</td>
+</tr>
+<tr>
+<td><code>DK-OK-1</code></td>
+<td>Ilova ishlayapti; yangi versiya bor, keyinroq yangilang.</td>
+<td>Илова ишлаяпти; янги версия бор, кейинроқ янгиланг.</td>
+<td>Приложение работает; есть новая версия, обновите позже.</td>
+<td>The app is running; a new version is available.</td>
+<td>Qosımsha islep tur; jan'a versiya bar, keyinirek jan'alan'.</td>
+</tr>
+<tr>
+<td><code>DK-RUN-1</code></td>
+<td>Ilova ishga tushmoqda, bir oz kuting.</td>
+<td>Илова ишга тушмоқда, бир оз кутинг.</td>
+<td>Приложение запускается, подождите.</td>
+<td>The app is starting, please wait.</td>
+<td>Qosımsha iske tu'spekte, biraz ku'tin'.</td>
+</tr>
+<tr>
+<td><code>DK-RUN-2</code></td>
+<td>Kompyuter ro'yxatdan o'tmoqda, bir oz kuting.</td>
+<td>Компьютер рўйхатдан ўтмоқда, бир оз кутинг.</td>
+<td>Компьютер регистрируется, подождите.</td>
+<td>The computer is registering, please wait.</td>
+<td>Kompyuter dizimnen o'tpekte, biraz ku'tin'.</td>
+</tr>
+<tr>
+<td><code>DK-RUN-3</code></td>
+<td>Serverga ulanmoqda, bir oz kuting.</td>
+<td>Серверга уланмоқда, бир оз кутинг.</td>
+<td>Подключение к серверу, подождите.</td>
+<td>Connecting to the server, please wait.</td>
+<td>Serverge jalg'anbaqta, biraz ku'tin'.</td>
+</tr>
+<tr>
+<td><code>DK-SVC-1</code></td>
+<td>Ilova xizmati ishlamayapti: kompyuterni qayta yoqing yoki ilovani qayta o'rnating.</td>
+<td>Илова хизмати ишламаяпти: компьютерни қайта ёқинг ёки иловани қайта ўрнатинг.</td>
+<td>Служба приложения не работает: перезагрузите компьютер или переустановите приложение.</td>
+<td>The app service is not running: restart the computer or reinstall the app.</td>
+<td>Qosımsha xızmeti islemey tur: kompyuterdi qayta iske tu'sirin' yamasa qosımshanı qayta ornatın'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-1</code></td>
+<td>Server bilan aloqa yo'q: internetni tekshiring.</td>
+<td>Сервер билан алоқа йўқ: интернетни текширинг.</td>
+<td>Нет связи с сервером: проверьте интернет.</td>
+<td>No connection to the server: check your internet.</td>
+<td>Server menen baylanıs joq: internetti tekserin'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-2</code></td>
+<td>Xavfsiz ulanish buzildi: antivirus yoki proksining HTTPS tekshiruvini o'chiring va soatni tekshiring.</td>
+<td>Хавфсиз уланиш бузилди: антивирус ёки проксининг HTTPS текширувини ўчиринг ва соатни текширинг.</td>
+<td>Защищённое соединение перехвачено: отключите HTTPS-проверку антивируса или прокси и проверьте часы.</td>
+<td>The secure connection is being intercepted: turn off HTTPS scanning in your antivirus or proxy and check the clock.</td>
+<td>Qa'wipsiz baylanıs buzıldı: antivirus yamasa proksidin' HTTPS tekseriwin o'shirin' ha'm saattı tekserin'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-3</code></td>
+<td>Proksi ulanishga ruxsat bermadi: tarmoq administratoriga murojaat qiling.</td>
+<td>Прокси уланишга рухсат бермади: тармоқ администраторига мурожаат қилинг.</td>
+<td>Прокси не разрешил подключение: обратитесь к администратору сети.</td>
+<td>The proxy refused the connection: contact your network administrator.</td>
+<td>Proksi baylanısqa ruqsat bermedi: tarmaq administratorına mu'ra'jat etin'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-4</code></td>
+<td>Server manzili topilmadi: internet yoki DNS sozlamasini tekshiring.</td>
+<td>Сервер манзили топилмади: интернет ёки DNS созламасини текширинг.</td>
+<td>Адрес сервера не найден: проверьте интернет или DNS.</td>
+<td>The server address was not found: check your internet or DNS.</td>
+<td>Server mekenjayı tabılmadı: internet yamasa DNS sazlawın tekserin'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-5</code></td>
+<td>Doimiy aloqa bloklangan: boshqa tarmoqdan urinib ko'ring yoki administratorga murojaat qiling.</td>
+<td>Доимий алоқа блокланган: бошқа тармоқдан уриниб кўринг ёки администраторга мурожаат қилинг.</td>
+<td>Постоянная связь заблокирована: попробуйте другую сеть или обратитесь к администратору.</td>
+<td>The persistent connection is blocked: try another network or contact your administrator.</td>
+<td>Turaqlı baylanıs bloklang'an: basqa tarmaqtan urınıp ko'rin' yamasa administratorg'a mu'ra'jat etin'.</td>
+</tr>
+<tr>
+<td><code>DK-NET-6</code></td>
+<td>Xavfsiz ulanish o'rnatilmadi: Windows'ni yangilang.</td>
+<td>Хавфсиз уланиш ўрнатилмади: Windows'ни янгиланг.</td>
+<td>Не удалось установить защищённое соединение: обновите Windows.</td>
+<td>A secure connection could not be established: update Windows.</td>
+<td>Qa'wipsiz baylanıs ornatılmadı: Windows'tı jan'alan'.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-0</code></td>
+<td>Kompyuterda TPM 2.0 yoqilmagan: BIOS'da yoqing yoki telefondagi ilovadan ovoz bering.</td>
+<td>Компьютерда TPM 2.0 ёқилмаган: BIOS'да ёқинг ёки телефондаги иловадан овоз беринг.</td>
+<td>TPM 2.0 не включён: включите в BIOS или голосуйте через приложение на телефоне.</td>
+<td>TPM 2.0 is not enabled: enable it in BIOS or vote with the phone app.</td>
+<td>Kompyuterde TPM 2.0 qosılmag'an: BIOS'ta qosın' yamasa telefondag'ı qosımshadan dawıs berin'.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-1</code></td>
+<td>TPM bilan bog'lashda xato: kompyuterni qayta yoqing, ilova o'zi qayta urinadi.</td>
+<td>TPM билан боғлашда хато: компьютерни қайта ёқинг, илова ўзи қайта уринади.</td>
+<td>Ошибка привязки TPM: перезагрузите компьютер, приложение повторит попытку.</td>
+<td>TPM binding failed: restart the computer, the app will retry.</td>
+<td>TPM menen baylanıstırıwda qate: kompyuterdi qayta iske tu'sirin', qosımsha o'zi qayta urınadı.</td>
+</tr>
+<tr>
+<td><code>DK-LIM-1</code></td>
+<td>Bu kompyuterdan mavsumda ovoz bera oladigan hisoblar soni to'ldi: boshqa kompyuter yoki telefondagi ilovadan foydalaning.</td>
+<td>Бу компьютердан мавсумда овоз бера оладиган ҳисоблар сони тўлди: бошқа компьютер ёки телефондаги иловадан фойдаланинг.</td>
+<td>С этого компьютера в этом сезоне уже проголосовало максимальное число аккаунтов: используйте другой компьютер или приложение на телефоне.</td>
+<td>The number of accounts that can vote from this computer this season has been reached: use another computer or the phone app.</td>
+<td>Bul kompyuterden mawsımda dawıs bere alatug'ın akkauntlar sanı toldı: basqa kompyuter yamasa telefondag'ı qosımshadan paydalanın'.</td>
+</tr>
+<tr>
+<td><code>DK-MAC-1</code></td>
+<td>Bu Mac'da xavfsiz kalit (Secure Enclave) tasdiqlanmadi: telefondagi ilovadan ovoz bering.</td>
+<td>Бу Mac'да хавфсиз калит (Secure Enclave) тасдиқланмади: телефондаги иловадан овоз беринг.</td>
+<td>На этом Mac не подтверждён защищённый ключ (Secure Enclave): голосуйте через приложение на телефоне.</td>
+<td>This Mac's secure key (Secure Enclave) could not be verified: vote with the phone app.</td>
+<td>Bul Mac'ta qa'wipsiz gilt (Secure Enclave) tastıyıqlanbadı: telefondag'ı qosımshadan dawıs berin'.</td>
+</tr>
+<tr>
+<td><code>DK-MAC-2</code></td>
+<td>Mac himoyasi (SIP) o'chirilgan: uni yoqing, keyin qayta urinib ko'ring.</td>
+<td>Mac ҳимояси (SIP) ўчирилган: уни ёқинг, кейин қайта уриниб кўринг.</td>
+<td>Защита Mac (SIP) отключена: включите её и попробуйте снова.</td>
+<td>Mac protection (SIP) is turned off: turn it on and try again.</td>
+<td>Mac qorg'awı (SIP) o'shirilgen: onı qosıp, qayta urınıp ko'rin'.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-2</code></td>
+<td>TPM javob bermadi: kompyuterni qayta yoqing.</td>
+<td>TPM жавоб бермади: компьютерни қайта ёқинг.</td>
+<td>TPM не отвечает: перезагрузите компьютер.</td>
+<td>The TPM is not responding: restart the computer.</td>
+<td>TPM juwap bermedi: kompyuterdi qayta iske tu'sirin'.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-3</code></td>
+<td>Bu kompyuterning TPM'i qabul qilinmadi: telefondagi ilovadan ovoz bering.</td>
+<td>Бу компьютернинг TPM'и қабул қилинмади: телефондаги иловадан овоз беринг.</td>
+<td>TPM этого компьютера не принят: голосуйте через приложение на телефоне.</td>
+<td>This computer's TPM is not accepted: vote with the phone app.</td>
+<td>Bul kompyuterdin' TPM'i qabıl etilmedi: telefondag'ı qosımshadan dawıs berin'.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-4</code></td>
+<td>TPM sertifikati topilmadi: internetni tekshiring, ilova keyinroq qayta urinadi.</td>
+<td>TPM сертификати топилмади: интернетни текширинг, илова кейинроқ қайта уринади.</td>
+<td>Сертификат TPM не найден: проверьте интернет, приложение повторит позже.</td>
+<td>The TPM certificate was not found: check your internet, the app will retry later.</td>
+<td>TPM sertifikatı tabılmadı: internetti tekserin', qosımsha keyinirek qayta urınadı.</td>
+</tr>
+<tr>
+<td><code>DK-TPM-5</code></td>
+<td>TPM'ga ruxsat yo'q: kompyuterni qayta yoqing yoki o'rnatishni qayta bajaring.</td>
+<td>TPM'га рухсат йўқ: компьютерни қайта ёқинг ёки ўрнатишни қайта бажаринг.</td>
+<td>Нет доступа к TPM: перезагрузите компьютер или повторите установку.</td>
+<td>Access to the TPM is denied: restart the computer or run the installation again.</td>
+<td>TPM'ge ruqsat joq: kompyuterdi qayta iske tu'sirin' yamasa ornatıwdı qayta orınlan'.</td>
+</tr>
+<tr>
+<td><code>DK-CHAIN-1</code></td>
+<td>TPM ishlab chiqaruvchisi tasdiqlanmadi: telefondagi ilovadan ovoz bering.</td>
+<td>TPM ишлаб чиқарувчиси тасдиқланмади: телефондаги иловадан овоз беринг.</td>
+<td>Производитель TPM не подтверждён: голосуйте через приложение на телефоне.</td>
+<td>The TPM vendor could not be verified: vote with the phone app.</td>
+<td>TPM islep shıg'arıwshısı tastıyıqlanbadı: telefondag'ı qosımshadan dawıs berin'.</td>
+</tr>
+<tr>
+<td><code>DK-VM-1</code></td>
+<td>Virtual mashinadan ovoz berib bo'lmaydi: haqiqiy kompyuterdan foydalaning.</td>
+<td>Виртуал машинадан овоз бериб бўлмайди: ҳақиқий компьютердан фойдаланинг.</td>
+<td>С виртуальной машины голосовать нельзя: используйте обычный компьютер.</td>
+<td>Voting from a virtual machine is not allowed: use a real computer.</td>
+<td>Virtual mashinadan dawıs beriw mu'mkin emes: haqıyqıy kompyuterden paydalanın'.</td>
+</tr>
+<tr>
+<td><code>DK-OS-1</code></td>
+<td>Windows versiyasi qo'llanmaydi: Windows'ni yangilang.</td>
+<td>Windows версияси қўлланмайди: Windows'ни янгиланг.</td>
+<td>Версия Windows не поддерживается: обновите Windows.</td>
+<td>This Windows version is not supported: update Windows.</td>
+<td>Windows versiyası qollanılmaydı: Windows'tı jan'alan'.</td>
+</tr>
+<tr>
+<td><code>DK-VER-1</code></td>
+<td>Ilova eskirgan: yangi versiyani o'rnating.</td>
+<td>Илова эскирган: янги версияни ўрнатинг.</td>
+<td>Приложение устарело: установите новую версию.</td>
+<td>The app is outdated: install the new version.</td>
+<td>Qosımsha eskirgen: jan'a versiyanı ornatın'.</td>
+</tr>
+<tr>
+<td><code>DK-UPD-1</code></td>
+<td>Ilova yangilanmoqda, kompyuterni o'chirmang.</td>
+<td>Илова янгиланмоқда, компьютерни ўчирманг.</td>
+<td>Приложение обновляется, не выключайте компьютер.</td>
+<td>The app is updating, do not turn off the computer.</td>
+<td>Qosımsha jan'alanbaqta, kompyuterdi o'shirmen'.</td>
+</tr>
+<tr>
+<td><code>DK-UPD-2</code></td>
+<td>Avtomatik yangilanish o'tmadi: yangi versiyani saytdan yuklab o'rnating.</td>
+<td>Автоматик янгиланиш ўтмади: янги версияни сайтдан юклаб ўрнатинг.</td>
+<td>Автообновление не удалось: скачайте новую версию с сайта.</td>
+<td>Automatic update failed: download the new version from the website.</td>
+<td>Avtomat jan'alaw o'tpedi: jan'a versiyanı saytdan ju'klep ornatın'.</td>
+</tr>
+<tr>
+<td><code>DK-DEV-1</code></td>
+<td>Bu kompyuter ro'yxatdan chiqarilgan.</td>
+<td>Бу компьютер рўйхатдан чиқарилган.</td>
+<td>Этот компьютер отозван.</td>
+<td>This computer has been revoked.</td>
+<td>Bul kompyuter dizimnen shıg'arılg'an.</td>
+</tr>
+<tr>
+<td><code>DK-DEV-2</code></td>
+<td>Bu kompyuter tekshiruvda (karantin).</td>
+<td>Бу компьютер текширувда (карантин).</td>
+<td>Этот компьютер на проверке (карантин).</td>
+<td>This computer is under review (quarantine).</td>
+<td>Bul kompyuter tekseriwde (karantin).</td>
+</tr>
+<tr>
+<td><code>DK-VOTE-1</code></td>
+<td>Ovoz vaqtincha bloklangan: masofaviy boshqaruv dasturlarini yoping va keyinroq urinib ko'ring.</td>
+<td>Овоз вақтинча блокланган: масофавий бошқарув дастурларини ёпинг ва кейинроқ уриниб кўринг.</td>
+<td>Голосование временно заблокировано: закройте программы удалённого управления и попробуйте позже.</td>
+<td>Voting is temporarily blocked: close remote-control programs and try later.</td>
+<td>Dawıs waqıtsha bloklang'an: qashıqtan basqarıw bag'darlamaların jabın' ha'm keyinirek urınıp ko'rin'.</td>
+</tr>
+<tr>
+<td><code>DK-SRV-1</code></td>
+<td>Server sessiyani to'xtatdi: birozdan keyin o'zi qayta ulanadi.</td>
+<td>Сервер сессияни тўхтатди: бироздан кейин ўзи қайта уланади.</td>
+<td>Сервер остановил сессию: приложение переподключится позже.</td>
+<td>The server stopped the session: the app will reconnect shortly.</td>
+<td>Server sessiyanı toqtattı: biraz waqıttan keyin o'zi qayta jalg'anadı.</td>
+</tr>
+<tr>
+<td><code>DK-SRV-2</code></td>
+<td>Server band: birozdan keyin qayta urinib ko'ring.</td>
+<td>Сервер банд: бироздан кейин қайта уриниб кўринг.</td>
+<td>Сервер занят: попробуйте позже.</td>
+<td>The server is busy: please try again later.</td>
+<td>Server bos emes: biraz waqıttan keyin qayta urınıp ko'rin'.</td>
+</tr>
+<tr>
+<td><code>DK-REG-PAUSED</code></td>
+<td>Yangi kompyuterlarni ro'yxatdan o'tkazish vaqtincha to'xtatilgan: keyinroq o'zi qayta urinadi.</td>
+<td>Янги компьютерларни рўйхатдан ўтказиш вақтинча тўхтатилган: кейинроқ ўзи қайта уринади.</td>
+<td>Регистрация новых компьютеров временно приостановлена: приложение повторит позже.</td>
+<td>Registration of new computers is temporarily paused: the app will retry later.</td>
+<td>Jan'a kompyuterlerdi dizimnen o'tkeriw waqıtsha toqtatılg'an: keyinirek o'zi qayta urınadı.</td>
+</tr>
+<tr>
+<td><code>DK-TIME-1</code></td>
+<td>Kompyuter soati noto'g'ri: avtomatik vaqtni yoqing.</td>
+<td>Компьютер соати нотўғри: автоматик вақтни ёқинг.</td>
+<td>Неверное время на компьютере: включите автоматическую установку времени.</td>
+<td>The computer clock is wrong: turn on automatic time.</td>
+<td>Kompyuter saatı nadurıs: avtomat waqıttı qosın'.</td>
+</tr>
+<tr>
+<td><code>DK-AUTH-1</code></td>
+<td>Kompyuter qayta ro'yxatdan o'tmoqda, bir oz kuting.</td>
+<td>Компьютер қайта рўйхатдан ўтмоқда, бир оз кутинг.</td>
+<td>Компьютер повторно регистрируется, подождите.</td>
+<td>The computer is re-registering, please wait.</td>
+<td>Kompyuter qayta dizimnen o'tpekte, biraz ku'tin'.</td>
+</tr>
+<tr>
+<td><code>DK-CFG-1</code></td>
+<td>Ilova noto'g'ri sozlangan: rasmiy saytdan qayta yuklab o'rnating.</td>
+<td>Илова нотўғри созланган: расмий сайтдан қайта юклаб ўрнатинг.</td>
+<td>Приложение настроено неверно: скачайте его заново с официального сайта.</td>
+<td>The app is misconfigured: download it again from the official website.</td>
+<td>Qosımsha nadurıs sazlang'an: rásmiy saytdan qayta ju'klep ornatın'.</td>
+</tr>
+<tr>
+<td><code>DK-CFG-2</code></td>
+<td>Rozilik saytda berilishi kerak: sahifani yangilang.</td>
+<td>Розилик сайтда берилиши керак: саҳифани янгиланг.</td>
+<td>Согласие нужно дать на сайте: обновите страницу.</td>
+<td>Consent must be given on the website: refresh the page.</td>
+<td>Razılıq saytta beriliwi kerek: bettı jan'alan'.</td>
+</tr>
+<tr>
+<td><code>DK-APP-1</code></td>
+<td>Ilovada xato: ilovani qayta o'rnating, takrorlansa kodni yordam xizmatiga ayting.</td>
+<td>Иловада хато: иловани қайта ўрнатинг, такрорланса кодни ёрдам хизматига айтинг.</td>
+<td>Ошибка приложения: переустановите его, при повторе сообщите код в поддержку.</td>
+<td>App error: reinstall the app; if it repeats, tell support the code.</td>
+<td>Qosımshada qate: qayta ornatın', qaytalansa kodtı ja'rdem xızmetine ayıtın'.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-yangilanish-natija-kodlari-updatereportcode">4. Yangilanish natija kodlari (<code>update/report.code</code>)</h2>
+<p><code>E-UP-1</code> manifest imzosi / ROOT-&gt;kcert zanjiri / muddat / platforma; <code>E-UP-2</code> SHA-256 yoki hajm; <code>E-UP-3</code> Authenticode yaroqsiz; <code>E-UP-4</code> imzolovchi manifestda yoki build pinlarida yo'q; <code>E-UP-5</code> versiya pasaytirish; <code>bad_download</code> noto'g'ri yuklash yo'li/fayl nomi; <code>msi_&lt;n&gt;</code> msiexec chiqish kodi (masalan <code>msi_1603</code>); <code>msi_rollback</code> yangi versiya ishga tushmadi (MSI orqaga qaytardi). Hammasida eski versiya qoladi (<code>DK-UPD-2</code> faqat majburiy yangilashda ko'rinadi).</p></main></body></html>

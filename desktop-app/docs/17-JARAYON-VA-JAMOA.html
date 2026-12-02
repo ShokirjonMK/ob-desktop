@@ -1,0 +1,381 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>17. Jarayon va jamoa: ko&#x27;p sessiya / agent bilan ishlash qoidalari (K13)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="17-jarayon-va-jamoa-kop-sessiya-agent-bilan-ishlash-qoidalari-k13">17. Jarayon va jamoa: ko'p sessiya / agent bilan ishlash qoidalari (K13)</h1>
+<p>Sana: 2026-11-27. Holat: <strong>taklif</strong> (egasi tasdiqlaydi). Muammo (13-SENIOR-PM-TAHLIL K13): bitta repoda 3 sessiya + ko'p agent, umumiy fayllar to'qnashuvi, test jonli dev sozlamalarini buzdi (K5: e2e <code>computer_vote</code> ni <code>web</code> ga qaytardi, integration test <code>desktop_versions</code> ni tozaladi), 31 GB xotirada ~2 GB bo'sh, rebuild 6 soatgacha kechikdi. Belgilar: <strong>[F]</strong> kuzatilgan, <strong>[T]</strong> taxmin.</p>
+<h2 id="1-asosiy-qoidalar-qisqa">1. Asosiy qoidalar (qisqa)</h2>
+<ol>
+<li><strong>Har fayl/papkaning bitta egasi bor</strong> (§2). Boshqa egadagi faylga yozish = egasiga topshiriq (hisobot orqali), o'zi tahrirlamaslik.</li>
+<li><strong>Umumiy fayllar</strong> (§2.2) faqat bitta sessiya tomonidan, qisqa, orqaga mos o'zgarish bilan, darhol tekshiruv bilan.</li>
+<li><strong>Og'ir Docker build bir vaqtda bittadan</strong>, <code>--memory 3g</code> (§3). Qulf: <code>desktop-app/.release.lock</code>.</li>
+<li><strong>E2E va integration testlar faqat alohida test stekda</strong> (§4); jonli dev bazasi va sozlamalariga tegmaydi.</li>
+<li><strong>Reliz egasi bitta odam</strong> (§6); prod'ga faqat imzolangan manifest orqali (release/RELEASE.md).</li>
+<li><strong>Git commit / push faqat egasi aniq aytganda</strong> (umumiy qoida). Agentlar ishni fayl ko'rinishida qoldiradi va hisobot yozadi.</li>
+<li>Har sessiya ish oxirida <code>ob-docs/hisobot/&lt;sana&gt;-&lt;mavzu&gt;.md</code> (+ HTML) yozadi: nima o'zgardi, qaysi fayllar, kimga topshiriq.</li>
+</ol>
+<h2 id="2-fayl-egaligi">2. Fayl egaligi</h2>
+<h3 id="21-egalar-jadvali">2.1. Egalar jadvali</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Joy</th>
+<th>Egasi</th>
+<th>Boshqalar uchun qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/Modules/Desktop/**</code>, <code>config/**</code>, migratsiyalar, panel</td>
+<td><strong>asosiy sessiya</strong> (server)</td>
+<td>faqat topshiriq; desktop agentlari server kodiga tegmaydi</td>
+</tr>
+<tr>
+<td><code>desktop-app/spec/**</code></td>
+<td>spec egasi (asosiy sessiya yoki tayinlangan agent)</td>
+<td>faqat <strong>orqaga mos qo'shimcha</strong>; <code>node desktop-app/spec/tools/gen_vectors.mjs --check</code> va <code>python -I desktop-app/spec/tools/check_vectors.py</code> yashil; mavjud vektor baytlari o'zgarmaydi; CHANGELOG/README ga sana bilan</td>
+</tr>
+<tr>
+<td><code>desktop-app/windows/**</code></td>
+<td>Windows agenti</td>
+<td>spec nusxasi <code>scripts/sync-spec.sh</code> bilan, qo'lda emas</td>
+</tr>
+<tr>
+<td><code>desktop-app/linux/**</code></td>
+<td>Linux agenti</td>
+<td>shu</td>
+</tr>
+<tr>
+<td><code>desktop-app/macos/**</code></td>
+<td>macOS agenti</td>
+<td>shu</td>
+</tr>
+<tr>
+<td><code>desktop-app/release/**</code>, <code>desktop-app/qa/**</code></td>
+<td>reliz egasi</td>
+<td>build skriptlarini chaqiradi, o'zgartirmaydi</td>
+</tr>
+<tr>
+<td><code>desktop-app/docs/NN-*.md</code></td>
+<td>yaratgan sessiya (raqam band qilinadi: §2.3)</td>
+<td>boshqa hujjatga faqat havola</td>
+</tr>
+<tr>
+<td><code>ob-docs/hisobot/**</code></td>
+<td>hamma (faqat <strong>yangi</strong> fayl)</td>
+<td>mavjud hisobotni tahrirlamaslik</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-umumiy-fayllar-toqnashuv-xavfi-yuqori">2.2. Umumiy fayllar (to'qnashuv xavfi yuqori)</h3>
+<p><code>desktop-app/README.md</code>, <code>desktop-app/spec/README.md</code>, <code>spec/CHANGELOG.md</code>, <code>spec/schemas/common.json</code>, <code>spec/test-vectors/*.json</code> (generator chiqishi), <code>config/common/settings.php</code>, <code>composer.json</code> / <code>composer.lock</code>, <code>docker-compose*.yml</code>, migratsiya raqamlari, ildiz <code>.gitignore</code>, <code>ob-docs/hisobot/INDEX</code> (bo'lsa).</p>
+<p>Tartib: (1) hisobotda "X faylni o'zgartiraman" deb e'lon (yoki qulf fayli <code>desktop-app/.locks/&lt;fayl-nomi&gt;.lock</code>: ichida sessiya nomi, vaqt, sabab); (2) faylni <strong>qayta o'qib</strong> (boshqa sessiya o'zgartirgan bo'lishi mumkin), minimal o'zgarish; (3) tegishli tekshiruv (generator <code>--check</code>, testlar); (4) qulfni olib tashlash. Generator chiqishlari (<code>test-vectors/*.json</code>) qo'lda tahrirlanmaydi.</p>
+<h3 id="23-yangi-hujjat-raqamlari">2.3. Yangi hujjat raqamlari</h3>
+<p><code>desktop-app/docs/</code> raqamlari band qilinadi: topshiriqda raqam beriladi (masalan bu ish: 15, 16, 17). Ikki sessiya bir raqamni olsa (masalan hozir <code>13-SENIOR-PM-TAHLIL</code> va <code>13-TEST-VARIANTLARI</code> [F]), keyingi qayta nomlash egasi qarori bilan, havolalar bilan birga.</p>
+<h3 id="24-ish-daraxtlari">2.4. Ish daraxtlari</h3>
+<p>Har uzoq ishlaydigan agent uchun alohida <strong>git worktree</strong> (bir repo, alohida ishchi papka) tavsiya: bir agentning yarim tahriri boshqasining build/testini buzmaydi. Birlashtirish egasi aytganda.</p>
+<h2 id="3-rebuild-qulfi-va-resurslar">3. Rebuild qulfi va resurslar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qoida</th>
+<th>Tafsilot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qulf</td>
+<td><code>desktop-app/.release.lock</code> (katalog, <code>mkdir</code> atomik; ichida <code>owner</code>: pid, muhit, vaqt). <code>release/build-all.sh</code> uni oladi va tugaganda o'chiradi [F]. Windows/Linux build skriptlari ham shu qulfni tekshirishi kerak (Windows/Linux agentlariga taklif; bu ishda ularga tegilmadi)</td>
+</tr>
+<tr>
+<td>Bir vaqtda</td>
+<td>bitta og'ir build (Windows <code>obwin-build</code>, Linux <code>oblin-package</code>, server image build); yengil konteynerlar (swtpm, tekshiruv, <code>--memory 1g</code>) parallel mumkin</td>
+</tr>
+<tr>
+<td>Xotira</td>
+<td>har build <code>--memory 3g</code> (<code>OB_DOCKER_MEM</code>), <code>--cpus 4</code>; tekshiruv konteynerlari <code>--memory 1g --cpus 2</code></td>
+</tr>
+<tr>
+<td>Nomlar</td>
+<td>prefikslar: <code>obwin-*</code>, <code>oblin-*</code>, <code>obrel-*</code>, <code>obqa-*</code>; tugaganda <code>--rm</code>; osilib qolgan konteynerni faqat egasi to'xtatadi</td>
+</tr>
+<tr>
+<td>Oldin tekshirish</td>
+<td><code>docker ps</code> (ishlayotgan build bormi), bo'sh xotira (Windows: Vazifalar menejeri yoki <code>Get-Counter '\Memory\Available MBytes'</code>) &gt;= 4 GB</td>
+</tr>
+<tr>
+<td>Kesh</td>
+<td><code>obwin-nuget</code>, <code>oblin-cargo</code> volume'lari o'chirilmaydi (rebuild vaqtini qisqartiradi)</td>
+</tr>
+<tr>
+<td>Server rebuild</td>
+<td>server konteynerlarini qayta qurish ham qulf bilan: <code>desktop-app/.locks/server-rebuild.lock</code> (taklif); desktop build bilan bir vaqtda emas</td>
+</tr>
+<tr>
+<td>Navbat</td>
+<td>qulf band bo'lsa kutish (sessiya boshqa ish bilan shug'ullanadi), majburan olib tashlash faqat egasi jarayon yo'qligini tekshirgandan keyin</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-e2e-faqat-test-stekda">4. E2E faqat test stekda</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Talab</th>
+<th>Tafsilot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alohida stek</td>
+<td><code>docker compose -p ob-test</code> (o'z tarmog'i, o'z PostgreSQL/Redis, o'z portlari), <code>APP_ENV=test</code></td>
+</tr>
+<tr>
+<td>Alohida baza</td>
+<td>baza nomi <code>*_test</code>; test yordamchisi baza nomi <code>_test</code> bilan tugamasa <strong>ishga tushmaydi</strong> (server kodiga taklif)</td>
+</tr>
+<tr>
+<td>Sozlamalar</td>
+<td>test har ishga tushishda o'z sozlamalarini yozadi va oxirida o'z bazasini tashlaydi; jonli dev sozlamalari (<code>vote.registry.computer_vote</code>, <code>desktop_versions</code>, <code>desktop.*</code>) testdan o'zgarmaydi [K5 F]</td>
+</tr>
+<tr>
+<td>Desktop E2E</td>
+<td>Windows <code>e2e-inner.sh</code> (mock gateway, soxta TPM), Linux swtpm sidecar: o'z konteynerlarida (hozirgidek [F])</td>
+</tr>
+<tr>
+<td>Haqiqiy TPM sinovi</td>
+<td>faqat staging yoki dev serverga, reliz egasi bilan kelishib; sinov hisoblari va sinov tashabbusi</td>
+</tr>
+<tr>
+<td>Ma'lumot</td>
+<td>sintetik foydalanuvchilar; haqiqiy fuqaro ma'lumoti test stekka ko'chirilmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-staging-muhiti-talablari">5. Staging muhiti talablari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Talab</th>
+<th>Nima uchun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Prod bilan bir xil topologiya: sayt, API, WS gateway, panel, Redis, PostgreSQL, fayl xosti</td>
+<td>xatolar staging'da chiqsin</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Haqiqiy HTTPS</strong>: alohida domen (masalan <code>staging.&lt;rasmiy domen&gt;</code>), ishonchli sertifikat, TLS 1.3 + (kerak bo'lsa) 1.2 prod bilan bir xil sozlama; HTTP yo'q</td>
+<td>ilova TLS pinning va <code>base_url</code> qoidalari (spec PROTOCOL §2.4) prod kabi sinalsin; LAN <code>http://</code> build'lar faqat dev</td>
+</tr>
+<tr>
+<td>3</td>
+<td>SPKI pinlari: staging sertifikati uchun alohida juft (joriy + zaxira), staging bootstrap (<code>bootstrap.staging.json</code>, Windows/Linux agentlariga yangi flavor taklifi)</td>
+<td>prod pinlari staging'da ishlatilmaydi</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Alohida baza va sirlar</strong> (K_device, K_inv, HMAC kalitlari, server Ed25519 kalitlari): prod bilan hech narsa umumiy emas</td>
+<td>sizish yoki xato prodga ta'sir qilmasin</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Panel profili "pilot/prod" (13-tahlil Y8), <code>desktop.ek.roots</code> prod bilan bir xil, <code>desktop.vm.policy = reject</code></td>
+<td>haqiqiy qarorlar sinalsin</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Release kalitlari: dev kalit (<code>dk-rel-dev-*</code>) <strong>va</strong> prod ochiq kaliti pinlangan (prod manifestni importdan oldin staging'da "repetitsiya")</td>
+<td>RELEASE.md §5</td>
+</tr>
+<tr>
+<td>7</td>
+<td>OneID test muhiti yoki sinov hisoblari; sinov tashabbuslari va mavsum</td>
+<td>to'liq ovoz oqimi</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Monitoring va jurnallar prod kabi (Y4), alertlar alohida kanalda</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Qayta tiklash: kuniga bir marta toza holatga qaytarish skripti, sinov ma'lumotlari</td>
+<td>testlar takrorlanuvchan</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Kirish: VPN yoki IP allowlist, panel MFA</td>
+<td>staging ham hujum maqsadi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-reliz-egasi">6. Reliz egasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ish</th>
+<th>Reliz egasi</th>
+<th>Server sessiyasi</th>
+<th>OS agentlari</th>
+<th>Imzo egalari A/B</th>
+<th>Egasi (product owner)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versiya, reliz rejasi</td>
+<td><strong>javobgar</strong></td>
+<td>maslahat</td>
+<td>maslahat</td>
+<td>-</td>
+<td>tasdiqlaydi</td>
+</tr>
+<tr>
+<td>OS build va testlar</td>
+<td>nazorat</td>
+<td>-</td>
+<td><strong>bajaradi</strong></td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>EV / GPG / Developer ID imzo</td>
+<td>nazorat</td>
+<td>-</td>
+<td>-</td>
+<td><strong>bajaradi</strong></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Manifest (oflayn marosim)</td>
+<td><strong>javobgar</strong></td>
+<td>-</td>
+<td>-</td>
+<td><strong>bajaradi</strong></td>
+<td>xabardor</td>
+</tr>
+<tr>
+<td>Staging/prod import</td>
+<td>so'raydi</td>
+<td><strong>bajaradi</strong></td>
+<td>-</td>
+<td>-</td>
+<td>prod uchun tasdiqlaydi</td>
+</tr>
+<tr>
+<td>Pilot -&gt; stable -&gt; rollout qarori</td>
+<td><strong>javobgar</strong></td>
+<td>ma'lumot beradi</td>
+<td>-</td>
+<td>-</td>
+<td>tasdiqlaydi</td>
+</tr>
+<tr>
+<td>Orqaga qaytarish</td>
+<td><strong>qaror</strong></td>
+<td>bajaradi</td>
+<td>tuzatish</td>
+<td>kalit almashtirish (kerak bo'lsa)</td>
+<td>xabardor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reliz egasi har relizda nomi bilan yoziladi (RELEASE.md §9 varag'i). Ovoz kunlarida reliz muzlatiladi.</p>
+<h2 id="7-resurs-talablari">7. Resurs talablari</h2>
+<h3 id="71-ishchi-kompyuter-hozirgi-31-gb">7.1. Ishchi kompyuter (hozirgi, 31 GB)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Jarayon</th>
+<th>Xotira</th>
+<th>Eslatma</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows build (<code>obwin-builder</code>, .NET SDK + wixl)</td>
+<td>3 GB limit</td>
+<td>~5-10 daqiqa [T], test + E2E bilan ko'proq</td>
+</tr>
+<tr>
+<td>Linux build (<code>oblin-builder</code>, Rust release x2)</td>
+<td>3 GB limit</td>
+<td>birinchi marta uzoq (kesh volume bilan tez)</td>
+</tr>
+<tr>
+<td>swtpm / tekshiruv konteynerlari</td>
+<td>1 GB</td>
+<td>parallel mumkin</td>
+</tr>
+<tr>
+<td>Server stek (PHP, PostgreSQL, Redis, gateway)</td>
+<td>[T] 4-6 GB</td>
+<td>doimiy</td>
+</tr>
+<tr>
+<td>Brauzer, IDE, agent sessiyalari</td>
+<td>qolgani</td>
+<td>sessiyalar soni xotiraga qarab cheklanadi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoida: bo'sh xotira &lt; 4 GB bo'lsa yangi build boshlanmaydi; 3 dan ortiq parallel agent sessiyasi tavsiya etilmaydi.</p>
+<h3 id="72-ci-runner-releasecigitlab-ciyml">7.2. CI runner (release/ci/gitlab-ci.yml)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runner</th>
+<th>Talab</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop-docker</code></td>
+<td>Linux, Docker, &gt;= 4 vCPU, &gt;= 8 GB RAM, &gt;= 40 GB SSD (kesh: NuGet ~1 GB, Cargo ~3-5 GB [T]), tarmoq (paket manbalari)</td>
+<td>lint, spec vektorlari, release selftest, Windows (cross: wixl/osslsigncode) va Linux build'lari, manifest; <code>resource_group</code> bilan ketma-ket</td>
+</tr>
+<tr>
+<td><code>desktop-ev</code></td>
+<td>jismoniy kompyuter, EV USB token (PKCS#11), himoyalangan, faqat qo'lda ishga tushadigan joblar, tarmoq cheklangan</td>
+<td>prod Windows imzo</td>
+</tr>
+<tr>
+<td><code>desktop-gpg</code></td>
+<td>himoyalangan runner, GPG imzo subkey'i faqat o'qish uchun ulanadi</td>
+<td>Linux paketlar imzosi</td>
+</tr>
+<tr>
+<td>(Mac)</td>
+<td>macOS + Xcode, Developer ID, notarytool hisob ma'lumotlari</td>
+<td>macOS (pilotdan keyin)</td>
+</tr>
+<tr>
+<td>Oflayn kompyuter</td>
+<td>tarmoqsiz, shifrlangan disk, Node &gt;= 20</td>
+<td>manifest imzosi (RELEASE.md §4); CI'ga ulanmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-agent-uchun-qisqa-eslatma-topshiriq-boshida-oqiladi">8. Agent uchun qisqa eslatma (topshiriq boshida o'qiladi)</h2>
+<ul>
+<li>Qaysi papkalarda ishlashing aniq yozilgan; boshqasiga yozma, faqat o'qi.</li>
+<li>Umumiy faylni o'zgartirishdan oldin qayta o'qi, keyin minimal o'zgarish, keyin tekshiruv.</li>
+<li>Docker: bittadan, <code>--memory 3g</code>, qulfni tekshir; test faqat test stekda.</li>
+<li>Commit / push / Telegram: faqat topshiriqda aytilgan bo'lsa.</li>
+<li>Oxirida hisobot: qilingan ish, fayllar (to'liq yo'l), ochiq savollar, boshqalarga topshiriqlar.</li>
+</ul></main></body></html>

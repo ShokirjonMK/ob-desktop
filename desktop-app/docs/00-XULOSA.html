@@ -1,0 +1,123 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>00. Xulosa: kompyuter ilovasi (desktop) bilan ovoz berish</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="00-xulosa-kompyuter-ilovasi-desktop-bilan-ovoz-berish">00. Xulosa: kompyuter ilovasi (desktop) bilan ovoz berish</h1>
+<p>Sana: 2026-11-25. Loyiha: Open Budget (new-open). Holat: <strong>TADQIQOT va hujjat</strong>, kod yozilmagan. Hujjatlar: 01 hisob-kitob, 02 o'zgarmas parametrlar, 03 arxitektura, 04 xavf, 05 protokol/API, 06 tayyorlash rejasi, <strong>07 egasi jarayoni (1-&gt;4), OS bo'yicha parametrlar va ilovalar, inventar, yuklash reyestri</strong>. Chizmalar: <code>ob-docs/chizmalar/dk-01 ... dk-06</code>.</p>
+<p><img alt="dk-01" src="chizmalar/dk-01-umumiy-arxitektura.png" /></p>
+<h2 id="yangilangan-jarayon-2026-11-26-egasi-aniqlashtirishi-1-4-qadam">Yangilangan jarayon (2026-11-26, egasi aniqlashtirishi): 1 -&gt; 4 qadam</h2>
+<p><img alt="dk-06" src="chizmalar/dk-06-jarayon-1-4.png" /></p>
+<ol>
+<li><strong>Yuklash:</strong> ovoz tugmasi o'rniga "ilovani yuklang va o'rnating"; <strong>yuklash reyestri</strong> (<code>desktop_downloads</code>: user, brauzer/UA, IP, brauzer fingerprint, OS, versiya, xesh; user-bound bir martalik yuklash tokeni). O'rnatgich fayli umumiy; foydalanuvchiga bog'lash ilova birinchi ishga tushganda juftlash kodi bilan.</li>
+<li><strong>Ro'yxat:</strong> ilova avtomatik ishga tushadi, serverda ro'yxatdan o'tadi va reg ID oladi (TPM EK asosida, 02/05).</li>
+<li><strong>Inventar:</strong> CPU, GPU, RAM, SSD/HDD, anakart, BIOS, TPM, tarmoq (chiqish IP serverda, ichki IP ilovadan), ekran, USB, virtualizatsiya; seriyalar xeshlanadi. <strong>Hard</strong> o'zgarish (EK, anakart, CPU, tizim disk) = soxtalashtirish urinishi/yangi qurilma = <strong>karantin</strong>, ovozlari alohida ko'rsatiladi; <strong>soft</strong> (RAM, GPU, qo'shimcha disk) = flag.</li>
+<li><strong>Ovoz:</strong> ilova presence bor bo'lsagina server <strong>bir martalik unique ovoz URL</strong> beradi (user + qurilma + mavsum + tashabbus); ilova TPM imzosi bilan tasdiqlaydi; server ID, user, qurilma, drift, limit, fuqaro holati va telefon 2FA ni <strong>qayta tekshiradi</strong>; ack'siz front orqali yuborib bo'lmaydi.</li>
+</ol>
+<p><strong>Halol:</strong> "soxtalashtirish imkoni umuman yo'q" erishilmaydi (mutlaq o'zgarmas parametr yo'q; TPM EK + ishlab chiqaruvchi sertifikati eng yaqini, qolganlari drift uchun to'plam). <strong>Windows uchun bitta ilova</strong> (x64+ARM64, Win10 22H2 + Win11; TPMsiz = cheklangan rejim), macOS (universal binary) va Linux (deb/rpm/AppImage) alohida o'rnatgich, umumiy Rust yadro. To'liq inventar va ichki IP shaxsiy ma'lumotga yaqin: rozilik, minimizatsiya (xesh), saqlash muddati va yurist tasdig'i shart. Tafsilot: <code>07-JARAYON-VA-OS-ILOVALAR.md</code>.</p>
+<h2 id="nima">Nima</h2>
+<p>Kompyuterdan ovoz berish uchun fuqaro ilova o'rnatadi; ilova kompyuterni serverda ro'yxatdan o'tkazadi (reg raqami); ovoz faqat shu reg raqami bo'yicha; ilova serverga doimiy kanal bilan ulangan; kanal uzilsa ovoz imkoni yo'qoladi; kompyuter to'liq server tomonda nazorat qilinadi (ovoz soni, limit, bloklash, masofadan bekor qilish, kill-switch).</p>
+<h2 id="nima-uchun">Nima uchun</h2>
+<p>Asosiy xavf (egasi qarori): yig'ilgan OneID loginlari bilan ommaviy ovoz. Brauzer MAC, seriya raqami, CPU ID bermaydi, hamma web-signal soxtalashtiriladi [K] <code>QURILMA-SIYOSATI.md</code> §13. Ilova TPM 2.0 ishlab chiqaruvchi sertifikati zanjirini va TPM'da chiqmaydigan kalitni ishlatib, firibgarga <strong>har 5 ovoz uchun alohida haqiqiy kompyuter</strong> kerak qiladi.</p>
+<h2 id="asosiy-topilmalar-halol">Asosiy topilmalar (halol)</h2>
+<ol>
+<li><strong>"Hech qanday imkoni yo'q" darajada o'zgarmas parametr YO'Q.</strong> Eng yaqini: apparat TPM EK kaliti + ishlab chiqaruvchi CA sertifikat zanjiri (admin/root uni o'zgartira olmaydi, TPM Clear ham o'zgartirmaydi). Aylanib o'tish: TPM modulini almashtirish (qimmat), firmware EPS (kam), emulyator/vTPM (EK zanjiri tekshiruvi bilan aniqlanadi). MachineGuid, machine-id, MAC, hostname — bir bosishda o'zgaradi: faqat drift signali. (02)</li>
+<li><strong>Sayt &lt;-&gt; ilova "bir port" shart emas va xavfsizlik uchun asos bo'la olmaydi.</strong> Mahalliy port soxtalashtiriladi va brauzerga bog'liq (Safari <code>ws://127.0.0.1</code> ni bloklaydi; Chrome 142+ ruxsat so'raydi; korporativ siyosat o'chiradi). Xavfsizlik asosi: <strong>ilova &lt;-&gt; server doimiy kanal</strong> (TPM imzosi). <strong>Tavsiya: gibrid C</strong>: server asosiy, mahalliy port faqat avto-juftlash qulayligi. (03)</li>
+<li><strong>Uzilsa ovoz yo'q</strong> to'rt qatlamda ta'minlanadi: presence TTL; <code>vote_path</code> faqat ilova ack'i bilan yaratiladi; iste'mol paytida presence yana tekshiriladi; grant faqat shundan keyin. Brauzerdan yuborilgan isbotsiz so'rov rad. Redis javob bermasa ham fail-closed. (03)</li>
+<li><strong>Qayta o'rnatish teshigi:</strong> reg raqami ilova kalitidan olinsa, ilovani qayta o'rnatish limitni nolga qaytaradi. Shuning uchun reg <strong>TPM EK</strong>'dan olinadi. macOS'da bunday tayanch yo'q (TPM yo'q, App Attest ishonchsiz): macOS ishonchi past. (02)</li>
+<li><strong>Sig'im ko'tariladi.</strong> 20 mln fuqaroning 5/10/20 % i (1/2/4 mln kompyuter), rezident rejimda peak 350 k / 700 k / 1,4 mln ulanish, 12-47 k heartbeat/s, 3 / 5 / 8-10 gateway tuguni; ovoz yo'liga qo'shimcha ~0,3 yadro. Sessiya rejimida (ilova ovoz paytida ulanadi) 78-390 k ulanish, 2-3 tugun. Xavfli joy: reconnect bo'roni (jitterisiz 84 yadro; jitter bilan 14). (01)</li>
+<li><strong>Mehnat: ~123 odam-hafta (78-196), 9-10 kishi, MVP ~5-6 oy, 3 OS + audit + pilot ~8-10 oy.</strong> Pul: dasturlash ~$120-370k [T] + pentest $20-60k [T] + imzolash ~$0,5-1,5k/yil [F] (Artifact Signing $9,99/oy, OV $150-300, EV $400+, Apple $99). (01)</li>
+<li><strong>Eng katta yashirin xarajat — o'rnatish voronkasi va qo'llab-quvvatlash:</strong> kutilgan muvaffaqiyat 40-65 % (SmartScreen, TPM yo'q/Windows 10, firewall), 70-600 mingdan ortiq murojaat. (01, 04)</li>
+</ol>
+<h2 id="eng-katta-tosiqlar">Eng katta to'siqlar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>To'siq</th>
+<th>Nega</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>TPMsiz va Windows 10 kompyuterlar</td>
+<td>Windows 10 qo'llab-quvvatlash 2025-10-14 da tugagan [F]; ko'plarida TPM yo'q/o'chiq; ba'zi fTPM'da EK sertifikati yo'q</td>
+</tr>
+<tr>
+<td>2</td>
+<td>macOS</td>
+<td>TPM yo'q, App Attest ayrim Mac'larda <code>isSupported=false</code> [F]</td>
+</tr>
+<tr>
+<td>3</td>
+<td>RDP/masofaviy boshqarish va haqiqiy apparatlarni ommaviy sotib olish</td>
+<td>texnik BARTARAF ETILMAYDI (04)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SmartScreen/Gatekeeper/antivirus, administrator huquqi</td>
+<td>tarqatish va o'rnatish ulushi</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Yangilanish imzo kaliti va supply chain</td>
+<td>bitta kalit = millionlab kompyuter</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Qo'llab-quvvatlash hajmi, qonuniy jihat (EK/qurilma xeshi shaxsiy ma'lumotga yaqin, ZRU-547)</td>
+<td>yurist tasdig'i kerak</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tavsiya">Tavsiya</h2>
+<ol>
+<li><strong>Kompyuter ilovasini ikkinchi darajali, ixtiyoriy kanal sifatida</strong> ishlab chiqing; telefon ilovasi asosiy bo'lib qoladi (u shaxsning telefon egaligini tekshiradi). Telefon 2FA kompyuter ovozida ham saqlansin.</li>
+<li><strong>Arxitektura: C (server asosiy, mahalliy port qulaylik).</strong> 1-reliz: B + deep link + 6 xonali kod; mahalliy port 2-relizda.</li>
+<li><strong>Sessiya rejimi</strong> bilan boshlang (ilova ovoz paytida ulanadi): gateway 2-3 tugun. Rezident rejim faqat zarur bo'lsa.</li>
+<li><strong>Avval Windows MVP</strong> (eng katta auditoriya, TPM kuchli), keyin Linux, macOS eng oxirida va <code>desktop_soft</code> kvotasi bilan.</li>
+<li><strong>Reg = TPM EK, ishlab chiqaruvchi CA allowlist majburiy;</strong> VM/bulut/emulyator rad; TPMsiz = past kvota yoki rad (egasi qarori).</li>
+<li><strong>Mavjud <code>DeviceRegistry</code>, <code>VotePaths</code>, <code>DeviceGuard</code>, <code>VoteChannelPolicy</code> ga qo'shing</strong>, yangi tizim qurmang (03 §8). Hamma limitlar paneldan (06 §5).</li>
+<li><strong>Avval 3-4 haftalik PoC (E0):</strong> 10-20 real kompyuterda EK sertifikati statistikasi va Windows'da ActivateCredential. PoC natijasiga qadar byudjet va muddatni qat'iy qilmang.</li>
+<li>Rezident bo'lmagan, kichikdan boshlang: 5 % ssenariy (3 gateway tuguni) va bosqichma-bosqich pilot.</li>
+</ol>
+<h2 id="qaror-kutayotgan-savollar-egasi-uchun">Qaror kutayotgan savollar (egasi uchun)</h2>
+<ol>
+<li>Kompyuter ilovasi majburiymi (kompyuterdan ovoz faqat ilova) yoki ixtiyoriy (veb attestatsiya ham qoladi)? Tavsiya: ixtiyoriy pilotda, keyin majburiy.</li>
+<li>TPMsiz / Windows 10 eski kompyuterlar: rad yoki cheklangan holat (kvota 1-2 + telefon tasdig'i)? Tavsiya: cheklangan holat.</li>
+<li>Telefon 2FA kompyuter ovozida ham majburiymi? Tavsiya: ha.</li>
+<li>1-relizda qaysi OS: faqat Windows yoki uchalasi? Tavsiya: Windows.</li>
+<li>Rezident yoki sessiya rejimi? Tavsiya: sessiya.</li>
+<li>Uzilishda kechirim (grace): 0 yoki 10-15 s? Tavsiya: 10 s.</li>
+<li>Bulut/VM'dan ovoz butunlay taqiqlansinmi? Tavsiya: ha.</li>
+<li>Kod imzolash: Artifact Signing (O'zbekiston uchun mavjudligi tekshirilmagan) yoki OV/EV; yuridik shaxs hisobi kim nomida?</li>
+<li>Tashqi pentest va bug bounty byudjeti.</li>
+<li>Rozilik matni va qurilma xeshlarini saqlash bo'yicha yurist tasdig'i.</li>
+<li>Mavsum muddati: pilot qaysi mavsumga yetishi kerak (MVP 5-6 oy, to'liq 8-10 oy).</li>
+</ol>
+<h2 id="eslatma-boshqa-agent-bilan-moslik">Eslatma: boshqa agent bilan moslik</h2>
+<p><code>ob-docs/hisobot/2026-11-25-qurilma-registri.md</code> yozilayotgan paytda hali yo'q edi; kod (<code>src/Modules/Vote/Device/DeviceRegistry.php</code>) o'qildi. Bu hujjatlar registrni <strong>takrorlamaydi</strong>: desktop ilovasi registrning yangi kanali (channel + trust darajalari + o'zgarmas imzo = EK) sifatida tavsiflangan. Registr agenti yakunlagach 03 §8 va 02 §6.1 qayta tekshirilsin.</p>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Hujjatlar 01-06 ning "Manbalar" bo'limlari (tashqi havolalar shu yerda yig'ilgan).</li>
+<li>Repo [K]: <code>ob-docs/vote/QURILMA-SIYOSATI.md</code>, <code>ob-docs/api/mobil-*.md</code>, <code>ob-docs/arxitektura/MALUMOTLAR-ARXITEKTURASI.md</code> §7-8, <code>ob-docs/deploy/50-20MLN-VA-PROD-ARXITEKTURA.md</code>, <code>src/Modules/Vote/Device/*</code>, <code>Phone/*</code>, <code>Channel/*</code>.</li>
+<li>Asosiy tashqi: Windows 10 hayot sikli https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro ; TPM https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-recommendations ; Chrome LNA https://developer.chrome.com/blog/local-network-access ; Safari https://bugs.webkit.org/show_bug.cgi?id=171934 ; Centrifugo https://centrifugal.dev/blog/2026/08/17/tuning-idle-connections ; Artifact Signing https://azure.microsoft.com/pricing/details/artifact-signing/ ; Qonun https://lex.uz/docs/4831939</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>Kompyuter ulushi (5/10/20 %), onlayn ulush (35 %), xotira/ulanish, handshake narxi: taxmin (01).</li>
+<li>Mehnat/jamoa/muddat/narx diapazonlari (pentest, dasturlash, infra, qo'llab-quvvatlash): ichki baho, PoC bilan aniqlanadi.</li>
+<li>TPM EK sertifikati qamrovi (qaysi modellarda yo'q), vTPM sertifikatlari, macOS tafsilotlari: qisman taxmin (02).</li>
+<li>Brauzer LNA/Safari xatti-harakati manbalarda tasdiqlangan; Edge xulqi taxmin.</li>
+<li>Ovoz sirining aniq saqlash tafsilotlari va hamma yangi nomlar (yo'llar, jadvallar, sozlamalar) shartli.</li>
+<li>Hech narsa o'lchanmagan, hech qanday kod ishga tushirilmagan; faqat kod o'qildi va tashqi manbalar ko'rib chiqildi.</li>
+</ol></main></body></html>

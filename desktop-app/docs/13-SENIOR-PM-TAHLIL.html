@@ -1,0 +1,277 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompyuter ilovasi: to&#x27;liq jarayon tahlili (Senior PM va soha eksperti nigohi, 2026-11-27)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="kompyuter-ilovasi-toliq-jarayon-tahlili-senior-pm-va-soha-eksperti-nigohi-2026-11-27">Kompyuter ilovasi: to'liq jarayon tahlili (Senior PM va soha eksperti nigohi, 2026-11-27)</h1>
+<p>Manba: shu kunlardagi real sinovlar (Intel PTT, LAN dev server), agent hisobotlari, xavfsizlik auditi (<code>ob-docs/xavfsizlik/desktop/01..05</code>), spec v1/v2. Belgilar: <strong>[F]</strong> sinovda tasdiqlangan fakt, <strong>[T]</strong> taxmin/ekspert baho.</p>
+<h2 id="1-qisqa-xulosa">1. Qisqa xulosa</h2>
+<p>Texnik yadro to'g'ri qurilgan: ishonch TPM va serverda, ilova oynasiz va kichik (Windows exe ~341 KB, MSI ~184 KB), haqiqiy TPM'da ActivateCredential isbotlangan <strong>[F]</strong>. Lekin <strong>mahsulot sifatida hali ishga tushirishga tayyor emas</strong>: birinchi real o'rnatishda ikkita server xatosi chiqdi (VM'ni noto'g'ri aniqlash, saytda eski "Qurilma aniqlanmadi" xabari) <strong>[F]</strong>, o'rnatish UAC'i 1,5 soat ko'rinmay qoldi <strong>[F]</strong>, test muhiti jonli sozlamani buzdi (<code>computer_vote</code> o'zi <code>web</code> ga qaytdi) <strong>[F]</strong>. Asosiy xavflar endi kodda emas, <strong>qamrov (qaysi kompyuterlar o'tadi), o'rnatish tajribasi, operatsiya va jarayon</strong> da.</p>
+<h2 id="2-jarayon-boyicha-kamchiliklar-topilgan-joyi-bilan">2. Jarayon bo'yicha kamchiliklar (topilgan joyi bilan)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bosqich</th>
+<th>Kamchilik</th>
+<th>Dalil</th>
+<th>Ta'sir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1</td>
+<td>Majburiy rejim</td>
+<td><code>desktop_app_required</code> ilova real ishlamasdan yoqildi</td>
+<td>2026-11-27, ro'yxatdan o'tish hali muvaffaqiyatsiz [F]</td>
+<td>Prodda shunday qilinsa kompyuterdan hech kim ovoz bera olmaydi</td>
+</tr>
+<tr>
+<td>K2</td>
+<td>VM aniqlash</td>
+<td><code>hypervisor_bit</code> yolg'iz rad sababi edi</td>
+<td>real host rad etildi [F]</td>
+<td>VBS/WSL/Docker yoqilgan har Windows 11 rad etilardi (katta ulush [T])</td>
+</tr>
+<tr>
+<td>K3</td>
+<td>Sayt</td>
+<td>kompyuterda eski web-attestatsiya xabari, tashabbus sahifasida oddiy "Ovoz" tugmasi</td>
+<td>cabinet/vote sahifasi [F]</td>
+<td>foydalanuvchi adashadi</td>
+</tr>
+<tr>
+<td>K4</td>
+<td>O'rnatish</td>
+<td>UAC oynasi ko'rinmadi, MSI jim (<code>/qn</code>) ishga tushirildi</td>
+<td>1,5 soat kutildi [F]</td>
+<td>real foydalanuvchida "o'rnatilmadi" murojaatlari</td>
+</tr>
+<tr>
+<td>K5</td>
+<td>Test muhiti</td>
+<td>e2e testlari jonli dev sozlamalarini o'zgartiradi, Desktop integration testi <code>desktop_versions</code> ni tozalaydi</td>
+<td>asosiy sessiya xabari [F]</td>
+<td>sinov natijalari ishonchsiz, vaqt yo'qoladi</td>
+</tr>
+<tr>
+<td>K6</td>
+<td>Reliz</td>
+<td>release xeshlari qo'lda panelga kiritiladi</td>
+<td>bir kunda 3 marta yangilandi [F]</td>
+<td>xato xesh = hamma ovozi bloklanadi</td>
+</tr>
+<tr>
+<td>K7</td>
+<td>Yangilanish</td>
+<td>avtomatik yangilanish yo'q (qurilma-autentifikatsiyali yuklash yo'q)</td>
+<td>server bo'shlig'i [F]</td>
+<td>eski versiyalar qoladi, majburiy yangilash brauzerga tayanadi</td>
+</tr>
+<tr>
+<td>K8</td>
+<td>Qamrov</td>
+<td>faqat Intel PTT sinalgan; AMD fTPM, Pluton, diskret TPM, Win10, ARM64, real Linux TPM sinalmagan</td>
+<td>[F]</td>
+<td>qancha kompyuter o'tishi noma'lum</td>
+</tr>
+<tr>
+<td>K9</td>
+<td>Tarmoq</td>
+<td>korporativ proksi/TLS inspeksiya, Chrome LNA ruxsat so'rovi, Safari bloki</td>
+<td>spec/audit [F], UX [T]</td>
+<td>ulanish xatolari, murojaatlar</td>
+</tr>
+<tr>
+<td>K10</td>
+<td>Firibgarlik</td>
+<td>telefon 2FA olib tashlandi; mahalliy portda imzo oynasiz</td>
+<td>egasi qarori; audit Y-2 [F]</td>
+<td>yig'ilgan OneID + haqiqiy kompyuter fermasi bilan 5 ovoz/kompyuter</td>
+</tr>
+<tr>
+<td>K11</td>
+<td>Huquqiy</td>
+<td>apparat inventari, ichki IP, seriya xeshlari; rozilik <code>site</code> rejimida</td>
+<td>[F]</td>
+<td>shaxsiy ma'lumot qonuni bo'yicha xavf</td>
+</tr>
+<tr>
+<td>K12</td>
+<td>Sig'im</td>
+<td>PHP gateway ~900 ulanish/jarayon</td>
+<td>server hisoboti [F]</td>
+<td>20 mln da ko'p replika yoki Go/Rust gateway kerak</td>
+</tr>
+<tr>
+<td>K13</td>
+<td>Jarayon</td>
+<td>3 sessiya + ko'p agent bir repoda, umumiy fayllar to'qnashuvi, 31 GB'da ~2 GB bo'sh xotira</td>
+<td>[F]</td>
+<td>sekinlik, rebuild kechikishi (6 soat)</td>
+</tr>
+<tr>
+<td>K14</td>
+<td>Qo'llab-quvvatlash</td>
+<td>foydalanuvchiga ko'rinadigan aniq sabab/kod yo'q, support uchun qidiruv vositasi kam</td>
+<td>[T]</td>
+<td>murojaatlarni hal qilish qiyin</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-nimani-ozgartirish-kerak-aniq">3. Nimani o'zgartirish kerak (aniq)</h2>
+<ol>
+<li><strong>Majburiy rejim faqat mezon bajarilganda.</strong> Prod uchun qoida: <code>desktop_app_required</code> yoqilishidan oldin pilotda ro'yxatdan o'tish muvaffaqiyati &gt;= 95 % (qo'llab-quvvatlanadigan kompyuterlarda), link muvaffaqiyati &gt;= 98 %, 0 ta kritik xato. Panelda bu rejimni yoqish preflight tekshiruvi bilan bog'lansin (statistika ko'rsatiladi).</li>
+<li><strong>VM qarori faqat kuchli dalil bilan</strong> (EK ishlab chiqaruvchi zanjiri + SMBIOS virtual sotuvchi), gipervizor biti faqat signal - asosiy sessiyada tuzatilyapti; real kompyuterlar matritsasida qayta sinash.</li>
+<li><strong>O'rnatish interaktiv bo'lsin</strong>: saytdan yuklangan MSI oddiy oyna bilan (bitta "O'rnatish" tugmasi, UAC aniq ko'rinadi), jim o'rnatish faqat korporativ/test uchun. Saytda 3 qadamli ko'rsatma (yuklab olish &gt; ochish &gt; "Ha").</li>
+<li><strong>Sayt ovoz bloki yagona</strong> (tashabbus sahifasida ham, kabinetda ham Desktop holatlari), eski web-attestatsiya xabari kompyuter rejimida chiqmasin - tuzatilyapti.</li>
+<li><strong>Alohida test stek</strong> (e2e/integration o'z bazasida, jonli dev sozlamalariga tegmaydi); staging prodga o'xshash HTTPS bilan.</li>
+<li><strong>Reliz quvuri (CI)</strong>: build (Windows/Linux/macOS), testlar, imzo (EV/HSM, GPG, Developer ID), xeshlarni panelga <strong>avtomatik</strong> e'lon qilish (imzolangan release manifest), kanallar (pilot &gt; stable) va bosqichma-bosqich tarqatish.</li>
+<li><strong>Avtomatik yangilanish</strong>: qurilma imzosi bilan autentifikatsiyalangan yuklash endpointi, imzo/xesh tekshiruvi, majburiy yangilash muddati.</li>
+<li><strong>Gateway sig'imi</strong>: Go yoki Rust'da kichik gateway (bir xil <code>WsSession</code> kontrakti) yoki gorizontal masshtab + yuk sinovi (k6) 20 mln ssenariysi bilan.</li>
+</ol>
+<h2 id="4-qanday-yangiliklar-qoshish-kerak">4. Qanday yangiliklar qo'shish kerak</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Yangilik</th>
+<th>Nima beradi</th>
+<th>Ustuvorlik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Y1</td>
+<td><strong>Oldindan ro'yxatdan o'tish kampaniyasi</strong> (ovoz muddatidan 2-4 hafta oldin "kompyuteringizni tayyorlang")</td>
+<td>ovoz kuni yuk va murojaatlar tarqaladi</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y2</td>
+<td><strong>Saytda "Tekshirish" sahifasi</strong>: ilova o'rnatilganmi, TPM bormi, ro'yxatdan o'tganmi, versiya - bitta tugma, aniq natija va keyingi qadam</td>
+<td>foydalanuvchi o'zi hal qiladi, support yuki kamayadi</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y3</td>
+<td><strong>Sabab kodlari va yordam sahifasi</strong> (masalan <code>DK-VM-1</code>, <code>DK-TPM-0</code>), saytda qisqa matn + havola; panelda reg raqami yoki foydalanuvchi bo'yicha qidiruv</td>
+<td>murojaatni 1 daqiqada aniqlash</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y4</td>
+<td><strong>Desktop monitoring paneli</strong>: onlayn kompyuterlar, ro'yxatdan o'tish voronkasi (yuklash &gt; o'rnatish &gt; ro'yxat &gt; link &gt; ovoz), rad sabablari bo'yicha grafik, TPM ishlab chiqaruvchilari ulushi, alertlar</td>
+<td>muammoni real vaqtda ko'rish</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y5</td>
+<td><strong>Kompyuterni almashtirish oqimi</strong> (yangi kompyuter, anakart almashgan: karantindan chiqarish so'rovi, operator tekshiruvi)</td>
+<td>adolatli va nazoratli</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>Y6</td>
+<td><strong>Qurilma matritsasi bo'yicha sinov laboratoriyasi</strong> (Intel PTT, AMD fTPM, Infineon/Nuvoton/STM dTPM, Pluton, Win10 22H2, Win11 24H2+, ARM64, Ubuntu/Debian/Kali/RHEL, Apple Silicon)</td>
+<td>qamrovni raqam bilan bilish</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y7</td>
+<td><strong>Anomaliya qoidalarini kuchaytirish</strong> (telefon 2FA olib tashlangani uchun): bitta OneID uchun yangi kompyuter bilan ovoz &gt; qo'shimcha tekshiruv, ASN/subnet bo'yicha klasterlar, vaqt ritmi, bir kunda ko'p yangi ro'yxat</td>
+<td>ferma xavfini qisman qoplaydi</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>Y8</td>
+<td><strong>Panel profillari</strong> (dev / pilot / prod): 70+ sozlamani bitta tugma bilan to'g'ri to'plamga o'tkazish, farqlarni ko'rsatish</td>
+<td>xato sozlama xavfi kamayadi</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>Y9</td>
+<td><strong>Ommaviy ochiqlik</strong>: ilova manbasi/xeshlari va xavfsizlik tavsifi ochiq sahifada</td>
+<td>ishonch, firibgar "soxta ilova"larga qarshi</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>Y10</td>
+<td><strong>Qulaylik (a11y)</strong>: ekran o'quvchi foydalanuvchilar uchun sun'iy bosish signali istisnosi yoki muqobil yo'l</td>
+<td>adolat, shikoyatlar kamayadi</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>Y11</td>
+<td><strong>Protokol v2 ga reja</strong> (vaqtga bog'liq kalitlar, shifrlangan WS): bitta muddat, ikki versiyani uzoq ushlamaslik</td>
+<td>xavfsizlik, kamroq texnik qarz</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>Y12</td>
+<td><strong>DPIA va yuridik paket</strong>: rozilik matni, saqlash muddatlari, ma'lumot minimizatsiyasi (ichki IP kerakmi?)</td>
+<td>qonuniylik</td>
+<td>P0</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-ustuvor-yol-xaritasi">5. Ustuvor yo'l xaritasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>Muddat [T]</th>
+<th>Ishlar</th>
+<th>Chiqish mezoni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Barqarorlash</td>
+<td>2-3 kun</td>
+<td>K2-K5 tuzatish, shu kompyuterda to'liq oqim (ro'yxat &gt; onlayn &gt; link &gt; ovoz), alohida test stek</td>
+<td>1 ta real ovoz Windows'dan muvaffaqiyatli</td>
+</tr>
+<tr>
+<td>1. Ichki sinov</td>
+<td>1-2 hafta</td>
+<td>qurilma matritsasi (Y6), monitoring (Y4), sabab kodlari (Y3), CI + avtomatik xesh (K6)</td>
+<td>&gt;= 10 xil kompyuter, muvaffaqiyat &gt;= 90 %</td>
+</tr>
+<tr>
+<td>2. Pilot</td>
+<td>2-4 hafta</td>
+<td>200-1000 fuqaro, oldindan ro'yxat (Y1), tekshirish sahifasi (Y2), interaktiv MSI + EV imzo</td>
+<td>ro'yxat &gt;= 95 %, link &gt;= 98 %, kritik 0</td>
+</tr>
+<tr>
+<td>3. Kengaytirish</td>
+<td>4-8 hafta</td>
+<td>gateway sig'imi, avtomatik yangilanish, macOS pilot, Linux real TPM, v2 protokol</td>
+<td>yuk sinovi o'tdi</td>
+</tr>
+<tr>
+<td>4. Majburiy</td>
+<td>mezon bajarilgach</td>
+<td><code>desktop_app_required</code> prodda, telefon yo'li zaxira sifatida</td>
+<td>voronka va murojaatlar nazoratda</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-egasi-qarori-kutayotgan-savollar">6. Egasi qarori kutayotgan savollar</h2>
+<ol>
+<li>Majburiy rejimni dev'da hozir yoqiq qoldiramizmi (sinov uchun) va prodda faqat 5-bo'limdagi mezon bilan yoqamizmi?</li>
+<li>Telefon 2FA'siz qoldiq xavf qabul qilinadimi yoki faqat shubhali holatlarda (Y7) qo'shimcha tekshiruv qo'shamizmi?</li>
+<li>Ichki IP va to'liq apparat inventari haqiqatan kerakmi (minimizatsiya) - yurist bilan.</li>
+<li>Pilot hududi va hajmi.</li>
+<li>Qo'llab-quvvatlanmaydigan kompyuterlar (TPMsiz, Win10 eski, Intel Mac) uchun yagona yo'l - telefondagi ilova; bu aholiga qanday e'lon qilinadi?</li>
+<li>Offer muddati (120 yoki 60 s), tez tasdiq signallari, Win10 uchun TLS 1.2.</li>
+</ol></main></body></html>

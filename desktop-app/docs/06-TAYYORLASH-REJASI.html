@@ -1,0 +1,456 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>06. Tayyorlash rejasi: kompyuter ilovasini yaratish</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="06-tayyorlash-rejasi-kompyuter-ilovasini-yaratish">06. Tayyorlash rejasi: kompyuter ilovasini yaratish</h1>
+<p>Sana: 2026-11-25. TADQIQOT/REJA. Belgilar: <strong>[F]</strong> tashqi manba, <strong>[K]</strong> repo, <strong>[T]</strong> taxmin. Mehnat taxminlari 01-hujjatdagi jadvalga mos.</p>
+<h2 id="1-texnologiya-variantlari">1. Texnologiya variantlari</h2>
+<h3 id="11-qatlamlar">1.1. Qatlamlar</h3>
+<p>Ilova ikki qismdan iborat: (1) <strong>yadro/agent</strong> (fon xizmati: TPM, kanal, parametrlar, yangilash), (2) <strong>kichik oyna</strong> (UI: reg holati, "Ovoz berasizmi?", diagnostika). Yadro xavfsizlik uchun muhim; UI ikkinchi darajali.</p>
+<h3 id="12-taqqoslash">1.2. Taqqoslash</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>O'lcham/xotira</th>
+<th>Xavfsizlik</th>
+<th>TPM kutubxonasi</th>
+<th>Kamchilik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rust yadro + Tauri UI</strong></td>
+<td>Tauri hello-world ~3 MB; real ilovalar 12-18 MB (Linux deb 17, macOS dmg 18, Windows 12); xotira ~40-80 MB [F] tech-insider.org/tauri-vs-electron-2026 ; dev.to/gethopp/tauri-vs-electron-performance-bundle-size-and-the-real-trade-offs-1el4 ; pkgpulse.com/guides/electron-vs-tauri-2026</td>
+<td>xotira xavfsizligi (Rust), kichik hujum yuzasi</td>
+<td><code>tss-esapi</code> 7.7.0 (tpm2-tss ustida, MSRV 1.85; hujjatlarda Linux/macOS, Windows haqida ma'lumot yo'q) [F] docs.rs/crate/tss-esapi/7.7.0 ; Windows uchun <code>windows-rs</code> + CNG/PCP [T]</td>
+<td>Windows TPM yo'li yetuk emas; UI tizim WebView'iga tayanadi (OS bo'yicha xulq farqi)</td>
+</tr>
+<tr>
+<td><strong>Go yadro (+ Wails/native UI)</strong></td>
+<td>Go ikkilik ~10-20 MB [T]; xotira kichik</td>
+<td>xotira xavfsiz (GC), kichik hujum yuzasi</td>
+<td><code>google/go-attestation</code>: TPM 2.0, <code>NewAK</code>, <code>ActivateCredential</code> bor; EK sertifikati; Windows qo'llab-quvvatlashi Linuxdan kam yetuk; <strong>macOS yo'q</strong> [F] github.com/google/go-attestation ; sources.debian.org/.../0.5.1-2/README.md ; <code>go-tpm-tools</code> v0.4.8 (2026-03-13) [F] pkg.go.dev/github.com/google/go-tpm-tools ; fork smallstep/go-attestation [F]</td>
+<td>go-attestation rasmiy Google mahsuloti emas; oxirgi push 2024-11 (ecosyste.ms) =&gt; qo'llab-quvvatlash xavfi; fork kerak bo'lishi mumkin</td>
+</tr>
+<tr>
+<td><strong>C# / .NET</strong></td>
+<td>self-contained ~60-80 MB [T] (NativeAOT kichikroq)</td>
+<td>boshqariladigan xotira</td>
+<td><code>Microsoft.TSS</code> (TSS.MSR) NuGet 2.1.1, cross-platform, TPM 2.0 buyruqlar [F] nuget.org/packages/microsoft.tss ; CNG PCP <code>System.Security.Cryptography</code> orqali [T, manba topilmadi]</td>
+<td>macOS/Linux UI (MAUI/Avalonia) murakkab; Windows'da eng yaxshi, boshqa OS'da past</td>
+</tr>
+<tr>
+<td><strong>Electron</strong></td>
+<td>o'rnatuvchi ~85 MB (hello-world), real ilovalar 201-290 MB; xotira 150-400 MB [F] (yuqoridagi manbalar)</td>
+<td>katta hujum yuzasi (Chromium+Node)</td>
+<td>TPM uchun native modul kerak (node-addon)</td>
+<td>og'ir, yangilanishlar ko'p, xavfsizlik yuzasi katta: <strong>tavsiya etilmaydi</strong></td>
+</tr>
+<tr>
+<td><strong>Swift (macOS) alohida</strong></td>
+<td>kichik</td>
+<td>Secure Enclave <code>CryptoKit.SecureEnclave.P256</code> (faqat P-256) [F] developer.apple.com/forums/thread/824947</td>
+<td>App Attest macOS 27+ qo'llab-quvvatlanadi, faqat asosiy ilova bundle'ida (extension/daemon'da emas) [F] developer.apple.com/videos/play/wwdc2026/201 ; developer.apple.com/forums/thread/831492</td>
+<td>faqat macOS</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="13-tavsiya">1.3. Tavsiya</h3>
+<p><strong>Rust yadro + Tauri UI</strong> (3 OS uchun bitta kod bazasi, kichik hajm, xotira xavfsizligi), Windows uchun TPM bilan <code>windows-rs</code> (TBS/CNG-PCP) va Linux uchun <code>tss-esapi</code>; macOS uchun Swift modul (Secure Enclave + App Attest) Rust'ga FFI orqali. <strong>Muqobil:</strong> Go yadro, agar jamoada Go tajribasi kuchli bo'lsa (go-attestation Linux/Windows uchun tayyor, lekin qo'llab-quvvatlash xavfini hisobga olib forklash). Qaror 2-4 haftalik PoC'dan keyin (Windows'da EK sertifikati + ActivateCredential + Quote ishlashi har ikki stack'da sinaladi).</p>
+<p>Gateway (server): <strong>Go</strong> (WebSocket/epoll tajribasi, Centrifugo o'lchovlari Go'da [F]), PHP monolitga integratsiya REST/Redis orqali; attestatsiya tekshiruvchisi (EK zanjiri, quote) gateway yoki alohida Go servisida (go-attestation/go-tpm kutubxonalari server tomonida platformadan mustaqil) [T].</p>
+<h2 id="2-epiklar-va-vazifalar-qabul-mezonlari-bilan">2. Epiklar va vazifalar (qabul mezonlari bilan)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Epik</th>
+<th>Vazifa</th>
+<th>Qabul mezoni</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>E0 PoC</strong> (3-4 hafta)</td>
+<td>Windows: EK public + sertifikat o'qish, AK, ActivateCredential, Quote; Linux: tpm2-tss; 10-20 xil real kompyuter namunasi bo'yicha EK sertifikati mavjudligi statistikasi</td>
+<td>hisobot: nechta modelda EK sertifikati bor/yo'q, ActivateCredential ishlaydi; stack tanlandi</td>
+</tr>
+<tr>
+<td><strong>E1 Yadro</strong></td>
+<td>konfiguratsiya, log (PII siz), mahalliy server, kanal mijozi (backoff+jitter), yangilash mijozi</td>
+<td>kanal 24 soat uzilib-ulanishsiz ishlaydi; reconnect jitter testi</td>
+</tr>
+<tr>
+<td><strong>E2 Windows</strong></td>
+<td>TBS/PCP, EK/AK, MSIX+MSI, xizmat/foydalanuvchi sessiyasi, Windows Hello tasdig'i</td>
+<td>Windows 10/11 (TPM 2.0), reg va ovoz ack ishlaydi; TPM'siz holat aniq xabar bilan</td>
+</tr>
+<tr>
+<td><strong>E3 macOS</strong></td>
+<td>Secure Enclave, Keychain, notarizatsiya, Intel+Apple Silicon universal</td>
+<td>notarizatsiyadan o'tgan; reg <code>desktop_soft</code>; Touch ID tasdig'i</td>
+</tr>
+<tr>
+<td><strong>E4 Linux</strong></td>
+<td>tpm2-tss, deb/rpm/AppImage, <code>tss</code> guruhi yo'riqnomasi</td>
+<td>Ubuntu LTS, Debian, Fedora'da reg</td>
+</tr>
+<tr>
+<td><strong>E5 Attestatsiya</strong></td>
+<td>server tekshiruvchi: EK zanjir, ishlab chiqaruvchi CA allowlist (panel), credential activation, quote/PCR siyosati, VM aniqlash</td>
+<td>emulyator (swtpm) rad etiladi; haqiqiy TPM qabul; allowlist paneldan yangilanadi</td>
+</tr>
+<tr>
+<td><strong>E6 Mahalliy protokol</strong></td>
+<td>WS 127.0.0.1, Origin/Host/token, port tanlash, sayt JS SDK, deep link</td>
+<td>Chrome/Edge/Firefox'da avto-juftlash; Safari'da deep link + kod; noma'lum Origin rad</td>
+</tr>
+<tr>
+<td><strong>E7 Gateway</strong></td>
+<td>wss kanal, presence (Redis), nonce, drain, kuzatuv (Prometheus), kill/revoke buyruqlari</td>
+<td>250 k ulanish/tugun yuklama sinovida; uzilishdan keyin presence TTL ichida o'chadi</td>
+</tr>
+<tr>
+<td><strong>E8 PHP integratsiya</strong></td>
+<td><code>DeviceRegistry</code> desktop kanali, migratsiya, <code>VotePaths</code> ack sharti, <code>VoteChannelPolicy</code> yangi rejim, <code>DeviceGuard</code> presence, <code>vote:audit</code> desktop tekshiruvi</td>
+<td>e2e: ack yo'q = ovoz yo'q; presence yo'q = ovoz yo'q; limit 5 ishlaydi</td>
+</tr>
+<tr>
+<td><strong>E9 Panel</strong></td>
+<td>sozlamalar, qurilmalar ro'yxati, bekor qilish, kill-switch, statistika; qo'llanma yangilanishi</td>
+<td>har sozlama auditli; yumshatish faqat superadmin</td>
+</tr>
+<tr>
+<td><strong>E10 Sayt front</strong></td>
+<td>desktop holati, o'rnatish ko'rsatmasi, kod/deep link, 5 til matnlari</td>
+<td>holatlar: offline/unpaired/ready; ekran o'quvchi</td>
+</tr>
+<tr>
+<td><strong>E11 Tarqatish</strong></td>
+<td>imzolash konveyeri, reproduktiv build, yangilash serveri (imzolangan manifest), rasmiy sayt sahifasi, hash</td>
+<td>sertifikatsiz ilova ishlamaydi; manifest imzosi tekshiriladi</td>
+</tr>
+<tr>
+<td><strong>E12 Test</strong></td>
+<td>avtomatik (unit/integration), VM+TPM stend, e2e, yuklama (1 mln ulanish simulyatsiyasi), chaos (uzilish)</td>
+<td>7-bo'limdagi matritsa yashil</td>
+</tr>
+<tr>
+<td><strong>E13 Xavfsizlik</strong></td>
+<td>modellashtirish, ichki tekshiruv, tashqi pentest (ikki marta), bug bounty (pilotda)</td>
+<td>kritik topilmalar yopilgan</td>
+</tr>
+<tr>
+<td><strong>E14 Hujjat/qo'llab-quvvatlash</strong></td>
+<td>fuqaro qo'llanmasi, IT admin hujjati, diagnostika, qo'ng'iroq markazi skriptlari</td>
+<td>sinovdan o'tgan qo'llanma</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-tarqatish">3. Tarqatish</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mavzu</th>
+<th>Qaror [T] / manba</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows imzolash</td>
+<td>Microsoft Artifact Signing ($9,99/oy) yoki OV/EV sertifikat ($150-700/yil); O'zbekiston tashkiloti uchun Artifact Signing mavjudligi tasdiqlanmagan: <strong>OV/EV zaxira rejasi</strong> [F] azure.microsoft.com/pricing/details/artifact-signing/ ; learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options</td>
+</tr>
+<tr>
+<td>Sertifikat yangilash</td>
+<td>muddat 460 kun (2026-03-01 dan) =&gt; yiliga ~1 marta yangilash jarayoni va kalendar [F] cabforum.org/2025/11/17/ballot-csc-31-maximum-validity-reduction</td>
+</tr>
+<tr>
+<td>Paket turi</td>
+<td>Windows: MSIX (Store) + MSI (korporativ); macOS: notarizatsiyalangan .dmg/.pkg; Linux: .deb, .rpm, AppImage (Flatpak 2-bosqich)</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>Apple Developer Program $99/yil, Developer ID + <code>notarytool</code> + staple [F] developer.apple.com/support/compare-memberships</td>
+</tr>
+<tr>
+<td>Microsoft Store</td>
+<td>individual hisob bepul (tanlangan bozorlarda), kompaniya to'lovi 2026-05'da olib tashlangan; O'zbekistonda mavjudligi tekshirilmagan [F] blogs.windows.com/windowsdeveloper/2026/05/07/...</td>
+</tr>
+<tr>
+<td>Rasmiy sayt</td>
+<td><code>openbudget.uz/app</code> (HTTPS), har reliz uchun SHA-256 va imzo ko'rsatiladi; "faqat shu manzildan yuklang" ogohlantirishi</td>
+</tr>
+<tr>
+<td>Yangilash</td>
+<td>ilova <code>update/check</code> (imzolangan manifest, alohida imzo kaliti HSM); bosqichma-bosqich kohortalar; rollback taqiqi; <code>min_app_version</code></td>
+</tr>
+<tr>
+<td>Kalit boshqaruvi</td>
+<td>imzo kaliti HSM; ikki kishilik tasdiq; rotatsiya rejasi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-server-tomonda-qilinadigan-ishlar-backend-vazifalari">4. Server tomonda qilinadigan ishlar (backend vazifalari)</h2>
+<ol>
+<li><strong>Migratsiya:</strong> <code>vote_device_registry.channel</code> ga <code>windows|macos|linux</code>; <code>trust_level</code> ga <code>desktop_tpm|desktop_key|desktop_soft</code>; yangi jadvallar: <code>desktop_pairings</code> (hisob&lt;-&gt;qurilma), <code>desktop_sessions</code> (ulanish jurnali), <code>desktop_ek_roots</code> (CA allowlist), <code>desktop_versions</code> (min versiya, manifest).</li>
+<li><strong>Gateway servisi:</strong> wss, challenge/auth, heartbeat, presence Redis, <code>vote_ack</code>, <code>revoke</code>, <code>update_required</code>, <code>bye</code>, metrikalar, drain.</li>
+<li><strong>Attestatsiya tekshiruvchi:</strong> EK zanjir tekshiruvi (CA allowlist, CRL/OCSP yoki yangilanadigan ro'yxat), credential activation, quote/PCR siyosati, VM belgilari.</li>
+<li><strong>PHP:</strong> <code>DeviceRegistry::registerDesktop</code>, <code>DesktopPairing</code>, <code>VotePaths</code> ack sharti, <code>DeviceGuard</code>/<code>DeviceGate</code> presence fakti, <code>VoteChannelPolicy</code> rejim <code>desktop_app</code>, <code>PhoneGate</code> bilan o'zaro tartib (telefon tasdig'i avval/keyin), <code>vote:audit</code> desktop qoidalari (ack yo'q ovoz).</li>
+<li><strong>Sayt:</strong> holat/so'rov endpointlari, sessiya&lt;-&gt;qurilma bog'lash, kod yaratish.</li>
+<li><strong>Panel:</strong> yangi bo'lim "Kompyuter ilovasi" (ro'yxat, filtr, bekor, kill, statistika, CA allowlist, versiyalar) va sozlamalar tabi (<code>DeviceRegistryLimits</code> ga o'xshash <code>DesktopLimits</code>).</li>
+<li><strong>Kuzatuv:</strong> metrikalar (ulanishlar, reconnect tezligi, reg tezligi, offline sabablari), ogohlantirishlar.</li>
+<li><strong>Testlar:</strong> unit (imzo/nonce), integration (PG/Redis), e2e (ack yo'q =&gt; ovoz yo'q; uzilish =&gt; ovoz yo'q), yuklama.</li>
+</ol>
+<h2 id="5-paneldan-boshqariladigan-sozlamalar-barcha-limitlar-paneldan">5. Paneldan boshqariladigan sozlamalar (barcha limitlar paneldan)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit (shartli)</th>
+<th>Standart</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.mode</code></td>
+<td><code>off</code> -&gt; pilotda <code>desktop_app</code></td>
+<td>kompyuterda ovoz rejimi: <code>web</code> / <code>app_qr</code> / <code>desktop_app</code> / <code>off</code></td>
+</tr>
+<tr>
+<td><code>desktop.heartbeat_interval</code></td>
+<td>30 s</td>
+<td>10-120</td>
+</tr>
+<tr>
+<td><code>desktop.presence_ttl</code></td>
+<td>75 s</td>
+<td>&gt;= 2 x heartbeat</td>
+</tr>
+<tr>
+<td><code>desktop.offline_grace</code></td>
+<td>10 s</td>
+<td>0-60; 0 = qat'iy</td>
+</tr>
+<tr>
+<td><code>desktop.vote_ack_ttl</code></td>
+<td>60 s</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desktop.nonce_ttl</code></td>
+<td>60 s</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desktop.pair_code_ttl</code></td>
+<td>300 s</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desktop.trust.required</code></td>
+<td><code>desktop_tpm</code></td>
+<td>minimal trust darajasi (past qiymat = yumshatish, superadmin)</td>
+</tr>
+<tr>
+<td><code>desktop.cap.&lt;trust&gt;</code></td>
+<td>tpm 5 / key 3 / soft 1</td>
+<td>trust bo'yicha ovoz kvotasi (mavjud <code>DeviceRegistryLimits</code> tuzilishiga mos [K])</td>
+</tr>
+<tr>
+<td><code>desktop.drift.action</code></td>
+<td><code>flag</code> / <code>quarantine</code></td>
+<td>hard parametr o'zgarsa</td>
+</tr>
+<tr>
+<td><code>desktop.vm.action</code></td>
+<td><code>reject</code></td>
+<td>VM belgisi</td>
+</tr>
+<tr>
+<td><code>desktop.ek.roots</code></td>
+<td>ro'yxat</td>
+<td>ishlab chiqaruvchi CA allowlist</td>
+</tr>
+<tr>
+<td><code>desktop.min_version</code></td>
+<td>reliz bo'yicha</td>
+<td>eski ilova rad</td>
+</tr>
+<tr>
+<td><code>desktop.kill</code></td>
+<td>false</td>
+<td>desktop kanalini darhol o'chirish</td>
+</tr>
+<tr>
+<td><code>desktop.reg.rate</code></td>
+<td>IP/ASN bo'yicha soatiga N</td>
+<td>reg bo'roni</td>
+</tr>
+<tr>
+<td><code>desktop.reconnect.rate</code></td>
+<td>tugun bo'yicha handshake/s</td>
+<td>himoya</td>
+</tr>
+<tr>
+<td><code>desktop.max_channels_per_account</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>desktop.remote_session.action</code></td>
+<td><code>flag</code> / <code>deny</code></td>
+<td>RDP signali</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoidalar: har bir yumshatish <code>critical</code> audit va faqat superadmin; saqlash step-up talab qiladi (mavjud uslub [K]); superadmin cheklovsiz ko'radi.</p>
+<h2 id="6-test-strategiyasi">6. Test strategiyasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Daraja</th>
+<th>Mazmun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit/integration</td>
+<td>imzo formatlari, nonce, ack, presence mantiqi, registry</td>
+</tr>
+<tr>
+<td>OS matritsasi</td>
+<td>Windows 10 (TPM 2.0 / TPM yo'q), Windows 11, macOS 13-15 (Intel + Apple Silicon), Ubuntu LTS, Debian, Fedora</td>
+</tr>
+<tr>
+<td>TPM matritsasi</td>
+<td>Infineon, STM, Nuvoton diskret; Intel PTT, AMD fTPM; EK sertifikati bor/yo'q modellar (10-20 real kompyuter)</td>
+</tr>
+<tr>
+<td>VM/emulyator</td>
+<td>VMware, Hyper-V, VirtualBox, QEMU+swtpm: har biri <strong>rad etilishi</strong> kerak (yoki <code>desktop_soft</code>)</td>
+</tr>
+<tr>
+<td>Brauzer matritsasi</td>
+<td>Chrome, Edge, Firefox, Safari, Brave; LNA ruxsati berilgan/rad/korporativ blok; deep link</td>
+</tr>
+<tr>
+<td>Tarmoq</td>
+<td>NAT bo'sh turish, proksi, firewall, Wi-Fi uzilishi (chaos), 5 daqiqa uzilish</td>
+</tr>
+<tr>
+<td>Yuklama</td>
+<td>1 mln ulanish simulyatsiyasi (k6/custom), reconnect bo'roni, gateway tuguni o'ldirish</td>
+</tr>
+<tr>
+<td>Xavfsizlik</td>
+<td>pentest (ilova, gateway, attestatsiya), fuzzing, supply chain tekshiruvi</td>
+</tr>
+<tr>
+<td>Foydalanuvchi</td>
+<td>keksa/nogiron foydalanuvchilar bilan UX sinov (10-20 kishi), ekran o'quvchi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-pilot-reja-bosqichma-bosqich">7. Pilot reja (bosqichma-bosqich)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>Muddat [T]</th>
+<th>Kimlar</th>
+<th>Mezon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 PoC</td>
+<td>3-4 hafta</td>
+<td>ichki</td>
+<td>EK sertifikati statistikasi, stack tanlandi</td>
+</tr>
+<tr>
+<td>P1 Ichki alfa</td>
+<td>4 hafta</td>
+<td>xodimlar (50-100)</td>
+<td>reg/ovoz/uzilish ishlaydi</td>
+</tr>
+<tr>
+<td>P2 Yopiq beta</td>
+<td>4-6 hafta</td>
+<td>ko'ngillilar (1-5 ming), Windows</td>
+<td>reg muvaffaqiyati &gt;= 70 %, qo'llab-quvvatlash savollari ro'yxati</td>
+</tr>
+<tr>
+<td>P3 Ochiq beta</td>
+<td>4 hafta</td>
+<td>50-100 ming (kompyuter ovozi ixtiyoriy)</td>
+<td>gateway yuklama, qo'ng'iroq markazi, audit #1 natijalari yopilgan</td>
+</tr>
+<tr>
+<td>P4 Ommaviy</td>
+<td>mavsum</td>
+<td>hamma</td>
+<td>5 % ssenariy sig'imi (3 gateway tugun), kill-switch tayyor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chiqish mezonlari: 0 kritik xavfsizlik topilmasi; EK allowlist 95 %+ haqiqiy kompyuterlarni qamrab oladi; reconnect bo'roni sinovi o'tdi.</p>
+<h2 id="8-fuqaro-uchun-ornatish-qollanmasi-sarlavhalar">8. Fuqaro uchun o'rnatish qo'llanmasi: sarlavhalar</h2>
+<ol>
+<li>Nima bu va nima uchun kerak (kompyuterdan ovoz berish uchun)</li>
+<li>Tizim talablari (Windows 11 yoki TPM 2.0'li Windows 10, macOS, Linux)</li>
+<li>Rasmiy manzildan yuklab olish (soxta ilovadan ehtiyot bo'ling, hash tekshirish)</li>
+<li>O'rnatish (Windows / macOS / Linux, ekran suratlari)</li>
+<li>SmartScreen/Gatekeeper ogohlantirishi chiqsa nima qilish</li>
+<li>Birinchi ishga tushirish va rozilik (qanday ma'lumot o'qiladi, nima saqlanmaydi)</li>
+<li>Kompyuterni ro'yxatdan o'tkazish (reg raqami)</li>
+<li>Hisobga ulash (sayt kodi)</li>
+<li>Ovoz berish (qadamma-qadam)</li>
+<li>"Ilova onlayn emas" / ulanish uzildi: nima qilish</li>
+<li>TPM yo'q yoki o'chirilgan: BIOS'da yoqish yoki telefon ilovasi</li>
+<li>Oilada bir kompyuter: limit va qoidalar</li>
+<li>Kompyuter almashtirilsa / Windows qayta o'rnatilsa</li>
+<li>Ilovani o'chirish va ma'lumotni o'chirish</li>
+<li>Muammolar va qo'llab-quvvatlash (diagnostika tugmasi)</li>
+<li>Maxfiylik va xavfsizlik (OneID parolini ilova so'ramaydi)</li>
+</ol>
+<p>Qo'shimcha: IT administratorlar uchun hujjat (domenlar, portlar, imzo, siyosatlar) va panel xodimlari uchun qo'llanma (paneldagi har o'zgarishda panel qo'llanmasi yangilanadi [M] qaror).</p>
+<h2 id="9-egasi-uchun-qaror-kutayotgan-savollar">9. Egasi uchun qaror kutayotgan savollar</h2>
+<ol>
+<li>Kompyuter ilovasi <strong>majburiy</strong> (kompyuterdan ovoz faqat ilova bilan) yoki <strong>ixtiyoriy</strong> (veb attestatsiya yo'li ham qoladi)?</li>
+<li>TPMsiz/Windows 10 eski kompyuterlar: rad etish yoki <code>desktop_soft</code> (kvota 1-2, qo'shimcha tasdiq)?</li>
+<li>Telefon 2FA kompyuter ovozida ham majburiy qoladimi? (tavsiya: ha)</li>
+<li>macOS va Linux: 1-relizda bormi yoki faqat Windows (MVP) va keyin?</li>
+<li>Rezident (fon xizmati) yoki sessiya rejimi (ilova ovoz paytida ishga tushadi)? (tavsiya: sessiya)</li>
+<li>Grace (uzilishda kechirim): 0 (qat'iy) yoki 10-15 s?</li>
+<li>Bulut/VM'dan ovoz: umuman taqiqmi? (tavsiya: ha)</li>
+<li>Kod imzolash: Microsoft Artifact Signing yoki OV/EV; yuridik shaxs hisobi kim nomida?</li>
+<li>Tashqi pentest byudjeti ($20-60k) va bug bounty.</li>
+<li>Qaysi yurist shaxsiy ma'lumot (EK/qurilma xeshi) rozilik matnini tasdiqlaydi?</li>
+<li>Muddat: pilot qaysi mavsumga yetishi kerak (5-6 oy MVP, 8-10 oy to'liq)?</li>
+</ol>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Texnologiyalar: https://github.com/google/go-attestation ; https://sources.debian.org/src/golang-github-google-go-attestation/0.5.1-2/README.md ; https://pkg.go.dev/github.com/google/go-tpm-tools ; https://github.com/smallstep/go-attestation ; https://docs.rs/crate/tss-esapi/7.7.0/source/Cargo.toml ; https://lib.rs/crates/tss-esapi ; https://www.nuget.org/packages/microsoft.tss ; https://github.com/microsoft/TSS.MSR</li>
+<li>Apple: https://developer.apple.com/forums/thread/824947 ; https://developer.apple.com/videos/play/wwdc2026/201 ; https://developer.apple.com/forums/thread/831492</li>
+<li>Tauri/Electron: https://tech-insider.org/tauri-vs-electron-2026/ ; https://dev.to/gethopp/tauri-vs-electron-performance-bundle-size-and-the-real-trade-offs-1el4 ; https://www.pkgpulse.com/guides/electron-vs-tauri-2026 ; https://betterstack.com/community/guides/scaling-nodejs/tauri-vs-electron-vs-deno-vs-electrobun/</li>
+<li>Imzolash: https://azure.microsoft.com/pricing/details/artifact-signing/ ; https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options ; https://cabforum.org/2025/11/17/ballot-csc-31-maximum-validity-reduction ; https://developer.apple.com/support/compare-memberships</li>
+<li>Repo [K]: <code>DeviceRegistryLimits.php</code>, <code>DeviceRegistry.php</code>, <code>VotePaths.php</code>, <code>VoteChannelPolicy.php</code>, <code>src/Modules/Vote/Phone/*</code>; panel qo'llanma qoidasi (memory).</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>Rust/Go ikkilik o'lchamlari, .NET self-contained hajmi: umumiy taxmin; Tauri/Electron raqamlari blog va vendor-yaqin manbalardan, standart benchmark emas.</li>
+<li><code>go-attestation</code> Windows/macOS yetukligi va oxirgi commit sanasi to'g'ridan-to'g'ri tekshirilmagan; <code>tss-esapi</code> Windows qo'llab-quvvatlashi hujjatda ko'rinmaydi.</li>
+<li>CNG PCP orqali .NET'da attestatsiya yo'li uchun manba topilmadi.</li>
+<li>Pilot muddatlari, mezonlar (70 % reg muvaffaqiyati): taxmin.</li>
+<li>Sozlama nomlari/standartlari shartli; mavjud <code>DeviceRegistryLimits</code> tuzilishiga moslashtiriladi.</li>
+<li>O'zbekistonda Artifact Signing / Microsoft Store mavjudligi tekshirilmagan.</li>
+</ol></main></body></html>

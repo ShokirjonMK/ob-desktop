@@ -1,0 +1,13 @@
+#!/bin/sh
+# ob-companion prerm: stop every running instance (closes the loopback port immediately; no listener survives removal) and take
+# our browser policy files away (P-13). An upgrade keeps the policy and restarts the instances from postinst.
+case "$1" in
+  remove|deconfigure)
+    if [ -x /usr/bin/ob-companion ]; then /usr/bin/ob-companion policy-sync --remove >/dev/null 2>&1 || true; fi
+    if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+      systemctl disable --now ob-companion-policy.path >/dev/null 2>&1 || true
+    fi
+    pkill -x ob-companion >/dev/null 2>&1 || true
+    ;;
+esac
+exit 0

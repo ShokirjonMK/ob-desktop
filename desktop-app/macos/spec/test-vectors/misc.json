@@ -1,0 +1,742 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "misc.json",
+  "about": "Small deterministic rules: version compare, version policy, clock skew, local origin/host checks.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "version_compare": [
+    {
+      "a": "1.0.0",
+      "b": "1.0.0",
+      "expect": 0
+    },
+    {
+      "a": "1.0.0",
+      "b": "1.0.1",
+      "expect": -1
+    },
+    {
+      "a": "1.10.0",
+      "b": "1.9.9",
+      "expect": 1
+    },
+    {
+      "a": "2.0.0",
+      "b": "10.0.0",
+      "expect": -1
+    },
+    {
+      "a": "1.2.3",
+      "b": "1.2.03",
+      "expect": "bad_version"
+    },
+    {
+      "a": "1.2",
+      "b": "1.2.0",
+      "expect": "bad_version"
+    }
+  ],
+  "clock_skew": [
+    {
+      "ts": 1795651200000,
+      "now": 1795651230000,
+      "skew_s": 30,
+      "ok": true
+    },
+    {
+      "ts": 1795651200000,
+      "now": 1795651230001,
+      "skew_s": 30,
+      "ok": false
+    },
+    {
+      "ts": 1795651229999,
+      "now": 1795651200000,
+      "skew_s": 30,
+      "ok": true
+    },
+    {
+      "ts": 1795651200000,
+      "now": 1795651169000,
+      "skew_s": 30,
+      "ok": false
+    }
+  ],
+  "local_origin": [
+    {
+      "origin": "https://openbudget.uz",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": true
+    },
+    {
+      "origin": "https://www.openbudget.uz",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": true
+    },
+    {
+      "origin": "https://openbudget.uz/",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    },
+    {
+      "origin": "http://openbudget.uz",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    },
+    {
+      "origin": "https://OPENBUDGET.UZ",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    },
+    {
+      "origin": "https://openbudget.uz.evil.com",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    },
+    {
+      "origin": "null",
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    },
+    {
+      "origin": null,
+      "allow": [
+        "https://openbudget.uz",
+        "https://www.openbudget.uz"
+      ],
+      "ok": false
+    }
+  ],
+  "version_policy": [
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.3.1"
+      },
+      "expect": {
+        "verdict": "ok",
+        "error": null,
+        "policy": "windows/x64/stable/*",
+        "min_version": "1.2.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.2.9"
+      },
+      "expect": {
+        "verdict": "update_available",
+        "error": null,
+        "policy": "windows/x64/stable/*",
+        "min_version": "1.2.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.1.9"
+      },
+      "expect": {
+        "verdict": "outdated",
+        "error": "app_outdated",
+        "policy": "windows/x64/stable/*",
+        "min_version": "1.2.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.2.5"
+      },
+      "expect": {
+        "verdict": "blocked",
+        "error": "app_version_blocked",
+        "policy": "windows/x64/stable/*",
+        "min_version": "1.2.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "arm64",
+        "channel": "stable",
+        "distro": null,
+        "version": "9.9.9"
+      },
+      "expect": {
+        "verdict": "unsupported",
+        "error": "os_unsupported",
+        "policy": null,
+        "min_version": null
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "pilot",
+        "distro": null,
+        "version": "1.3.1"
+      },
+      "expect": {
+        "verdict": "unsupported",
+        "error": "os_unsupported",
+        "policy": null,
+        "min_version": null
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "linux",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": "ubuntu",
+        "version": "1.3.9"
+      },
+      "expect": {
+        "verdict": "outdated",
+        "error": "app_outdated",
+        "policy": "linux/x64/stable/*",
+        "min_version": "1.4.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "linux",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": "ubuntu",
+        "version": "1.4.0"
+      },
+      "expect": {
+        "verdict": "ok",
+        "error": null,
+        "policy": "linux/x64/stable/*",
+        "min_version": "1.4.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "linux",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": "kali",
+        "version": "1.0.0"
+      },
+      "expect": {
+        "verdict": "ok",
+        "error": null,
+        "policy": "linux/x64/stable/kali",
+        "min_version": "1.0.0"
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "macos",
+        "arch": "arm64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.0.0"
+      },
+      "expect": {
+        "verdict": "unsupported",
+        "error": "os_unsupported",
+        "policy": null,
+        "min_version": null
+      }
+    },
+    {
+      "policies": [
+        {
+          "os": "windows",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.2.0",
+          "recommended_version": "1.3.0",
+          "latest": "1.3.1",
+          "force_update": false,
+          "blocked_versions": [
+            "1.2.5"
+          ]
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "*",
+          "min_version": "1.1.0",
+          "recommended_version": "1.1.0",
+          "latest": "1.4.0",
+          "force_update": true,
+          "blocked_versions": []
+        },
+        {
+          "os": "linux",
+          "arch": "x64",
+          "channel": "stable",
+          "distro": "kali",
+          "min_version": "1.0.0",
+          "recommended_version": "1.0.0",
+          "latest": "1.0.0",
+          "force_update": false,
+          "blocked_versions": []
+        }
+      ],
+      "app": {
+        "os": "windows",
+        "arch": "x64",
+        "channel": "stable",
+        "distro": null,
+        "version": "1.02.0"
+      },
+      "expect": {
+        "verdict": "bad_version",
+        "error": "bad_request",
+        "policy": "windows/x64/stable/*",
+        "min_version": "1.2.0"
+      }
+    }
+  ],
+  "local_host": [
+    {
+      "host": "127.0.0.1:47831",
+      "port": 47831,
+      "ok": true
+    },
+    {
+      "host": "localhost:47831",
+      "port": 47831,
+      "ok": true
+    },
+    {
+      "host": "[::1]:47831",
+      "port": 47831,
+      "ok": true
+    },
+    {
+      "host": "127.0.0.1:47832",
+      "port": 47831,
+      "ok": false
+    },
+    {
+      "host": "evil.com:47831",
+      "port": 47831,
+      "ok": false
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 47831,
+      "ok": false
+    },
+    {
+      "host": "0.0.0.0:47831",
+      "port": 47831,
+      "ok": false
+    }
+  ]
+}

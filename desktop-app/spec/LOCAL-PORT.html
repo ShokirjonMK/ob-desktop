@@ -1,0 +1,365 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOCAL-PORT: sayt &lt;-&gt; ilova mahalliy kanali (v1, soddalashtirilgan 2026-11-27)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="local-port-sayt-ilova-mahalliy-kanali-v1-soddalashtirilgan-2026-11-27">LOCAL-PORT: sayt &lt;-&gt; ilova mahalliy kanali (v1, soddalashtirilgan 2026-11-27)</h1>
+<p>Holat: <strong>normativ</strong> (2026-11-30: §3.1 chaqiruvchi jarayonni tekshirish, §4.1 brauzer korporativ siyosati, §7 tahdid qatori yangilandi; orqaga mos: xabarlar va sxema o'zgarmagan; 2026-11-27 (5): §5 <code>link</code> imzosi v2, §7 yangi tahdid qatori; v1 o'zgarmagan). Sxema: <code>schemas/local-port.json</code>. Vektorlar: <code>test-vectors/misc.json</code> (<code>local_origin</code>, <code>local_host</code>), <code>signatures.json</code> (<code>link</code>). Mahalliy port ishlamaydigan brauzerlar uchun zaxira rejim <code>url_scheme</code> (<code>obvote://link</code>, server vositachiligida): §8, PROTOCOL §4.4, <code>test-vectors/link.json</code> (2026-11-27 (4), orqaga mos: §1-7 o'zgarmagan).</p>
+<h2 id="1-vazifa-bitta">1. Vazifa (bitta)</h2>
+<p>Foydalanuvchi saytda ovoz bosganda sayt <strong>hech narsa kiritilmasdan</strong> shu kompyuterdagi ilovani topadi va uni hisobga bog'laydi: server bir martalik <code>challenge</code> beradi, ilova uni TPM DSK bilan imzolaydi, sayt imzoni serverga qaytaradi, server ro'yxatdagi kalit bilan tekshiradi (PROTOCOL §2.6). Kodsiz, seriya raqamsiz, juftlash oynasiz. Boshqa hech narsa (ovoz, taklif, intent, kalit, token) mahalliy kanaldan <strong>o'tmaydi</strong>: ovoz taklifi serverdan WS orqali, imzolangan intent ilovadan to'g'ridan-to'g'ri serverga ketadi. Kanal ishlamasa ovoz berib bo'lmaydi (fail-closed); haqiqat manbai server.</p>
+<h2 id="2-tinglash-tasodifiy-port">2. Tinglash: TASODIFIY port</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qoida</th>
+<th>Qiymat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Manzil</td>
+<td>faqat <code>127.0.0.1</code> (va <code>::1</code> alohida soket). <code>0.0.0.0</code>, <code>::</code>, LAN TAQIQ</td>
+</tr>
+<tr>
+<td>Port</td>
+<td>ilova har ishga tushganda OS bergan <strong>tasodifiy bo'sh port</strong> (<code>bind 127.0.0.1:0</code>); qat'iy diapazon YO'Q. Port WS <code>hello.local_port</code> bilan serverga e'lon qilinadi (imzo ichida) va ilova yopilsa yoki qayta ishga tushsa o'zgaradi</td>
+</tr>
+<tr>
+<td>Port kimga beriladi</td>
+<td>faqat <strong>autentifikatsiyalangan sayt sessiyasiga</strong> (<code>POST /api/desktop/v1/site/link/begin</code>, OneID + CSRF) va (<code>desktop.link.require_same_ip</code>, standart yoqiq) faqat shu sessiya bilan <strong>bir xil ommaviy manzildan</strong> ulangan onlayn kompyuterlarga; eng ko'pi 5 ta port</td>
+</tr>
+<tr>
+<td>Yo'l</td>
+<td><code>/ob-local/v1</code> (boshqa yo'l 404)</td>
+</tr>
+<tr>
+<td>Protokol</td>
+<td>WebSocket (RFC 6455), <code>Sec-WebSocket-Protocol: ob-local.v1</code>; boshqa HTTP: <code>OPTIONS</code> (PNA, §4)</td>
+</tr>
+<tr>
+<td>Umr</td>
+<td>ilova ishlayotganda; yopilsa port yopiladi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tashqaridan skanerlash hech narsa bermaydi: handshake <code>Origin</code> tekshiruvidan o'tmasa 403; o'tgan taqdirda ham ilova faqat imzolaydi, imzo esa faqat serverning bir martalik <code>challenge</code>'ini (muddati <code>desktop.link.ttl</code>) o'z hisobiga bog'laydi.</p>
+<h2 id="3-handshake-tekshiruvlari-ilova-shart-buzilsa-403">3. Handshake tekshiruvlari (ilova, SHART; buzilsa <code>403</code>)</h2>
+<ol>
+<li><strong>Origin</strong>: <code>desktop.local.origins</code> (config <code>local_origins</code>) dagi qiymatlardan biriga <strong>bayt-bayt teng</strong> (sxema + host + port, kichik harf, oxirgi <code>/</code> yo'q). Origin yo'q, <code>null</code>, <code>http://</code>, katta harf, qo'shimcha yo'l: rad (vektor <code>local_origin</code>).</li>
+<li><strong>Host</strong> (DNS rebinding): <code>Host</code> = <code>127.0.0.1:&lt;shu port&gt;</code>, <code>localhost:&lt;port&gt;</code> yoki <code>[::1]:&lt;port&gt;</code> (aynan shu port) (vektor <code>local_host</code>).</li>
+<li>Subprotocol = <code>ob-local.v1</code>.</li>
+<li>Bir vaqtda ko'pi bilan 2 ulanish; har ulanish 10 s da 10 xabar; 2 KiB dan katta xabar = yopish; birinchi xabar 5 s ichida <code>hello</code> bo'lmasa yopish.</li>
+</ol>
+<h3 id="31-chaqiruvchi-jarayonni-tekshirish-shart-2026-11-30-windows-104-dan-kodda-endi-normativ">3.1. Chaqiruvchi jarayonni tekshirish (SHART, 2026-11-30; Windows 1.0.4 dan kodda, endi normativ)</h3>
+<p><code>Origin</code> sarlavhasi dalil emas: brauzer uni soxtalashtirmaydi, lekin <strong>har qanday mahalliy dastur</strong> portga o'zi ulanib istalgan <code>Origin</code> yoza oladi. Shuning uchun §3 dagi tekshiruvlardan <strong>oldin</strong> ilova har qabul qilingan TCP ulanishning narigi uchi (mijoz) qaysi <strong>jarayon</strong>ga tegishli ekanini operatsion tizimdan aniqlaydi va faqat tanilgan brauzerga o'tishga ruxsat beradi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qoida</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Tekshiruv <strong>har</strong> ulanishda, HTTP so'rovga (Upgrade ham, <code>OPTIONS</code> preflight ham) javob berishdan <strong>oldin</strong> bajariladi. Rad etilgan ulanishga <strong>faqat</strong> <code>403 Forbidden</code> (tanasiz, CORS/<code>Allow-*</code> sarlavhalarisiz) yuboriladi va ulanish yopiladi; WebSocket ochilmaydi, hech qanday xabar o'qilmaydi va ishlanmaydi, hech narsa imzolanmaydi. (HTTP so'rov boshi o'qilishi mumkin, lekin undan chiqarilgan hech narsa (<code>Origin</code>, <code>Host</code>) qarorga ta'sir qilmaydi.)</td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Fail-closed</strong>: jarayon aniqlanmadi, jadvaldan topilmadi, bir xil to'rtlik bir nechta egaga ko'rindi (noaniq), OS chaqiruvi xato berdi, platforma aniqlovchisi yo'q yoki sozlanmagan = rad. "Aniqlay olmadim, o'tkazaman" TAQIQ</td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ruxsat faqat quyidagilarning <strong>hammasi</strong> bajarilsa: (a) jarayon obrazi ruxsat etilgan brauzer ro'yxatida; (b) platformaga xos ishonch sharti (quyidagi jadval) bajarilgan; (c) jarayon interaktiv foydalanuvchi sessiyasida (Windows: sessiya 0 emas va tizim jarayoni emas)</td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Ro'yxat: Chrome, Edge, Firefox, Brave, Opera, Vivaldi, Yandex Browser. <strong>Ro'yxat ilova kodida</strong> (imzolangan config yoki panel kaliti emas), yangi brauzer = yangi ilova relizi. Windows'dagi aniq jadval (fayl nomi -&gt; imzolovchi <code>O=</code>) va qaror: <code>test-vectors/client-rules.json -&gt; caller_windows</code></td>
+<td>SHART (tarkib)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Natija ulanishdan ulanishga ko'chmaydi: har yangi ulanish qayta aniqlanadi (imzo/paket tekshiruvi natijasi fayl yo'li + o'lcham + o'zgarish vaqti bo'yicha qisqa keshlanishi mumkin)</td>
+<td>SHART</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Rad sababi faqat mahalliy jurnalga (PII yo'q: <code>caller_unknown</code>, <code>caller_system</code>, <code>caller_image</code>, <code>caller_not_browser</code>, <code>caller_session</code>, <code>caller_unsigned</code>, <code>caller_signer</code>, <code>caller_unverified</code>, <code>caller_endpoint</code>, <code>caller_error</code>); sayt va serverga hech narsa yuborilmaydi. Brauzer uchun bu oddiy ulanish xatosi: sayt §8.1-2 bo'yicha <code>url_scheme</code> ga tushadi</td>
+<td>SHART</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Platformaga xos usul</strong> (normativ talab: "ulanish egasi jarayonini OS jadvalidan aniq topish" va "brauzer ekanini firibgarlik qiyin bo'lgan mezon bilan tasdiqlash"; quyidagi tafsilotlar ilovalar amaldagi yo'li):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>OS</th>
+<th>Jarayonni topish</th>
+<th>Ishonch sharti (3b)</th>
+<th>Holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td><code>GetExtendedTcpTable</code> (<code>TCP_TABLE_OWNER_PID_CONNECTIONS</code>, IPv4 va IPv6): mijoz uchi (<code>local</code> = mijoz manzili, <code>remote</code> = bizning tinglovchi) satri -&gt; PID; <code>QueryFullProcessImageNameW</code>, <code>ProcessIdToSessionId</code></td>
+<td>obraz fayl nomi (kichik harf) ro'yxatda <strong>va</strong> <code>WinVerifyTrust</code> bo'yicha haqiqiy Authenticode <strong>va</strong> imzolovchi (leaf) sertifikat subject <code>O=</code> aynan ro'yxatdagi qiymat; PID &lt;= 4 yoki sessiya &lt;= 0 = rad</td>
+<td>amalda (Windows 1.0.4)</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>/proc/net/tcp</code> va <code>/proc/net/tcp6</code> (yoki netlink <code>sock_diag</code>): mijoz uchi satri -&gt; <strong>uid</strong> va soket <code>inode</code>; <code>/proc/&lt;pid&gt;/fd/*</code> ichidan <code>socket:[inode]</code> -&gt; PID; <code>/proc/&lt;pid&gt;/exe</code></td>
+<td>obraz nomi ro'yxatda <strong>va</strong> <code>exe</code> yo'li tizim egaligida: yo'lning har komponenti <code>root</code> egali va boshqa foydalanuvchi yoza olmaydigan, hamda yo'l ruxsat etilgan ildizlardan birida (<code>/usr/bin</code>, <code>/usr/lib/&lt;brauzer&gt;</code>, <code>/opt/&lt;brauzer&gt;</code>, <code>/snap/&lt;brauzer&gt;/...</code>; Flatpak: <code>/.flatpak-info</code> dagi ilova identifikatori). <code>~/.local</code>, <code>/tmp</code>, <code>/home</code> ostidagi brauzer = rad (foydalanuvchi o'rnatishida Windows'dagi side-loading xavfining analogi). Imzo yo'q: shu sababli yo'l egaligi. Mijoz uid'i ilovaning uid'i bo'lishi shart</td>
+<td>Linux ilovasi</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>proc_listpids(PROC_ALL_PIDS)</code> + <code>proc_pidinfo(PROC_PIDLISTFDS)</code> + <code>proc_pidfdinfo(PROC_PIDFDSOCKETINFO)</code>: <code>insi_fport</code> / <code>insi_lport</code> mos soket -&gt; PID (faqat o'z uid'idagi jarayonlar ko'rinadi: yetarli)</td>
+<td><code>SecCodeCopyGuestWithAttributes(kSecGuestAttributePid)</code> + <code>SecCodeCheckValidity</code> + talab <code>anchor apple generic and certificate leaf[subject.OU] = "&lt;TeamID&gt;"</code> (brauzerga xos Team ID; brauzer yordamchi jarayonlari ("Helper"): bir xil Team ID va identifikator prefiksi). Team ID qiymatlari real o'rnatilgan brauzerdan <code>codesign -dv</code> bilan tasdiqlanadi, spec'da ro'yxati yo'q</td>
+<td>macOS ilovasi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qoldiq xavf: bir xil foydalanuvchi huquqidagi zararli dastur haqiqiy brauzer jarayoniga kod kiritsa (injection; foydalanuvchi o'rnatishida DLL side-loading) yoki ishonchli brauzerni o'zi boshqarsa tekshiruvdan o'tadi; shu sababli §7 dagi server tomoni limitlari saqlanadi. Tekshiruv server qoidasi emas (server uni ko'rmaydi): protokol va sxemalar o'zgarmagan, tekshiruvsiz eski ilova nusxalari protokol bo'yicha mos.</p>
+<h2 id="4-brauzer-cheklovlari">4. Brauzer cheklovlari</h2>
+<p>Chrome/Edge (LNA): public sayt <code>127.0.0.1</code> ga ulanishdan oldin ruxsat so'raydi; sayt "ilovani ulash" bosilganda (ovoz tugmasi) ulanadi, ruxsat rad etilsa "ilovaga ruxsat bering" yo'riqnomasi. Firefox shunga o'xshash. Safari (https sahifadan <code>ws://127.0.0.1</code> bloklanadi) mahalliy kanalni sinamaydi: unda <code>url_scheme</code> rejimi (§8); LNA rad etilsa yoki siyosat bloklasa ham shu rejimga tushiladi. <code>OPTIONS /ob-local/v1/*</code>: faqat ruxsat etilgan Origin uchun <code>Access-Control-Allow-Origin: &lt;aynan origin&gt;</code>, <code>Access-Control-Allow-Private-Network: true</code>, <code>Vary: Origin</code>; ruxsatsiz Origin <code>403</code>. Localhost uchun TLS sertifikat (Plex usuli) TAQIQ.</p>
+<h3 id="41-brauzer-korporativ-siyosati-2026-11-30-tavsiya">4.1. Brauzer korporativ siyosati (2026-11-30, TAVSIYA)</h3>
+<p>Egasi qarori: fuqaro hech qanday brauzer oynasini ko'rmasin (LNA ruxsat so'rovi va <code>obvote://</code> "Ochish?" so'rovi). Ilova buni brauzerning <strong>korporativ siyosati</strong> orqali bajara oladi (faqat Chromium: Chrome, Edge; Firefox va Safari uchun yo'q):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Siyosat kaliti</th>
+<th>Qiymat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LoopbackNetworkAllowedForUrls</code> (Chrome/Edge 146+)</td>
+<td><code>local_origins</code></td>
+</tr>
+<tr>
+<td><code>LocalNetworkAccessAllowedForUrls</code> (142+)</td>
+<td><code>local_origins</code></td>
+</tr>
+<tr>
+<td><code>AutoLaunchProtocolsFromOrigins</code></td>
+<td><code>[{"allowed_origins": [&lt;local_origins&gt;], "protocol": "obvote"}]</code></td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Manba <strong>faqat</strong> imzolangan config <code>settings.local_origins</code> (panel <code>desktop.local.origins</code>): ilovaning Origin allowlist'i (§3-1) bilan <strong>aynan bir xil</strong>; boshqa sayt qo'shilmaydi. Yozishdan oldin har Origin <code>^https?://[a-z0-9.-]{1,253}(:[0-9]{1,5})?$</code> ga tekshiriladi, &lt;= 20 ta (panel diapazoni); begona belgi siyosat JSON'iga tushmaydi.</li>
+<li>Faqat o'zimiz yozgan qiymatlar boshqariladi; korporativ/boshqa yozuvlarga tegilmaydi; o'chirishda bizniki olib tashlanadi.</li>
+<li>Kamchilik: brauzer menyusida "Tashkilot tomonidan boshqariladi" yozuvi chiqadi (egasi qabul qilgan); eski brauzer kalitlarni e'tiborsiz qoldiradi. Shu sababli <code>local_origins</code> ga faqat ishonchli <code>https</code> Origin'lar qo'yiladi.</li>
+<li>Yozish joyi (amalda/reja): <strong>Windows</strong> <code>HKLM\SOFTWARE\Policies\{Google\Chrome, Microsoft\Edge}</code> (xizmat; amalda 1.0.11); <strong>Linux</strong> <code>/etc/&lt;brauzer&gt;/policies/managed/ob-companion.json</code> (root yordamchi, alohida fayl; Firefox qamrovdan tashqarida); <strong>macOS</strong> statik <code>.pkg</code> postinstall yoki "qo'llab-quvvatlanmaydi (MDM kerak)". Siyosat yozilmasa ilova baribir ishlaydi: brauzer ruxsat so'raydi, <code>url_scheme</code> zaxirasi §8.</li>
+</ol>
+<h2 id="5-xabarlar-schemaslocal-portjson">5. Xabarlar (<code>schemas/local-port.json</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Xabar</th>
+<th>Yo'nalish</th>
+<th>Maydonlar</th>
+<th>Ilova nima qiladi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello</code></td>
+<td>sayt -&gt; ilova</td>
+<td><code>proto: 1</code></td>
+<td><code>hello</code> javobi: <code>app: "ob-desktop"</code>, <code>proto</code>, <code>version</code></td>
+</tr>
+<tr>
+<td><code>link</code></td>
+<td>sayt -&gt; ilova</td>
+<td><code>challenge</code> (32 B b64u)</td>
+<td>ilova serverga <strong>onlayn va ro'yxatdan o'tgan</strong> bo'lsa, <code>ts</code> oladi va <code>link_result {device_id, ts, sig}</code> qaytaradi, <code>sig = RS256(DSK)</code> over <code>M("ob.dk.link.v1", {device_id, ch: challenge, ts})</code>; bo'lmasa <code>error not_ready</code>; kompyuterda TPM 2.0 yo'q/o'chiq bo'lsa <code>error no_tpm</code> (sayt "bu kompyuterdan bo'lmaydi, telefondagi ilovadan bering" matnini ko'rsatadi)</td>
+</tr>
+<tr>
+<td><code>status</code> (2026-11-27 (6))</td>
+<td>sayt -&gt; ilova (<code>hello</code> dan keyin)</td>
+<td>-</td>
+<td><code>status {state, dk, version}</code>: ilova holati (PROTOCOL §7.1 kodi) va barqaror sabab kodi <code>dk</code> (<code>desktop-app/docs/14-SABAB-KODLARI.md</code>, masalan <code>DK-NET-2</code>); qurilma identifikatori, port, hisob ma'lumoti YO'Q. Sayt "Tekshirish" sahifasi va xato matni uchun</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>ilova -&gt; sayt</td>
+<td><code>code</code>: <code>bad_origin</code>, <code>bad_host</code>, <code>bad_message</code>, <code>rate_limited</code>, <code>proto_unsupported</code>, <code>not_ready</code>, <code>no_tpm</code>; ixtiyoriy <code>dk</code> (faqat <code>not_ready</code> / <code>no_tpm</code> bilan: nima uchun tayyor emas)</td>
+<td>so'ng yopish</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>link</code> imzosi v2</strong> (2026-11-27 (5), xavfsizlik auditi S-12): ilovaning serverga ulanishi <strong>v2</strong> sessiya (<code>ob-dk.v2</code>, PROTOCOL §5.6) bo'lsa, <code>link_result = {t, v: 2, device_id, ts, sig}</code>, <code>sig = RS256(DSK)</code> over <code>M(L/link, {device_id, ch: challenge, ts, conn, origin})</code>; <code>L</code> = <code>ShokirjonMK/ob-desktop/v2</code> (prod) yoki <code>MKdev/ob-desktop/v2</code> (dev), <code>conn</code> = ilovaning <strong>joriy</strong> v2 WS ulanishi id'si (challenge'dagi <code>conn</code>), <code>origin</code> = shu mahalliy ulanish handshake'idagi <code>Origin</code> (§3-1 tekshiruvidan o'tgan, aynan). Sayt <code>link_result</code> ni o'zgartirmasdan <code>site/link/finish</code> ga <code>v: 2</code> bilan uzatadi; server <code>conn</code> ni qurilmaning jonli v2 sessiyasidan, <code>origin</code> ni <code>site/link/finish</code> so'rovining <code>Origin</code> sarlavhasidan o'zi qo'yib tekshiradi (mos kelmasa <code>bad_signature</code>). Natija: imzo faqat shu jonli ulanish va shu sayt origin'i uchun yaroqli; boshqa ulanishga yoki boshqa origin'ga ko'chirib bo'lmaydi. v1 sessiyada (va <code>v</code> yo'q bo'lsa) yuqoridagi v1 imzo o'zgarmaydi. Vektor: <code>v2-session.json -&gt; link_v2</code>.</p>
+<p>Ilovada <strong>oyna ham, tasdiq ham yo'q</strong>: imzolash avtomatik (tray holati o'zgaradi, xolos). Xavfsizlik shu: imzo faqat serverning bir martalik challenge'iga, faqat ruxsat etilgan sayt Origin'idan, server esa uni faqat shu OneID sessiyasi (+ bir xil manzil) uchun qabul qiladi.</p>
+<h2 id="6-sayt-algoritmi-ovoz-tugmasi-bosilganda-kod-kiritilmaydi">6. Sayt algoritmi (ovoz tugmasi bosilganda, kod kiritilmaydi)</h2>
+<ol>
+<li><code>GET .../desktop/status</code>: <code>DESKTOP_NOT_LINKED</code> yoki <code>DESKTOP_READY</code>.</li>
+<li><code>POST /api/desktop/v1/site/link/begin</code> -&gt; <code>{challenge, ports[], expires_in}</code>. <code>ports</code> bo'sh bo'lsa: "ilovani ishga tushiring / yuklab oling" (yuklash rozilik rejimi <code>site</code> da shu yerda).</li>
+<li>Har bir port uchun (500 ms): <code>ws://127.0.0.1:&lt;port&gt;/ob-local/v1</code> -&gt; <code>hello</code> -&gt; <code>link {challenge}</code> -&gt; <code>link_result</code>.</li>
+<li><code>POST /api/desktop/v1/site/link/finish {challenge, device_id, ts, sig}</code> -&gt; server imzoni ro'yxatdagi DSK bilan tekshiradi, qurilma holati/onlayn/versiya/tamper/manzilni tekshiradi va (user, session, device) ni bir ovoz uchun bog'laydi (<code>desktop.vote.offer_ttl + desktop.vote.path_ttl</code>).</li>
+<li>Shundan keyin <code>desktop/start</code> -&gt; <code>vote_offer</code> WS orqali -&gt; ilova intentni imzolab serverga yuboradi (oynasiz) -&gt; status <code>ELIGIBLE</code> + <code>confirm</code> -&gt; yakuniy tasdiq (PROTOCOL §6).</li>
+</ol>
+<h2 id="7-tahdidlar">7. Tahdidlar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tahdid</th>
+<th>Chora</th>
+<th>Qoldiq</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Begona sayt portga ulanadi</td>
+<td>Origin allowlist (brauzer Origin'ni soxtalashtirmaydi), LNA</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Tashqi skaner portni topadi</td>
+<td>port tasodifiy va faqat autentifikatsiyalangan sessiyaga beriladi; skaner Origin'siz 403 oladi; imzosiz hech narsa yo'q</td>
+<td>past</td>
+</tr>
+<tr>
+<td>Mahalliy zararli dastur portni egallab "ilova" deydi</td>
+<td>sayt javobni baribir serverga yuboradi: server faqat <strong>ro'yxatdagi TPM kaliti</strong> imzosini qabul qiladi; soxta ilova imzo qilolmaydi</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Boshqa odamning challenge'ini ishlatish</td>
+<td>challenge sessiya + hisobga bog'liq, bir martalik, qisqa muddat</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Mahalliy jarayon (brauzer emas) <code>Origin</code> sarlavhasini soxtalashtirib portga ulanadi va challenge'ni imzolatadi (2026-11-27 (5))</td>
+<td>challenge faqat autentifikatsiyalangan sessiyaga, shu sessiya + ommaviy IP'ga bog'liq, bir martalik, <code>desktop.link.ttl</code>; v2 imzo <code>conn</code> va <code>origin</code> ni o'z ichiga oladi (boshqa ulanishga ko'chirilmaydi); ilova TCP ulanish egasi jarayonini aniqlaydi va faqat ishonchli brauzer jarayonini qabul qiladi (§3.1: Chrome/Edge/Firefox/Brave/Opera/Vivaldi/Yandex; Windows 1.0.4+: Authenticode + ishlab chiqaruvchi, Linux: tizim egaligidagi yo'l, macOS: kod imzosi Team ID), aniqlanmasa yoki boshqa jarayonga <code>403</code>, imzo yo'q (fail-closed); qurilma bo'yicha turli hisoblar limiti <code>desktop.vote.accounts_per_device_season</code> (panel sozlamasi, standart 5, egasi qarori 2026-11-28); ilova tasdiqsiz imzolaydi (egasi qarori, <code>desktop.vote.app_confirm</code> = false); ixtiyoriy <code>desktop.vote.user_presence = click | hello</code> (inson harakati)</td>
+<td><strong>bor</strong> (botnet: zararlangan haqiqiy kompyuter o'z egasining IP'sidan hujumchi sessiyasi uchun imzolay oladi; limit va anomaliya qoidalari narxni oshiradi)</td>
+</tr>
+<tr>
+<td>Ommaviy ovoz: yig'ilgan OneID loginlari + haqiqiy TPMli kompyuterlar (ferma)</td>
+<td>telefon 2FA yo'q; qoplanadi: qurilma limiti, tamper va anomaliya qoidalari, bir manzil sharti, karantin</td>
+<td><strong>qoldiq xavf</strong> (egasi qarori)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-url_scheme-rejimi-obvotelink-server-vositachiligida-2026-11-27-4-orqaga-mos">8. <code>url_scheme</code> rejimi: <code>obvote://link</code> (server vositachiligida; 2026-11-27 (4), orqaga mos)</h2>
+<p>Normativ oqim va server tekshiruvi: PROTOCOL §4.4. Bu bo'lim: rejim tanlovi, brauzerlar, ilovadagi URL qoidasi.</p>
+<h3 id="81-rejim-tanlovi-sayt-normativ">8.1. Rejim tanlovi (sayt, normativ)</h3>
+<ol>
+<li>Sayt brauzerni aniqlaydi: <strong>Safari</strong> (desktop WebKit, Chrome/Edge/Firefox emas; UA + <code>navigator.vendor = "Apple Computer, Inc."</code>) -&gt; <code>prefer = url_scheme</code>; qolganlari -&gt; <code>prefer = local_port</code> (yoki tanasiz so'rov).</li>
+<li><code>local_port</code> javobi: §6 algoritmi. Quyidagilardan biri bo'lsa sayt <strong>bir marta</strong> <code>url_scheme</code> ga tushadi (yangi <code>site/link/begin {prefer: "url_scheme"}</code>; eski challenge server tomonida yoqiladi): <code>ports</code> bo'sh (ilova bu IP'dan onlayn emas yoki ishga tushmagan: URL uni ishga tushirishi mumkin); barcha portlarda ulanish xatosi (LNA ruxsati rad etilgan, Edge/Chrome siyosati bloklagan, <code>ws://</code> aralash kontent sifatida bloklangan); hech bir port <code>link_result</code> bermadi (<code>error not_ready</code> dan tashqari: u holda "ilova tayyorlanmoqda" va qayta urinish). <code>error no_tpm</code> bo'lsa tushilmaydi (TPMsiz kompyuter <code>url_scheme</code> da ham o'tmaydi).</li>
+<li>Server <code>url_scheme</code> ni bermasa (<code>desktop.link.url_scheme = false</code> yoki <code>desktop.link.require_same_ip = false</code>) javob <code>local_port</code> bo'ladi: Safari'da sayt mahalliy portni sinamaydi va "bu brauzerda ishlamaydi: Chrome, Edge yoki Firefox'dan kiring yoki telefon ilovasidan ovoz bering" matnini (+ <code>mobile</code> havolalari) ko'rsatadi.</li>
+<li><code>url_scheme</code> javobi: sayt "Ilovani ochish" tugmasini ko'rsatadi (yoki foydalanuvchi bosgan ovoz tugmasining o'zida <code>location.href = url</code>: brauzerlar foydalanuvchi harakatisiz custom sxemani bloklashi mumkin), keyin <code>site/link/status</code> ni <code>poll_ms</code> da so'raydi (PROTOCOL §4.4 qadam 7). <code>failed {link_gone, expired}</code>: "Ilova javob bermadi: o'rnatilganini va ishga tushganini tekshiring" + qayta urinish / yuklab olish; <code>failed {link_gone, ip_mismatch}</code>: "Kompyuter va brauzer bir tarmoqda emas (VPN/proksi?)"; boshqa kodlar: kod bo'yicha matn.</li>
+</ol>
+<h3 id="82-brauzerlar-boyicha-xulq">8.2. Brauzerlar bo'yicha xulq</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Brauzer</th>
+<th>Birinchi rejim</th>
+<th>Zaxira</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chrome (desktop)</td>
+<td><code>local_port</code></td>
+<td><code>url_scheme</code> (LNA rad / port javob bermadi)</td>
+<td>LNA: public -&gt; <code>127.0.0.1</code> ruxsat so'rovi</td>
+</tr>
+<tr>
+<td>Edge (desktop)</td>
+<td><code>local_port</code></td>
+<td><code>url_scheme</code></td>
+<td>korporativ siyosat (<code>LocalNetworkAccess*</code> / mahalliy tarmoqqa kirish bloklangan) -&gt; zaxira; <code>obvote://</code> ni ham siyosat bloklasa: telefon ilovasi</td>
+</tr>
+<tr>
+<td>Firefox (desktop)</td>
+<td><code>local_port</code></td>
+<td><code>url_scheme</code></td>
+<td>LNA'ga o'xshash ruxsat; custom sxema uchun "ilovani tanlash" so'rovi</td>
+</tr>
+<tr>
+<td>Safari (macOS)</td>
+<td><code>url_scheme</code></td>
+<td>yo'q (telefon ilovasi)</td>
+<td><code>ws://127.0.0.1</code> https sahifadan bloklangan; mahalliy kanal sinalmaydi</td>
+</tr>
+<tr>
+<td>Boshqa Chromium (Opera, Brave, Yandex)</td>
+<td><code>local_port</code></td>
+<td><code>url_scheme</code></td>
+<td>Brave "Shields" localhost'ni bloklashi mumkin -&gt; zaxira</td>
+</tr>
+<tr>
+<td>Telefon/planshet</td>
+<td>-</td>
+<td>-</td>
+<td><code>APP_ONLY</code> (PROTOCOL §4, E34)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="83-ilovada-url-qoidasi-shart-vektor-linkjson-url_parse">8.3. Ilovada URL qoidasi (SHART; vektor <code>link.json -&gt; url_parse</code>)</h3>
+<p>Tartib (birinchi mos kelmaslik = e'tiborsiz qoldirish, sabab faqat jurnalga):</p>
+<ol>
+<li>Uzunlik &lt;= 256, aks holda <code>too_long</code>.</li>
+<li>Sxema <code>obvote://</code> (faqat sxema qismi katta-kichik harfga befarq), aks holda <code>bad_scheme</code>.</li>
+<li>Host <code>link</code>, keyin <code>?</code> yoki <code>/?</code>; aks holda <code>bad_host</code> (masalan eski <code>obvote://pair</code>).</li>
+<li>So'rov qismida <code>#</code>, <code>%</code>, <code>+</code>, bo'shliq bo'lsa <code>bad_param</code> (qiymatlar b64u: dekodlash yo'q).</li>
+<li><code>&amp;</code> bo'yicha <code>k=v</code>; <code>=</code> yo'q yoki bo'sh kalit = <code>bad_param</code>; noma'lum kalit e'tiborsiz (oldinga moslik); <code>l</code>, <code>c</code>, <code>b</code> takrorlansa <code>dup_param</code>.</li>
+<li><code>l</code> va <code>c</code> shart (<code>missing_param</code>); <code>l</code> = 22, <code>c</code> = 43, <code>b</code> = 11 b64u belgi (<code>bad_param</code>).</li>
+<li><code>b</code> bor va <code>b != b64u(SHA-256("ob-dk-b1" || 0x00 || joriy base_url))[0..8 bayt]</code> bo'lsa <code>base_mismatch</code>.</li>
+<li>Natija: <code>claim {link_id = l, challenge = c}</code> -&gt; PROTOCOL §4.4 qadam 4 (<code>link_claim</code>). Config'da <code>settings.link_url_scheme</code> true emas bo'lsa ham e'tiborsiz.</li>
+</ol>
+<p>Ilova URL tufayli <strong>oyna ochmaydi</strong>, fokus olmaydi, brauzerga hech narsa qaytarmaydi; faqat tray holati ("ulanmoqda" -&gt; <code>link_claim_ack</code> natijasi). Mahalliy cheklov: 3 s da ko'pi bilan 1 ta <code>link_claim</code>, kutishda faqat oxirgi URL saqlanadi.</p>
+<p><strong>OS ro'yxatdan o'tkazish</strong> (o'rnatuvchi): Windows <code>HKCU\Software\Classes\obvote</code> (<code>URL Protocol</code>, <code>shell\open\command</code> = <code>"&lt;exe&gt;" --url "%1"</code>; ishlab turgan nusxaga named pipe orqali uzatiladi, ikkinchi nusxa ochilmaydi); Linux <code>.desktop</code> fayli <code>MimeType=x-scheme-handler/obvote;</code> + <code>xdg-mime default</code>; macOS <code>Info.plist</code> <code>CFBundleURLTypes</code> (<code>obvote</code>) + <code>NSAppleEventManager</code> <code>kAEGetURL</code> (APPLE.md). Eski <code>obvote://pair</code> (2026-11-27 (3) da olib tashlangan) ilovada <code>bad_host</code>.</p>
+<h3 id="84-tahdidlar-url_scheme-ga-xos">8.4. Tahdidlar (<code>url_scheme</code> ga xos)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tahdid</th>
+<th>Chora</th>
+<th>Qoldiq</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Begona sayt <code>obvote://link?...</code> ochadi (soxta/eski/o'zganing link_id)</td>
+<td>ilova faqat serverga da'vo qiladi; server: noma'lum/ishlatilgan/muddati o'tgan = <code>link_gone</code>, link faqat bizning origin'dagi sessiyaga bog'langan</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Fishing sayt o'z (yig'ilgan login) sessiyasining linkini qurbon brauzerida ochtiradi ("teskari ulash")</td>
+<td>bir xil ommaviy IP sharti (<code>url_scheme</code> faqat <code>require_same_ip = true</code> da), 60 s TTL, bir martalik, qurilma-hisob limiti, rate limit, <code>ip_crowd</code></td>
+<td>umumiy NAT/CGNAT ichida: <strong>qoldiq xavf</strong></td>
+</tr>
+<tr>
+<td><code>link_id</code> ni taxmin qilish</td>
+<td>&gt;= 128 bit, sessiyaga bog'liq, <code>link/status</code> boshqa sessiyaga 410</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>URL spam (ilovani bezovta qilish)</td>
+<td>oyna yo'q, mahalliy 3 s cheklov, server <code>desktop.rate.link_claim_device_min</code></td>
+<td>past</td>
+</tr>
+<tr>
+<td>Soxta "ilova" sxemani egallaydi</td>
+<td>server faqat ro'yxatdagi DSK imzosini va shu qurilmaning WSS ulanishini qabul qiladi</td>
+<td>yo'q</td>
+</tr>
+</tbody>
+</table></div></main></body></html>

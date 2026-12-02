@@ -1,0 +1,283 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desktop ilova: til/texnologiya tanlovi va panel sozlamalari (2026-11-26)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="desktop-ilova-tiltexnologiya-tanlovi-va-panel-sozlamalari-2026-11-26">Desktop ilova: til/texnologiya tanlovi va panel sozlamalari (2026-11-26)</h1>
+<p>Egasi qarorlari (2026-11-26): kompyuter ilovasi <strong>majburiy</strong>; TPMsiz kompyuter <strong>rad etiladi</strong>; hammasi <strong>paneldan boshqariladi</strong>, standart qiymatlar <strong>eng qattiq</strong>; telefondan saytga kirilsa ovoz berish ilovaga yo'naltiriladi. Til tanlovi egasiga qoldirilgan: bu hujjat variantlarni, ustun va kamchiliklarini ko'rsatadi.</p>
+<p>Belgilar: [F] manba bilan tasdiqlangan, [T] mening ekspert bahoyim/taxmin (PoC'da tekshiriladi).</p>
+<h2 id="1-til-tanlash-mezonlari-nima-uchun-aynan-shular">1. Til tanlash mezonlari (nima uchun aynan shular)</h2>
+<p>Ilovaning vazifasi: qurilmani <strong>o'qish</strong> (apparat inventari), TPM bilan <strong>isbotlash</strong> (EK, AK, quote, credential activation), serverga <strong>imzolangan</strong> aloqa, saytga mahalliy port. Xavfsizlik asosi mijoz kodining sirliligi emas, <strong>TPM attestatsiyasi va server tekshiruvi</strong> (har qanday mijozni buzish mumkin). Shuning uchun asosiy mezonlar:</p>
+<ol>
+<li>TPM 2.0 va OS API'lariga kirish sifati (EK, EK sertifikati, AK, ActivateCredential, Quote) va tayyor, tekshirilgan kutubxona mavjudligi.</li>
+<li>Xotira xavfsizligi (ilova administratorlik darajasida ishlaydigan, tarmoqqa ochiq mahalliy port ushlaydigan dastur).</li>
+<li>Antivirus/SmartScreen/Gatekeeper bilan muammo (yolg'on ijobiy ehtimoli), imzolash va tarqatish.</li>
+<li>Hajm, xotira, ishga tushish; ARM64 va x64 qo'llab-quvvatlash.</li>
+<li>Ishlab chiqish tezligi, mutaxassis topish va qo'llab-quvvatlash (O'zbekiston bozori: [T]).</li>
+<li>Bitta kod bazasi va uch OS uchun xarajat.</li>
+</ol>
+<h2 id="2-windows-10-22h2-11-x64-arm64">2. Windows (10 22H2 / 11, x64 + ARM64)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Til</th>
+<th>Ustun</th>
+<th>Kamchilik</th>
+<th>Hukm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C# (.NET 8/9)</strong></td>
+<td>Windows API'ga eng yaqin (P/Invoke, WMI <code>System.Management</code>, CNG/NCrypt PCP, xizmat/tray); <strong>Microsoft TSS.MSR/TSS.NET</strong> — rasmiy TPM 2.0 kutubxonasi (C#) [F-taxmin: tekshirish kerak]; MSIX/MSI/WiX asboblari; eng ko'p mutaxassis [T]; tez ishlab chiqish</td>
+<td>Boshqariladigan kod: IL osongina dekompilyatsiya qilinadi (AOT yengillashtiradi, to'xtatmaydi); self-contained ~60–70 MB, Native AOT ~10–20 MB [T]; maxfiy qiymatni xotiradan to'liq tozalash qiyinroq (GC); obfuskator antivirusni qo'zg'atadi</td>
+<td><strong>Windows uchun eng tez va xavfsiz MVP yo'li</strong></td>
+</tr>
+<tr>
+<td><strong>Rust (<code>windows</code> crate)</strong></td>
+<td>Xotira xavfsiz, runtime yo'q, kichik (~3–6 MB) statik exe [T], yaxshi kriptografiya (<code>ring</code>/<code>rustls</code>), <code>zeroize</code>; <strong>bitta yadro</strong> macOS/Linux bilan umumiy bo'lishi mumkin</td>
+<td>TPM uchun tayyor Windows kutubxona yo'q: TBS buyruqlarini o'zimiz marshal qilamiz (eng xavfli qism, test vektorlari bilan); COM/WMI noqulay; mutaxassis kam [T]; kompilyatsiya sekin</td>
+<td>Eng yaxshi uzoq muddatli yadro, lekin TPM qismida xato xavfi yuqori</td>
+</tr>
+<tr>
+<td><strong>C++ (Win32/WinRT)</strong></td>
+<td>Eng past qatlam, TBS to'g'ridan-to'g'ri, kichik exe, MS'ning C++ TSS misollari</td>
+<td>Xotira xavfsiz emas: ommaviy mahalliy port + admin huquqi = zaiflik xavfi; sekin ishlab chiqish; MSVC kerak</td>
+<td>Tavsiya etilmaydi (xavfsizlik xarajati)</td>
+</tr>
+<tr>
+<td><strong>Go</strong></td>
+<td>Tez ishlab chiqish, statik exe, <strong>google/go-attestation</strong> + go-tpm: Windows va Linux'da EK/AK/ActivateCredential/Quote uchun yetuk kutubxona [F-taxmin: tekshirish kerak]</td>
+<td>GC tufayli xotirani nol qilish qiyin; exe ~10–15 MB; Go zararli dasturlarda ko'p ishlatilgani sababli antivirus yolg'on ijobiysi ko'proq [T]; WMI/COM noqulay</td>
+<td>TPM kutubxonasi jihatidan kuchli, antivirus xavfi bor</td>
+</tr>
+<tr>
+<td>Electron/Node, Python, Delphi, Java</td>
+<td>—</td>
+<td>katta, sekin, osongina o'zgartiriladi yoki tarqatish murakkab</td>
+<td>Rad etiladi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-macos-intel-t2-apple-silicon">3. macOS (Intel T2 + Apple Silicon)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Til</th>
+<th>Ustun</th>
+<th>Kamchilik</th>
+<th>Hukm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Swift</strong></td>
+<td>Apple'ning birinchi darajali tili: CryptoKit/Security (Secure Enclave kalitlari), <strong>DeviceCheck App Attest</strong> (<code>DCAppAttestService</code>), IOKit, <code>SMAppService</code> (login item/agent), notarization; universal binary</td>
+<td>Faqat Apple; boshqa OS bilan kod bo'lishmaydi; mutaxassis kam [T]</td>
+<td><strong>macOS uchun yagona oqilona tanlov</strong></td>
+</tr>
+<tr>
+<td>Objective-C</td>
+<td>Barcha API bor</td>
+<td>Eskirgan, xotira xavfsiz emas</td>
+<td>Rad etiladi</td>
+</tr>
+<tr>
+<td>Rust (+ Swift shim)</td>
+<td>Umumiy yadro</td>
+<td>Secure Enclave/App Attest uchun baribir Swift/Objective-C ko'prigi (FFI) kerak, murakkablik</td>
+<td>Faqat umumiy yadro tanlansa</td>
+</tr>
+<tr>
+<td>Electron/Tauri</td>
+<td>—</td>
+<td>TPM/Secure Enclave kirishi yo'q/noqulay, katta</td>
+<td>Rad etiladi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Muhim:</strong> macOS'da TPM yo'q. "TPMsiz rad" qoidasi macOS'ni butunlay rad etadi, agar Secure Enclave/App Attest ekvivalent deb sanalmasa (qaror savoli 3).</p>
+<h2 id="4-linux-debianubunturhelfedoraarch-devtpmrm0">4. Linux (Debian/Ubuntu/RHEL/Fedora/Arch; <code>/dev/tpmrm0</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Til</th>
+<th>Ustun</th>
+<th>Kamchilik</th>
+<th>Hukm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rust</strong></td>
+<td>Xotira xavfsiz, statik/kichik binar, <code>tss-esapi</code> (rasmiy <code>tpm2-tss</code> ustidagi qoplama) [F-taxmin], systemd bilan yaxshi</td>
+<td>Yangi kutubxona tizim <code>tpm2-tss</code> ga bog'liq (distribyutivlar bo'yicha versiya farqi)</td>
+<td><strong>Tavsiya</strong> (uzoq muddat)</td>
+</tr>
+<tr>
+<td><strong>Go</strong></td>
+<td><code>go-attestation</code>/go-tpm (Linux+Windows), statik binar, distro'dan mustaqil</td>
+<td>GC; antivirus Linux'da kam muammo; xotira nol qilish</td>
+<td>Yaxshi muqobil (Windows ham Go bo'lsa bitta TPM kod)</td>
+</tr>
+<tr>
+<td>C (tpm2-tss to'g'ridan-to'g'ri)</td>
+<td>Rasmiy, eng kichik</td>
+<td>Xotira xavfsiz emas, ommaviy mahalliy port</td>
+<td>Tavsiya etilmaydi</td>
+</tr>
+<tr>
+<td>Python/Electron</td>
+<td>—</td>
+<td>tarqatish va tamper</td>
+<td>Rad etiladi</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-arxitektura-variantlari-til-tanlovidan-keyingi-asosiy-qaror">5. Arxitektura variantlari (til tanlovidan keyingi asosiy qaror)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Tuzilma</th>
+<th>Ustun</th>
+<th>Kamchilik</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Har OS o'z nativ tilida</strong></td>
+<td>Windows=C#, macOS=Swift, Linux=Rust</td>
+<td>Har OS uchun eng yaxshi kutubxona/tooling; eng tez MVP (Windows)</td>
+<td>Uch kod bazasi, uch mutaxassis; protokol bir xil bo'lishi uchun <strong>umumiy spetsifikatsiya + test vektorlari + server conformance test</strong> shart</td>
+</tr>
+<tr>
+<td><strong>B. Bitta Rust yadro + nativ qobiq</strong></td>
+<td>Rust yadro (protokol, imzo, drift, mahalliy server); Windows (C# yoki Rust qobiq), macOS (Swift qobiq, FFI), Linux (Rust)</td>
+<td>Protokol/xavfsizlik kodi bitta; xatolar bir joyda tuzatiladi</td>
+<td>FFI murakkabligi; Rust mutaxassis kerak; TPM Windows'da o'zimiz yozamiz</td>
+</tr>
+<tr>
+<td><strong>C. Hamma OS'da bitta til (Go yoki Rust)</strong></td>
+<td>Bitta kod bazasi</td>
+<td>Eng arzon qo'llab-quvvatlash, bitta jamoa</td>
+<td>macOS Secure Enclave/App Attest uchun baribir nativ ko'prik; Go: GC va antivirus; Rust: TPM kutubxona yo'q</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mening ekspert tavsiyam</strong> [T]: MVP uchun <strong>A varianti, Windows = C#</strong>: eng tez, rasmiy MS TPM kutubxonasi, eng kichik xavf bilan ishlaydigan Windows MVP; macOS = Swift (ikkinchi bosqich); Linux = Rust (uchinchi bosqich). Umumiy kontrakt <code>05-PROTOKOL-VA-API</code> + test vektorlari + serverdagi conformance test (har ilova shuni o'tishi shart). Agar bitta jamoa va uzoq muddatli arzonlik muhim bo'lsa — <strong>B varianti</strong> (Rust yadro). Rust yadroning qoralamasi allaqachon boshlangan (<code>desktop-app/</code>, ~20 modul, kompilyatsiya qilinmagan); C# tanlansa u unutiladi yoki protokol referensi bo'lib qoladi.</p>
+<p>Isbot (qisqa): TPM attestatsiyasi eng murakkab va xato qimmat qism. Tayyor, sinalgan kutubxonasi bor til (C#: TSS.MSR; Go: go-attestation) bu qismni qo'lda yozishdan arzonroq va xavfsizroq. Xotira xavfsizligi muhim lekin ilova ovoz tanlovini ko'rmaydi va maxfiy kalit TPM'da chiqmaydi, shuning uchun xotira buzilishining oqibati cheklangan. Tekshirish kerak (PoC): [F-taxmin] belgilangan kutubxonalar hozirgi versiyada Windows 11 + ARM64'da ishlashi.</p>
+<h2 id="6-panel-sozlamalari-barchasi-dinamik-standart-eng-qattiq">6. Panel sozlamalari (barchasi dinamik; standart = eng qattiq)</h2>
+<p>Hammasi Limit registri orqali (<code>src/Platform/Settings/README.md</code>), yumshatish = superadmin + step-up + kritik audit + incident, o'zgarish ~2 s da barcha serverda.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sozlama</th>
+<th>Standart (eng qattiq)</th>
+<th>Qiymatlar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kompyuterdan ovoz rejimi</td>
+<td><code>desktop_app_required</code></td>
+<td><code>desktop_app_required</code> / <code>web</code> / <code>off</code></td>
+</tr>
+<tr>
+<td>Telefon/planshetdan ovoz</td>
+<td><code>app_only</code> (saytda ovoz bloki o'rniga ilovaga yo'naltirish: deep link, store havolalari, QR)</td>
+<td><code>app_only</code> / <code>web</code> / <code>off</code></td>
+</tr>
+<tr>
+<td>TPM majburiy</td>
+<td><strong>ha, TPMsiz rad</strong></td>
+<td>ha / cheklangan holat (kvota N)</td>
+</tr>
+<tr>
+<td>VM / bulut / emulyator</td>
+<td>rad</td>
+<td>rad / flag</td>
+</tr>
+<tr>
+<td>Mahalliy aloqa (heartbeat)</td>
+<td>aloqa uzilsa darhol yopiladi (grace 0 s)</td>
+<td>grace 0–60 s, heartbeat intervali, presence TTL</td>
+</tr>
+<tr>
+<td>Ilovaning minimal versiyasi</td>
+<td>majburiy yangilash</td>
+<td>min versiya, majburiy yangilash, o'chirish (kill-switch)</td>
+</tr>
+<tr>
+<td>Ilova yuklash</td>
+<td>faqat rasmiy domen, user-bound yuklash tokeni (TTL)</td>
+<td>token TTL, urinishlar soni</td>
+</tr>
+<tr>
+<td>Juftlash kodi</td>
+<td>bir martalik, qisqa TTL</td>
+<td>TTL, urinish chegarasi</td>
+</tr>
+<tr>
+<td>Mahalliy port</td>
+<td>127.0.0.1, port diapazoni</td>
+<td>diapazon, ruxsat etilgan sayt originlari</td>
+</tr>
+<tr>
+<td>Qurilma limiti</td>
+<td>5 ovoz/qurilma/mavsum (BLOCK)</td>
+<td>N</td>
+</tr>
+<tr>
+<td>Qurilma o'zgarishi (drift)</td>
+<td>hard (TPM EK, anakart, CPU) → <strong>karantin</strong> + ovozlar alohida ro'yxatda; soft (RAM, GPU, disk) → flag</td>
+<td>har parametr uchun amal</td>
+</tr>
+<tr>
+<td>Kompyuter ovozida telefon 2FA</td>
+<td>majburiy</td>
+<td>ha/yo'q</td>
+</tr>
+<tr>
+<td>Inventar maydonlari</td>
+<td>to'liq (CPU, GPU, RAM, SSD/HDD, anakart, IP, qo'shimcha qurilmalar)</td>
+<td>har maydon yoqish/o'chirish, saqlash muddati</td>
+</tr>
+<tr>
+<td>Qo'llab-quvvatlanadigan OS</td>
+<td>Windows 11 (+10 22H2 TPM 2.0 bilan)</td>
+<td>OS/build ro'yxati</td>
+</tr>
+<tr>
+<td>Yuklash reyestri saqlash muddati</td>
+<td>uzun</td>
+<td>kun</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-egasi-uchun-savollar">7. Egasi uchun savollar</h2>
+<ol>
+<li>Windows ilovasi tili: <strong>C#</strong> (tavsiya), Rust, Go yoki C++?</li>
+<li>Arxitektura: <strong>A</strong> (har OS o'z nativ tili), <strong>B</strong> (Rust yadro + nativ qobiq) yoki <strong>C</strong> (bitta til)?</li>
+<li>macOS'da TPM yo'q: Secure Enclave/App Attest ni TPM ekvivalenti deb qabul qilamizmi, yoki macOS birinchi relizda umuman qo'llab-quvvatlanmaydimi (TPMsiz rad qoidasi bo'yicha)?</li>
+<li>Linux birinchi relizga kiradimi yoki keyinroqmi? Qaysi distribyutivlar?</li>
+<li>Ishlab chiquvchilar: o'z jamoangiz (qaysi tillarni biladi) yoki tashqi pudratchi?</li>
+<li>Windows 10 (TPM 2.0 bor kompyuterlar) qo'llab-quvvatlanadimi yoki faqat Windows 11?</li>
+<li>ARM64 (Snapdragon noutbuklar) birinchi relizda kerakmi?</li>
+<li>Ilova foydalanuvchiga oyna ko'rsatadimi (tray belgi, holat, "qurilma ro'yxatdan o'tdi") yoki to'liq orqa fon?</li>
+<li>O'rnatish: faqat o'zimizning sayt (MSI/PKG) yoki Microsoft Store/Mac App Store ham?</li>
+<li>Kod imzolash: EV sertifikat (SmartScreen tezroq), yuridik shaxs hisobi kim nomida?</li>
+</ol>
+<h2 id="manbalar-va-taxminlar">Manbalar va taxminlar</h2>
+<ul>
+<li>Tashqi faktlar <code>02</code>, <code>06</code> hujjatlarida; kutubxonalar (TSS.MSR, go-attestation, tss-esapi, DCAppAttest) mavjudligi umumiy bilim, [F-taxmin]: PoC'ning birinchi haftasida versiyalar va platforma qo'llab-quvvatlashi tekshiriladi.</li>
+<li>Hajm, antivirus yolg'on ijobiysi, mutaxassis bozori: ekspert bahosi [T].</li>
+</ul></main></body></html>

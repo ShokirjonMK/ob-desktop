@@ -1,0 +1,374 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>13. Linux va macOS ilovalarini sinash variantlari</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="13-linux-va-macos-ilovalarini-sinash-variantlari">13. Linux va macOS ilovalarini sinash variantlari</h1>
+<p>Sana: 2026-11-27. Maqsad: egasiga har OS uchun aniq tanlov: nima isbotlanadi, qancha turadi, nima kerak, qaysi biri birinchi.
+Ilovalar: Linux <code>ob-companion</code> (Rust, <code>desktop-app/linux</code>), macOS <code>ObOvoz</code> (Swift, <code>desktop-app/macos</code>). Ikkalasi ham protokol v1 da
+(CRYPTO-v2 o'tish davri tugaguncha shunday qoladi, qarang <code>desktop-app/linux/README.md</code> "Protokol versiyasi").</p>
+<p><strong>Asosiy fakt.</strong> Ro'yxatdan o'tish "haqiqiy apparat kafolati"ga tayanadi: Linux'da TPM EK sertifikati ishlab chiqaruvchi zanjiri
+bilan, macOS'da App Attest (Secure Enclave). Shu sababli <strong>virtual/simulyatsiya variantlari serverni "aldamaydi"</strong>: ular faqat
+ilovaning o'zini (o'rnatish, tray, protokol, presence, ovoz oqimi, rad xatolari) sinaydi. Haqiqiy apparat isboti uchun faqat
+haqiqiy qurilma ishlaydi.</p>
+<p>Narxlar taxminiy (2026-11 holati, ta'rif o'zgaradi: buyurtma oldidan sotuvchi sahifasida tekshiring).</p>
+<h2 id="1-umumiy-qabul-mezoni-har-variantda-bir-xil">1. Umumiy qabul mezoni (har variantda bir xil)</h2>
+<p>Har variant uchun shu 8 qadam bajariladi va belgilanadi (<code>OK</code> / <code>RAD</code> kutilgan / <code>XATO</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qadam</th>
+<th>Kutilgan natija</th>
+<th>Tekshiruv</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>O'rnatish</td>
+<td>paket/pkg xatosiz o'rnatiladi</td>
+<td><code>field-test.sh</code> "Paket / Ilova o'rnatilgan"</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Menyu satri / tray belgisi</td>
+<td>belgi ko'rinadi (oyna yo'q)</td>
+<td>ko'z bilan; rang = holat</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Ro'yxatdan o'tish</td>
+<td>panelda "Kompyuterlar" ro'yxatida qurilma, <code>reg_number</code></td>
+<td>panel (Superadmin)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Onlayn (presence)</td>
+<td>holat <code>online</code>, panelda "onlayn"</td>
+<td><code>ob-companion status</code> / belgi yashil</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Saytdan ovoz</td>
+<td>Chrome/Firefox: mahalliy port; Safari: <code>obvote://link</code>; ovoz qabul</td>
+<td>sayt + panel jurnali</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Uzilish</td>
+<td>tarmoq o'chirilsa 2 x heartbeat ichida belgi sariq, saytda ovoz yo'q (<code>DESKTOP_OFFLINE</code>); yoqilsa o'zi ulanadi</td>
+<td>ko'z bilan + sayt</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Qayta o'rnatish</td>
+<td>o'chirib qayta o'rnatilsa <code>reg_number</code> <strong>o'sha</strong></td>
+<td>panel</td>
+</tr>
+<tr>
+<td>8</td>
+<td>O'chirish</td>
+<td>toza o'chirish; serverga <code>uninstall</code> revoke, qurilma panelda "olib tashlandi"</td>
+<td>panel</td>
+</tr>
+</tbody>
+</table></div>
+<p>Har sessiyadan keyin mashinada <code>field-test.sh</code> (maxfiy qiymatsiz JSON) ishga tushiriladi va natija yuboriladi:
+Linux <code>desktop-app/linux/scripts/field-test.sh</code>, Mac <code>desktop-app/macos/scripts/field-test.sh</code> (+ <code>ObOvoz --selfcheck</code> DEV yig'mada).</p>
+<hr />
+<h2 id="2-linux">2. LINUX</h2>
+<h3 id="21-variantlar-jadvali">2.1 Variantlar jadvali</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Variant</th>
+<th>Nima isbotlaydi</th>
+<th>Real TPM / EK</th>
+<th>Narx</th>
+<th>Vaqt</th>
+<th>Egasidan kerak</th>
+<th>Tavsiya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>Docker + swtpm (hozirgi, avtomatik)</td>
+<td>kod, paket, 6 distro, protokol, presence, ovoz oqimi (mock)</td>
+<td>yo'q (swtpm EK rad)</td>
+<td>0</td>
+<td>tayyor (~15 daq)</td>
+<td>hech narsa</td>
+<td>1 (regressiya, doim)</td>
+</tr>
+<tr>
+<td>b</td>
+<td>Hyper-V Gen2 Ubuntu VM + vTPM</td>
+<td>haqiqiy Ubuntu GUI: tray, <code>.deb</code>, <code>obvote://</code>, systemd user, <strong>jonli server bilan</strong> to'liq oqim (dev istisno bilan)</td>
+<td>yo'q (vTPM zanjirsiz)</td>
+<td>0</td>
+<td>~1 soat</td>
+<td>Windows 11 Pro, Ubuntu ISO, dev panel ruxsati</td>
+<td>2</td>
+</tr>
+<tr>
+<td>c</td>
+<td>USB Live Ubuntu 24.04, shu kompyuterning Intel PTT TPM'i</td>
+<td><strong>haqiqiy TPM + EK sertifikati zanjiri</strong>, haqiqiy ro'yxatdan o'tish</td>
+<td>ha (Intel PTT, fTPM)</td>
+<td>0 (USB 8 GB bor bo'lsa)</td>
+<td>~1-2 soat</td>
+<td>USB, BitLocker kalitini zaxiralash, restart</td>
+<td>3 (haqiqiy isbot, ehtiyotkorlik bilan)</td>
+</tr>
+<tr>
+<td>d</td>
+<td>Alohida Linux noutbuk / mini-PC (ikkinchi qo'l)</td>
+<td>hammasi: o'rnatish, autostart, uyqu/uyg'onish, qayta o'rnatish, uzoq muddatli presence</td>
+<td>ha (diskret yoki fTPM)</td>
+<td>~150-400 USD (ikkinchi qo'l, TPM 2.0 bilan)</td>
+<td>1 kun + yetkazish</td>
+<td>byudjet, buyurtma</td>
+<td>2-3 (eng to'liq; qaror: c ishlasa shart emas)</td>
+</tr>
+<tr>
+<td>e</td>
+<td>Bulut bare-metal (Hetzner/Equinix)</td>
+<td>faqat o'rnatish/tarmoq</td>
+<td>ko'pincha YO'Q</td>
+<td>soatiga ~0.5-2 USD+</td>
+<td>1-2 soat</td>
+<td>karta, hisob</td>
+<td>tavsiya etilmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-variantlar-tafsiloti">2.2 Variantlar tafsiloti</h3>
+<p><strong>(a) Docker + swtpm (hozirgi).</strong> <code>bash desktop-app/linux/scripts/test.sh</code> (fmt, clippy <code>-D warnings</code>, unit, vektorlar, swtpm integratsiya, E2E),
+<code>scripts/distro-test.sh</code> (Ubuntu 22.04/24.04, Debian 12, Kali, Rocky 9, Fedora 41: o'rnatish, ishga tushirish, ro'yxat, presence, toza o'chirish),
+<code>scripts/live-dev-test.sh</code> (jonli dev server, swtpm EK <strong>rad etilishi</strong> tekshiriladi).
+- Isbotlaydi: protokol v1 mosligi, paketlar, TPM kodi (swtpm), ilova xatolik yo'llari.
+- Isbotlamaydi: haqiqiy EK sertifikat zanjiri, GUI tray, brauzer, <code>obvote://</code> ishlovchisi, uyqu, haqiqiy TPM nomuvofiqliklari.
+- To'liq jonli oqim uchun (faqat DEV): dev panelda <code>desktop.ek.roots</code> ga swtpm test CA <code>SHA-256(DER)</code> qo'shiladi
+  (<code>desktop-app/linux/target/swtpm-issuercert.pem</code> dan: <code>openssl x509 -in swtpm-issuercert.pem -outform der | sha256sum</code>).
+  <strong>Bu dev sozlamasi: prod <code>desktop.ek.roots</code> ga hech qachon swtpm/VM ildizi qo'shilmaydi</strong>; sinovdan keyin darhol olib tashlanadi.
+- Kamchilik: GUI yo'q, "tirik" tekshiruv emas.</p>
+<p><strong>(b) Hyper-V Generation 2 Ubuntu VM + vTPM.</strong>
+- Skript: <code>desktop-app/linux/scripts/hyperv-ubuntu-vm.ps1</code> (admin PowerShell; <strong>avval <code>-DryRun</code></strong>; ISO yo'li parametr; hech narsa yuklamaydi, mavjud VM'ga tegmaydi).
+  U Gen2 VM yaratadi, Secure Boot shabloni <code>MicrosoftUEFICertificateAuthority</code>, vTPM (<code>Set-VMKeyProtector -NewLocalKeyProtector</code> + <code>Enable-VMTPM</code>), ISO'ni DVD qiladi, checkpoint'larni o'chiradi.
+- Qadamlar: skript -&gt; <code>Start-VM</code> -&gt; Ubuntu o'rnatish -&gt; <code>sudo apt install ./ob-companion_1.0.0-1_amd64-lan.deb</code> -&gt; <code>bash field-test.sh</code> -&gt; ro'yxat.
+- vTPM sertifikati ishlab chiqaruvchi zanjirisiz va <code>systemd-detect-virt</code> = <code>microsoft</code>: server <code>vm_detected</code> / EK zanjiri xatosi bilan <strong>rad etadi</strong> (bu to'g'ri xulq: qabul testi "rad xatosi to'g'ri ko'rsatildi").
+  To'liq oqim uchun dev panelda <strong>vaqtincha</strong>: shu vTPM EK emitenti <code>desktop.ek.roots</code> ga va <code>vm</code> bloki uchun dev istisno. Faqat LAN dev serverda, sinovdan keyin qaytariladi.
+- Isbotlaydi: haqiqiy Ubuntu GUI (GNOME), <code>.deb</code>, systemd user unit, autostart, tray (AppIndicator), <code>obvote://</code> (Firefox/Chrome snap), brauzer -&gt; mahalliy port, to'liq ovoz oqimi (dev istisno bilan).
+- Isbotlamaydi: haqiqiy TPM/EK, VM aniqlash prod'da rad etishini (u allaqachon rad etadi), BitLocker bilan o'zaro ta'sir.
+- Xost xotirasi: VM uchun 4 GB; xostda &lt;6 GB bo'sh bo'lsa 3 GB (skript ogohlantiradi). Hyper-V tarmoqda <code>Default Switch</code> (NAT) LAN serverga (<code>172.28.83.82:8090</code>) chiqadi.</p>
+<p><strong>(c) USB Live Ubuntu 24.04 (o'rnatmasdan, shu kompyuterning haqiqiy TPM'i).</strong></p>
+<blockquote>
+<p><strong>XAVFSIZLIK OGOHLANTIRISHI: BitLocker.</strong> Windows 11 odatda BitLocker/Device Encryption yoqilgan bo'ladi.
+1. <strong>Boshlashdan oldin</strong> BitLocker <strong>tiklash kalitini zaxiralang</strong> (Sozlamalar &gt; Maxfiylik va xavfsizlik &gt; Device encryption yoki <code>manage-bde -protectors -get C:</code>; kalitni Microsoft hisobi/bosma/USB'ga, <strong>boshqa qurilmada</strong> ham ko'ring). Kalitsiz tiklash so'ralsa disk ma'lumotiga kirish yo'qoladi.
+2. Live Ubuntu TPM'ni <strong>faqat o'qiydi/kalit yaratadi</strong>, BitLocker kalitini o'zgartirmaydi va PCR'larni doimiy o'zgartirmaydi (PCR'lar har qayta yuklashda nolga qaytadi). Ilova TPM'da <code>tpm2_clear</code>, NV yozish yoki doimiy tutqichni o'chirishni <strong>bajarmaydi</strong> (kod tekshirilgan). Lekin boshqa OS'dan yuklash zanjiri o'zgargani uchun Windows'ga qaytganda <strong>tiklash kaliti so'ralishi mumkin</strong> (ayniqsa BIOS/Secure Boot sozlamasi o'zgartirilsa).
+3. <strong>Secure Boot'ni o'chirmang</strong> (Ubuntu imzolangan shim bilan Secure Boot ostida yuklanadi). BIOS'da doimiy yuklash tartibini o'zgartirmang: bir martalik yuklash menyusi (F12/F9/Esc) ishlating. TPM'ni BIOS'dan "Clear/Reset" <strong>qilmang</strong>.
+4. Live sessiya diskka tegmasligi uchun diskni ulamang/o'rnatmang (Ubuntu "Try Ubuntu"; disklarni avtomatik mount qilmaydi).
+5. Eng xavfsiz yo'l: sinovdan oldin BitLocker'ni vaqtincha to'xtatish (<code>Suspend-BitLocker -MountPoint C: -RebootCount 1</code>), yoki ishonch bo'lmasa variant (d) ni tanlang.</p>
+</blockquote>
+<ul>
+<li>USB yaratish: Ubuntu 24.04.x desktop ISO (rasmiy ubuntu.com, SHA-256 ni tekshiring). <strong>Rufus</strong> (Windows): ISO -&gt; USB (GPT, UEFI, "ISO rejimi" yoki DD rejimi), 8 GB+. Linux'da: <code>sudo dd if=ubuntu.iso of=/dev/sdX bs=4M status=progress conv=fsync</code> (<code>/dev/sdX</code> ni <strong>qayta tekshiring</strong>: noto'g'ri qurilma diskni o'chiradi).</li>
+<li>Paketni USB'ga yoki boshqa flashga ko'chiring: <code>dist/ob-companion_1.0.0-1_amd64-lan.deb</code> (+ <code>dist/SHA256SUMS</code>).</li>
+<li>Yuklash: bir martalik yuklash menyusi -&gt; USB (UEFI) -&gt; "Try Ubuntu". Tarmoq (Wi-Fi/Ethernet) LAN serverga (<code>172.28.83.82:8090</code>) chiqishi kerak.</li>
+<li>Live sessiyada: <code>sudo apt update &amp;&amp; sudo apt install ./ob-companion_1.0.0-1_amd64-lan.deb</code> (live RAM'ga o'rnatadi, qayta yuklashda yo'qoladi; <code>universe</code> kerak bo'lsa yoqing).</li>
+<li>TPM/udev: <code>ls -l /dev/tpmrm0</code> (mavjud bo'lishi kerak; yo'q bo'lsa BIOS'da "Intel PTT / fTPM" yoqilganini tekshiring). Paket udev <code>uaccess</code> qoidasini o'zi qo'yadi; live foydalanuvchi lokal faol sessiyada, shuning uchun <code>tss</code> guruhi shart emas. Aks holda: <code>sudo udevadm control --reload &amp;&amp; sudo udevadm trigger /dev/tpmrm0</code>, yoki zaxira <code>sudo usermod -aG tss ubuntu</code> va qayta kirish.</li>
+<li>Ishga tushirish: menyudan "Open Budget" yoki <code>ob-companion &amp;</code>; <code>bash field-test.sh</code>; <code>ob-companion status</code>.</li>
+<li>Server tomoni: kompyuter <strong>haqiqiy Intel PTT</strong> -&gt; EK sertifikati Intel zanjiri bilan; server (<code>desktop.ek.roots</code> da Intel ildizi bo'lishi kerak: panel sozlamasi, dev'da to'ldirilgan bo'lishi kerak) qabul qiladi. Live Ubuntu <code>systemd-detect-virt</code> = <code>none</code>.</li>
+<li>Eslatma: live sessiya o'chganda holat yo'qoladi; <strong>ro'yxatdan o'tgan qurilma panelda qoladi</strong>. Sinovdan keyin <code>ob-companion reset --unregister</code> (server revoke) qiling yoki panelda qurilmani qo'lda olib tashlang. Keyingi live yuklashda TPM kalitlari (EK o'sha, AK/DSK yangidan) -&gt; <code>reg_number</code> o'sha qolishi mumkin (EK/inventar xeshi) - bu "qayta o'rnatish" testi (qadam 7) bo'ladi.</li>
+<li>Isbotlaydi: haqiqiy TPM + haqiqiy EK zanjiri + ro'yxat + presence + Chrome/Firefox ovoz oqimi. Isbotlamaydi: doimiy o'rnatish, autostart reboot, uyqu.</li>
+<li>Kamchilik: BitLocker xavfi (yuqorida), RAM'dagi tizim sekin, qayta yuklashlar.</li>
+</ul>
+<p><strong>(d) Alohida Linux noutbuk / mini-PC (ikkinchi qo'l).</strong> Talab: TPM 2.0 (Intel PTT/AMD fTPM yoki diskret SLB9670/ST33), UEFI Secure Boot, Ubuntu 24.04 o'rnatish. ThinkPad T/X (8-avlod+), Dell Latitude 5xxx+, HP EliteBook 8xx G6+ tavsiya.
+- Eng to'liq: haqiqiy doimiy o'rnatish, autostart, tray, uyqu/uyg'onish, uzoq muddatli presence, qayta o'rnatish (<code>sudo apt purge</code> -&gt; qayta o'rnatish -&gt; <code>reg_number</code> o'sha), turli brauzerlar (Chrome/Firefox/Edge), Wi-Fi uzilishi.
+- Qo'shimcha: Debian 12 / Fedora / Rocky ni ikkinchi diskka yoki almashinuvchi SSD'ga o'rnatib distribyutiv matritsasi.
+- Narx: ~150-400 USD; vaqt: 1 kun (sotib olish) + 2 soat sinov. Egasidan: byudjet va TPM 2.0 modeli tasdig'i (sotuvchidan "TPM 2.0 yoqilgan" so'rang, BIOS'da tekshiring).
+- Kamchilik: pul va vaqt. Afzallik: variant (c) dagi BitLocker xavfi yo'q, ish kompyuteriga tegmaydi.</p>
+<p><strong>(e) Bulut bare-metal (Hetzner/Equinix Metal/OVH).</strong> Serverlarda TPM ko'pincha <strong>yo'q</strong> (yoki o'chirilgan, <code>/dev/tpmrm0</code> yo'q), bor bo'lsa ham masofaviy BIOS'siz yoqib/boshqarib bo'lmaydi, EK sertifikati va oyna/GUI (tray, brauzer) yo'q, narx soatbay. Natija: "TPM topilmadi" holati xolos (u (a) da ham sinalgan). <strong>Tavsiya etilmaydi.</strong></p>
+<h3 id="23-linux-tavsiya-tartibi">2.3 Linux: tavsiya tartibi</h3>
+<ol>
+<li>(a) har o'zgarishda (avtomatik; allaqachon).</li>
+<li>(b) Hyper-V: bir soatda GUI + brauzer + <code>obvote://</code> + jonli server (dev istisno bilan). Xarajatsiz, xavfsiz.</li>
+<li>(c) haqiqiy TPM: BitLocker zaxirasi bilan <strong>yoki</strong> (d) ikkinchi qo'l noutbuk. Egasi xavf qilmasa va byudjet bo'lsa (d) afzal; (c) tez va bepul.</li>
+<li>(e) o'tkazib yuboring.</li>
+</ol>
+<p>Linux qabul chek-listi (har variantda, <code>field-test.sh</code> bilan):
+<code>o'rnatish (deb) -&gt; tray belgisi -&gt; ro'yxat (panelda qurilma) -&gt; status online -&gt; saytdan ovoz (Chrome/Firefox mahalliy port; obvote:// fallback) -&gt; tarmoqni o'chirish (ovoz yo'q) -&gt; qayta o'rnatish (reg o'sha) -&gt; purge</code>.</p>
+<hr />
+<h2 id="3-macos">3. macOS</h2>
+<p>macOS ilovasi <strong>faqat Apple Silicon + macOS 27+</strong> da ro'yxatdan o'ta oladi (App Attest <code>isSupported</code> faqat shu yerda true: 09-MACOS-TAHLIL). Kodni Windows'da kompilyatsiya qilib bo'lmaydi: yadro Linux'da Swift bilan testlanadi (<code>scripts/test-core-linux.sh</code>), Mac'ga xos manbalar <code>swiftc -parse</code> bilan sintaksis bo'yicha (<code>scripts/parse-mac-sources.sh</code>). To'liq kompilyatsiya, imzo, App Attest: faqat Mac'da (<code>scripts/build-mac.sh</code>).</p>
+<h3 id="31-variantlar-jadvali">3.1 Variantlar jadvali</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Variant</th>
+<th>Nima isbotlaydi</th>
+<th>Real App Attest / SE</th>
+<th>Narx</th>
+<th>Vaqt</th>
+<th>Egasidan kerak</th>
+<th>Tavsiya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>Egasining Apple Silicon Mac'i + Xcode</td>
+<td><strong>hammasi</strong>: qurish, imzo, App Attest, SE, menyu satri, login item, <code>obvote://</code>, ovoz</td>
+<td>ha</td>
+<td>0 (Mac bor bo'lsa) + Apple Developer 99 USD/yil</td>
+<td>0.5-1 kun (birinchi marta hisob/profil)</td>
+<td>Mac (macOS 27+), Apple Developer tashkilot hisobi, Team ID, profil</td>
+<td>1 (asosiy)</td>
+</tr>
+<tr>
+<td>b</td>
+<td>GitHub Actions macOS runner</td>
+<td>qurish, <code>swift test</code>, imzo/notarizatsiya jarayoni (maxfiylar bilan)</td>
+<td>yo'q (runner = VM)</td>
+<td>public repo bepul; private: daqiqa ko'paytirgichi</td>
+<td>~2-4 soat sozlash</td>
+<td>GitHub repo, sirlar (sertifikat .p12, notary), hisob</td>
+<td>3 (CI, qurish regressiyasi)</td>
+</tr>
+<tr>
+<td>c</td>
+<td>Bulut Apple Silicon (AWS EC2 Mac <code>mac2.metal</code>, MacStadium, Scaleway)</td>
+<td>real apparat: qurish + App Attest ehtimoli</td>
+<td>ehtimol ha (kafolat yo'q)</td>
+<td>AWS: ~0.65-1 USD/soat, <strong>minimum 24 soat</strong> (dedicated host) ~16-24 USD/sutka; MacStadium oylik ~100+ USD; Scaleway soatbay ~0.1 EUR + 24 soat minimum</td>
+<td>2-3 soat sozlash</td>
+<td>karta, hisob, VNC mijozi</td>
+<td>2 (Mac yo'q bo'lsa)</td>
+</tr>
+<tr>
+<td>d</td>
+<td>Mac VM (UTM / Parallels / VirtualBuddy)</td>
+<td>rad testi: <code>isSupported=false</code> / <code>apple_vm</code>, ilova "Mos emas" holati</td>
+<td>yo'q</td>
+<td>0 (UTM) / ~100 USD (Parallels)</td>
+<td>1 soat</td>
+<td>Mac xost</td>
+<td>4 (faqat rad testi)</td>
+</tr>
+<tr>
+<td>e</td>
+<td>Intel Mac</td>
+<td>rad testi: ishga tushmaydi / "Mos emas (intel)"</td>
+<td>App Attest yo'q (macOS 27 Intel'ni qo'llamaydi)</td>
+<td>0 (bor bo'lsa)</td>
+<td>15 daq</td>
+<td>eski Mac</td>
+<td>5 (ixtiyoriy)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-variantlar-tafsiloti">3.2 Variantlar tafsiloti</h3>
+<p><strong>(a) Egasining Apple Silicon Mac'i + Xcode (asosiy, tavsiya).</strong> Qadamlar <code>desktop-app/macos/README.md</code> "Mac'da qurish (egasi)":
+1. Talab: Apple Silicon, macOS 27+, Xcode 27+, <code>brew install xcodegen</code>, Apple Developer tashkilot hisobi (Team ID).
+2. Portal: App ID <code>uz.openbudget.desktop</code> + <strong>App Attest</strong> capability; Developer ID Application/Installer sertifikatlari; Developer ID provisioning profile; <code>xcrun notarytool store-credentials ob-notary ...</code>.
+3. Dev server paneli: <code>desktop.attestation.apple_se = allow</code>, <code>desktop.apple.team_id</code>, <code>desktop.apple.bundle_id = uz.openbudget.desktop</code>, <code>desktop.apple.environment = development</code>, <code>desktop.apple.root_pem</code>, <code>desktop.link.url_scheme = true</code>.
+4. LAN/Dev yig'ma (<code>http://172.28.83.82:8090</code>, development App Attest):
+   <code>OB_TEAM_ID=XXXXXXXXXX OB_PROFILE="ObOvoz Developer ID" OB_CONFIG=Dev bash scripts/build-mac.sh</code>.
+5. <code>.pkg</code> o'rnating -&gt; <code>ObOvoz.app/Contents/MacOS/ObOvoz --selfcheck=attest</code> (DEV yig'ma: bitta JSON, <code>verdict</code> = <code>ok</code>) -&gt; <code>bash scripts/field-test.sh</code>.
+6. Qabul chek-listi (1-bo'lim) + README "Haqiqiy sinov ro'yxati" 16 qator (SIP o'chiq, VM, Rosetta, debugger, remote control, proksi, revoke).
+- Isbotlaydi: hamma narsa. Kamchilik: Apple Developer hisobi va birinchi sozlash vaqti (profil/notarizatsiya).</p>
+<p><strong>(b) GitHub Actions macOS runner.</strong> <code>runs-on: macos-15</code> (yoki Apple Silicon: <code>macos-15</code> / <code>macos-14</code> arm64 tasvirlari; mavjud yorliqni tekshiring). Sinaydigan narsa: <code>swift test</code>, <code>xcodegen generate</code>, <code>xcodebuild archive</code>, <code>codesign</code>, <code>notarytool submit</code>, <code>.pkg</code> hajmi (&lt; 3 MB). <strong>Real App Attest/SE yo'q</strong> (runner virtual): ro'yxatdan o'tish sinalmaydi; faqat <code>--selfcheck</code> ning kutilgan "fail (vm, app_attest_unsupported)" natijasi chiqishini ko'rsatadi.
+- Sirlar: sertifikat .p12 va notary parolini repo <strong>sirlari</strong>ga qo'yish xavfi bor (spec 09 §6.3: kalitlar CI sirlarida emas, Mac keychain/HSM'da). Shu sababli faqat <strong>imzosiz</strong> qurish va testlar tavsiya; imzolash va notarizatsiya egasining Mac'ida.
+- Narx: public repo bepul; private repoda macOS daqiqasi ~10 x. Kamchilik: ro'yxat sinalmaydi.</p>
+<p><strong>(c) Bulut Apple Silicon.</strong>
+- AWS EC2 Mac (<code>mac2.metal</code> M1, <code>mac2-m2.metal</code> M2): Dedicated Host, <strong>minimum 24 soat ajratish</strong>, soatbay hisob; Mac mini apparati (haqiqiy). GUI uchun VNC/Screen Sharing (<code>sudo launchctl enable system/com.apple.screensharing</code>, SSH tunnel; parol belgilash kerak).
+- MacStadium / Scaleway Apple silicon: real Mac mini, oylik/soatbay, VNC tayyor.
+- <strong>Kritik tekshiruv</strong>: macOS 27 tasviri mavjudmi (bulut tasvirlari ko'pincha 1-2 versiya orqada bo'ladi). macOS &lt; 27 da <code>isSupported = false</code> bo'ladi: sinov mazmunsiz. Buyurtmadan oldin provayderdan so'rang.
+- Cheklovlar: bulutdagi Mac'da Apple ID/iCloud, Secure Enclave, "Full Security" holati provayder sozlamasiga bog'liq: App Attest ishlashi <strong>kafolatlanmaydi</strong>, avval <code>--selfcheck</code> bilan tekshiring (arzon: bir soatlik sinov). Login item/<code>obvote://</code> uchun VNC kerak (GUI sessiya bo'lishi shart); xavfsizlik: ochiq Screen Sharing portini tarmoqqa chiqarmang, faqat SSH tunnel.
+- Kamchilik: 24 soat minimum narx, VNC sekin, Safari/brauzer sinovi noqulay, profilni Mac'ga yuklash.</p>
+<p><strong>(d) Mac VM (UTM / Parallels / VirtualBuddy).</strong> Apple Silicon Mac xostida <code>Virtualization.framework</code> mehmoni. <code>App Attest isSupported = false</code>, SE yo'q, <code>hw.model = VirtualMac...</code> -&gt; ilova menyuda "Mos emas" holatini ko'rsatadi, serverga ro'yxat o'tmaydi (<code>apple_vm</code>). Faqat rad testi (README #9). Xost sifatida (a) variantidagi Mac bo'lishi shart.</p>
+<p><strong>(e) Intel Mac.</strong> Ilova arm64-only (<code>LSArchitecturePriority</code>, <code>LSRequiresNativeExecution</code>): ishga tushmaydi yoki "Mos emas (intel)". README #10/#11 (Rosetta). Ixtiyoriy.</p>
+<h3 id="33-macos-tavsiya-tartibi">3.3 macOS: tavsiya tartibi</h3>
+<ol>
+<li>(a) egasining Mac'i: yagona real isbot. Bo'lmasa:</li>
+<li>(c) bulut Apple Silicon bir kunlik sinov (macOS 27 tasviri bo'lsa).</li>
+<li>(b) CI: faqat qurish/test regressiyasi (imzosiz).</li>
+<li>(d), (e): rad testlari, ixtiyoriy.</li>
+</ol>
+<p>macOS qabul chek-listi: <code>o'rnatish (.pkg) -&gt; menyu satri belgisi -&gt; ro'yxat (panelda qurilma apple_se) -&gt; online -&gt; saytdan ovoz (Chrome/Firefox mahalliy port; Safari obvote://) -&gt; Wi-Fi o'chirish (ovoz yo'q) -&gt; qayta o'rnatish (reg o'sha) -&gt; uninstall.sh</code>.</p>
+<hr />
+<h2 id="4-egasidan-kerak-narsalar-jamlama">4. Egasidan kerak narsalar (jamlama)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Nima</th>
+<th>Qaysi variant</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dev panelda <code>desktop.ek.roots</code> ga vaqtincha swtpm/Hyper-V EK emitenti (faqat dev)</td>
+<td>Linux a, b</td>
+<td>sinovdan keyin olib tashlanadi; prod'ga tegilmaydi</td>
+</tr>
+<tr>
+<td>Intel (yoki haqiqiy) EK ildiz sertifikati dev panelda ishonchli</td>
+<td>Linux c, d</td>
+<td><code>desktop.ek.roots</code> da bo'lishi shart</td>
+</tr>
+<tr>
+<td>BitLocker tiklash kalitini zaxiralash</td>
+<td>Linux c</td>
+<td><strong>majburiy</strong>, boshlashdan oldin</td>
+</tr>
+<tr>
+<td>USB 8 GB+, Ubuntu 24.04 ISO</td>
+<td>Linux b, c</td>
+<td>rasmiy manba, SHA-256 tekshiruvi</td>
+</tr>
+<tr>
+<td>Ikkinchi qo'l noutbuk (TPM 2.0), ~150-400 USD</td>
+<td>Linux d</td>
+<td>ixtiyoriy</td>
+</tr>
+<tr>
+<td>Apple Silicon Mac (macOS 27+), Xcode 27+</td>
+<td>Mac a</td>
+<td>yo'q bo'lsa c</td>
+</tr>
+<tr>
+<td>Apple Developer tashkilot hisobi (99 USD/yil), Team ID, App ID, App Attest, Developer ID sertifikat + profil, notary</td>
+<td>Mac a, b, c</td>
+<td>imzo/notarizatsiya uchun majburiy</td>
+</tr>
+<tr>
+<td>Dev panel: <code>desktop.apple.*</code>, <code>desktop.attestation.apple_se = allow</code>, <code>desktop.link.url_scheme = true</code></td>
+<td>Mac a, c</td>
+<td>README 2-band</td>
+</tr>
+<tr>
+<td>Bulut Mac uchun karta/hisob, 24 soatlik byudjet (~16-24 USD)</td>
+<td>Mac c</td>
+<td>macOS 27 tasviri bor-yo'qligini avval so'rang</td>
+</tr>
+<tr>
+<td>Natijalarni qaytarish: <code>field-test.sh</code> JSON + panel skrinshoti (maxfiy qiymatsiz)</td>
+<td>hammasi</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-maxfiylik">5. Maxfiylik</h2>
+<p><code>field-test.sh</code> va <code>--selfcheck</code> serial, UUID, MAC, IP, token, kalit chop etmaydi (faqat holat kodlari, <code>reg_number</code>, versiya, qisqa xesh). Natijani yuborishdan oldin baribir ko'zdan kechiring. Parol, notary, sertifikat <code>.p12</code> hech qachon chatga/repoga yozilmaydi.</p></main></body></html>

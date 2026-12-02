@@ -1,0 +1,43 @@
+{
+  "base_url": "http://172.28.83.82:8090",
+  "ws_url": "ws://172.28.83.82:8090/api/desktop/v1/ws",
+  "channel": "stable",
+  "download_host": "download.example.invalid",
+  "srv_keys": [
+    {
+      "kid": "dk-srv-1-dev",
+      "public_raw": "j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"
+    }
+  ],
+  "rel_keys": [
+    {
+      "kid": "dk-rel-1-dev",
+      "public_raw": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"
+    }
+  ],
+  "dev_allow_http": true,
+  "_note": "LAN/dev flavor: http base (TLS va pinlar yo'q). Faqat OB_ALLOW_HTTP bilan yig'ilgan exe qabul qiladi; prod exe rad etadi. Build: OB_BOOTSTRAP=/work/windows/build/bootstrap.lan.json bash scripts/build.sh -> dist/ObOvoz-lan.exe, ObOvoz-<ver>-lan.msi, SHA256SUMS-lan",
+  "update": {
+    "enabled": true,
+    "roots": [
+      {
+        "kid": "MKdev-root-2026",
+        "pub": "kOBcYvd438qSkEojyOcwIat_JLQ8vtqxmj3Xgi-TB88"
+      }
+    ],
+    "signers": [
+      "31db9ccf7d41262b7c0f294ddc2fc35bba7ad658e18258622b7e7cdc108495fc"
+    ]
+  },
+  "_update_note": "Avtomatik yangilanish (PROTOCOL 4.5) YOQILGAN 2026-11-30: roots = MKdev-root-2026 OCHIQ kaliti (maxfiysi ~/ob-keys da, repoda emas), signers = dev imzo sertifikati leaf SHA-256. Qarang desktop-app/docs/19-AVTOMATIK-YANGILASH-DEV.md. enabled=false = brauzer yo'li.",
+  "alt_bases": [
+    {
+      "base_url": "https://usa-buzz-reaction-because.trycloudflare.com",
+      "tls_pins": [
+        "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa_A4",
+        "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c"
+      ]
+    }
+  ],
+  "_alt_note": "Zaxira (W-B, 1.0.22): LAN yetmasa umumiy tunnel. Pinlar = Google Trust Services WE1 oraliq va GTS Root R4 (SPKI; barg sertifikati emas, shuning uchun tunnel sertifikati yangilansa ham ishlaydi). Tunnel URL aylanadi: asosiy domen kelgach almashtiriladi; config base_next orqali yangilanadi."
+}

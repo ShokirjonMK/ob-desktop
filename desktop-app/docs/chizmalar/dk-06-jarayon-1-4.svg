@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1500" width="1600" height="1500" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="m334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#334155"/></marker><marker id="m15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#15803d"/></marker><marker id="m7c3aed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#7c3aed"/></marker><marker id="m0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0f766e"/></marker><marker id="m1d4ed8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1d4ed8"/></marker><marker id="mb91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#b91c1c"/></marker><marker id="mb45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#b45309"/></marker></defs>
+<rect width="1600" height="1500" fill="#f8fafc"/>
+<text x="30" y="38" font-size="24" font-weight="700" fill="#0f172a">dk-06. Egasi jarayoni: yuklash -&gt; ro&#x27;yxat -&gt; inventar -&gt; ovoz (1 -&gt; 4 qadam)</text>
+<text x="30" y="62" font-size="13" fill="#475569">Qadamlar: 1 yuklash reyestri, 2 ilova avtomatik ro&#x27;yxatdan o&#x27;tadi va ID oladi, 3 inventar va drift, 4 bir martalik ovoz URL va qayta tekshiruv. [K] kodda bor, [T] yangi (loyiha).</text>
+<line x1="158.3" y1="147" x2="158.3" y2="1470" stroke="#334155" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="38.0" y="85" width="240.66666666666669" height="62" rx="8" fill="#334155" stroke="#334155" stroke-width="1.7"/>
+<text x="158.3" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Brauzer</text>
+<text x="158.3" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">sayt (OneID) [K]</text>
+<line x1="415.0" y1="147" x2="415.0" y2="1470" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="294.66666666666663" y="85" width="240.66666666666669" height="62" rx="8" fill="#0f766e" stroke="#0f766e" stroke-width="1.7"/>
+<text x="415.0" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Ilova</text>
+<text x="415.0" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">desktop agent [T]</text>
+<line x1="671.7" y1="147" x2="671.7" y2="1470" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="551.3333333333334" y="85" width="240.66666666666669" height="62" rx="8" fill="#7c3aed" stroke="#7c3aed" stroke-width="1.7"/>
+<text x="671.7" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">TPM / OS</text>
+<text x="671.7" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">kalit, inventar</text>
+<line x1="928.3" y1="147" x2="928.3" y2="1470" stroke="#b45309" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="808.0" y="85" width="240.66666666666669" height="62" rx="8" fill="#b45309" stroke="#b45309" stroke-width="1.7"/>
+<text x="928.3" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">Gateway</text>
+<text x="928.3" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">wss, presence [T]</text>
+<line x1="1185.0" y1="147" x2="1185.0" y2="1470" stroke="#1d4ed8" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="1064.6666666666667" y="85" width="240.66666666666669" height="62" rx="8" fill="#1d4ed8" stroke="#1d4ed8" stroke-width="1.7"/>
+<text x="1185.0" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">PHP server</text>
+<text x="1185.0" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">monolit [K]+[T]</text>
+<line x1="1441.7" y1="147" x2="1441.7" y2="1470" stroke="#15803d" stroke-width="1.4" stroke-dasharray="5 5" stroke-opacity="0.55"/>
+<rect x="1321.3333333333335" y="85" width="240.66666666666669" height="62" rx="8" fill="#15803d" stroke="#15803d" stroke-width="1.7"/>
+<text x="1441.7" y="106.0" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">PG reyestr</text>
+<text x="1441.7" y="123.8" font-size="10.5" font-weight="400" fill="#ffffff" text-anchor="middle">registry + downloads</text>
+<line x1="30" y1="190" x2="1570" y2="190" stroke="#334155" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="178" width="404" height="24" rx="12" fill="#334155"/>
+<text x="40.0" y="194.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">1. Yuklash: ovoz tugmasi o&#x27;rniga &#x27;ilovani yuklang va o&#x27;rnating&#x27;</text>
+<path d="M162.3,236.0 L1181.0,236.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="534.4" y="217.5" width="274.5" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="230.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">ovoz bloki holati so&#x27;rovi: ilova yo&#x27;q -&gt; &#x27;yuklab oling&#x27;</text>
+<path d="M1189.0,280.0 L1437.7,280.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#m15803d)"/>
+<rect x="1250.2" y="261.5" width="126.2" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1313.3" y="274.0" font-size="11.5" font-weight="600" fill="#15803d" text-anchor="middle">yuklash yozuvi + token</text>
+<path d="M162.3,324.0 L1181.0,324.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="471.9" y="305.5" width="399.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="318.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">GET /desktop/download/&lt;token&gt;: umumiy imzolangan o&#x27;rnatgich + SHA-256</text>
+<line x1="30" y1="376" x2="1570" y2="376" stroke="#0f766e" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="364" width="464" height="24" rx="12" fill="#0f766e"/>
+<text x="40.0" y="380.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">2. Ilova avtomatik ishga tushadi, serverda ro&#x27;yxatdan o&#x27;tadi va ID oladi</text>
+<path d="M419.0,422.0 L667.7,422.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="427.0" y="403.5" width="289.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="431.0" y="416.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="start">kalit yaratish (chiqmaydi), EK public + sertifikat zanjiri</text>
+<path d="M419.0,466.0 L924.3,466.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="514.1" y="447.5" width="315.2" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="460.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">register/begin + finish: EK zanjiri, ActivateCredential, Quote</text>
+<path d="M932.3,510.0 L1181.0,510.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#m1d4ed8)"/>
+<rect x="940.3" y="491.5" width="249.5" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="944.3" y="504.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="start">EK zanjiri va VM belgisi tekshiruvi -&gt; register()</text>
+<path d="M1189.0,554.0 L1437.7,554.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#m15803d)"/>
+<rect x="1197.0" y="535.5" width="315.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1201.0" y="548.0" font-size="11.5" font-weight="600" fill="#15803d" text-anchor="start">device_id (reg) = HMAC(EK); idempotent; trigger: o&#x27;zgarmas</text>
+<path d="M162.3,598.0 L411.0,598.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="170.3" y="579.5" width="428.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="174.3" y="592.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="start">juftlash: sayt 6 xonali kod (OneID) -&gt; ilova -&gt; user &lt;-&gt; qurilma &lt;-&gt; yuklash yozuvi</text>
+<line x1="30" y1="650" x2="1570" y2="650" stroke="#7c3aed" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="638" width="529" height="24" rx="12" fill="#7c3aed"/>
+<text x="40.0" y="654.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">3. Inventar: ilova hamma narsani yig&#x27;adi, server qabul qiladi va drift ni solishtiradi</text>
+<path d="M419.0,696.0 L667.7,696.0" fill="none" stroke="#7c3aed" stroke-width="1.7" marker-end="url(#m7c3aed)"/>
+<rect x="427.0" y="677.5" width="438.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="431.0" y="690.0" font-size="11.5" font-weight="600" fill="#7c3aed" text-anchor="start">faqat o&#x27;qish API: CPU, GPU, RAM, disk, anakart, BIOS, TPM, tarmoq, ekran, USB</text>
+<path d="M419.0,740.0 L924.3,740.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="495.2" y="721.5" width="352.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="734.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">dk-inv-1: imzolangan inventar (xom ichki IP, xeshlangan seriyalar)</text>
+<path d="M932.3,784.0 L1181.0,784.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" marker-end="url(#m1d4ed8)"/>
+<rect x="940.3" y="765.5" width="394.6" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="944.3" y="778.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="start">chiqish IP serverda; param_snapshot bilan drift: hard = karantin, soft = flag</text>
+<path d="M1189.0,828.0 L1437.7,828.0" fill="none" stroke="#15803d" stroke-width="1.7" marker-end="url(#m15803d)"/>
+<rect x="1260.8" y="809.5" width="105.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1313.3" y="822.0" font-size="11.5" font-weight="600" fill="#15803d" text-anchor="middle">tarix, drift, karantin</text>
+<line x1="30" y1="880" x2="1570" y2="880" stroke="#b91c1c" stroke-width="1" stroke-opacity="0.5"/>
+<rect x="30" y="868" width="294" height="24" rx="12" fill="#b91c1c"/>
+<text x="40.0" y="884.5" font-size="12.5" font-weight="700" fill="#fff" text-anchor="start">4. Ovoz: bir martalik URL va qayta tekshiruv</text>
+<path d="M162.3,926.0 L1181.0,926.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="471.7" y="907.5" width="399.9" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="920.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">device/status: presence yo&#x27;q -&gt; &#x27;ilovani ishga tushiring&#x27;; bor -&gt; ovoz tugmasi</text>
+<path d="M1181.0,970.0 L932.3,970.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="940.3" y="951.5" width="307.3" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="944.3" y="964.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="start">presence tekshiruvi (Redis), qurilma active, karantin emas</text>
+<path d="M1181.0,1014.0 L162.3,1014.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="464.1" y="995.5" width="415.2" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="1008.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">UNIQUE vote URL (vote_path): user + qurilma + mavsum + tashabbus, 1 marta</text>
+<path d="M924.3,1058.0 L419.0,1058.0" fill="none" stroke="#b45309" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#mb45309)"/>
+<rect x="530.5" y="1039.5" width="282.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="1052.0" font-size="11.5" font-weight="600" fill="#b45309" text-anchor="middle">kanalda: &#x27;tasdiqlang&#x27; + nonce; ilova oynasi + OS qulfi</text>
+<path d="M419.0,1102.0 L924.3,1102.0" fill="none" stroke="#0f766e" stroke-width="1.7" marker-end="url(#m0f766e)"/>
+<rect x="521.4" y="1083.5" width="300.4" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="1096.0" font-size="11.5" font-weight="600" fill="#0f766e" text-anchor="middle">tasdiq: device_id + nonce + TPM imzo (URL xeshi bilan)</text>
+<path d="M162.3,1146.0 L1181.0,1146.0" fill="none" stroke="#334155" stroke-width="1.7" marker-end="url(#m334155)"/>
+<rect x="526.7" y="1127.5" width="290.0" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="1140.0" font-size="11.5" font-weight="600" fill="#334155" text-anchor="middle">POST vote_path (imzo isbotisiz server qabul qilmaydi)</text>
+<path d="M1189.0,1190.0 L1437.7,1190.0" fill="none" stroke="#b91c1c" stroke-width="1.7" marker-end="url(#mb91c1c)"/>
+<rect x="1238.3" y="1171.5" width="150.1" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1313.3" y="1184.0" font-size="11.5" font-weight="600" fill="#b91c1c" text-anchor="middle">qayta tekshiruv (7-bo&#x27;lim E)</text>
+<path d="M1181.0,1234.0 L162.3,1234.0" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#m1d4ed8)"/>
+<rect x="548.3" y="1215.5" width="246.7" height="19.0" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="671.7" y="1228.0" font-size="11.5" font-weight="600" fill="#1d4ed8" text-anchor="middle">qabul (kvitansiya) yoki rad kodi; URL sarflandi</text>
+<rect x="30" y="1284" width="760" height="150" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.7"/>
+<text x="40.0" y="1305.0" font-size="13" font-weight="700" fill="#b91c1c" text-anchor="start">Bu jarayonda yopilmaydigan joylar</text>
+<text x="40.0" y="1323.8" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Haqiqiy kompyuter, haqiqiy ilova, masofadan boshqaruv (RDP): texnik bartaraf etilmaydi (04).</text>
+<text x="40.0" y="1339.6" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">VM, TPMsiz, macOS: ishonch past; hard drift = karantin.</text>
+<text x="40.0" y="1355.5" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">&#x27;Soxtalashtirish imkoni umuman yo&#x27;q&#x27; erishilmaydi: faqat narx ko&#x27;tariladi (07 F).</text>
+<rect x="810" y="1284" width="760" height="150" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+<text x="820.0" y="1305.0" font-size="13" font-weight="700" fill="#0f766e" text-anchor="start">Server nimaga ishonadi</text>
+<text x="820.0" y="1323.8" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Faqat TPM imzosi, EK zanjiri va o&#x27;z reyestriga. Brauzer, mahalliy port va ilova matni isbot emas.</text>
+<text x="820.0" y="1339.6" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Yuklash tokeni foydalanuvchini aniqlamaydi: bog&#x27;lash ilova birinchi ishga tushganda OneID kodi bilan.</text>
+<text x="820.0" y="1355.5" font-size="11.5" font-weight="400" fill="#334155" text-anchor="start">Hamma limitlar va rejimlar paneldan boshqariladi.</text>
+<circle cx="141.33333333333334" cy="236" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="240.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="1168.0" cy="280" r="11" fill="#15803d" stroke="#fff" stroke-width="2"/><text x="1168.0" y="284.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="141.33333333333334" cy="324" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="328.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="398.0" cy="422" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="398.0" y="426.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<circle cx="398.0" cy="466" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="398.0" y="470.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">5</text>
+<circle cx="911.3333333333334" cy="510" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="911.3333333333334" y="514.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">6</text>
+<circle cx="1168.0" cy="554" r="11" fill="#15803d" stroke="#fff" stroke-width="2"/><text x="1168.0" y="558.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">7</text>
+<circle cx="141.33333333333334" cy="598" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="602.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">8</text>
+<circle cx="398.0" cy="696" r="11" fill="#7c3aed" stroke="#fff" stroke-width="2"/><text x="398.0" y="700.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">9</text>
+<circle cx="398.0" cy="740" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="398.0" y="744.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">10</text>
+<circle cx="911.3333333333334" cy="784" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="911.3333333333334" y="788.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">11</text>
+<circle cx="1168.0" cy="828" r="11" fill="#15803d" stroke="#fff" stroke-width="2"/><text x="1168.0" y="832.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">12</text>
+<circle cx="141.33333333333334" cy="926" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="930.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">13</text>
+<circle cx="911.3333333333334" cy="970" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="911.3333333333334" y="974.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">14</text>
+<circle cx="141.33333333333334" cy="1014" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="1018.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">15</text>
+<circle cx="398.0" cy="1058" r="11" fill="#b45309" stroke="#fff" stroke-width="2"/><text x="398.0" y="1062.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">16</text>
+<circle cx="398.0" cy="1102" r="11" fill="#0f766e" stroke="#fff" stroke-width="2"/><text x="398.0" y="1106.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">17</text>
+<circle cx="141.33333333333334" cy="1146" r="11" fill="#334155" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="1150.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">18</text>
+<circle cx="1168.0" cy="1190" r="11" fill="#b91c1c" stroke="#fff" stroke-width="2"/><text x="1168.0" y="1194.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">19</text>
+<circle cx="141.33333333333334" cy="1234" r="11" fill="#1d4ed8" stroke="#fff" stroke-width="2"/><text x="141.33333333333334" y="1238.2" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">20</text>
+</svg>

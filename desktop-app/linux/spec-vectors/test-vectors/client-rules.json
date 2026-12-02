@@ -1,0 +1,868 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "client-rules.json",
+  "about": "Client rules (2026-11-30), PROTOCOL.md 2.7 and LOCAL-PORT.md 3.1. constants: numbers. registration_wait: the wait after a register/begin|finish error (default branch: terminal-state codes, desktop_disabled, registration_paused and clock_skew have their own rules); input.backoff_ms is the already drawn exponential backoff, input.u is the jitter draw in [0,1); jitter = floor(u*0.2*ms) added, never subtracting; Retry-After is clamped to 3600 s. registration_paused: min(6 h, max(Retry-After, 15 min)). retry_after_wait: generic wait with Retry-After and jitter. config_refresh: refresh when expires_at - now < 3 h. intent_retry: v1 REST intent resend (same body, max 2 retries, delays 300 and 1000 ms, offer not expired or cancelled, status 0 or 5xx only). ws_upgrade_reject: the app decision for a non-101 upgrade answer (X-DK-Error header, Retry-After seconds). caller_windows: LOCAL-PORT.md 3.1 decision on the identified peer process (Windows table; Linux and macOS decisions are not vectorised: inputs are OS facts).",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "constants": {
+    "refusal_min_ms": 300000,
+    "retry_after_cap_ms": 3600000,
+    "jitter_max": 0.2,
+    "paused_min_ms": 900000,
+    "paused_max_ms": 21600000,
+    "config_refresh_ahead_ms": 10800000,
+    "config_refresh_check_ms": 300000,
+    "intent_retry_delays_ms": [
+      300,
+      1000
+    ]
+  },
+  "registration_wait": [
+    {
+      "name": "4xx quote_replay, no Retry-After: 5 minute floor",
+      "input": {
+        "status": 403,
+        "retry_after_s": 0,
+        "backoff_ms": 1200,
+        "u": 0
+      },
+      "expect": {
+        "wait_ms": 300000,
+        "hold": true
+      }
+    },
+    {
+      "name": "4xx: floor + jitter 0.5",
+      "input": {
+        "status": 403,
+        "retry_after_s": 0,
+        "backoff_ms": 1200,
+        "u": 0.5
+      },
+      "expect": {
+        "wait_ms": 330000,
+        "hold": true
+      }
+    },
+    {
+      "name": "4xx: jitter upper edge",
+      "input": {
+        "status": 403,
+        "retry_after_s": 0,
+        "backoff_ms": 1200,
+        "u": 0.999999
+      },
+      "expect": {
+        "wait_ms": 359999,
+        "hold": true
+      }
+    },
+    {
+      "name": "429 Retry-After 600 s above the floor",
+      "input": {
+        "status": 429,
+        "retry_after_s": 600,
+        "backoff_ms": 500,
+        "u": 0
+      },
+      "expect": {
+        "wait_ms": 600000,
+        "hold": true
+      }
+    },
+    {
+      "name": "429 Retry-After 7200 s clamps to 1 hour, then jitter",
+      "input": {
+        "status": 429,
+        "retry_after_s": 7200,
+        "backoff_ms": 500,
+        "u": 0.25
+      },
+      "expect": {
+        "wait_ms": 3780000,
+        "hold": true
+      }
+    },
+    {
+      "name": "429 Retry-After 120 s below the floor",
+      "input": {
+        "status": 429,
+        "retry_after_s": 120,
+        "backoff_ms": 50000,
+        "u": 0
+      },
+      "expect": {
+        "wait_ms": 300000,
+        "hold": true
+      }
+    },
+    {
+      "name": "400 with a large backoff below the floor",
+      "input": {
+        "status": 400,
+        "retry_after_s": 0,
+        "backoff_ms": 59000,
+        "u": 0
+      },
+      "expect": {
+        "wait_ms": 300000,
+        "hold": true
+      }
+    },
+    {
+      "name": "500: no floor, no hold",
+      "input": {
+        "status": 500,
+        "retry_after_s": 0,
+        "backoff_ms": 800,
+        "u": 0.9
+      },
+      "expect": {
+        "wait_ms": 800,
+        "hold": false
+      }
+    },
+    {
+      "name": "503 with Retry-After 30 s: no floor",
+      "input": {
+        "status": 503,
+        "retry_after_s": 30,
+        "backoff_ms": 5000,
+        "u": 0.9
+      },
+      "expect": {
+        "wait_ms": 30000,
+        "hold": false
+      }
+    },
+    {
+      "name": "network error (status 0): no floor",
+      "input": {
+        "status": 0,
+        "retry_after_s": 0,
+        "backoff_ms": 2000,
+        "u": 0.9
+      },
+      "expect": {
+        "wait_ms": 2000,
+        "hold": false
+      }
+    }
+  ],
+  "registration_paused": [
+    {
+      "retry_after_s": 0,
+      "expect_ms": 900000
+    },
+    {
+      "retry_after_s": 60,
+      "expect_ms": 900000
+    },
+    {
+      "retry_after_s": 900,
+      "expect_ms": 900000
+    },
+    {
+      "retry_after_s": 3599,
+      "expect_ms": 3599000
+    },
+    {
+      "retry_after_s": 3600,
+      "expect_ms": 3600000
+    },
+    {
+      "retry_after_s": 7200,
+      "expect_ms": 7200000
+    },
+    {
+      "retry_after_s": 30000,
+      "expect_ms": 21600000
+    }
+  ],
+  "retry_after_wait": [
+    {
+      "backoff_ms": 100,
+      "retry_after_s": 0,
+      "u": 0,
+      "expect_ms": 100
+    },
+    {
+      "backoff_ms": 100,
+      "retry_after_s": 0,
+      "u": 0.5,
+      "expect_ms": 110
+    },
+    {
+      "backoff_ms": 1000,
+      "retry_after_s": 30,
+      "u": 0,
+      "expect_ms": 30000
+    },
+    {
+      "backoff_ms": 1000,
+      "retry_after_s": 30,
+      "u": 0.5,
+      "expect_ms": 33000
+    },
+    {
+      "backoff_ms": 1000,
+      "retry_after_s": 3600,
+      "u": 0.1,
+      "expect_ms": 3672000
+    },
+    {
+      "backoff_ms": 1000,
+      "retry_after_s": 86400,
+      "u": 0,
+      "expect_ms": 3600000
+    },
+    {
+      "backoff_ms": 60000,
+      "retry_after_s": 5,
+      "u": 0.2,
+      "expect_ms": 62400
+    }
+  ],
+  "config_refresh": [
+    {
+      "now": 100000000,
+      "expires_at": 89199999,
+      "refresh": true
+    },
+    {
+      "now": 100000000,
+      "expires_at": 89200000,
+      "refresh": true
+    },
+    {
+      "now": 100000000,
+      "expires_at": 89200001,
+      "refresh": true
+    },
+    {
+      "now": 100000000,
+      "expires_at": 99999999,
+      "refresh": true
+    },
+    {
+      "now": 100000000,
+      "expires_at": 100005000,
+      "refresh": true
+    }
+  ],
+  "intent_retry": [
+    {
+      "name": "network error, first retry",
+      "input": {
+        "status": 0,
+        "retries_done": 0,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": true,
+        "delay_ms": 300
+      }
+    },
+    {
+      "name": "502, second retry",
+      "input": {
+        "status": 502,
+        "retries_done": 1,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": true,
+        "delay_ms": 1000
+      }
+    },
+    {
+      "name": "third failure: stop (3 sends in total)",
+      "input": {
+        "status": 503,
+        "retries_done": 2,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": false
+      }
+    },
+    {
+      "name": "offer expired",
+      "input": {
+        "status": 500,
+        "retries_done": 0,
+        "now": 120000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": false
+      }
+    },
+    {
+      "name": "offer cancelled",
+      "input": {
+        "status": 0,
+        "retries_done": 0,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": true
+      },
+      "expect": {
+        "retry": false
+      }
+    },
+    {
+      "name": "4xx is never retried",
+      "input": {
+        "status": 403,
+        "retries_done": 0,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": false
+      }
+    },
+    {
+      "name": "429 is not retried (4xx)",
+      "input": {
+        "status": 429,
+        "retries_done": 0,
+        "now": 1000,
+        "offer_expires": 120000,
+        "cancelled": false
+      },
+      "expect": {
+        "retry": false
+      }
+    }
+  ],
+  "ws_upgrade_reject": [
+    {
+      "name": "502 without headers",
+      "input": {
+        "status": 502,
+        "x_dk_error": null,
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "ws_unavailable",
+        "action": "backoff",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "503 with Retry-After is still ws_unavailable",
+      "input": {
+        "status": 503,
+        "x_dk_error": null,
+        "retry_after": "30"
+      },
+      "expect": {
+        "fail": "ws_unavailable",
+        "action": "backoff",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 30
+      }
+    },
+    {
+      "name": "500",
+      "input": {
+        "status": 500,
+        "x_dk_error": null,
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "ws_unavailable",
+        "action": "backoff",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "400 proto_unsupported in X-DK-Error (empty body)",
+      "input": {
+        "status": 400,
+        "x_dk_error": "proto_unsupported",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "proto_unsupported",
+        "action": "update_required",
+        "dk": "DK-VER-1",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "426 app_outdated",
+      "input": {
+        "status": 426,
+        "x_dk_error": "app_outdated",
+        "retry_after": "5"
+      },
+      "expect": {
+        "fail": "app_outdated",
+        "action": "update_required",
+        "dk": "DK-VER-1",
+        "retry_after_s": 5
+      }
+    },
+    {
+      "name": "403 device_revoked",
+      "input": {
+        "status": 403,
+        "x_dk_error": "device_revoked",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "device_revoked",
+        "action": "revoked",
+        "dk": "DK-DEV-1",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "403 device_quarantined",
+      "input": {
+        "status": 403,
+        "x_dk_error": "device_quarantined",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "device_quarantined",
+        "action": "quarantined",
+        "dk": "DK-DEV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "503 stays ws_unavailable even with a known code",
+      "input": {
+        "status": 503,
+        "x_dk_error": "rate_limited",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "ws_unavailable",
+        "action": "backoff",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "429 without code",
+      "input": {
+        "status": 429,
+        "x_dk_error": null,
+        "retry_after": "120"
+      },
+      "expect": {
+        "fail": "rate_limited",
+        "action": "backoff_retry_after",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 120
+      }
+    },
+    {
+      "name": "429 with code",
+      "input": {
+        "status": 429,
+        "x_dk_error": "rate_limited",
+        "retry_after": "7200"
+      },
+      "expect": {
+        "fail": "rate_limited",
+        "action": "backoff_retry_after",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 7200
+      }
+    },
+    {
+      "name": "503 with desktop_disabled is still a 5xx",
+      "input": {
+        "status": 503,
+        "x_dk_error": "desktop_disabled",
+        "retry_after": "10"
+      },
+      "expect": {
+        "fail": "ws_unavailable",
+        "action": "backoff",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 10
+      }
+    },
+    {
+      "name": "403 desktop_disabled",
+      "input": {
+        "status": 403,
+        "x_dk_error": "desktop_disabled",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "desktop_disabled",
+        "action": "wait_5min",
+        "dk": "DK-SRV-1",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "404 without code: not a server decision",
+      "input": {
+        "status": 404,
+        "x_dk_error": null,
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "ws_blocked",
+        "action": "backoff",
+        "dk": "DK-NET-5",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "403 with an invalid code (upper case): ignored",
+      "input": {
+        "status": 403,
+        "x_dk_error": "Device_Revoked",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "ws_blocked",
+        "action": "backoff",
+        "dk": "DK-NET-5",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "device_unknown",
+      "input": {
+        "status": 401,
+        "x_dk_error": "device_unknown",
+        "retry_after": null
+      },
+      "expect": {
+        "fail": "device_unknown",
+        "action": "reregister",
+        "dk": null,
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "Retry-After as an HTTP date is ignored",
+      "input": {
+        "status": 429,
+        "x_dk_error": null,
+        "retry_after": "Wed, 21 Oct 2015 07:28:00 GMT"
+      },
+      "expect": {
+        "fail": "rate_limited",
+        "action": "backoff_retry_after",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "Retry-After negative is ignored",
+      "input": {
+        "status": 429,
+        "x_dk_error": null,
+        "retry_after": "-5"
+      },
+      "expect": {
+        "fail": "rate_limited",
+        "action": "backoff_retry_after",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    },
+    {
+      "name": "Retry-After fractional is ignored",
+      "input": {
+        "status": 429,
+        "x_dk_error": null,
+        "retry_after": "1.5"
+      },
+      "expect": {
+        "fail": "rate_limited",
+        "action": "backoff_retry_after",
+        "dk": "DK-SRV-2",
+        "retry_after_s": 0
+      }
+    }
+  ],
+  "caller_windows": {
+    "browsers": [
+      {
+        "image": "chrome.exe",
+        "signer_orgs": [
+          "Google LLC"
+        ]
+      },
+      {
+        "image": "msedge.exe",
+        "signer_orgs": [
+          "Microsoft Corporation"
+        ]
+      },
+      {
+        "image": "firefox.exe",
+        "signer_orgs": [
+          "Mozilla Corporation"
+        ]
+      },
+      {
+        "image": "brave.exe",
+        "signer_orgs": [
+          "Brave Software, Inc."
+        ]
+      },
+      {
+        "image": "opera.exe",
+        "signer_orgs": [
+          "Opera Norway AS"
+        ]
+      },
+      {
+        "image": "vivaldi.exe",
+        "signer_orgs": [
+          "Vivaldi Technologies AS"
+        ]
+      },
+      {
+        "image": "browser.exe",
+        "signer_orgs": [
+          "YANDEX LLC"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "Chrome, valid signature",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      {
+        "name": "Edge",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Microsoft Corporation"
+        },
+        "expect": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      {
+        "name": "Firefox",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Mozilla Corporation"
+        },
+        "expect": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      {
+        "name": "Brave",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Brave Software, Inc."
+        },
+        "expect": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      {
+        "name": "file name is case-insensitive",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\CHROME.EXE",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": true,
+          "reason": "ok"
+        }
+      },
+      {
+        "name": "caller not identified (fail-closed)",
+        "caller": null,
+        "expect": {
+          "ok": false,
+          "reason": "caller_unknown"
+        }
+      },
+      {
+        "name": "system process",
+        "caller": {
+          "pid": 4,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_system"
+        }
+      },
+      {
+        "name": "no image path",
+        "caller": {
+          "pid": 4242,
+          "image_path": null,
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_image"
+        }
+      },
+      {
+        "name": "not a browser (python.exe)",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Python312\\python.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Python Software Foundation"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_not_browser"
+        }
+      },
+      {
+        "name": "browser name, but session 0",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 0,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_session"
+        }
+      },
+      {
+        "name": "browser name, session unknown",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": -1,
+          "signature_valid": true,
+          "signer_org": "Google LLC"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_session"
+        }
+      },
+      {
+        "name": "browser name, unsigned copy in a temp folder",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Users\\u\\AppData\\Local\\Temp\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": false,
+          "signer_org": null
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_unsigned"
+        }
+      },
+      {
+        "name": "browser name, valid signature of another company",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Evil Corp"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_signer"
+        }
+      },
+      {
+        "name": "signer is another browser maker",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "Mozilla Corporation"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_signer"
+        }
+      },
+      {
+        "name": "signer organisation missing",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": null
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_signer"
+        }
+      },
+      {
+        "name": "signer organisation differs by case",
+        "caller": {
+          "pid": 4242,
+          "image_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+          "session_id": 1,
+          "signature_valid": true,
+          "signer_org": "google llc"
+        },
+        "expect": {
+          "ok": false,
+          "reason": "caller_signer"
+        }
+      }
+    ]
+  }
+}

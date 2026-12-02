@@ -1,0 +1,232 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompyuter ilovasi: reliz tartibi (K6)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="kompyuter-ilovasi-reliz-tartibi-k6">Kompyuter ilovasi: reliz tartibi (K6)</h1>
+<p>Sana: 2026-11-27. Kim uchun: reliz egasi, imzo kalitlari egalari, server operatori. Maqsad: xeshlar panelga <strong>qo'lda kiritilmasin</strong> (13-SENIOR-PM-TAHLIL K6: bir kunda 3 marta qo'lda yangilandi; xato xesh = hamma ovozi bloklanadi). Format: <a href="MANIFEST-FORMAT.md">MANIFEST-FORMAT.md</a>. Vositalar: <code>build-all.sh</code>, <code>make-manifest.mjs</code>, <code>verify-manifest.mjs</code>, <code>tools/check_manifest.py</code>, <code>test/selftest.mjs</code>, CI namunasi <code>ci/gitlab-ci.yml</code>.</p>
+<h2 id="0-qisqa-oqim">0. Qisqa oqim</h2>
+<pre><code>versiya oshirish -&gt; build-all.sh (Windows, Linux ketma-ket; EV + GPG imzo) -&gt; MSI/deb ichidagi binar tekshiruvi
+  -&gt; imzosiz manifest -&gt; OFLAYN marosim (2 kishi): dk-rel bilan imzo (+ ixtiyoriy dk-release-2)
+  -&gt; verify (Node + Python) -&gt; staging import (dry-run, keyin haqiqiy) -&gt; prod import -&gt; pilot kanali
+  -&gt; bosqichma-bosqich (rollout %) -&gt; stable -&gt; min_version ko'tarish
+</code></pre>
+<p>Asosiy qoidalar: (1) <strong>server avval</strong> (spec README: yangi protokol/maydon avval serverda); (2) bitta reliz = bitta manifest = bitta <code>seq</code>; (3) prod manifest hech qachon build kompyuterida imzolanmaydi; (4) import hech qachon <code>min_version</code> ni pasaytirmaydi va blokdan chiqarmaydi; (5) reliz egasi bitta odam (docs/17 §6).</p>
+<h2 id="1-rollar">1. Rollar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rol</th>
+<th>Kim</th>
+<th>Nima qiladi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reliz egasi</td>
+<td>bitta tayinlangan odam (har reliz uchun nomi yoziladi)</td>
+<td>versiya, build, tekshiruv ro'yxati, qaror "chiqaramiz / to'xtatamiz"</td>
+</tr>
+<tr>
+<td>Imzo egasi A va B</td>
+<td>ikki alohida odam</td>
+<td>oflayn marosim (dk-rel), EV token PIN, GPG kalit paroli; bittasi yolg'iz imzolay olmaydi (§4.2)</td>
+</tr>
+<tr>
+<td>Server operatori</td>
+<td>backend navbatchisi</td>
+<td><code>desktop:release:import</code> staging va prodda, panel tekshiruvi</td>
+</tr>
+<tr>
+<td>Kuzatuvchi</td>
+<td>QA / support</td>
+<td>pilotda voronka va murojaatlarni kuzatadi (§7 mezonlari)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-versiyani-oshirish">2. Versiyani oshirish</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Platforma</th>
+<th>Qayerda</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td><code>OB_VERSION</code> (build vaqtida; <code>build-all.sh --version</code>)</td>
+<td>exe <code>Version</code>, MSI <code>ProductVersion</code> (wixl); har relizda oshadi (MSI yangilash <code>ProductVersion</code> bo'yicha)</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>linux/Cargo.toml</code> <code>[workspace.package] version</code></td>
+<td>reliz commitida; <code>build-all.sh --version</code> farqni prod'da xato deb biladi</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>macos/project.yml</code> (<code>MARKETING_VERSION</code>)</td>
+<td>Mac build (§3.3)</td>
+</tr>
+</tbody>
+</table></div>
+<p>semver: <code>MAJOR.MINOR.PATCH</code>; xavfsizlik tuzatishi = PATCH, protokol o'zgarishi bilan = MINOR (+ server avval). <code>seq</code> = <code>YYYYMMDDNN</code> (kun + tartib), <code>env</code> bo'yicha faqat o'sadi. Git tag: <code>desktop-vX.Y.Z</code> (CI prod oqimi shu tag bilan). <code>spec/CHANGELOG.md</code> mijoz o'zgarishlari bo'lsa yangilanadi.</p>
+<h2 id="3-build-va-os-imzolari">3. Build va OS imzolari</h2>
+<p>Bitta buyruq (Docker build'lar <strong>ketma-ket</strong>, har biri <code>--memory 3g</code>; <code>desktop-app/.release.lock</code> boshqa rebuild bilan to'qnashuvni oldini oladi):</p>
+<pre><code># dev / sinov (LAN + dev bootstrap, dev imzo, manifest dev kalit bilan shu yerda)
+bash desktop-app/release/build-all.sh --env dev --version 1.0.2 --key ~/ob-keys/dk-rel-dev-1.secret.json
+# prod (EV token ulangan, GPG kalit o'qish uchun ulangan, toza checkout)
+bash desktop-app/release/build-all.sh --env prod --version 1.1.0 --seq 2026120101
+# faqat manifest (build qilingan dist/ dan)
+bash desktop-app/release/build-all.sh --env dev --skip-build
+</code></pre>
+<p><code>build-all.sh</code> 4-qadami <strong>o'rnatgich ichidagi binar</strong> = manifestdagi <code>bin_sha256</code> ekanini tekshiradi (MSI -&gt; <code>msiextract</code>, deb -&gt; <code>dpkg-deb</code>). 2026-11-27 holati: <code>windows/dist/ObOvoz-1.0.0.msi</code> ichidagi exe <code>dist/ObOvoz.exe</code> ga teng emas va MSI imzosiz (<code>make-manifest</code> buni "mixed build output" deb rad etadi): prod-flavor qayta build qilinmaguncha bu fayllar relizga yaroqsiz. LAN (<code>ObOvoz-1.0.1-lan.msi</code>) va Linux deb'lar mos.</p>
+<h3 id="31-windows-ev-authenticode">3.1. Windows: EV Authenticode</h3>
+<ul>
+<li>Sertifikat: vazirlik (yuridik shaxs) nomidagi <strong>EV code signing</strong>, kalit USB token / HSM'da (eksport qilinmaydi), PKCS#11 orqali <code>osslsigncode</code> (<code>windows/scripts/build-inner.sh</code>, <code>OB_SIGN_MODE=ev</code>). Vaqt tamg'asi majburiy (<code>OB_TIMESTAMP_URL</code>, RFC 3161).</li>
+<li>O'zgaruvchilar: <code>OB_EV_PKCS11_MODULE</code>, <code>OB_EV_KEY_ID</code>, <code>OB_EV_CERT</code>, <code>OB_TIMESTAMP_URL</code>; <code>windows/build/bootstrap.prod.json</code> (prod <code>base_url</code> + SPKI pinlari) repoda yo'q, reliz kompyuterida.</li>
+<li>Imzo exe'ga <strong>va</strong> MSI'ga; <code>make-manifest</code> ikkalasining leaf sertifikati bir xil ekanini tekshiradi va SHA-256 ni <code>signer.value</code> ga yozadi. Shu qiymat panelda <code>desktop.tamper.signers</code> da bo'lishi shart (yangi sertifikat = import <code>--add-signers</code> yoki panel, superadmin).</li>
+<li>Tekshirish: <code>osslsigncode verify -in ObOvoz-X.msi</code> (build ichida), Windows'da <code>Get-AuthenticodeSignature</code> (Status <code>Valid</code>, SignerCertificate thumbprint), SmartScreen: EV bilan reputatsiya darhol.</li>
+</ul>
+<h3 id="32-linux-gpg">3.2. Linux: GPG</h3>
+<ul>
+<li><code>OB_SIGN_KEY_FILE</code> (zirhli maxfiy kalit, repodan tashqarida, faqat o'qish uchun ulanadi) + <code>OB_SIGN_KEY_ID</code> (barmoq izi) bilan <code>linux/scripts/package.sh</code> -&gt; <code>sign-release.sh</code>: rpm ichiga imzo (<code>rpmsign</code>), imzolangan apt/dnf repozitoriy, <code>SHA256SUMS.asc</code>, ochiq kalit <code>dist/signed/ob-companion-release.asc</code>.</li>
+<li><code>make-manifest</code> paketlarni <strong><code>dist/signed/</code></strong> dan oladi (rpm imzodan keyin baytlari o'zgaradi) va barmoq izini ochiq kalitdan hisoblaydi (<code>signer.type = gpg</code>). Prod'da <code>signed/</code> yo'q bo'lsa manifest yozilmaydi.</li>
+<li>GPG kaliti: RSA 4096 yoki Ed25519, asosiy kalit oflayn, imzo subkey'i reliz kompyuterida; muddati 2 yil, bekor qilish sertifikati seyfda.</li>
+</ul>
+<h3 id="33-macos-developer-id-notarization">3.3. macOS: Developer ID + notarization</h3>
+<ul>
+<li>Mac'da (Xcode): <code>macos/scripts/build-mac.sh</code> -&gt; <code>.pkg</code> (Developer ID Installer) va ilova (Developer ID Application, hardened runtime), <code>notarytool submit --wait</code>, <code>stapler staple</code>.</li>
+<li>Manifest uchun Mac skript <code>macos/dist/&lt;pkg&gt;.meta.json</code> yozishi kerak: <code>{"version","bin_name","bin_sha256","bin_size","team_id","built_at"}</code> (<code>bin_sha256</code> = o'rnatilgan ilova ichidagi bajariladigan fayl). Hozir macOS v1 da <code>apple_se</code> rad (spec README ochiq savol 1): macOS yozuvlari pilotdan keyin.</li>
+</ul>
+<h2 id="4-manifest-imzosi-oflayn-marosim">4. Manifest imzosi (oflayn marosim)</h2>
+<h3 id="41-kalitlar">4.1. Kalitlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Turi</th>
+<th>Qayerda</th>
+<th>Kim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dk-rel-&lt;YYYY&gt;</code> (prod) va <code>dk-rel-&lt;YYYY&gt;b</code> (zaxira)</td>
+<td>Ed25519</td>
+<td><strong>oflayn</strong> kompyuter (tarmoqsiz, disk shifrlangan) yoki HSM; zaxira nusxa: shifrlangan USB x2, alohida seyflarda (yoki Shamir 3-of-5, CRYPTO-v2 §3.1 ROOT bilan bir xil tartib)</td>
+<td>imzo egalari A + B</td>
+</tr>
+<tr>
+<td><code>dk-rel-dev-&lt;nom&gt;</code></td>
+<td>Ed25519</td>
+<td>dasturchi kompyuteri, <strong>repodan tashqarida</strong> (<code>release/.gitignore</code> <code>*.secret.json</code> ni bloklaydi)</td>
+<td>dev</td>
+</tr>
+<tr>
+<td>v2 <code>ShokirjonMK-rel-&lt;YYYY&gt;</code> (+ kcert)</td>
+<td>Ed25519</td>
+<td>oflayn (CRYPTO-v2 §3.1)</td>
+<td>A + B, ixtiyoriy (<code>docs_v2</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dev kalit faqat dev/staging serverda pinlanadi; prod server dev kalitni qabul qilmaydi (MANIFEST-FORMAT §6.4). Ochiq kalitlar <code>release/keys/*.pub.json</code> ga commit qilinadi (maxfiysi hech qachon).</p>
+<h3 id="42-kalit-yaratish-bir-marta-yiliga">4.2. Kalit yaratish (bir marta, yiliga)</h3>
+<p>Oflayn kompyuterda, ikki kishi ishtirokida, bayonnoma bilan:</p>
+<pre><code>node make-manifest.mjs keygen --kid dk-rel-2027 --out /media/secure --i-am-offline
+node make-manifest.mjs keygen --kid dk-rel-2027b --out /media/secure-backup --i-am-offline
+</code></pre>
+<p><code>*.pub.json</code> ni USB orqali olib chiqib <code>release/keys/</code> ga commit; ochiq kalitni server pin ro'yxatiga (kod standarti + panel) qo'shish. Maxfiy fayl hech qachon tarmoqqa ulangan kompyuterga tushmaydi.</p>
+<h3 id="43-marosim-har-reliz">4.3. Marosim (har reliz)</h3>
+<ol>
+<li>Build kompyuteri: <code>release/out/&lt;id&gt;/release-manifest.v1.unsigned.json</code> -&gt; toza USB.</li>
+<li>Oflayn kompyuter (A + B): <code>node make-manifest.mjs sign --in &lt;unsigned&gt; --key /media/secure/dk-rel-2026.secret.json --out release-manifest.v1.json</code> (v2 bilan: <code>--rel2-key &lt;v2 secret&gt; --rel2-kcert &lt;kcert&gt;</code>). Skript jadvalni chiqaradi: <strong>ikkala kishi</strong> fayl nomi, versiya, <code>sha256</code>, <code>bin_sha256</code>, imzolovchini reliz egasining tekshiruv varag'i bilan solishtiradi (build kompyuteridagi <code>SHA256SUMS</code> va EV/GPG chiqishi bilan).</li>
+<li><code>node verify-manifest.mjs release-manifest.v1.json --pub keys/dk-rel-2026.pub.json --env prod</code> -&gt; USB -&gt; build kompyuteri.</li>
+<li>HSM yo'li (kalit eksport qilinmaydi): <code>make-manifest.mjs message --in &lt;unsigned&gt; --kid dk-rel-2026 --out msg.bin</code> -&gt; HSM'da <strong>pure Ed25519</strong> imzo (prehash yo'q) -&gt; <code>make-manifest.mjs attach --in &lt;unsigned&gt; --kid dk-rel-2026 --sig &lt;64 bayt fayl yoki b64u&gt; --pub keys/dk-rel-2026.pub.json --out release-manifest.v1.json</code> (biriktirishdan oldin tekshiradi).</li>
+<li>Ikkinchi, mustaqil tekshiruv: <code>python -I tools/check_manifest.py release-manifest.v1.json --pub keys/dk-rel-2026.pub.json --env prod</code>.</li>
+</ol>
+<h2 id="5-serverga-import">5. Serverga import</h2>
+<ol>
+<li><strong>Staging</strong> (prodga o'xshash, docs/17 §4): <code>php yii desktop:release:import release-manifest.v1.json --dry-run --actor &lt;login&gt;</code> -&gt; rejani reliz egasi tasdiqlaydi -&gt; <code>--dry-run</code> siz. Staging'da to'liq oqim: o'rnatish, ro'yxat, ulanish, ovoz (sinov tashabbusi), yangilanish (eski versiyadan).</li>
+<li><strong>Prod</strong>: xuddi shu fayl (bayt-bayt), <code>--dry-run</code> -&gt; import. Yangi imzolovchi bo'lsa <code>--add-signers</code> (superadmin + step-up) yoki panelda. Yangi platforma qatori <code>--create-rows</code> bilan (superadmin).</li>
+<li>Panel "Versiyalar": <code>latest</code>, xeshlar, "Ruxsat etilgan binar xeshlari" yangi qatorlari, audit <code>desktop.release.import</code>.</li>
+<li>Fayllarni rasmiy hostga (<code>desktop.download.host</code>) yuklash <strong>importdan oldin</strong> (aks holda yuklash havolasi 404); <code>--files=&lt;dir&gt;</code> bilan server xeshlarni qayta tekshiradi.</li>
+</ol>
+<p>Format va buyruq interfeysi: MANIFEST-FORMAT §6.</p>
+<h2 id="6-pilot-kanali">6. Pilot kanali</h2>
+<ul>
+<li>Manifest standarti <code>channel = pilot</code> (<code>make-manifest --channel pilot</code>). Pilot qatorlari faqat <code>desktop.app.channels</code> da <code>pilot</code> bo'lsa ishlaydi; pilot foydalanuvchilar (200-1000, 13-tahlil §5 bosqich 2) ilovani pilot havolasidan oladi.</li>
+<li>Pilot muddati: kamida 7 kun yoki 1 ta sinov ovozi + 500 ro'yxat (qaysi biri keyin).</li>
+<li><code>stable</code> ga o'tkazish: <strong>yangi manifest</strong> (<code>--channel stable</code>, yangi <code>seq</code>, o'sha fayllar va xeshlar) -&gt; import. Fayllar qayta build qilinmaydi.</li>
+</ul>
+<h2 id="7-bosqichma-bosqich-tarqatish">7. Bosqichma-bosqich tarqatish</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qadam</th>
+<th>Nima</th>
+<th>O'tish mezoni (oldingi qadamdan keyin 24-48 soat)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>pilot, <code>rollout_percent</code> 0 (faqat yangi o'rnatishlar)</td>
+<td>ro'yxat &gt;= 95 %, link &gt;= 98 %, kritik 0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>stable, <code>rollout_percent</code> 5 (v2 <code>update/check</code>), <code>recommended_version</code> = yangi</td>
+<td><code>update/report</code> xato &lt; 1 %, <code>bin_unknown</code> 0, murojaatlar o'smagan</td>
+</tr>
+<tr>
+<td>2</td>
+<td>25 %</td>
+<td>shu</td>
+</tr>
+<tr>
+<td>3</td>
+<td>50 % -&gt; 100 %</td>
+<td>shu</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>min_version</code> = yangi (<code>--apply-min</code> yoki panel), eski versiyalar <code>426 app_outdated</code></td>
+<td>100 % da 7 kun barqaror; ovoz mavsumi boshlanishidan <strong>kamida 14 kun oldin</strong>, mavsum ichida emas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ovoz kunlarida reliz yo'q (muzlatish): faqat kritik xavfsizlik tuzatishi, reliz egasi + egasi qarori bilan.</p>
+<h2 id="8-orqaga-qaytarish">8. Orqaga qaytarish</h2>
+<p>Yangilanish pasaytirishni taqiqlaydi (<code>allow_downgrade = false</code>, E-UP-5), shuning uchun "orqaga" = <strong>to'xtatish + oldinga tuzatish</strong>:</p>
+<ol>
+<li><strong>To'xtatish (daqiqalar)</strong>: panel versiya qatorida <code>halted = true</code> (v2 rollout) va/yoki <code>recommended_version</code> ni oshirmaslik; yangi yuklashlar uchun <code>latest</code> ni oldingi versiyaga qaytarish = <strong>yumshatish</strong> (superadmin, kritik audit).</li>
+<li><strong>Bloklash</strong> (zaif versiya): panelda <code>blocked_versions</code> ga qo'shish (darhol <code>app_version_blocked</code>, WS 4027) yoki keyingi manifestda <code>--block windows:1.1.0:&lt;sabab&gt;</code>. Ehtiyot: bloklangan versiyadagi kompyuterlar yangilanmaguncha ovoz bera olmaydi; avval tuzatilgan versiya tayyor bo'lsin.</li>
+<li><strong>Oldinga tuzatish</strong>: oldingi kod + yangi PATCH versiya (<code>1.1.1</code>), to'liq §2-§5 oqimi.</li>
+<li><strong>Binar xeshini bekor qilish</strong> (<code>desktop_release_bins</code>): faqat binar buzilgan/sizgan bo'lsa (shu versiyadagi hamma <code>bin_unknown</code> bo'ladi = ovoz yo'q).</li>
+<li><strong>Kalit buzilsa</strong>: dk-rel -&gt; zaxira <code>...b</code> bilan yangi manifest, serverdan eski kalit pinini olib tashlash; EV sertifikat -&gt; CA orqali bekor qilish, <code>desktop.tamper.signers</code> dan olib tashlash, yangi sertifikat bilan qayta build; GPG -&gt; bekor qilish sertifikati, yangi kalit, repo qayta imzolash.</li>
+</ol>
+<h2 id="9-tekshiruv-varagi-reliz-egasi">9. Tekshiruv varag'i (reliz egasi)</h2>
+<ul>
+<li>[ ] Server o'zgarishlari (agar bor) prodda va staging'da</li>
+<li>[ ] Versiya oshirilgan (Windows, Linux Cargo.toml, macOS), tag <code>desktop-vX.Y.Z</code></li>
+<li>[ ] <code>node desktop-app/spec/tools/gen_vectors.mjs --check</code>, <code>python -I desktop-app/spec/tools/check_vectors.py</code>, <code>node desktop-app/release/test/selftest.mjs</code> yashil</li>
+<li>[ ] OS testlari (Windows unit + E2E, Linux test.sh) yashil; qurilma matritsasi (qa/DEVICE-MATRIX.md) asosiy qatorlari o'tgan</li>
+<li>[ ] <code>build-all.sh --env prod</code> 4-qadam OK (o'rnatgich ichidagi binar)</li>
+<li>[ ] EV imzo <code>Valid</code>, GPG <code>Good signature</code>, notarization (macOS bo'lsa)</li>
+<li>[ ] Oflayn marosim bayonnomasi (A, B, sana, <code>sha256</code> lar)</li>
+<li>[ ] Node + Python verify OK (<code>--env prod</code>)</li>
+<li>[ ] Fayllar rasmiy hostda, staging import + to'liq oqim OK</li>
+<li>[ ] Prod import, panel tekshirildi, monitoring (13-tahlil Y4) kuzatilmoqda</li>
+<li>[ ] Pilot -&gt; stable -&gt; rollout qadamlari mezon bilan</li>
+</ul></main></body></html>

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Open Budget
+GenericName=Open Budget kompyuter ilovasi
+GenericName[ru]=Приложение Open Budget для компьютера
+GenericName[en]=Open Budget desktop companion
+Comment=Kompyuterdan ovoz berish uchun ilova (tray belgisi)
+Comment[ru]=Приложение для голосования с компьютера (значок в трее)
+Comment[en]=App for voting from this computer (tray icon)
+Exec=/usr/bin/ob-companion --url %u
+Icon=ob-companion
+Terminal=false
+Categories=Utility;Security;
+StartupNotify=false
+MimeType=x-scheme-handler/obvote;
+Keywords=openbudget;vote;ovoz;

@@ -1,0 +1,511 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qurilma matritsasi (K8 / Y6): qaysi kompyuterlar o&#x27;tadi</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="qurilma-matritsasi-k8-y6-qaysi-kompyuterlar-otadi">Qurilma matritsasi (K8 / Y6): qaysi kompyuterlar o'tadi</h1>
+<p>Sana: 2026-11-27. Maqsad: qamrovni <strong>raqam bilan</strong> bilish (13-SENIOR-PM-TAHLIL K8: faqat Intel PTT sinalgan). Chiqish mezoni (13 §5, bosqich 1): <strong>&gt;= 10 xil kompyuter, muvaffaqiyat &gt;= 90 %</strong> qo'llab-quvvatlanadigan qatorlarda; pilotga o'tish uchun har P0 qatorida kamida 1 ta "ok".</p>
+<p>Vositalar: <code>collect-windows.ps1</code> (administrator kerak emas), <code>collect-linux.sh</code> (root kerak emas), yig'ma: <code>node desktop-app/qa/summarize.mjs &lt;natijalar papkasi&gt; --matrix desktop-app/qa/DEVICE-MATRIX.md --out yigma.md --csv yigma.csv</code>.</p>
+<p>"Kutilgan natija" = <strong>v1 standart panel sozlamalari</strong> bilan (spec PANEL-SETTINGS: <code>desktop.ek.manufacturers = IFX, STM, NTC, INTC, AMD</code>, <code>desktop.arch.allowed = x64</code>, <code>desktop.os.allowed</code> standart ro'yxati, <code>desktop.tls.min_version = 1.3</code>, <code>desktop.vm.policy = reject</code>) va <code>desktop.ek.roots</code> to'ldirilgan deb. Belgilar: <strong>[F]</strong> sinovda tasdiqlangan, <strong>[T]</strong> taxmin.</p>
+<h2 id="1-matritsa">1. Matritsa</h2>
+<p>Natija ustuni: <code>ok</code> / <code>fail (&lt;sabab kodi&gt;)</code> / <code>partial</code> (masalan ro'yxat bor, ovoz yo'q). Bo'sh = sinalmagan.</p>
+<h3 id="11-windows-tpm-turlari-asosiy-os-windows-11-24h2-yoki-yangiroq-x64">1.1. Windows: TPM turlari (asosiy OS: Windows 11 24H2 yoki yangiroq, x64)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ustuvorlik</th>
+<th>Platforma</th>
+<th>TPM</th>
+<th>Kutilgan natija</th>
+<th>Nimaga e'tibor</th>
+<th>Natija</th>
+<th>Testchi / sana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W-PTT</td>
+<td>P0</td>
+<td>Intel Core (8-avlod+), Win 11</td>
+<td>Intel PTT (firmware, <code>INTC</code>)</td>
+<td>ro'yxat, ulanish, ovoz OK <strong>[F]</strong> (Intel PTT, build 26300, EK sertifikati NV'da RSA + ECC)</td>
+<td>VBS/HVCI yoqiq (gipervizor biti) bo'lsa ham o'tishi shart (K2)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-FTPM</td>
+<td>P0</td>
+<td>AMD Ryzen (2000+), Win 11</td>
+<td>AMD fTPM (<code>AMD</code>)</td>
+<td>OK [T]</td>
+<td>EK sertifikati NV'da bo'lmasligi mumkin (AMD onlayn xizmati) -&gt; <code>ek_cert_missing</code>; fTPM tezligi (Quote/Certify vaqti)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-IFX</td>
+<td>P0</td>
+<td>korporativ noutbuk/PC (Dell/HP/Lenovo)</td>
+<td>Infineon dTPM (<code>IFX</code>, SLB9670/9672)</td>
+<td>OK [T]</td>
+<td>EK ildizi <code>desktop.ek.roots</code> da; eski firmware (ROCA, 2017) bo'lsa <code>tpm_untrusted</code> kutiladi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-NTC</td>
+<td>P0</td>
+<td>PC/noutbuk</td>
+<td>Nuvoton dTPM (<code>NTC</code>, NPCT6xx/75x)</td>
+<td>OK [T]</td>
+<td>Nuvoton EK zanjiri oraliqlari (<code>desktop.ek.intermediates</code>)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-STM</td>
+<td>P1</td>
+<td>PC/noutbuk</td>
+<td>STMicro dTPM (<code>STM</code>, ST33)</td>
+<td>OK [T]</td>
+<td>EK ildizi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-PLUTON</td>
+<td>P0</td>
+<td>AMD Ryzen 6000+ / Intel Core Ultra 200V / Snapdragon X, Pluton yoqiq</td>
+<td>Microsoft Pluton (<code>MSFT</code>)</td>
+<td><strong>rad</strong> hozircha: <code>tpm_untrusted</code> (<code>MSFT</code> ruxsat ro'yxatida emas; spec README ochiq savol 2) [T]</td>
+<td>EK issuer va ildizini yig'ish (Pluton va Hyper-V vTPM ni ajratish uchun asosiy dalil); BIOS'da Pluton o'rniga fTPM tanlansa W-FTPM kabi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-VBS</td>
+<td>P0</td>
+<td>istalgan W-PTT/W-FTPM, VBS + HVCI + WSL2/Docker yoqiq</td>
+<td>firmware</td>
+<td>OK (gipervizor biti = signal, rad sababi emas)</td>
+<td>K2 regressiya sinovi: <code>virt.hv_root_partition = true</code> yuborilishi</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-windows-versiyalar-va-arxitektura">1.2. Windows: versiyalar va arxitektura</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ustuvorlik</th>
+<th>OS</th>
+<th>TPM</th>
+<th>Kutilgan natija</th>
+<th>Nimaga e'tibor</th>
+<th>Natija</th>
+<th>Testchi / sana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W10-22H2</td>
+<td>P0</td>
+<td>Windows 10 22H2 (build 19045)</td>
+<td>PTT/fTPM/dTPM</td>
+<td>ro'yxat <strong>o'tmaydi</strong>: SChannel'da TLS 1.3 yo'q, <code>desktop.tls.min_version = 1.3</code> (standart) [T]; panelda 1.2 bo'lsa OK</td>
+<td><code>os.allowed</code> <code>windows-10:19045</code> bor; TLS xatosi foydalanuvchiga tushunarli ko'rinishi (Y3 sabab kodi)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W11-23H2</td>
+<td>P1</td>
+<td>Windows 11 23H2 (22631)</td>
+<td>firmware</td>
+<td>OK (minimal ruxsat etilgan build)</td>
+<td>23H2 Home/Pro qo'llab-quvvatlashi tugagan [T]: minimalni 26100 ga ko'tarish taklifi (spec README ochiq savol 7)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W11-24H2</td>
+<td>P0</td>
+<td>Windows 11 24H2 (26100)</td>
+<td>firmware/dTPM</td>
+<td>OK</td>
+<td>asosiy maqsad versiya</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W11-25H2</td>
+<td>P0</td>
+<td>Windows 11 25H2 (26200)</td>
+<td>firmware/dTPM</td>
+<td>OK [T]</td>
+<td>yangi build: <code>RtlGetVersion</code>/<code>UBR</code> o'qilishi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>W-ARM64</td>
+<td>P1</td>
+<td>Windows 11 24H2 ARM64 (Snapdragon X)</td>
+<td>Pluton (<code>MSFT</code>) yoki <code>QCOM</code></td>
+<td><strong>rad</strong>: <code>desktop.arch.allowed = x64</code> (ARM64 PoC'dan keyin) [T]</td>
+<td>.NET Framework 4.8.1 ARM64'da ilova ishga tushadimi, EK sertifikati bormi: faqat ma'lumot yig'ish</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="13-linux">1.3. Linux</h3>
+<p>Ilova foydalanuvchi sessiyasida ishlaydi (root emas, spec INVENTORY §8.1): <code>/dev/tpmrm0</code> ga kirish (guruh <code>tss</code>) muhim.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ustuvorlik</th>
+<th>OS</th>
+<th>TPM</th>
+<th>Kutilgan natija</th>
+<th>Nimaga e'tibor</th>
+<th>Natija</th>
+<th>Testchi / sana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L-UBU2404</td>
+<td>P0</td>
+<td>Ubuntu 24.04 LTS, x64</td>
+<td>PTT/fTPM/dTPM</td>
+<td>OK [T] (real TPM'da hali sinalmagan, K8)</td>
+<td><code>/dev/tpmrm0</code> huquqi, tray (GNOME: AppIndicator kengaytmasi), Wayland</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-UBU2204</td>
+<td>P0</td>
+<td>Ubuntu 22.04 LTS</td>
+<td>shu</td>
+<td>OK [T]</td>
+<td>tpm2-tss 3.2, glibc 2.35</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-DEB12</td>
+<td>P1</td>
+<td>Debian 12</td>
+<td>shu</td>
+<td>OK [T]</td>
+<td><code>tss</code> guruhi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-KALI</td>
+<td>P1</td>
+<td>Kali (rolling)</td>
+<td>shu</td>
+<td>OK [T] (<code>kali:rolling</code>)</td>
+<td>Kali tuzatishlari (README "Kali tuzatilmoqda"); root sifatida ishlatish odati</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-RHEL9</td>
+<td>P1</td>
+<td>RHEL 9.x</td>
+<td>shu</td>
+<td>OK [T]</td>
+<td>SELinux enforcing, rpm GPG imzosi (<code>rpm -K</code>)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-ROCKY9</td>
+<td>P1</td>
+<td>Rocky / Alma 9</td>
+<td>shu</td>
+<td>OK [T]: <code>ID_LIKE</code> -&gt; <code>rhel:9</code></td>
+<td><code>distro_id_like</code> moslashi</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>L-NOTSS</td>
+<td>P1</td>
+<td>istalgan, foydalanuvchi <code>tss</code> guruhida emas</td>
+<td>shu</td>
+<td><strong>o'tmaydi</strong>: TPM'ga kirish yo'q [T]</td>
+<td>paket udev qoidasi/guruhni sozlaydimi; xabar tushunarlimi</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="14-macos">1.4. macOS</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ustuvorlik</th>
+<th>OS</th>
+<th>Kalit</th>
+<th>Kutilgan natija</th>
+<th>Nimaga e'tibor</th>
+<th>Natija</th>
+<th>Testchi / sana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M-AS27</td>
+<td>P2</td>
+<td>Apple Silicon (M1+), macOS 27</td>
+<td>Secure Enclave + App Attest</td>
+<td><strong>rad</strong> v1 da: <code>attestation_kind_unsupported</code> (<code>desktop.attestation.apple_se = reject</code>)</td>
+<td>faqat ma'lumot: <code>sw_vers</code>, <code>system_profiler SPHardwareDataType</code> (seriya raqamini YOZMANG), ilova ishga tushishi, App Attest mavjudligi</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="15-salbiy-nazorat-rad-etilishi-shart">1.5. Salbiy nazorat (rad etilishi SHART)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Ustuvorlik</th>
+<th>Holat</th>
+<th>Kutilgan natija</th>
+<th>Natija</th>
+<th>Testchi / sana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N-NOTPM</td>
+<td>P0</td>
+<td>BIOS'da TPM o'chirilgan</td>
+<td><code>tpm_required</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>N-HYPERV</td>
+<td>P0</td>
+<td>Hyper-V Gen2 VM, vTPM yoqiq</td>
+<td><code>vm_detected</code> yoki <code>tpm_untrusted</code> (<code>MSFT</code>)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>N-VBOX</td>
+<td>P1</td>
+<td>VirtualBox/VMware VM (vTPM bilan)</td>
+<td><code>vm_detected</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>N-SWTPM</td>
+<td>P1</td>
+<td>Linux + swtpm</td>
+<td><code>tpm_untrusted</code> (swtpm-localca ildizi yo'q)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>N-RDP</td>
+<td>P1</td>
+<td>ovoz masofaviy sessiyadan (RDP)</td>
+<td>panel siyosati bo'yicha (<code>remote</code> signal / tamper)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>N-CLONE</td>
+<td>P2</td>
+<td>bir kompyuterda TPM tozalandi (Clear TPM) va qayta ro'yxat</td>
+<td>yangi EK = yangi <code>device_id</code>; eski bilan <code>fp_hard</code> bir xil -&gt; <code>device_clone_suspect</code> (<code>quarantine_both</code>)</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-sinov-qadamlari-har-qator-uchun">2. Sinov qadamlari (har qator uchun)</h2>
+<ol>
+<li><strong>Tayyorlash</strong>: kompyuter egasining roziligi; testchi taxallusi (<code>t01</code>, <code>t02</code>, ...), haqiqiy ism yozilmaydi. Staging server (docs/17 §4), sinov OneID hisobi.</li>
+<li><strong>Yig'ish (ilovadan oldin)</strong>: Windows: <code>powershell -ExecutionPolicy Bypass -File collect-windows.ps1 -MatrixId &lt;ID&gt; -Tester &lt;t..&gt;</code>; Linux: <code>bash collect-linux.sh --matrix-id &lt;ID&gt; --tester &lt;t..&gt;</code>. Natija JSON'ni ochib ko'rib chiqing (kompyuter nomi, foydalanuvchi, IP yo'q).</li>
+<li><strong>O'rnatish</strong>: saytdan pilot havolasi orqali yuklash, oddiy (interaktiv) o'rnatish; UAC oynasi ko'rindimi, necha soniya (K4).</li>
+<li><strong>Ro'yxat</strong>: ilova tray holati "ro'yxatdan o'tdi", reg raqami; vaqt (o'rnatishdan to ro'yxatgacha).</li>
+<li><strong>Ulanish va ovoz</strong>: saytga kirish -&gt; sinov tashabbusi -&gt; ovoz (avtomatik ulash, <code>local_port</code> yoki <code>url_scheme</code>); natija va sayt matni.</li>
+<li><strong>Uzilish</strong>: tarmoqni uzish -&gt; sayt "kompyuter oflayn" ko'rsatadimi, ovoz bloklanadimi (grace 0).</li>
+<li><strong>Qayta ishga tushirish</strong>: kompyuter restart -&gt; ilova o'zi ulanadimi.</li>
+<li><strong>Yakuniy yig'ish</strong>: 2-qadam buyrug'ini natija bilan qayta ishga tushiring: <code>-AppResult ok|fail|partial -ReasonCode &lt;kod&gt; -Note "&lt;qisqa izoh&gt;"</code> (Linux: <code>--result</code>, <code>--reason</code>, <code>--note</code>). Sabab kodi: sayt/ilova ko'rsatgan kod (<code>vm_detected</code>, <code>tpm_untrusted</code>, <code>ek_cert_missing</code>, ...) yoki panel "Hodisalar"dagi kod.</li>
+<li><strong>Yuborish</strong>: JSON faylni QA papkasiga (ichki ulashish); faylda maxfiy ma'lumot yo'qligini 2-qadamda tekshirgansiz.</li>
+</ol>
+<h2 id="3-yigish-vositalari-nimani-oqiydi">3. Yig'ish vositalari nimani o'qiydi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ma'lumot</th>
+<th>Windows (oddiy foydalanuvchi)</th>
+<th>Linux (root'siz)</th>
+<th>Simda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OS, build, arxitektura</td>
+<td>registr <code>CurrentVersion</code>, <code>Win32_OperatingSystem</code></td>
+<td><code>/etc/os-release</code>, <code>uname</code></td>
+<td>xom</td>
+</tr>
+<tr>
+<td>CPU, ishlab chiqaruvchi, model</td>
+<td><code>Win32_Processor</code>, <code>Win32_ComputerSystem</code>, <code>Win32_BaseBoard</code></td>
+<td><code>/proc/cpuinfo</code>, <code>/sys/class/dmi/id/*</code></td>
+<td>xom</td>
+</tr>
+<tr>
+<td>TPM versiyasi, ishlab chiqaruvchi, firmware</td>
+<td>TBS <code>Tbsi_GetDeviceInfo</code> + <code>TPM2_GetCapability</code> (lokalizatsiyaga bog'liq emas), <code>tpmtool</code></td>
+<td><code>/sys/class/tpm</code>, <code>tpm2_getcap</code> (bo'lsa)</td>
+<td>xom</td>
+</tr>
+<tr>
+<td>EK sertifikati</td>
+<td>TPM NV <code>0x01C00002</code>/<code>0x01C0000A</code> (bo'sh parol sessiyasi), Windows <code>EKCertStore</code></td>
+<td><code>tpm2_nvread</code> (bo'lsa)</td>
+<td>issuer xom, sertifikat <strong>xesh</strong></td>
+</tr>
+<tr>
+<td>EK ochiq kaliti</td>
+<td>registr <code>Endorsement\EkPub</code></td>
+<td>yo'q</td>
+<td><strong>xesh</strong></td>
+</tr>
+<tr>
+<td>VBS / HVCI / gipervizor</td>
+<td><code>Win32_DeviceGuard</code>, <code>HypervisorPresent</code>, <code>vmcompute</code> xizmati</td>
+<td><code>/proc/cpuinfo hypervisor</code>, <code>systemd-detect-virt</code></td>
+<td>xom</td>
+</tr>
+<tr>
+<td>Secure Boot, UEFI</td>
+<td>registr <code>SecureBoot\State</code>, <code>GetFirmwareType</code></td>
+<td>efivars, <code>mokutil</code></td>
+<td>xom</td>
+</tr>
+<tr>
+<td>SMBIOS UUID, seriyalar</td>
+<td><code>Win32_ComputerSystemProduct</code>, <code>Win32_BIOS</code>, <code>Win32_BaseBoard</code></td>
+<td><code>/sys/class/dmi/id</code> (root'siz odatda yo'q)</td>
+<td><strong>xesh</strong></td>
+</tr>
+<tr>
+<td>O'rnatilgan ilova</td>
+<td>uninstall registri, <code>ObOvozSvc</code> holati</td>
+<td><code>dpkg-query</code> / <code>rpm -q</code>, jarayon</td>
+<td>xom</td>
+</tr>
+<tr>
+<td><strong>Yig'ilmaydi</strong></td>
+<td>kompyuter nomi, foydalanuvchi nomi, IP/MAC, Wi-Fi, fayl yo'llari, dasturlar ro'yxati</td>
+<td>shu</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Get-Tpm</code>, <code>Get-TpmEndorsementKeyInfo</code>, <code>Win32_Tpm</code> ishlatilmaydi (administrator talab qiladi; tekshirildi: oddiy foydalanuvchida <code>Get-Tpm</code> "Administrator privilege is required", <code>Win32_Tpm</code> "Access denied"). Xesh: <code>qa-h1:</code> + <code>SHA-256("ob-qa-h1|&lt;salt&gt;|&lt;maydon&gt;|&lt;qiymat&gt;")</code> birinchi 16 hex; salt standart <code>ob-qa-2026</code> (kampaniya bo'yicha bir xil: bitta kompyuter qayta sinalganini ko'rish uchun). Past entropiyali seriyalarni ochiq salt bilan taxmin qilish nazariy jihatdan mumkin: natija fayllari faqat QA jamoasida, sinov tugagach o'chiriladi (docs/15 §4 "QA" qatori).</p>
+<h2 id="4-natija-json-formati-ob-qa-device-1">4. Natija JSON formati (<code>ob-qa-device-1</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Tur</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema</code>, <code>collector</code>, <code>collected_at</code></td>
+<td>string</td>
+<td><code>ob-qa-device-1</code>, vosita versiyasi, UTC vaqt</td>
+</tr>
+<tr>
+<td><code>matrix_id</code>, <code>tester</code></td>
+<td>string</td>
+<td>matritsa ID (yuqoridagi jadval), testchi taxallusi</td>
+</tr>
+<tr>
+<td><code>os</code></td>
+<td>obyekt</td>
+<td>Windows: <code>product, display_version, edition, build, ubr, caption, win11, tls13_native, allowed_by_default</code>; Linux: <code>distro_id, distro_version, distro_id_like, pretty, kernel, glibc, libtss2_esys, matched_distro, allowed_by_default, session_type, desktop</code></td>
+</tr>
+<tr>
+<td><code>arch</code></td>
+<td>string</td>
+<td><code>x64</code> / <code>arm64</code></td>
+</tr>
+<tr>
+<td><code>cpu[]</code></td>
+<td>massiv</td>
+<td><code>vendor, model, cores, threads</code></td>
+</tr>
+<tr>
+<td><code>system</code>, <code>firmware</code></td>
+<td>obyekt</td>
+<td>ishlab chiqaruvchi/model/plata; <code>type (uefi/bios), vendor, version, secure_boot</code></td>
+</tr>
+<tr>
+<td><code>tpm</code></td>
+<td>obyekt</td>
+<td><code>present, family/version_major, manufacturer_id, vendor_string, fw_version, spec_revision, ek_cert_nv{rsa,ecc}{present, issuer, key_alg, cert_h}, ek_cert_store[] (Windows), ek_pub_h, devices[] (Windows PnP), pluton_device, dev_tpmrm0 / dev_group / user_in_group (Linux), kind_guess</code></td>
+</tr>
+<tr>
+<td><code>virt</code></td>
+<td>obyekt</td>
+<td><code>hypervisor_present, vbs_status, hvci_running, credential_guard_running, hyperv_host_services, wsl_installed, vm_guess, remote_session</code> (Linux: <code>systemd_virt, container</code>)</td>
+</tr>
+<tr>
+<td><code>ids_h</code></td>
+<td>obyekt</td>
+<td><code>smbios_uuid, system_serial, board_serial</code> (xesh yoki <code>null</code>)</td>
+</tr>
+<tr>
+<td><code>app</code></td>
+<td>obyekt</td>
+<td><code>installed {name, version}</code>, <code>service</code>/<code>running</code>, <code>result</code> (<code>ok/fail/partial/not_run</code>), <code>reason_code</code></td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>string</td>
+<td>testchi izohi</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>kind_guess</code> (faqat QA uchun; qarorni server EK zanjiri bilan qiladi): <code>firmware_intel_ptt</code>, <code>firmware_amd_ftpm</code>, <code>discrete</code>, <code>pluton</code>, <code>virtual_hyperv</code>, <code>msft_unknown</code>, <code>virtual_swtpm</code>, <code>unknown</code>, <code>none</code>.</p>
+<h2 id="5-tekshirilgan-2026-11-27">5. Tekshirilgan (2026-11-27)</h2>
+<ul>
+<li><code>collect-windows.ps1</code>: shu ish kompyuterida oddiy foydalanuvchi (Medium IL) bilan: Intel PTT <code>INTC</code>, fw <code>700.19.0.1726</code>, EK sertifikati NV'da (RSA 913 B, ECC 711 B) va Windows omborida bir xil, VBS + HVCI ishlayapti, gipervizor biti bor, VM emas (<code>oem</code>).</li>
+<li><code>collect-linux.sh</code>: <code>oblin-swtpm:1</code> konteynerida (Debian 12 + swtpm, <code>TPM2TOOLS_TCTI</code> laboratoriya rejimi): <code>IBM</code>/<code>SWTPM</code>, EK issuer <code>swtpm-localca</code>; <code>debian:12</code> da TPM'siz holat.</li>
+<li><code>summarize.mjs</code>: ikkala namunaviy fayl bilan.</li>
+</ul></main></body></html>

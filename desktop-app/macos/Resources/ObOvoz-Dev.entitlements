@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App Attest (DeviceCheck): DEV: development muhiti (server desktop.apple.environment = development, staging). provisioning profile'da App Attest capability bo'lishi SHART -->
+	<key>com.apple.developer.devicecheck.appattest-environment</key><string>development</string>
+	<!-- data-protection Keychain (holat + Secure Enclave kalit blobi) -->
+	<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)uz.openbudget.desktop</string></array>
+	<!-- App Sandbox YO'Q: IOKit (seriya/UUID) o'qish va 127.0.0.1 tinglash; sandbox'li ilovada App Attest isSupported=false kuzatilgan (09 M8).
+	     Hardened runtime: istisno YO'Q (JIT, unsigned memory, DYLD env, library validation o'chirish — hammasi taqiq). -->
+</dict>
+</plist>

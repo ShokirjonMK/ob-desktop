@@ -1,0 +1,20 @@
+# P-13: root helper that writes the browsers' managed-policy file `ob-companion.json` (Chrome / Chromium / Edge / Brave), so the
+# site reaches the app's local port and obvote:// opens WITHOUT a browser prompt. It never trusts the user: it re-verifies the
+# server's Ed25519 signature on the config the user app dropped in /run/ob-companion/config-in and takes `local_origins` only
+# from there (plus the bootstrap base origin of /etc/ob-companion/config.json). Started by ob-companion-policy.path.
+[Unit]
+Description=Open Budget browser policy (root helper)
+ConditionPathExists=/usr/bin/ob-companion
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ob-companion policy-sync
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictRealtime=yes
+LockPersonality=yes

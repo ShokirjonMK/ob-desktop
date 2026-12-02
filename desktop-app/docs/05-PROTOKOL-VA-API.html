@@ -1,0 +1,461 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>05. Protokol va API: kompyuter ilovasi</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="05-protokol-va-api-kompyuter-ilovasi">05. Protokol va API: kompyuter ilovasi</h1>
+<p>Sana: 2026-11-25. Loyiha (hali yozilmagan): <strong>barcha nomlar, yo'llar, kodlar shartli</strong> va PoC'da tasdiqlanadi. Mavjud mobil API bilan farq oxirida. Belgilar: <strong>[K]</strong> mavjud kodda, <strong>[T]</strong> yangi/taxmin.</p>
+<h2 id="1-umumiy-qoidalar">1. Umumiy qoidalar</h2>
+<ul>
+<li>Ilova &lt;-&gt; server: <strong>TLS 1.3</strong>, domen <code>gw.&lt;domen&gt;</code> (alohida host, CDN'siz), sertifikat pinning (ikki pin: joriy + zaxira). HTTPS REST (ro'yxat, versiya) + <strong>WebSocket</strong> (<code>wss://gw.&lt;domen&gt;/dk/v1/channel</code>) doimiy kanal uchun.</li>
+<li>Autentifikatsiya: <strong>qurilma kaliti imzosi</strong> (ECDSA P-256 yoki RSA-PSS, TPM'dagi kalit). Mijoz sertifikati (mTLS) o'rniga ilova-darajadagi challenge-javob (1-4 mln sertifikatni boshqarishdan qochish [T]); mTLS ham mumkin variant.</li>
+<li>Barcha so'rov sarlavhalari: <code>X-DK-Version: 1</code>, <code>X-DK-App: &lt;platform&gt;/&lt;app_version&gt;</code>, <code>X-DK-Device: &lt;reg raqami (device_id)&gt;</code> (ro'yxatdan keyin). Vaqt: server soati asos (<code>/dk/v1/time</code>), ilova soat siljishini hisobga oladi.</li>
+<li>Imzolanadigan satrlar UTF-8, <code>|</code> bilan ajratilgan, prefiks versiyali (mavjud mobil uslubiga mos [K] <code>ob-phone-*-v1|...</code>).</li>
+<li>Xatolar: <code>{"error":{"code":"...","message":"...","retry_after":ms}}</code>.</li>
+</ul>
+<h2 id="2-reg-raqami-formati">2. Reg raqami formati</h2>
+<p><code>device_id</code> = <code>HMAC-SHA256(pepper, "reg1|desktop|&lt;tur&gt;|&lt;kalit-xeshi&gt;")</code> ning <strong>birinchi 128 biti, 32 kichik hex belgi</strong> (mavjud <code>DeviceRegistry::idOf</code> bilan bir xil format [K]). Tur: <code>ek</code> (daraja A), <code>key</code> (B), <code>soft</code> (C). Foydalanuvchiga ko'rsatiladigan qisqa shakl: <code>OB-XXXX-XXXX</code> (device_id ning dastlabki 8 belgisi, katta harf, tekshirish belgisi bilan) [T]: qo'llab-quvvatlash uchun, hisob mantiqida ishlatilmaydi.</p>
+<h2 id="3-royxatdan-otish">3. Ro'yxatdan o'tish</h2>
+<h3 id="31-post-dkv1registerbegin">3.1. <code>POST /dk/v1/register/begin</code></h3>
+<p>Tana (02-hujjat §6.4 dagi <code>dk-reg-1</code>): <code>platform</code>, <code>arch</code>, <code>app_version</code>, <code>install_nonce</code>, <code>tpm{...}</code>, <code>enclave{...}</code>, <code>params_hashed{...}</code>, <code>signals{...}</code>.</p>
+<p>Javob <code>200</code>:</p>
+<pre><code class="language-json">{&quot;reg_session&quot;:&quot;&lt;ixtiyoriy tasodifiy 128 bit&gt;&quot;,&quot;ttl&quot;:300,&quot;nonce&quot;:&quot;&lt;32 bayt b64url&gt;&quot;,
+ &quot;credential_blob&quot;:&quot;&lt;MakeCredential natijasi, TPM bor bo'lsa&gt;&quot;,&quot;encrypted_secret&quot;:&quot;...&quot;,
+ &quot;trust_pending&quot;:&quot;desktop_tpm|desktop_key|desktop_soft&quot;}
+</code></pre>
+<p>Server: EK zanjirini (leaf -&gt; ishlab chiqaruvchi CA) tekshiradi; hypervisor/SMBIOS signali; reg limiti (IP/ASN tezligi); <code>app_version &gt;= min</code>.</p>
+<h3 id="32-post-dkv1registerfinish">3.2. <code>POST /dk/v1/register/finish</code></h3>
+<pre><code class="language-json">{&quot;reg_session&quot;:&quot;...&quot;,&quot;activated_secret&quot;:&quot;&lt;ActivateCredential natijasi&gt;&quot;,
+ &quot;quote&quot;:{&quot;msg_b64&quot;:&quot;...&quot;,&quot;sig_b64&quot;:&quot;...&quot;,&quot;pcr_sel&quot;:[0,2,4,7]},
+ &quot;app_sig&quot;:&quot;&lt;imzo: ob-dk-reg-v1|reg_session|nonce|ak_name|hash(ek_pub)&gt;&quot;}
+</code></pre>
+<p>Javob <code>201</code>: <code>{"device_id":"&lt;32 hex&gt;","short":"OB-ABCD-1234","trust":"desktop_tpm","status":"active","created":true,"settings":{"heartbeat":30,"min_version":"1.0.0"}}</code>. Bir xil EK ikkinchi marta: <code>200 created=false</code> (idempotent, mavjud <code>DeviceRegistration</code> kabi [K]).</p>
+<h3 id="33-hisobga-boglash">3.3. Hisobga bog'lash</h3>
+<ul>
+<li><code>POST /api/v1/desktop/pair-code</code> (sayt, OneID sessiyasi, <strong>mavjud sayt sessiyasi</strong> orqali): <code>{"initiative_id":"&lt;uuid&gt;?"}</code> -&gt; <code>{"code":"483920","expires_in":300}</code> (6 xonali, bir martalik, faqat SHA-256 saqlanadi, mavjud QR token qoidasiga o'xshash [K] <code>vote_qr_tokens</code>).</li>
+<li><code>POST /dk/v1/pair</code> (ilova): <code>{"code":"483920","sig":"&lt;imzo: ob-dk-pair-v1|device_id|code|server_nonce&gt;"}</code> -&gt; <code>200 {"paired":true}</code>. Server hisob &lt;-&gt; qurilma bog'lanishini yozadi. Xato: <code>410 pair_gone</code> (muddati o'tgan/ishlatilgan), <code>403 device_inactive</code>, <code>409 account_device_limit</code>.</li>
+</ul>
+<h2 id="4-doimiy-kanal-websocket">4. Doimiy kanal (WebSocket)</h2>
+<p><code>GET wss://gw.&lt;domen&gt;/dk/v1/channel</code> (Upgrade). Birinchi freym ilovadan <code>hello</code>, server <code>challenge</code>, ilova <code>auth</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Freym</th>
+<th>Yo'nalish</th>
+<th>Maydonlar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello</code></td>
+<td>ilova -&gt; server</td>
+<td><code>{t:"hello", device:"&lt;id&gt;", ver:"1.2.3", proto:1}</code></td>
+</tr>
+<tr>
+<td><code>challenge</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"challenge", n:"&lt;nonce 32B&gt;", ts:&lt;ms&gt;}</code></td>
+</tr>
+<tr>
+<td><code>auth</code></td>
+<td>ilova -&gt; server</td>
+<td><code>{t:"auth", sig:"ob-dk-auth-v1|&lt;device&gt;|&lt;n&gt;|&lt;ts&gt;"}</code> imzosi; server kalitni registrdan oladi, <code>status=active</code> va <code>app_version &gt;= min</code> tekshiradi</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"ready", hb:30, ttl:75, grace:10, server_ts}</code></td>
+</tr>
+<tr>
+<td><code>hb</code></td>
+<td>ilova -&gt; server</td>
+<td><code>{t:"hb", seq:N, ts}</code> har <code>hb</code> soniyada; <strong>har 10-chi heartbeat imzolangan</strong> (<code>ob-dk-hb-v1|device|seq|ts</code>), qolganlari kanalga bog'liq (kanal o'zi autentifikatsiya qilingan). Javob <code>{t:"hb_ack", seq}</code></td>
+</tr>
+<tr>
+<td><code>want_vote</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"want_vote", nonce:"N", initiative_id, title, ttl:60}</code>: ilova oynada ko'rsatadi</td>
+</tr>
+<tr>
+<td><code>vote_ack</code></td>
+<td>ilova -&gt; server</td>
+<td><code>{t:"vote_ack", nonce:"N", approve:true, sig:"ob-dk-vote-v1|&lt;N&gt;|&lt;initiative_id&gt;|&lt;device&gt;"}</code> (TPM imzo, OS qulfi/Hello tasdig'idan keyin)</td>
+</tr>
+<tr>
+<td><code>revoke</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"revoke", reason}</code>: ilova kanalni yopadi, kalitni o'chiradi (ixtiyoriy)</td>
+</tr>
+<tr>
+<td><code>update_required</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"update_required", min:"1.3.0", url}</code></td>
+</tr>
+<tr>
+<td><code>bye</code></td>
+<td>har ikki tomon</td>
+<td><code>{t:"bye", retry_after_ms}</code> (drain/deploy)</td>
+</tr>
+<tr>
+<td><code>err</code></td>
+<td>server -&gt; ilova</td>
+<td><code>{t:"err", code, message}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Server tomonida:
+- Ulanish: <code>dk:pres:&lt;device&gt;</code> = <code>&lt;gateway_id&gt;|&lt;conn_id&gt;|&lt;ts&gt;</code>, TTL = <code>presence_ttl</code>; ikkinchi ulanish bo'lsa eski ulanishga <code>bye</code> yuboriladi (bitta kanal).
+- <code>vote_ack</code>: nonce <code>SETNX dk:nonce:&lt;N&gt;</code> (bir martalik), imzo tekshiruvi, <code>dk_ack</code> yozuvi (<code>session, device, nonce, initiative_id, exp</code>) va PHP tomonga <code>vote_path</code> yaratish chaqiruvi.
+- Ulanish uzilganda: presence o'chiriladi (yoki TTL kutiladi), shu qurilma bilan bog'liq ochiq <code>vote_path</code>/<code>dk_ack</code> bekor qilinadi.</p>
+<h2 id="5-ovoz-oqimi-sayt-endpointlari-brauzer-server">5. Ovoz oqimi: sayt endpointlari (brauzer &lt;-&gt; server)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Maqsad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /{lang}/cabinet/vote/{id}/device/status</code></td>
+<td>"kompyuteringiz onlayn: ha/yo'q", reg raqami (qisqa), holat (<code>DESKTOP_OFFLINE</code>, <code>DESKTOP_NOT_PAIRED</code>, <code>DESKTOP_READY</code>); sayt har 2-5 s so'raydi (mavjud <code>/device/phone</code> kabi [K])</td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/vote/{id}/device/desktop-request</code></td>
+<td>ovoz so'rovi: server <code>want_vote</code> yuboradi, <code>{"nonce":"...","wait":60}</code> qaytaradi</td>
+</tr>
+<tr>
+<td><code>GET .../device/desktop</code></td>
+<td>holat so'rovi: <code>PENDING | APPROVED | REJECTED | EXPIRED | OFFLINE</code>; <code>APPROVED</code> bo'lsa <strong>bir martalik <code>vote_path</code></strong> beriladi (mavjud <code>vote_paths</code> [K])</td>
+</tr>
+<tr>
+<td><code>POST /{lang}/cabinet/vote/{id}</code></td>
+<td>ovoz (mavjud), <code>vote_path</code> bilan; kanal <code>desktop</code>; iste'mol paytida presence+ack tekshiruvi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Javob kodlari (yangi): <code>403 device_offline</code>, <code>403 dk_proof_missing</code>, <code>403 device_revoked</code>, <code>403 app_outdated</code>, <code>403 desktop_disabled</code> (panel rejimi <code>off</code>), <code>409 vote_path_used</code>, <code>410 nonce_gone</code>. Mavjud kodlar saqlanadi: <code>device_limit</code>, <code>device_unidentified</code>, <code>phone_*</code> [K].</p>
+<h2 id="6-brauzer-ilova-mahalliy-protokol-ixtiyoriy-qulaylik-c-varianti">6. Brauzer &lt;-&gt; ilova mahalliy protokol (ixtiyoriy qulaylik, C varianti)</h2>
+<p>Faqat <code>pair_code</code> va holatni uzatadi. <strong>Ishonchsiz kanal</strong> hisoblanadi: server hammasini o'zi tekshiradi.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Manzil</td>
+<td><code>ws://127.0.0.1:&lt;port&gt;/dk/local/v1</code> (faqat loopback; <code>::1</code> ham). Brauzerda LNA ruxsati so'raladi (Chrome 142+ [F])</td>
+</tr>
+<tr>
+<td>Portlar</td>
+<td>47831 -&gt; 47835 ketma-ket (zaxira). Sayt hammasini sinaydi (500 ms timeout), <code>hello</code> javobidagi <code>app:"ob-desktop"</code> va <code>proto</code> bo'yicha tanlaydi</td>
+</tr>
+<tr>
+<td>Handshake</td>
+<td>brauzer: <code>{"t":"hello","proto":1,"nonce":"&lt;sayt nonce&gt;"}</code>; ilova: <code>{"t":"hello","app":"ob-desktop","proto":1,"ver":"1.2.3","paired":true,"device_short":"OB-ABCD-1234","online":true}</code></td>
+</tr>
+<tr>
+<td>Origin</td>
+<td>ilova <code>Origin</code> sarlavhasini <strong>allowlist</strong> bilan tekshiradi (rasmiy domenlar). Noma'lum Origin: <code>403</code>, ulanish yopiladi</td>
+</tr>
+<tr>
+<td>Host</td>
+<td><code>Host: 127.0.0.1:&lt;port&gt;</code> yoki <code>localhost:&lt;port&gt;</code>; boshqa Host: rad (DNS rebinding)</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>ilova oynasi "ulash" bosilganda qisqa muddatli (60 s) tasodifiy <code>local_token</code> ko'rsatadi yoki <code>pair_code</code> o'zi token vazifasini o'taydi; tokensiz ulanishlar faqat <code>hello</code> ga javob oladi</td>
+</tr>
+<tr>
+<td>Xabarlar</td>
+<td><code>pair {code}</code> (sayt -&gt; ilova: kodni avtomatik uzatish), <code>status</code> (ilova -&gt; sayt), <code>focus</code> (ilovani oldinga olish). <strong>Ovoz, kalit, imzo, tasdiq o'tmaydi</strong></td>
+</tr>
+<tr>
+<td>Versiyalash</td>
+<td><code>proto</code> butun son; mos kelmasa sayt B yo'liga (kod/deep link) tushadi</td>
+</tr>
+<tr>
+<td>Deep link</td>
+<td><code>obdesk://pair?code=483920&amp;origin=https://&lt;domen&gt;</code> (Windows/macOS/Linux URL sxemasi ro'yxatdan o'tadi); ilova ochiladi va kodni serverga yuboradi</td>
+</tr>
+<tr>
+<td>Port yopilishi</td>
+<td>ilova yopilsa port yopiladi (Zoom saboqi [F] NVD CVE-2019-13450)</td>
+</tr>
+<tr>
+<td>Safari</td>
+<td><code>ws://</code> bloklanadi [F] bugs.webkit.org/show_bug.cgi?id=171934 =&gt; faqat deep link + kod yo'li</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-boshqa-endpointlar-server-yangi-royxat">7. Boshqa endpointlar (server -&gt; yangi, ro'yxat)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Yo'l</th>
+<th>Kim</th>
+<th>Maqsad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /dk/v1/time</code></td>
+<td>ilova</td>
+<td>server vaqti</td>
+</tr>
+<tr>
+<td><code>GET /dk/v1/config</code></td>
+<td>ilova</td>
+<td><code>heartbeat</code>, <code>ttl</code>, <code>min_version</code>, yangilanish URL</td>
+</tr>
+<tr>
+<td><code>POST /dk/v1/register/begin</code>, <code>.../finish</code></td>
+<td>ilova</td>
+<td>reg</td>
+</tr>
+<tr>
+<td><code>POST /dk/v1/pair</code></td>
+<td>ilova</td>
+<td>hisobga bog'lash</td>
+</tr>
+<tr>
+<td><code>WS /dk/v1/channel</code></td>
+<td>ilova</td>
+<td>doimiy kanal</td>
+</tr>
+<tr>
+<td><code>POST /dk/v1/unregister</code></td>
+<td>ilova</td>
+<td>foydalanuvchi qurilmani o'chiradi (imzo bilan)</td>
+</tr>
+<tr>
+<td><code>GET /dk/v1/update/check?v=&amp;os=&amp;arch=</code></td>
+<td>ilova</td>
+<td>yangilanish metama'lumoti (imzolangan manifest)</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/desktop/pair-code</code></td>
+<td>sayt</td>
+<td>kod yaratish</td>
+</tr>
+<tr>
+<td><code>GET/POST .../device/desktop*</code></td>
+<td>sayt</td>
+<td>5-bo'lim</td>
+</tr>
+<tr>
+<td><code>GET /control/vote/desktop</code> (panel)</td>
+<td>staff</td>
+<td>ro'yxat, bekor qilish, statistika</td>
+</tr>
+<tr>
+<td><code>POST /control/vote/desktop/{id}/revoke</code></td>
+<td>staff</td>
+<td>bekor + kanalga <code>revoke</code></td>
+</tr>
+<tr>
+<td><code>POST /control/vote/desktop/kill</code></td>
+<td>staff</td>
+<td>desktop kanalini o'chirish (kill-switch)</td>
+</tr>
+<tr>
+<td><code>GET /.well-known/ob-desktop.json</code></td>
+<td>hamma</td>
+<td>yangilanish kaliti, rasmiy hash, min versiya (ixtiyoriy)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-openapi-parchasi-qisqa-registerbegin">8. OpenAPI parchasi (qisqa, <code>register/begin</code>)</h2>
+<pre><code class="language-yaml">paths:
+  /dk/v1/register/begin:
+    post:
+      summary: Kompyuterni ro'yxatdan o'tkazishni boshlash (attestatsiya)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DkRegBegin' }
+      responses:
+        '200': { description: challenge (MakeCredential + nonce) }
+        '403': { description: tpm_untrusted | vm_detected | app_outdated | reg_rate_limited }
+        '429': { description: handshake limit; retry_after }
+components:
+  schemas:
+    DkRegBegin:
+      type: object
+      required: [schema, platform, app_version, install_nonce]
+      properties:
+        schema: { type: string, enum: [dk-reg-1] }
+        platform: { type: string, enum: [windows, macos, linux] }
+        arch: { type: string, enum: [x64, arm64] }
+        app_version: { type: string }
+        install_nonce: { type: string, pattern: '^[A-Za-z0-9._-]{16,64}$' }
+        tpm: { type: object }
+        enclave: { type: object }
+        params_hashed: { type: object, additionalProperties: { type: string } }
+        signals: { type: object }
+</code></pre>
+<h2 id="9-xato-kodlari-umumiy">9. Xato kodlari (umumiy)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kod</th>
+<th>HTTP/WS</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>device_unidentified</code></td>
+<td>403</td>
+<td>qurilma aniqlanmadi (mavjud [K])</td>
+</tr>
+<tr>
+<td><code>device_not_registered</code></td>
+<td>403</td>
+<td>reg yo'q</td>
+</tr>
+<tr>
+<td><code>device_offline</code></td>
+<td>403</td>
+<td>kanal uzilgan (presence yo'q)</td>
+</tr>
+<tr>
+<td><code>device_revoked</code> / <code>device_blocked</code> / <code>device_quarantined</code></td>
+<td>403</td>
+<td>holat</td>
+</tr>
+<tr>
+<td><code>tpm_untrusted</code></td>
+<td>403</td>
+<td>EK zanjiri tasdiqlanmadi (rejimga qarab rad yoki past trust)</td>
+</tr>
+<tr>
+<td><code>vm_detected</code></td>
+<td>403</td>
+<td>VM belgisi + siyosat rad</td>
+</tr>
+<tr>
+<td><code>app_outdated</code></td>
+<td>426</td>
+<td>min versiyadan past</td>
+</tr>
+<tr>
+<td><code>desktop_disabled</code></td>
+<td>403</td>
+<td>panelda o'chiq</td>
+</tr>
+<tr>
+<td><code>dk_proof_missing</code></td>
+<td>403</td>
+<td>ack yo'q</td>
+</tr>
+<tr>
+<td><code>nonce_gone</code></td>
+<td>410</td>
+<td>nonce ishlatilgan/muddati o'tgan</td>
+</tr>
+<tr>
+<td><code>pair_gone</code></td>
+<td>410</td>
+<td>kod muddati o'tgan</td>
+</tr>
+<tr>
+<td><code>account_device_limit</code></td>
+<td>409</td>
+<td>limit (5/mavsum yoki profilga bog'liq)</td>
+</tr>
+<tr>
+<td><code>rate_limited</code></td>
+<td>429</td>
+<td><code>retry_after</code></td>
+</tr>
+<tr>
+<td><code>device_limit</code></td>
+<td>403</td>
+<td>qurilma limiti (mavjud [K])</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-mavjud-mobil-api-bilan-farq">10. Mavjud mobil API bilan farq</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Mobil ilova [K] (<code>mobil-firebase-qurilma.md</code>, <code>mobil-telefon-ulash.md</code>)</th>
+<th>Kompyuter ilovasi [T]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qurilma isboti</td>
+<td>Play Integrity / DeviceCheck / App Check (Google/Apple serveri)</td>
+<td>TPM EK zanjiri + AK quote (server o'zi tekshiradi, tashqi xizmat yo'q)</td>
+</tr>
+<tr>
+<td>Kalit</td>
+<td>Android Keystore / Secure Enclave (P-256), biometrik</td>
+<td>TPM kalit / macOS Secure Enclave, OS qulfi/Hello</td>
+</tr>
+<tr>
+<td>Kanal</td>
+<td>stateless HTTP; ovoz so'rovlarida sarlavhalar</td>
+<td><strong>doimiy WebSocket</strong> (presence) + HTTP</td>
+</tr>
+<tr>
+<td>Ovoz</td>
+<td>ilova to'g'ridan-to'g'ri <code>POST /api/v1/vote</code></td>
+<td>brauzer <code>POST /vote</code> + <code>vote_path</code>, lekin yo'l ilova ack'isiz yaratilmaydi</td>
+</tr>
+<tr>
+<td>Hisob</td>
+<td>OneID bilan ilova ichida kirish</td>
+<td>OneID brauzerda; ilova faqat bog'lash kodi</td>
+</tr>
+<tr>
+<td>Telefon 2FA</td>
+<td>ilova o'zi telefon</td>
+<td>kompyuter ovozi ulangan telefonda tasdiqlanadi [K] (o'zgarmaydi)</td>
+</tr>
+<tr>
+<td>Barqaror ID</td>
+<td><code>ANDROID_ID</code>, Keychain UUID (qayta o'rnatishda saqlanadi)</td>
+<td>TPM EK (qayta o'rnatishda saqlanadi); macOS'da yo'q</td>
+</tr>
+<tr>
+<td>Push</td>
+<td>FCM</td>
+<td>yo'q (kanal o'zi)</td>
+</tr>
+<tr>
+<td>Limit</td>
+<td><code>DeviceGuard</code> 5/mavsum</td>
+<td>xuddi shu <code>DeviceGuard</code>, reg <code>device_id</code> bo'yicha</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Repo [K]: <code>ob-docs/api/mobil-firebase-qurilma.md</code> (sarlavhalar, kodlar), <code>ob-docs/api/mobil-telefon-ulash.md</code> (imzo formatlari <code>ob-phone-*-v1</code>), <code>ob-docs/api/mobil-deeplink.md</code> (<code>vote_qr_tokens</code>, deep link), <code>src/Modules/Vote/Device/{DeviceRegistry,DeviceRegistration,VotePaths}.php</code>, <code>ob-docs/vote/QURILMA-SIYOSATI.md</code> §2b-2c.</li>
+<li>Chrome LNA: https://developer.chrome.com/blog/local-network-access ; Safari: https://bugs.webkit.org/show_bug.cgi?id=171934 ; Zoom: https://nvd.nist.gov/vuln/detail/cve-2019-13450</li>
+<li>TPM credential activation (TPM 2.0 spetsifikatsiyasi, tpm2-tools): https://tpm2-tools.readthedocs.io/ ; WebAuthn TPM attestation: https://www.w3.org/TR/webauthn-2/#sctn-tpm-attestation ; Keylime: https://keylime.readthedocs.io/en/latest/</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>Hamma yo'l, freym nomi, xato kodi, imzo prefikslari yangi va shartli.</li>
+<li>mTLS o'rniga ilova-darajadagi imzo tavsiyasi: PoC va xavfsizlik auditi bilan tasdiqlanadi.</li>
+<li>Heartbeat imzolash chastotasi (har 10-chisi) va imzosiz heartbeat'ning xavfsizlik darajasi: kanal autentifikatsiya qilingan deb faraz qilinadi; auditorlar bilan kelishiladi.</li>
+<li><code>OB-XXXX-XXXX</code> qisqa shakli: tavsiya.</li>
+<li>TPM buyruqlar ketma-ketligi (MakeCredential/ActivateCredential/Quote) TPM 2.0 standart oqimi; Windows PCP orqali bevosita ActivateCredential mavjudligi va EK sertifikati olish yo'li PoC'da tekshiriladi.</li>
+</ol></main></body></html>

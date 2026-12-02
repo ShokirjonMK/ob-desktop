@@ -1,0 +1,477 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>02. O&#x27;zgarmas parametrlar: kompyuterda nimani o&#x27;zgartirib bo&#x27;lmaydi va qanday &quot;o&#x27;ziga xoslik&quot; olish mumkin</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="02-ozgarmas-parametrlar-kompyuterda-nimani-ozgartirib-bolmaydi-va-qanday-oziga-xoslik-olish-mumkin">02. O'zgarmas parametrlar: kompyuterda nimani o'zgartirib bo'lmaydi va qanday "o'ziga xoslik" olish mumkin</h1>
+<p>Sana: 2026-11-25. TADQIQOT. Egasi savoli: "kompyuterda umuman o'zgartirib bo'lmaydigan, hech qanday imkoni yo'q narsalar ro'yxati va har kompyuterning o'ziga xos parametrlari".</p>
+<p>Belgilar: <strong>[F]</strong> tashqi manba ochilib tekshirilgan, <strong>[F-doc]</strong> rasmiy hujjat deb tanilgan lekin bu seansda to'liq o'qilmagan, <strong>[K]</strong> repoda kodda bor, <strong>[T]</strong> taxmin/umumiy bilim (tekshirilishi kerak). Ishonchlilik 1-5: 5 = aldab bo'lmaydi, 1 = oddiy foydalanuvchi ham o'zgartiradi.</p>
+<h2 id="1-halol-xulosa-avval-javob">1. Halol xulosa (avval javob)</h2>
+<ol>
+<li><strong>"Hech qanday imkoni yo'q" darajada o'zgarmas narsa YO'Q.</strong> Fizik kompyuterga to'liq kirish huquqi bor odam (jumladan firmware flash, apparat almashtirish) har qanday identifikatorni o'zgartira yoki almashtira oladi. Savol "o'zgartirib bo'ladimi" emas, "qanchaga tushadi" va "bir martalik/ommaviy" ekanligi.</li>
+<li><strong>Eng yaqini: apparat TPM 2.0 ning Endorsement Key (EK) juftligi + ishlab chiqaruvchi imzolagan EK sertifikati zanjiri.</strong> EK private qismi TPM'dan chiqmaydi, administrator/root uni o'qiy ham, almashtira ham olmaydi [F] learn.microsoft.com/.../tpm-fundamentals. TPM tozalanganda (Clear) ham EK saqlanadi, chunki u ishlab chiqaruvchi tomonidan o'rnatilgan Endorsement Primary Seed'dan hosil bo'ladi [T]. Faqat quyidagilar uni "o'zgartiradi": (a) TPM chipini jismonan almashtirish (diskret TPM modullar), (b) firmware darajasida EPS'ni qayta yaratish (fTPM da ayrim ishlab chiqaruvchi yangilanishlari, platform huquqi kerak) [F] tpm2-tools hujjati "firmware yangilanishidan keyin EK o'zgarishi mumkin" deydi, (c) <strong>TPM emulyatori</strong> (swtpm, IBM simulyatori): bu har qanday EK yarata oladi, lekin ishlab chiqaruvchi CA imzolagan sertifikat yarata OLMAYDI [T].</li>
+<li>Demak himoya "EK o'zgarmas" emas, <strong>"yangi soxta kompyuter yaratish qimmat"</strong>. Firibgar har yangi hisob uchun yangi haqiqiy TPM'li kompyuter (yoki ishlatilgan TPM moduli) topishi kerak: bu veb-brauzer (anti-detect profil, bepul) bilan solishtirganda o'n barobar qimmat, lekin imkonsiz emas.</li>
+<li><strong>Qaysilari spoof qilinadi (oddiy foydalanuvchi ham):</strong> MachineGuid, <code>/etc/machine-id</code>, MAC, hostname, disk seriyasi (dastur darajasida), SMBIOS UUID/serial (VM sozlamasi yoki firmware flash), CPUID (VM'da). Bular <strong>yordamchi signal va drift aniqlash</strong> uchun, identifikatsiya uchun emas.</li>
+<li><strong>macOS'da TPM yo'q.</strong> Secure Enclave kaliti eksport qilinmaydi [F-doc], lekin u ilova o'chirilsa/keychain tozalansa yo'qoladi va Mac'ning ishlab chiqaruvchi sertifikat zanjiriga ulangan "EK" analogi (Apple App Attest) macOS'da hamma qurilmada ishonchli emas [F] developer.apple.com/forums/thread/682488 (ayrim Mac'larda <code>isSupported</code> doim <code>false</code>). macOS ishonchi Windows/Linux TPM'dan <strong>past</strong> bo'ladi.</li>
+<li><strong>Virtual mashina:</strong> vTPM mavjud (Azure Trusted Launch, Hyper-V, VMware, QEMU), lekin ishlab chiqaruvchi (Infineon, STM, Intel, AMD, Nuvoton...) CA'dan EK sertifikati odatda yo'q. Bulutlarning vTPM'ida sertifikat bulut CA'sidan bo'ladi: "ishlab chiqaruvchi CA ro'yxati" (allowlist) bulut CA'larini <strong>kiritmaydi</strong> va VM'lar rad etiladi [T, tekshirilishi kerak].</li>
+<li>Registerdan keyin o'zgarsa: parametr <strong>drift</strong> sifatida aniqlanadi (mavjud mexanizm [K] <code>DeviceRegistry::drift</code>); qattiq parametr o'zgarsa qurilma karantinga olinishi mumkin (panel).</li>
+</ol>
+<p><img alt="dk-02 reg" src="chizmalar/dk-02-royxatdan-otish-oqimi.png" /></p>
+<h2 id="2-jadval-windows-1011">2. Jadval: Windows 10/11</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Qanday o'qiladi</th>
+<th>O'zgartirish mumkinmi (haqiqatan)</th>
+<th>Ishonch</th>
+<th>Xavfsizlik qiymati</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TPM 2.0 EK public key</strong></td>
+<td><code>Get-TpmEndorsementKeyInfo -HashAlgorithm Sha256</code> (<code>PublicKey</code>, <code>PublicKeyHash</code>) [F] learn.microsoft.com/en-us/powershell/module/trustedplatformmodule/get-tpmendorsementkeyinfo ; past daraja: TBS API (<code>Tbsi_*</code>), CNG "Microsoft Platform Crypto Provider" (PCP) [F-doc]</td>
+<td>private chiqmaydi; admin almashtira olmaydi; TPM modulini fizik almashtirish yoki emulyator</td>
+<td><strong>5</strong> (haqiqiy TPM + zanjir bilan)</td>
+<td><strong>asosiy kalit</strong>: reg raqami shu bilan bog'lanadi</td>
+</tr>
+<tr>
+<td><strong>EK sertifikati (ishlab chiqaruvchi imzolagan)</strong></td>
+<td><code>Get-TpmEndorsementKeyInfo</code> -&gt; <code>ManufacturerCertificates</code>, <code>AdditionalCertificates</code> [F]; NV indekslari RSA 0x01C00002, ECC 0x01C0000A [F-doc] TCG EK Profile</td>
+<td>ommaviy hujjat, o'zgartirib bo'lmaydi (imzolangan). Intel fTPM'da NV bo'sh bo'lib, sertifikat Intel serveridan olinadi [F] tpm2-tools</td>
+<td><strong>5</strong>, lekin ba'zi qurilmada sertifikat YO'Q (fTPM, eski, arzon)</td>
+<td>VM/emulyatordan ajratadi (CA ro'yxati bilan)</td>
+</tr>
+<tr>
+<td><strong>AK + TPM2_Quote (attestatsiya)</strong></td>
+<td>TPM2_Create (restricted signing key) + MakeCredential/ActivateCredential: AK shu EK'li TPM'da ekanini isbotlaydi [T] TPM 2.0 spetsifikatsiyasi; Windows: NCrypt PCP key attestation [F-doc]</td>
+<td>admin yangi AK yarata oladi, lekin EK'siz credential'ni ocha olmaydi</td>
+<td><strong>5</strong></td>
+<td>"kalit haqiqatan apparatda" isboti</td>
+</tr>
+<tr>
+<td>Measured boot / PCR / Secure Boot</td>
+<td>TPM2_Quote PCR 0-7, 11; <code>Confirm-SecureBootUEFI</code>; Measured Boot log [F] MS Learn tpm-recommendations</td>
+<td>log'ni admin o'zgartira olmaydi (imzolangan quote), lekin holat faqat isbot, yagonalik emas</td>
+<td>4 (holat uchun)</td>
+<td>ilova/OS buzilganligini aniqlash</td>
+</tr>
+<tr>
+<td><strong>MachineGuid</strong></td>
+<td><code>HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid</code> [F-doc]</td>
+<td>admin: bitta registr yozuvi; imidjdan klonlanganda takrorlanadi</td>
+<td><strong>1</strong></td>
+<td>faqat yordamchi</td>
+</tr>
+<tr>
+<td><strong>SMBIOS UUID / serial</strong></td>
+<td>WMI <code>Win32_ComputerSystemProduct.UUID</code>, <code>Win32_BIOS.SerialNumber</code>, <code>GetSystemFirmwareTable('RSMB')</code> [F-doc]</td>
+<td>firmware flash, VM sozlamasi, hook; arzon qurilmalarda bo'sh yoki "To be filled" [T]</td>
+<td><strong>2</strong> (fizik 3)</td>
+<td>drift uchun yaxshi, identifikatsiya uchun zaif</td>
+</tr>
+<tr>
+<td>Anakart seriyasi, BIOS versiya</td>
+<td>WMI <code>Win32_BaseBoard</code>, <code>Win32_BIOS</code></td>
+<td>firmware flash</td>
+<td>2-3</td>
+<td>drift</td>
+</tr>
+<tr>
+<td>Disk seriya</td>
+<td><code>IOCTL_STORAGE_QUERY_PROPERTY</code>, <code>Get-PhysicalDisk</code></td>
+<td>dastur hook; diskni almashtirish (haqiqiy o'zgarish)</td>
+<td>2</td>
+<td>drift (disk almashtirilsa ham aniq)</td>
+</tr>
+<tr>
+<td>MAC manzillar</td>
+<td><code>GetAdaptersAddresses</code></td>
+<td>dastur bilan osonlik bilan o'zgaradi; VPN virtual adapterlar</td>
+<td><strong>1</strong></td>
+<td>tashlab yuboriladi</td>
+</tr>
+<tr>
+<td>CPUID (vendor, family/model/stepping, hypervisor bit)</td>
+<td><code>CPUID</code> leaf 0/1 (ECX bit 31 = hypervisor)</td>
+<td>VM'da hypervisor sozlaydi, yashirish mumkin</td>
+<td>2</td>
+<td>VM belgisi (yordamchi)</td>
+</tr>
+<tr>
+<td>GPU (nom, device id)</td>
+<td>DXGI/<code>Win32_VideoController</code></td>
+<td>VM'da virtual GPU; haqiqiy almashtirish</td>
+<td>2</td>
+<td>soft drift</td>
+</tr>
+<tr>
+<td>RAM hajmi, ekran</td>
+<td><code>GlobalMemoryStatusEx</code></td>
+<td>RAM qo'shilishi normal</td>
+<td>1-2</td>
+<td>soft</td>
+</tr>
+<tr>
+<td>OS versiyasi, build</td>
+<td><code>RtlGetVersion</code></td>
+<td>yangilanish bilan o'zgaradi</td>
+<td>1</td>
+<td>faqat statistika</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qo'shimcha (Windows): <strong>Windows 11 yangi qurilmalarda TPM 2.0 majburiy</strong>: 2016-07-28 dan yangi modellar TPM 2.0 yoqilgan holda berilishi shart [F] learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-recommendations . Windows 10 qo'llab-quvvatlash 2025-10-14 da tugagan [F] learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro : ko'p eski kompyuterlarda TPM 1.2, yo'q yoki o'chirilgan (BIOS) bo'ladi; TPM 2.0 BIOS'ning Legacy/CSM rejimida ishlamaydi, faqat UEFI [F] shu manba. O'zbekiston kompyuter parkida TPM 2.0 ulushi <strong>o'lchanmagan</strong> [T].</p>
+<h2 id="3-jadval-macos-intel-t2-va-apple-silicon">3. Jadval: macOS (Intel T2 va Apple Silicon)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Qanday o'qiladi</th>
+<th>O'zgartirish</th>
+<th>Ishonch</th>
+<th>Qiymat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Secure Enclave kaliti</strong> (P-256)</td>
+<td><code>SecKeyCreateRandomKey</code> + <code>kSecAttrTokenIDSecureEnclave</code>; eksport qilinmaydi [F-doc] developer.apple.com/documentation/security/protecting-keys-with-the-secure-enclave ; CryptoKit <code>SecureEnclave.P256</code> (faqat P-256) [F]</td>
+<td>kalit ilova/keychain o'chirilsa yo'qoladi (yangi kalit = "yangi" qurilma); jismoniy Mac'dan chiqmaydi</td>
+<td>4</td>
+<td>imzo kaliti; lekin <strong>qayta o'rnatishda saqlanmaydi</strong></td>
+</tr>
+<tr>
+<td><strong>App Attest</strong> (<code>DCAppAttestService</code>)</td>
+<td><code>generateKey</code>, <code>attestKey</code> (Apple serveri tasdig'i)</td>
+<td>hujjatda macOS 11+ ko'rsatilgan, lekin ayrim Mac'larda (masalan T2'li 2018 MBP) <code>isSupported = false</code> [F] developer.apple.com/forums/thread/682488 ; macOS 27 da faqat to'liq foydalanuvchi ilovalarida, daemon/extension'da yo'q [F] developer.apple.com/forums/thread/831492</td>
+<td>3 (ishonib bo'lmaydi)</td>
+<td>Apple tasdig'li "haqiqiy qurilma" isboti</td>
+</tr>
+<tr>
+<td><strong>IOPlatformUUID</strong></td>
+<td><code>ioreg -rd1 -c IOPlatformExpertDevice</code> yoki IOKit [T]</td>
+<td>SIP yoqilgan haqiqiy Mac'da qiyin; VM/Hackintosh'da sozlanadi [T]</td>
+<td>3</td>
+<td>drift + yordamchi id</td>
+</tr>
+<tr>
+<td><strong>IOPlatformSerialNumber</strong></td>
+<td>shu <code>ioreg</code></td>
+<td>haqiqiy Mac'da o'zgarmaydi; VM'da soxta [T]</td>
+<td>3-4</td>
+<td>yordamchi id (xesh)</td>
+</tr>
+<tr>
+<td>Hardware model (<code>hw.model</code>), CPU brendi</td>
+<td><code>sysctl</code></td>
+<td>haqiqiy o'zgarmaydi</td>
+<td>3</td>
+<td>drift</td>
+</tr>
+<tr>
+<td>Secure Boot / SIP holati</td>
+<td><code>csrutil status</code>, <code>bputil</code></td>
+<td>admin o'zgartiradi (recovery'da); o'zgarsa quote'da ko'rinmaydi (TPM yo'q)</td>
+<td>2-3</td>
+<td>holat</td>
+</tr>
+<tr>
+<td>TPM</td>
+<td><strong>yo'q</strong> [T]</td>
+<td>-</td>
+<td>-</td>
+<td>macOS'da EK analogi yo'q</td>
+</tr>
+</tbody>
+</table></div>
+<p>Apple Silicon va T2'li Intel'da Secure Enclave bor; T2'siz eski Intel Mac'larda <strong>Secure Enclave umuman yo'q</strong> [T]: u yerda faqat dasturiy Keychain kalit (ishonch 2).</p>
+<h2 id="4-jadval-linux">4. Jadval: Linux</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parametr</th>
+<th>Qanday o'qiladi</th>
+<th>O'zgartirish</th>
+<th>Ishonch</th>
+<th>Qiymat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TPM 2.0 EK</strong></td>
+<td><code>/dev/tpmrm0</code> (resource manager), <code>tpm2_createek</code>, <code>tpm2_getekcertificate</code> (tpm2-tools); kutubxona tpm2-tss; foydalanuvchi <code>tss</code> guruhida bo'lsa root'siz [F] tpm2-tools.readthedocs.io/en/latest/man/tpm2_getekcertificate.1/ ; [T]</td>
+<td>Windows bilan bir xil</td>
+<td><strong>5</strong> (zanjir bilan)</td>
+<td>asosiy</td>
+</tr>
+<tr>
+<td>EK sertifikati</td>
+<td><code>tpm2_getekcertificate</code>: NV'dan (TCG indekslari), Intel fTPM'da Intel serveridan, <code>-E a</code> AMD kodlash [F]</td>
+<td>o'zgartirib bo'lmaydi</td>
+<td>5; ko'p fTPM'da NV bo'sh</td>
+<td>VM'dan ajratish</td>
+</tr>
+<tr>
+<td><code>/sys/class/dmi/id/product_uuid</code>, <code>product_serial</code>, <code>board_serial</code></td>
+<td>root kerak (0400) [T]</td>
+<td>firmware flash, VM sozlamasi</td>
+<td>2-3</td>
+<td>drift</td>
+</tr>
+<tr>
+<td><code>/etc/machine-id</code></td>
+<td>hamma o'qiydi [T]</td>
+<td>oddiy fayl; klon imidjda takrorlanadi</td>
+<td><strong>1</strong></td>
+<td>faqat yordamchi</td>
+</tr>
+<tr>
+<td>Disk seriya</td>
+<td><code>lsblk -o SERIAL</code>, <code>udevadm info</code> [T]</td>
+<td>virtual diskda sintetik</td>
+<td>2</td>
+<td>drift</td>
+</tr>
+<tr>
+<td>CPU (<code>/proc/cpuinfo</code>, <code>hypervisor</code> bayrog'i)</td>
+<td></td>
+<td>VM'da boshqariladi</td>
+<td>2</td>
+<td>VM belgisi</td>
+</tr>
+<tr>
+<td>Secure Boot</td>
+<td><code>mokutil --sb-state</code> [T]</td>
+<td>firmware sozlamasi</td>
+<td>2-3</td>
+<td>holat</td>
+</tr>
+</tbody>
+</table></div>
+<p>Linux xilma-xilligi (muammo): konteyner, WSL, ba'zi serverlarda DMI/TPM umuman bo'lmaydi [T]; distributivga bog'liq <code>tpm2-tss</code> versiyalari va <code>tss</code> guruh ruxsatlari. Linux foydalanuvchilar ulushi kichik (taxmin &lt;2-3 %), lekin audit va shaffoflik talabi yuqori: manba kodi ochiq bo'lishi tavsiya.</p>
+<h2 id="5-vtpm-virtualizatsiya-emulyator-aylanib-otish-va-aniqlash">5. vTPM, virtualizatsiya, emulyator: aylanib o'tish va aniqlash</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hujum</th>
+<th>Qanday ishlaydi</th>
+<th>Aniqlash / qarshi chora</th>
+<th>Qoldiq xavf</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Software TPM emulyatori</strong> (swtpm, IBM TPM sim)</td>
+<td>har qanday EK/AK yaratadi, istalgan sondagi "qurilma"</td>
+<td>EK sertifikati ishlab chiqaruvchi CA zanjiri <strong>majburiy</strong>; zanjirsiz EK rad yoki past ishonch (<code>desktop_soft</code>, ovoz cheklangan)</td>
+<td>CA ro'yxati to'g'ri bo'lsa deyarli yo'q [T]</td>
+</tr>
+<tr>
+<td><strong>Hypervisor vTPM</strong> (Hyper-V, VMware, QEMU)</td>
+<td>host TPM o'rniga virtual; kalit host xotirasida</td>
+<td>EK sertifikati yo'q yoki host/bulut CA'sidan: allowlist'da yo'q =&gt; rad; <code>CPUID</code> hypervisor biti, SMBIOS ("VMware", "QEMU", "Virtual Machine") belgilar [T]</td>
+<td>hypervisor CPUID/SMBIOS'ni yashirsa belgi yo'qoladi; asosiy himoya CA allowlist</td>
+</tr>
+<tr>
+<td><strong>Bulut vTPM</strong> (Azure Trusted Launch, GCP Shielded VM)</td>
+<td>sertifikat bor (bulut CA) [F] learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch</td>
+<td>bulut CA'lar allowlist'da bo'lmaydi; bulut IP/ASN signal</td>
+<td><strong>bulut CA'ni kiritmaslik kerak</strong></td>
+</tr>
+<tr>
+<td><strong>PCI passthrough / fizik TPM'ni VM'ga ulash</strong></td>
+<td>VM haqiqiy TPM'dan foydalanadi</td>
+<td>tashqi ko'rinishda haqiqiy qurilma; HYPERVISOR belgisi + SMBIOS orqali signal</td>
+<td>bitta fizik TPM = bitta reg raqami: ko'p VM bitta TPM'ni bo'lishsa baribir 1 reg (EK bir xil) =&gt; limit 5</td>
+</tr>
+<tr>
+<td><strong>Diskret TPM modulini almashtirish</strong></td>
+<td>har modul alohida EK</td>
+<td>har biri alohida qurilma, lekin narxi bor</td>
+<td>bartaraf etilmaydi (iqtisodiy to'siq)</td>
+</tr>
+<tr>
+<td><strong>TPM-relay</strong> (haqiqiy TPM'ga tarmoq orqali ulanish, uzoq PC)</td>
+<td>attestatsiya boshqa joydan</td>
+<td>qiyin (TPM buyruqlari vaqtga sezgir), kanal IP/RTT signali</td>
+<td><strong>bartaraf etilmaydi</strong>, bahosi yuqori</td>
+</tr>
+<tr>
+<td><code>MachineGuid</code>/MAC/machine-id spoof</td>
+<td>dastur</td>
+<td>bu parametrlarga identifikatsiya tayanmaydi; faqat drift signali</td>
+<td>yo'q</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-har-kompyuterning-oziga-xos-toplami-composite-fingerprint-tavsiya">6. Har kompyuterning "o'ziga xos" to'plami (composite fingerprint): tavsiya</h2>
+<p>Prinsip (mavjud registr qoidasiga mos [K] <code>DeviceRegistry</code>): <strong>identifikatsiya KALITGA tayanadi, parametrlar qatorlariga emas.</strong> Mijoz ixtiyoriy qatorni yubora oladi, shuning uchun parametr o'zgartirib yangi shaxs yaratib bo'lmasligi kerak. Parametrlar faqat <strong>drift</strong> va <strong>xavf signali</strong> uchun.</p>
+<h3 id="61-ierarxiya">6.1. Ierarxiya</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Daraja</th>
+<th>Ichki ID</th>
+<th>Tarkib</th>
+<th>Reg raqami hosil qilish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A: <code>desktop_tpm</code></strong></td>
+<td><code>ek_hash</code></td>
+<td>TPM EK public SHA-256, EK sertifikati ishlab chiqaruvchi CA zanjiri tekshirilgan, credential activation o'tgan</td>
+<td><code>fingerprint = HMAC(pepper, "reg1|desktop|ek|" + ek_hash)</code></td>
+</tr>
+<tr>
+<td><strong>B: <code>desktop_key</code></strong></td>
+<td><code>key_hash</code></td>
+<td>TPM bor, EK sertifikati yo'q/tekshirilmadi; kalit TPM'da (non-migratable)</td>
+<td><code>HMAC(pepper, "reg1|desktop|key|" + key_hash)</code> (qayta o'rnatishda o'zgarishi mumkin, 6.3 ga qarang)</td>
+</tr>
+<tr>
+<td><strong>C: <code>desktop_soft</code></strong></td>
+<td><code>key_hash</code></td>
+<td>dasturiy kalit (TPM yo'q) yoki macOS Secure Enclave</td>
+<td>A/B ga o'xshash; <strong>ovoz kvotasi past</strong> (masalan 1-2/mavsum), qo'shimcha tasdiq (panel)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mavjud trust darajalari: <code>app_attested</code>, <code>app_key</code>, <code>web_key</code>, <code>web_weak</code> [K]. Desktop uchun ularga mos yangi qiymatlar: <code>desktop_tpm</code> (EK zanjiri tasdiqlangan), <code>desktop_key</code>, <code>desktop_soft</code>; mavjud <code>vote_device_registry.channel</code> ga <code>windows|macos|linux</code> qo'shiladi (yoki <code>desktop</code> + <code>os</code> parametri). Kvota mavjud mexanizm bilan: trust darajasi bo'yicha qo'shimcha limit ("kichigi qo'llanadi") [K] <code>DeviceRegistryLimits</code>.</p>
+<h3 id="62-muhim-konstruktiv-xulosa-reg-raqami-qayta-ornatishda-ozgarmasligi-uchun-ekga-boglanadi">6.2. Muhim konstruktiv xulosa: reg raqami qayta o'rnatishda o'zgarmasligi uchun EK'ga bog'lanadi</h3>
+<p>Agar reg raqami ilova yaratgan kalitdan hosil bo'lsa, <strong>ilovani o'chirib qayta o'rnatish yangi kalit va yangi reg beradi</strong> (limitni nolga qaytarish teshigi). Shuning uchun A darajada fingerprint ilova kalitidan emas, <strong>TPM EK'dan</strong> olinadi; ilova kalitlari (AK, imzo kaliti) EK bilan credential activation orqali bog'lanadi. macOS'da shunday kuchli tayanch yo'q: Secure Enclave kaliti qayta o'rnatishda yo'qoladi, App Attest ishonchsiz; shuning uchun macOS limitni IOPlatformUUID/serial xeshi (yordamchi klaster) va server hisobi bilan qo'shimcha ushlaydi (mavjud "taxminiy moslik" klaster mexanizmiga o'xshash [K]). Bu macOS uchun <strong>ochiq qoldiq xavf</strong>.</p>
+<h3 id="63-hard-soft-parametrlar-drift">6.3. Hard / soft parametrlar (drift)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Guruh</th>
+<th>Parametrlar</th>
+<th>Drift qoidasi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hard (o'zgarsa karantin yoki flag; panelda)</td>
+<td><code>smbios_uuid</code>, <code>board</code>, <code>cpu</code> (vendor/family/model), <code>disk0</code>, <code>ram_gb</code>, <code>os_family</code>, <code>tpm_manuf</code>, <code>tpm_fw</code></td>
+<td>o'zgarsa: drift yoziladi; <code>quarantine</code> rejimida qurilma bloklanadi va qo'lda ko'riladi [K] mexanizm</td>
+</tr>
+<tr>
+<td>Soft (faqat jurnal)</td>
+<td><code>gpu</code>, <code>os_build</code>, <code>screen</code>, <code>tz</code>, <code>lang</code>, <code>mac_hash</code></td>
+<td>o'zgarsa yozuv, blok yo'q (noutbuk monitor, sayohat, VPN)</td>
+</tr>
+<tr>
+<td>Hech qachon saqlanmaydi</td>
+<td>hostname, foydalanuvchi nomi, fayl yo'llari, IP (faqat server tomonida jurnal), xom serial/MAC/UUID</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>Eslatma: TPM firmware yangilanishidan keyin EK o'zgarishi mumkin [F] (tpm2-tools): bunday holda yangi reg bo'ladi va <strong>kontingent tiklash jarayoni</strong> (qo'llab-quvvatlash) kerak (qurilmani almashtirish: eskisini uzish + kutish, telefon qoidasiga o'xshash [M]).</p>
+<h3 id="64-royxatdan-otish-formati-json-sxema-post-dkv1registerbegin">6.4. Ro'yxatdan o'tish formati (JSON sxema, <code>POST /dk/v1/register/begin</code>)</h3>
+<pre><code class="language-json">{
+  &quot;schema&quot;: &quot;dk-reg-1&quot;,
+  &quot;platform&quot;: &quot;windows|macos|linux&quot;,
+  &quot;arch&quot;: &quot;x64|arm64&quot;,
+  &quot;app_version&quot;: &quot;1.2.3&quot;,
+  &quot;install_nonce&quot;: &quot;&lt;16-64 belgi, [A-Za-z0-9._-]&gt;&quot;,
+  &quot;tpm&quot;: {
+    &quot;present&quot;: true,
+    &quot;spec_version&quot;: &quot;2.0&quot;,
+    &quot;manufacturer&quot;: &quot;IFX&quot;,
+    &quot;fw_version_hash&quot;: &quot;&lt;12 hex&gt;&quot;,
+    &quot;ek_public_der_b64&quot;: &quot;&lt;ochiq kalit; serverga yuboriladi, saqlanmaydi: faqat HMAC&gt;&quot;,
+    &quot;ek_cert_chain_der_b64&quot;: [&quot;&lt;leaf&gt;&quot;, &quot;&lt;intermediate&gt;&quot;],
+    &quot;ak_public_b64&quot;: &quot;...&quot;,
+    &quot;ak_name&quot;: &quot;...&quot;
+  },
+  &quot;enclave&quot;: { &quot;present&quot;: false },
+  &quot;params_hashed&quot;: {
+    &quot;smbios_uuid&quot;: &quot;&lt;HMAC&gt;&quot;,
+    &quot;board&quot;: &quot;&lt;HMAC&gt;&quot;,
+    &quot;cpu&quot;: &quot;&lt;HMAC&gt;&quot;,
+    &quot;disk0&quot;: &quot;&lt;HMAC&gt;&quot;,
+    &quot;ram_gb&quot;: 16,
+    &quot;os_family&quot;: &quot;windows-11&quot;,
+    &quot;gpu&quot;: &quot;&lt;HMAC&gt;&quot;
+  },
+  &quot;signals&quot;: {
+    &quot;hypervisor_bit&quot;: false,
+    &quot;smbios_vendor_class&quot;: &quot;oem|vm|unknown&quot;,
+    &quot;secure_boot&quot;: true,
+    &quot;remote_session&quot;: false
+  }
+}
+</code></pre>
+<p>Qoidalar:
+- <strong>Mijoz tomonida xesh:</strong> <code>params_hashed</code> qiymatlari mijozda <strong>mijoz-yarim xesh</strong> (SHA-256 + ilova doimiy tuzi) bilan yuboriladi; serverda qo'shimcha <strong>pepper</strong> bilan HMAC qilib <code>param_snapshot</code> ga 12 hex belgi bo'lib saqlanadi (mavjud <code>DeviceRegistry::snapshotOf</code>, <code>rp1|name|value</code> [K]). Xom serial, MAC, UUID, hostname <strong>serverga ham yetib bormaydi, saqlanmaydi</strong>.
+- <strong>EK ochiq kaliti</strong> server tomonida faqat HMAC (<code>reg1|desktop|ek|...</code>) ko'rinishida; EK sertifikat zanjiri tekshirib bo'lingach <strong>tashlanadi</strong> yoki faqat sertifikat seriyasi + CA nomi (statistika uchun) saqlanadi. EK ochiq kaliti jismoniy qurilmani yagona aniqlaydi: bu <strong>shaxsiy ma'lumotga yaqin</strong> (7-bo'lim).
+- <code>signals</code> faqat server qaroriga va statistikaga (VM nisbati), foydalanuvchiga ko'rsatilmaydi.
+- Versiyalash: <code>schema</code> maydoni; eski sxema majburan rad etilmaydi, lekin min versiya bilan (panel) yangilanishga yo'naltiriladi.</p>
+<h2 id="7-huquqiy-va-maxfiylik-jihatlari">7. Huquqiy va maxfiylik jihatlari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Masala</th>
+<th>Holat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O'zbekiston "Shaxsiy ma'lumotlar to'g'risida"gi qonun (ZRU-547, 2019-07-02)</td>
+<td>shaxsiy ma'lumot = aniq shaxsga tegishli yoki uni aniqlash imkonini beradigan axborot (4-modda); rozilik har qanday shaklda, lekin tasdiqlanadigan bo'lishi kerak (21-modda); biometrik/genetik ma'lumot O'zbekiston hududida saqlanishi shart (27-1-modda) [F] lex.uz/docs/4831939</td>
+</tr>
+<tr>
+<td>Qurilma identifikatori shaxsiy ma'lumotmi</td>
+<td>OneID/PINFL bilan <strong>bog'langanda</strong> bevosita shaxsga tegishli bo'ladi: EK'dan HMAC + hisob havolasi = shaxsiy ma'lumot sifatida ishlov berish [T, yurist tasdig'i kerak]. Qonunda aniq "qurilma identifikatori" so'zi yo'q [T]</td>
+</tr>
+<tr>
+<td>GDPR/ePrivacy (taqqoslash)</td>
+<td>EDPB 2/2023: qurilma fingerprinting ePrivacy 5(3) doirasida, rozilik talab qiladi [F-doc] edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacy_directive_en.pdf (to'liq o'qilmagan)</td>
+</tr>
+<tr>
+<td>Tavsiya</td>
+<td>(1) o'rnatishda aniq rozilik matni (nima o'qiladi, nima uchun, qancha saqlanadi); (2) xom ma'lumot yo'q, faqat kalitli xesh; (3) saqlash O'zbekiston DM; (4) maqsad cheklangan: faqat ovoz yaxlitligi; (5) foydalanuvchi "qurilmani o'chirish" huquqi (qo'llab-quvvatlash orqali); (6) superadmin ko'rishi audit bilan (jim, ogohlantirishsiz [M] qaror)</td>
+</tr>
+<tr>
+<td>Hisob bilan bog'lanish</td>
+<td>reg raqami "ovoz siri" bilan aralashmasligi kerak: qurilma yozuvida <strong>kim qaysi tashabbusga ovoz berganini</strong> saqlamaslik (mavjud ovoz yozuvi ajratilgan [M])</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>Get-TpmEndorsementKeyInfo: https://learn.microsoft.com/en-us/powershell/module/trustedplatformmodule/get-tpmendorsementkeyinfo</li>
+<li>TPM asoslari, PCP: https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-fundamentals</li>
+<li>TPM tavsiyalari (Windows 11, measured boot): https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/tpm-recommendations</li>
+<li>tpm2_getekcertificate: https://tpm2-tools.readthedocs.io/en/latest/man/tpm2_getekcertificate.1/</li>
+<li>TCG EK Credential Profile: https://trustedcomputinggroup.org/resource/tcg-ek-credential-profile-for-tpm-family-2-0/</li>
+<li>Azure Trusted Launch: https://learn.microsoft.com/en-us/azure/virtual-machines/trusted-launch</li>
+<li>Apple: Secure Enclave kalitlari https://developer.apple.com/documentation/security/protecting-keys-with-the-secure-enclave ; App Attest forumlari https://developer.apple.com/forums/thread/682488 , https://developer.apple.com/forums/thread/831492 ; WWDC26 https://developer.apple.com/videos/play/wwdc2026/201</li>
+<li>Windows 10 hayot sikli: https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro</li>
+<li>Keylime: https://keylime.readthedocs.io/en/latest/</li>
+<li>WebAuthn TPM attestation: https://www.w3.org/TR/webauthn-2/#sctn-tpm-attestation</li>
+<li>Qonun: https://lex.uz/docs/4831939</li>
+<li>Repo [K]: <code>src/Modules/Vote/Device/DeviceRegistry.php</code>, <code>DeviceRegistration.php</code>, <code>src/Modules/Vote/DeviceRegistryLimits.php</code>, <code>ob-docs/vote/QURILMA-SIYOSATI.md</code>, <code>ob-docs/api/mobil-firebase-qurilma.md</code>.</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>TPM Clear EK'ni o'zgartirmaydi (EPS'dan hosil bo'ladi), firmware yangilanishi uni o'zgartirishi mumkin: ikkinchisi tpm2-tools hujjatidan [F], birinchisi umumiy TPM bilimi [T].</li>
+<li>VM/bulut vTPM EK sertifikati ishlab chiqaruvchi CA'dan bo'lmaydi: umumiy bilim [T]; Azure'da vTPM bor [F], uning sertifikatini kim imzolashi manbada topilmadi.</li>
+<li>macOS'da IOPlatformUUID/serial xatti-harakati, Secure Enclave'siz Intel Mac'lar, <code>ioreg</code> buyrug'i: [T], Apple hujjati bu seansda to'liq o'qilmagan.</li>
+<li>Linux DMI fayl ruxsatlari, <code>machine-id</code>, <code>tss</code> guruhi: [T].</li>
+<li>Windows MachineGuid, WMI sinflari, SMBIOS jadvali: [F-doc], bu seansda alohida sahifa ochilmagan.</li>
+<li>O'zbekiston kompyuter parkida TPM 2.0 / Windows 10 ulushi: ma'lumot yo'q.</li>
+<li>Qonuniy izoh yurist tasdig'isiz yakuniy emas.</li>
+<li>EK sertifikati qaysi ishlab chiqaruvchilarda mavjudligi (Intel PTT, AMD fTPM, Infineon, STM, Nuvoton): taxmin; PoC'da real kompyuter namunasida o'lchanishi kerak (10-20 xil model).</li>
+</ol></main></body></html>

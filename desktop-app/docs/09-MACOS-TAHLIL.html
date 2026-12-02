@@ -1,0 +1,989 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>09. macOS tahlili: Secure Enclave va App Attest TPM o&#x27;rnini bosadimi?</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="09-macos-tahlili-secure-enclave-va-app-attest-tpm-ornini-bosadimi">09. macOS tahlili: Secure Enclave va App Attest TPM o'rnini bosadimi?</h1>
+<p>Sana: 2026-11-26. Loyiha: Open Budget (new-open). Holat: <strong>TADQIQOT</strong>. Kod yozilmagan, hech narsa o'lchanmagan, commit yo'q. Bu hujjat 02 §3, 07 A.2/B.3 va 08 §3 ni <strong>aniqlashtiradi</strong>. Ularga zid kelgan joyini shu yerda ochiq aytadi (§0.2).</p>
+<p>Belgilar: <strong>[F]</strong> tashqi manba shu seansda ochib o'qilgan (havola yonida); <strong>[F-2]</strong> ikkilamchi manba (matbuot yoki forum, rasmiy emas); <strong>[K]</strong> repoda bor; <strong>[T]</strong> taxmin yoki ekspert bahosi, PoC'da tekshiriladi.</p>
+<p>Egasi qarorlari (kirish shartlari): kompyuterdan ovoz <strong>faqat ilova orqali</strong>; <strong>TPMsiz kompyuter rad etiladi</strong>; tillar: Windows = C#, macOS = Swift, Linux = Rust; hamma sozlama panelda, standarti <strong>eng qattiq</strong>.</p>
+<p>Savol: "macOS'da TPM yo'q. Secure Enclave va App Attest'ni TPM ekvivalenti deb qabul qilamizmi yoki macOS birinchi relizda umuman bo'lmaydimi?"</p>
+<hr />
+<h2 id="0-avval-javob">0. Avval javob</h2>
+<h3 id="01-qisqa-javob">0.1. Qisqa javob</h3>
+<ol>
+<li><strong>"To'liq ekvivalent" deb qabul qilib bo'lmaydi, lekin "hech narsa yo'q" ham emas.</strong> Bitta tor segmentda TPM EK'ga yaqin bog'lanish olinadi: <strong>Apple Silicon Mac + macOS 27 yoki yangisi + SIP yoqilgan + to'liq xavfsizlik rejimi</strong>. U yerda App Attest (Apple serveri imzolagan attestatsiya) bilan quyidagilar isbotlanadi: (a) kalit haqiqiy Apple qurilmasining Secure Enclave'ida, (b) bizning imzolangan, o'zgartirilmagan ilovamiz ichida yaratilgan, (c) SIP va to'liq xavfsizlik yoqilgan. Shu ilova o'qigan <code>IOPlatformSerialNumber</code> qayta o'rnatishdan keyin ham o'zgarmaydi. Uni App Attest assertion bilan imzolangan so'rovda yuborish <strong>amalda TPM EK'ga eng yaqin</strong> narsa [T, PoC shart].</li>
+<li><strong>macOS 27 dan oldin App Attest umuman yo'q edi.</strong> Apple hujjati: Mac'da <code>isSupported</code> doim <code>false</code> [F]. macOS 27 da qo'llab-quvvatlash qo'shildi [F]. macOS 27 esa <strong>faqat Apple Silicon</strong>'da ishlaydi [F-2]. Demak <strong>Intel Mac'lar (T2 bor yoki yo'qligidan qat'i nazar) App Attest'ni hech qachon olmaydi</strong>. 02 va 07 dagi "T2'li Mac" segmenti amalda TPMsiz Windows bilan bir xil holatda.</li>
+<li><strong>Tavsiya: (b) variant.</strong> "apple_se" ishonch darajasi faqat Apple Silicon + macOS 27+ uchun. Panelda alohida sozlama bo'ladi, standarti <strong>o'chiq</strong>. Chegara alohida va kichik (masalan 2 ovoz/qurilma/mavsum, Windows TPM'da 5). Intel (T2 ham) rad etiladi. Birinchi relizda macOS ilovasi <strong>tayyorlanadi va pilotda sinaladi</strong>. Uni yoqish egasining panel qaroriga qoldiriladi.</li>
+</ol>
+<h3 id="02-oldingi-hujjatlarga-tuzatishlar">0.2. Oldingi hujjatlarga tuzatishlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hujjat</th>
+<th>Oldin</th>
+<th>Endi (manba bilan)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>02 §3, 07 A.2</td>
+<td>"App Attest macOS 11+, ayrim Mac'larda <code>isSupported=false</code>"</td>
+<td>macOS 27 gacha <strong>barcha</strong> Mac'larda <code>false</code> (Apple hujjati) [F]; macOS 27+ da faqat "to'liq Mac ilovasi, foydalanuvchi kontekstida" [F]; daemon, tizim kengaytmasi va boshqa ilova bo'lmagan jarayonlarda <strong>yo'q</strong> [F]</td>
+</tr>
+<tr>
+<td>07 B.3</td>
+<td>Fon xizmati <code>LaunchAgent</code></td>
+<td>App Attest LaunchAgent/daemon'da ishlamaydi [F]. Attestatsiya <strong>menyu satri ilovasining o'zida</strong> bo'lishi kerak (<code>SMAppService.mainApp</code> login item), alohida agentda emas (§3, M8)</td>
+</tr>
+<tr>
+<td>07 B.5</td>
+<td>Test matritsasida "Intel T2"</td>
+<td>Intel T2: App Attest yo'q (macOS 26 oxirgi) =&gt; faqat <strong>rad holati testi</strong></td>
+</tr>
+<tr>
+<td>02 §3</td>
+<td>"SIP holatini admin o'zgartiradi, quote'da ko'rinmaydi"</td>
+<td>macOS 27+ App Attest kaliti <strong>SIP + to'liq xavfsizlik siyosati</strong> bilan bog'lanadi; server leaf sertifikatdagi <code>aclBlob</code> (OID 1.2.840.113635.100.8.6) qiymatini tekshiradi [F]. SIP o'chirilgan Mac attestatsiyadan o'tmaydi</td>
+</tr>
+<tr>
+<td>00 #4</td>
+<td>"macOS'da tayanch yo'q"</td>
+<td>Tayanch bor, lekin tor: Apple Silicon + macOS 27+ + App Attest + seriya (§2.4)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="1-macos-qurilma-turlari-matritsasi">1. macOS qurilma turlari matritsasi</h2>
+<h3 id="11-asosiy-jadval">1.1. Asosiy jadval</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Belgi</th>
+<th><strong>Apple Silicon (M1–M4+, A18 Pro "MacBook Neo")</strong></th>
+<th><strong>Intel + T2 (2018–2020)</strong></th>
+<th><strong>Intel, T2'siz (2017 va oldin; T1 Touch Bar MBP ham)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secure Enclave</td>
+<td><strong>Bor</strong> [F] support.apple.com/guide/security/secf020d1074</td>
+<td><strong>Bor</strong> (T2 ichida) [F] o'sha manba; T2 ro'yxati: support.apple.com/HT208862</td>
+<td><strong>Yo'q.</strong> T1 haqida manbalar bir-biriga zid: Apple ro'yxatida bor, eclecticlight "haqiqiy SE emas" deydi [F-2]. Biz uni yo'q deb hisoblaymiz</td>
+</tr>
+<tr>
+<td>CryptoKit <code>SecureEnclave.P256</code></td>
+<td>ishlaydi</td>
+<td>ishlaydi [T]</td>
+<td>yo'q (faqat dasturiy Keychain kaliti)</td>
+</tr>
+<tr>
+<td><strong>App Attest</strong> (<code>DCAppAttestService.isSupported</code>)</td>
+<td><strong>macOS 27+ da ha</strong>, faqat to'liq Mac ilovasida, foydalanuvchi kontekstida [F] developer.apple.com/forums/thread/836329 , WWDC26 201. macOS 26 va eskisida <strong>yo'q</strong> [F] Apple <code>isSupported</code> hujjati</td>
+<td><strong>Hech qachon.</strong> macOS 27 Intel'ni qo'llamaydi [F-2] macrumors.com/2026/06/03/macos-27-wont-run-on-these-macs/ ; macOS 26 da <code>isSupported=false</code> [F]</td>
+<td>Hech qachon</td>
+</tr>
+<tr>
+<td>App Attest cheklovlari</td>
+<td>kalit siyosati: <strong>SIP + Full Security</strong> majburiy (<code>aclBlob</code> tekshiruvi) [F]; daemon, tizim kengaytmasi, sandbox'li ilova sinovida <code>false</code> qaytgan (macOS 27 beta) [F-2] forum 836329; dev imzoli build'da ham production AAGUID qaytishi kuzatilgan [F-2] forum 850096</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>DeviceCheck (<code>DCDevice</code>, 2 bit)</td>
+<td>hujjatda macOS 10.15+ [F] DCDevice hujjati; Mac'da haqiqatan <code>isSupported=true</code> ekanligi <strong>tasdiqlanmagan</strong> (2021 T2'da <code>false</code>) [F-2] forum 682488 =&gt; <strong>PoC</strong> [T]</td>
+<td>2021 yilda <code>false</code> [F-2]</td>
+<td>yo'q [T]</td>
+</tr>
+<tr>
+<td><strong>Managed Device Attestation</strong> (ACME <code>device-attest-01</code>)</td>
+<td><strong>macOS 14+, faqat Apple Silicon, faqat MDM bilan</strong> [F] support.apple.com/guide/deployment/dep28afbde6a ; sertifikat zanjiri Apple Enterprise Attestation Root CA'ga boradi; seriya va UDID attestatsiya ichida (User Enrollment'da chiqarib tashlanadi) [F] support.apple.com/guide/security/sec8a37b4cb2</td>
+<td>yo'q</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td><code>IOPlatformUUID</code> / <code>IOPlatformSerialNumber</code> (IOKit <code>IOPlatformExpertDevice</code>)</td>
+<td>oddiy foydalanuvchi o'qiydi, root kerak emas [T]. Haqiqiy Mac'da SIP yoqilgan bo'lsa dastur orqali o'zgartirilmaydi [T]; o'zgartirish uchun SIP o'chirib kernel/IOKit hook kerak, App Attest esa SIP'siz ishlamaydi [F]</td>
+<td>xuddi shunday [T]; T2'da SIP o'chirsa bo'ladi, App Attest yo'q bo'lgani uchun <strong>tekshiruvchi yo'q</strong></td>
+<td><strong>soxtalashtiriladi</strong> (SIP o'chirish, kext; Hackintosh'da istalgan qiymat) [T]</td>
+</tr>
+<tr>
+<td>SIP / Secure Boot</td>
+<td>standart: SIP yoqilgan, Full Security [F] WWDC26 201. Recovery'da o'chirsa bo'ladi; o'chirilsa App Attest kaliti attestatsiyadan o'tmaydi [F]</td>
+<td>Recovery'da o'chiriladi; Secure Boot: T2 Startup Security Utility [T]</td>
+<td>SIP bor (10.11+), Secure Boot yo'q [T]</td>
+</tr>
+<tr>
+<td>Virtualizatsiya</td>
+<td>Virtualization.framework (UTM, Parallels, VirtualBuddy): mehmon <strong>faqat Apple Silicon macOS</strong>, model <code>VirtualMac2,1</code> [F-2] theapplewiki.com/wiki/VirtualMac2,1. Mehmonda <strong>SE yo'q</strong> =&gt; attestatsiya ishlamaydi [F-2] khronokernel.com/macos/2023/08/18/AS-VM-SERIAL.html. Belgilari: <code>kern.hv_vmm_present=1</code> [F-2] developer.apple.com/forums/thread/738564, <code>hw.model</code> "VirtualMac". Seriya xususiy API orqali beriladi (10 belgi) [F-2] khronokernel</td>
+<td>VMware/Parallels Intel'da macOS VM; seriya/UUID istalgancha [T]</td>
+<td>Hackintosh, VM [T]</td>
+</tr>
+<tr>
+<td>Rosetta</td>
+<td>x86_64 ilova tarjimada ishlaydi; <code>sysctl.proc_translated=1</code> [T]. macOS 27 to'liq Rosetta'li oxirgi versiya, macOS 28 dan faqat tor qism qoladi [F-2] macrumors/wccftech</td>
+<td>yo'q (native x86)</td>
+<td>yo'q</td>
+</tr>
+<tr>
+<td>Oxirgi macOS</td>
+<td>yangilanib boradi (macOS 27, 2026-09-14 chiqdi) [F-2] macrumors.com/2026/09/10/macos-27-golden-gate-release-date/</td>
+<td><strong>macOS 26 Tahoe oxirgi</strong>; xavfsizlik yangilanishlari taxminan <strong>2028 kuzigacha</strong> [F-2] engadget, eclecticlight.co/2025/07/04/whats-the-future-for-your-intel-mac/</td>
+<td>aksariyati macOS 26 ni ham olmaydi (Tahoe faqat 4 ta Intel modelini qo'llaydi) [F-2]</td>
+</tr>
+<tr>
+<td><strong>Bizning hukm</strong></td>
+<td><strong><code>apple_se</code> nomzodi</strong> (§4 b)</td>
+<td><strong>Rad</strong> (TPMsiz Windows kabi)</td>
+<td><strong>Rad</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-bu-matritsadan-kelib-chiqadigan-muhim-xulosa">1.2. Bu matritsadan kelib chiqadigan muhim xulosa</h3>
+<ul>
+<li>App Attest = macOS 27+, macOS 27 = faqat Apple Silicon. Shuning uchun <strong>"Apple Silicon + T2"</strong> degan segment amalda <strong>"faqat Apple Silicon"</strong>ga aylanadi. Intel T2'da Secure Enclave bor, lekin uni Apple serveri tasdiqlamaydi (App Attest yo'q). Ilova yaratgan SE kalitining haqiqatan SE'da ekanini server <strong>isbotlay olmaydi</strong>: soxta mijoz dasturiy kalit yuborib "SE'da" deb aytishi mumkin. Shuning uchun T2 = TPMsiz Windows bilan teng = <strong>rad</strong>.</li>
+<li>Apple Silicon'da macOS 26 yoki eskisida ishlayotgan foydalanuvchi macOS 27 ga <strong>bepul yangilashi</strong> kerak bo'ladi. Ilova "macOS 27 ga yangilang" yo'riqnomasini ko'rsatadi. Bu o'rnatish voronkasini qisqartiradi [T].</li>
+</ul>
+<hr />
+<h2 id="2-tpm-bilan-ekvivalentlik-tahlili">2. TPM bilan ekvivalentlik tahlili</h2>
+<h3 id="21-uchta-mexanizm-yonma-yon">2.1. Uchta mexanizm yonma-yon</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Xususiyat</th>
+<th><strong>TPM EK + ishlab chiqaruvchi sertifikati</strong> (Windows/Linux)</th>
+<th><strong>Secure Enclave kaliti</strong> (ilova yaratadi)</th>
+<th><strong>App Attest</strong> (macOS 27+)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kalitni kim yaratadi</td>
+<td>ishlab chiqaruvchi (EPS'dan), zavodda</td>
+<td>ilova, <code>SecKeyCreateRandomKey</code></td>
+<td>ilova <code>generateKey</code>, SE ichida</td>
+</tr>
+<tr>
+<td>Uchinchi tomon isboti</td>
+<td>ishlab chiqaruvchi CA zanjiri (Infineon, Intel, AMD...)</td>
+<td><strong>yo'q</strong> (server kalit SE'dami yoki dasturiymi, bilmaydi)</td>
+<td><strong>bor</strong>: Apple App Attest Root CA zanjiri [F] apple.com/certificateauthority/private</td>
+</tr>
+<tr>
+<td>Qurilmaga bog'liq barqaror ID</td>
+<td><strong>ha</strong> (EK public = qurilma)</td>
+<td>yo'q</td>
+<td><strong>yo'q</strong>: kalit ilova + qurilma uchun, qurilma identifikatori berilmaydi (maxfiylik) [F] WWDC26 201: "keys are per-device", ID yo'q</td>
+</tr>
+<tr>
+<td>Qayta o'rnatishdan keyin</td>
+<td><strong>o'zgarmaydi</strong> (TPM Clear ham o'zgartirmaydi [T])</td>
+<td>macOS'da ilovani o'chirish data-protection keychain yozuvini <strong>avtomatik o'chirmaydi</strong> [T]. Lekin yangi macOS foydalanuvchisi, keychain tozalash yoki OS qayta o'rnatish = yangi kalit [T]</td>
+<td><strong>yangi kalit</strong>: "App Attest keys don't survive reinstall, restore, transfer" [F] developer.apple.com/documentation/devicecheck/assessing-fraud-risk</td>
+</tr>
+<tr>
+<td>Ilova yaxlitligi isboti</td>
+<td>yo'q (TPM ilovani bilmaydi; AK/quote faqat boot holati)</td>
+<td>yo'q</td>
+<td><strong>bor</strong>: RP ID = Team ID + imzo identifikatori; <code>apple_validation_category_01</code> (6 = Developer ID) [F] validating-apps-that-connect-to-your-server</td>
+</tr>
+<tr>
+<td>OS holati isboti</td>
+<td>PCR quote (Secure Boot, measured boot)</td>
+<td>yo'q</td>
+<td><code>aclBlob</code> = SIP + Full Security [F]</td>
+</tr>
+<tr>
+<td>Ko'paytirish signali</td>
+<td>yo'q</td>
+<td>yo'q</td>
+<td><strong>risk metric</strong>: so'nggi 30 kunda shu qurilmada ilovamiz uchun attestatsiya qilingan kalitlar soni (taxminiy) [F] assessing-fraud-risk</td>
+</tr>
+<tr>
+<td>VM/emulyator</td>
+<td>vTPM'da ishlab chiqaruvchi sertifikati yo'q =&gt; rad</td>
+<td>VM'da SE yo'q [F-2]</td>
+<td>VM'da attestatsiya yo'q [F-2]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-barqaror-qurilma-identifikatorini-qanday-olamiz">2.2. Barqaror qurilma identifikatorini qanday olamiz</h3>
+<p>App Attest qurilma identifikatorini <strong>bermaydi</strong>, bu Apple'ning ataylab qilgan maxfiylik qarori. Variantlar:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Manba</th>
+<th>Qayta o'rnatishdan omon qoladimi</th>
+<th>Kim soxtalashtira oladi</th>
+<th>Baho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>IOPlatformSerialNumber</code> + <code>IOPlatformUUID</code></strong>, ilovamiz o'qiydi, so'rov App Attest assertion bilan imzolanadi</td>
+<td><strong>ha</strong> (apparatga bog'liq)</td>
+<td>Server App Attest orqali biladiki so'rovni <strong>bizning o'zgartirilmagan ilovamiz</strong> SIP/Full Security yoqilgan haqiqiy Mac'da yubordi. Hardened runtime va library validation kod in'ektsiyasini to'sadi [T]. Seriyani soxtalashtirish uchun SIP o'chirish kerak, u holda attestatsiya o'tmaydi [F]. Qolgan yo'l: macOS yadrosi zaifligi (Apple darajasidagi exploit)</td>
+<td><strong>asosiy kalit</strong> (TPM EK o'rnida), [T] PoC</td>
+</tr>
+<tr>
+<td>DeviceCheck 2 bit</td>
+<td><strong>ha</strong>: bitlar Apple serverida, qurilma bo'yicha saqlanadi; ularni qachon tozalashni dasturchi o'zi hal qiladi [F] DCDevice hujjati</td>
+<td>token Apple tomonidan tasdiqlanadi</td>
+<td><strong>yordamchi</strong> ("bu qurilma mavsumda ro'yxatdan o'tgan" belgisi), lekin <strong>Mac'da ishlashi tasdiqlanmagan</strong> [T]</td>
+</tr>
+<tr>
+<td>SE kaliti (keychain'da)</td>
+<td>qisman (yuqorida)</td>
+<td>yangi macOS foydalanuvchisi = yangi kalit</td>
+<td><strong>imzo kaliti</strong>, ID emas</td>
+</tr>
+<tr>
+<td>App Attest kaliti</td>
+<td>yo'q</td>
+<td>-</td>
+<td><strong>sessiya isboti</strong>; risk metric orqali "qayta o'rnatish soni" signali</td>
+</tr>
+<tr>
+<td>Managed Device Attestation (seriya + UDID, Apple imzosi)</td>
+<td>ha</td>
+<td>deyarli hech kim</td>
+<td><strong>TPM EK'ning haqiqiy ekvivalenti</strong>, lekin <strong>MDM ro'yxatdan o'tish</strong> talab qiladi (§3, M10) =&gt; fuqaro uchun qabul qilinmaydi</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Asosiy konstruktiv qaror (taklif):</strong> macOS uchun <code>reg</code> barmoq izi = <code>HMAC(pepper, "reg1|desktop|mac|" + sha256(IOPlatformSerialNumber || IOPlatformUUID))</code>. U faqat <strong>App Attest bilan tasdiqlangan</strong> ro'yxat so'rovidan qabul qilinadi. Qayta o'rnatishda App Attest kaliti yangilanadi, lekin seriya o'sha =&gt; <strong>reg o'sha</strong>, limit nolga qaytmaydi. Bu Windows'dagi "reg = EK" prinsipining macOS analogi (02 §6.2).</p>
+<h3 id="23-devicecheck-bitlaridan-foydalanish-agar-macda-ishlasa">2.3. DeviceCheck bitlaridan foydalanish (agar Mac'da ishlasa)</h3>
+<ul>
+<li><code>bit0</code> = "shu mavsumda bizda desktop reg bor", <code>bit1</code> = "qurilma bloklangan/karantin" [T].</li>
+<li>Server <code>query_two_bits</code> va <code>update_two_bits</code> ni ES256 JWT bilan chaqiradi (.p8 kalit) [F] developer.apple.com/documentation/devicecheck/accessing-and-modifying-per-device-data.</li>
+<li>Foyda: seriya qandaydir yo'l bilan almashtirilsa ham Apple'ning qurilma bo'yicha bitlari "bu qurilma allaqachon ishlatilgan" deydi. 2 bit juda kam, shuning uchun bu faqat <strong>ikkinchi qulf</strong>.</li>
+<li>Xavf: Mac'da <code>DCDevice.isSupported</code> haqiqatan <code>true</code> ekanligi tasdiqlanmagan [F-2]. PoC'ning birinchi haftasida tekshiriladi. Ishlamasa sozlama <code>desktop.apple.devicecheck.required=false</code> bo'lib qoladi va <code>apple_se</code> qarori seriya + App Attest'ga tayanadi.</li>
+</ul>
+<h3 id="24-kombinatsiya-tpmga-qanchalik-yaqin">2.4. Kombinatsiya TPM'ga qanchalik yaqin</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Komponent</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App Attest attestatsiyasi (Apple Root CA, <code>aclBlob</code>, validation category 6, RP ID)</td>
+<td>haqiqiy Apple Silicon, SIP va Full Security yoqilgan, bizning o'zgartirilmagan ilovamiz</td>
+</tr>
+<tr>
+<td>App Attest assertion (har so'rov: ro'yxat, inventar, <code>vote_ack</code>)</td>
+<td>so'rov shu attestatsiya qilingan kalitdan, <code>counter</code> monoton, nonce</td>
+</tr>
+<tr>
+<td>Seriya + UUID (assertion ichida, xeshlangan)</td>
+<td>barqaror reg (qayta o'rnatishdan omon qoladi)</td>
+</tr>
+<tr>
+<td>SE kaliti (CryptoKit, ixtiyoriy)</td>
+<td>kanal imzosi; App Attest kaliti faqat assertion uchun</td>
+</tr>
+<tr>
+<td>DeviceCheck bitlari (agar ishlasa)</td>
+<td>Apple serverida "ishlatilgan qurilma" qulfi</td>
+</tr>
+<tr>
+<td>Risk metric</td>
+<td>bir qurilmada ko'p kalit = qayta o'rnatish yoki firibgarlik signali</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Baho [T]:</strong> Apple Silicon + macOS 27+ da bu kombinatsiya TPM EK + AK attestatsiyasiga <strong>funksional jihatdan yaqin</strong> (qiyinlik shkalasi 02 bo'yicha 4–4,5; TPM 5). Ikkita farq bor:</p>
+<ol>
+<li><strong>Ishonch zanjiri Apple orqali o'tadi.</strong> TPM'da ishlab chiqaruvchi sertifikati qurilmani to'g'ridan-to'g'ri aniqlaydi. Bu yerda esa qurilma ID'si "ishonchli ilova o'qigan seriya". U ilova kodining yaxlitligiga va macOS'ga tayanadi, apparat imzosiga emas.</li>
+<li><strong>Apple serveriga bog'liqlik.</strong> Attestatsiya Apple serveri orqali o'tadi, risk metric ham Apple'dan keladi. Apple xizmati ishlamasa ro'yxatdan o'tish to'xtaydi. Ovoz to'xtamaydi, chunki assertion lokal tekshiriladi [T].</li>
+</ol>
+<h3 id="25-hujumlar-va-natija">2.5. Hujumlar va natija</h3>
+<p>Ustunlar: <strong>TPM</strong> = Windows/Linux <code>desktop_tpm</code>; <strong>A</strong> = Apple Silicon + macOS 27+ (<code>apple_se</code> to'plami); <strong>T2</strong> = Intel T2; <strong>Eski</strong> = Intel, T2'siz.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hujum</th>
+<th>TPM</th>
+<th>A (<code>apple_se</code>)</th>
+<th>T2</th>
+<th>Eski</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ilovani qayta o'rnatish</td>
+<td>reg o'sha (EK)</td>
+<td><strong>reg o'sha</strong> (seriya); App Attest kaliti yangi, risk metric +1 [F]</td>
+<td>soxtalashtirish oson (tekshiruvchi yo'q)</td>
+<td>oson</td>
+</tr>
+<tr>
+<td>Yangi macOS foydalanuvchisi / OS qayta o'rnatish</td>
+<td>reg o'sha</td>
+<td>reg o'sha (seriya apparatda) [T]</td>
+<td>oson</td>
+<td>oson</td>
+</tr>
+<tr>
+<td>VM (UTM, Parallels, Virtualization.framework)</td>
+<td>vTPM sertifikatsiz =&gt; rad</td>
+<td><strong>rad</strong>: VM'da SE yo'q, App Attest yo'q [F-2]; <code>kern.hv_vmm_present</code> signali</td>
+<td>VM'da istalgan seriya</td>
+<td>xuddi shunday</td>
+</tr>
+<tr>
+<td>Bir Mac'da ko'p OneID hisobi</td>
+<td>limit 5/qurilma</td>
+<td>limit N/qurilma (seriya bo'yicha)</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Seriya/UUID soxtalashtirish</td>
+<td>ahamiyatsiz (ID = EK)</td>
+<td>SIP o'chirish kerak =&gt; attestatsiya o'tmaydi [F]; o'z mijozini yozish =&gt; App Attest yo'q =&gt; rad</td>
+<td><strong>mumkin</strong> (SIP o'chiriladi, server sezmaydi)</td>
+<td>mumkin</td>
+</tr>
+<tr>
+<td>SIP o'chirish / "jailbreak"</td>
+<td>PCR quote orqali qisman ko'rinadi</td>
+<td><code>aclBlob</code> mos kelmaydi =&gt; <strong>rad</strong> [F]</td>
+<td>aniqlanmaydi</td>
+<td>aniqlanmaydi</td>
+</tr>
+<tr>
+<td>Patchlangan ilova (o'z kodimizni o'zgartirish)</td>
+<td>TPM imzosi baribir haqiqiy (bitta qurilma)</td>
+<td>imzo o'zgaradi =&gt; RP ID / validation category mos emas =&gt; rad [F]</td>
+<td>aniqlanmaydi</td>
+<td>aniqlanmaydi</td>
+</tr>
+<tr>
+<td>Bitta buzilgan Mac ko'p hisobga assertion "xizmat qiladi"</td>
+<td>1 EK = 1 reg</td>
+<td>risk metric ko'tariladi [F]; seriya bo'yicha limit</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>macOS yadro exploit'i (0-day)</td>
+<td>TPM'ga ta'sir qilmaydi</td>
+<td><strong>qoldiq xavf</strong> (seriyani soxtalashtirish mumkin bo'lib qoladi) [T]</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Haqiqiy Mac'larni ommaviy sotib olish/ijaraga olish (Mac bulut: AWS EC2 Mac, MacStadium)</td>
+<td>qoldiq</td>
+<td>qoldiq; bulut Mac IP/ASN signali, <code>kern.hv_vmm_present</code> EC2'da 0 qaytgan holat bor [F-2] forum 738564 =&gt; ASN ro'yxati kerak</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>RDP/Screen Sharing (boshqaning Mac'i)</td>
+<td>qoldiq</td>
+<td>qoldiq; telefon 2FA</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td><strong>Natija</strong></td>
+<td><strong>5</strong></td>
+<td><strong>4–4,5</strong> [T]</td>
+<td><strong>1–2 =&gt; rad</strong></td>
+<td><strong>1 =&gt; rad</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3-muammolar-va-yechimlar">3. Muammolar va yechimlar</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Muammo</th>
+<th>Tafsilot</th>
+<th>Yechim(lar)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td><strong>Apple Developer Program, vazirlik nomida</strong></td>
+<td>Developer ID va notarizatsiya uchun <strong>tashkilot hisobi</strong> kerak. Tashkilotlar odatda D-U-N-S raqami bilan tasdiqlanadi (bepul, 5 ish kunigacha). Hukumat tashkilotlari uchun Apple sahifalarida "majburiy emas / hukumatdan boshqa hammaga majburiy" degan ifodalar uchraydi [F-2] developer.apple.com/support/D-U-N-S/ , developer.apple.com/programs/enroll/. Hukumat uchun to'lovdan ozod qilish (fee waiver) bor, lekin 2018 yilda faqat AQSh uchun edi [F-2]</td>
+<td>(1) Hisobni <strong>operator tashkilot</strong> (vazirlik yoki uning IT korxonasi) nomida yuridik shaxs sifatida ochish; imzolash huquqiga ega shaxs; (2) D-U-N-S'ni oldindan olish (Dun &amp; Bradstreet O'zbekiston vakili orqali [T]); (3) $99/yil to'lash, fee waiver'ga tayanmaslik; (4) <strong>2–6 hafta</strong> zaxira [T]; (5) Team ID o'zgarmasligi muhim: App Attest RP ID shunga bog'liq, hisob almashsa barcha macOS reglari "yangi" bo'ladi</td>
+</tr>
+<tr>
+<td>M2</td>
+<td><strong>Notarizatsiya, Gatekeeper</strong></td>
+<td>macOS 15 dan Control-click orqali Gatekeeper'ni chetlab o'tish olib tashlangan, faqat Settings'da "Open Anyway" qolgan [F-2] developer.apple.com/forums/thread/768376. Notarizatsiya o'tsa ham staple qilinmagan bo'lsa ogohlantirish chiqadi [F-2]</td>
+<td>Developer ID Application + Installer sertifikatlari; hardened runtime; <code>xcrun notarytool submit --wait</code>; <code>xcrun stapler staple</code> (<code>.pkg</code>/<code>.dmg</code>); CI'da avtomatik; notarizatsiya qilinmagan build hech qachon tarqatilmaydi</td>
+</tr>
+<tr>
+<td>M3</td>
+<td><strong>Build uchun Mac kerak</strong></td>
+<td>Xcode faqat macOS'da ishlaydi; imzo va notarizatsiya ham Mac'da [T]</td>
+<td>(a) Egasining Mac'i (Apple Silicon bo'lsa yaxshi: test ham shu yerda); (b) CI: GitHub Actions macOS runner yoki self-hosted Mac mini (M-seriya) [T]; (c) imzo kaliti CI sirlarida emas, alohida Mac'dagi keychain'da yoki HSM'da (yetkazib berish zanjiri xavfi, 04 #14)</td>
+</tr>
+<tr>
+<td>M4</td>
+<td><strong>App Attest server tekshiruvi</strong></td>
+<td>Apple tekshiruv endpoint'ini bermaydi, server o'zi tekshiradi [F-2] forum 818677. Qadamlar: x5c zanjiri =&gt; App Attest Root CA; nonce (OID 1.2.840.113635.100.8.2); <strong>macOS: <code>aclBlob</code> (OID ...100.8.6) aniq qiymatga teng</strong>; kalit xeshi = keyId; RP ID xeshi; counter=0; AAGUID (<code>appattestdevelop</code> / <code>appattest</code>+7×0x00); <code>apple_validation_category_01</code> (6 = Developer ID); <code>apple_bundle_version_01</code> [F] validating-apps-that-connect-to-your-server</td>
+<td>PHP'da (monolit) yoki alohida kichik xizmatda; tayyor kutubxonalar bor (Rust <code>appattest</code>, Swift <code>AppAttest</code>) [F-2], lekin <strong>o'z test vektorlarimiz</strong> bilan; Apple namunasidagi qiymatlar bir-biriga mos kelmasligi haqida xabar bor [F-2] forum 842509; macOS'da RP ID bundle ID emas, <strong>imzo identifikatori</strong> [F]; dev va prod kalitlarini aralashtirmaslik</td>
+</tr>
+<tr>
+<td>M5</td>
+<td><strong>Receipt va risk metric</strong></td>
+<td>Receipt'ni Apple Root CA G3 bilan tekshirish, 5 daqiqalik yangilik, <code>data.appattest.apple.com/v1/attestationData</code>, JWT (APNs uslubi) [F] assessing-fraud-risk. Hujjatdagi prod URL "App Store, TestFlight, Enterprise" deydi, Developer ID aytilmagan [F] =&gt; Developer ID uchun qaysi muhit ekani <strong>PoC</strong> [T]</td>
+<td>Receipt'ni attestatsiyada saqlash; metric'ni har 24 soatda yangilash (Not Before/Expiration oynasi); bloklash uchun emas, <strong>tergov signali</strong> sifatida (Apple tavsiyasi) [F] WWDC26 201</td>
+</tr>
+<tr>
+<td>M6</td>
+<td><strong>DeviceCheck .p8 kaliti</strong></td>
+<td>ES256 JWT, Key ID + Team ID; <code>api.devicecheck.apple.com</code> (dev: <code>api.development.devicecheck.apple.com</code>) [T]</td>
+<td>Kalit faqat serverda (KMS/HSM, 04 #14); rotatsiya; App Attest receipt va DeviceCheck uchun <strong>bitta</strong> DeviceCheck yoqilgan kalit [F] assessing-fraud-risk</td>
+</tr>
+<tr>
+<td>M7</td>
+<td><strong>Tray (menyu satri)</strong></td>
+<td><code>NSStatusItem</code>; Dock'siz ilova (<code>LSUIElement=YES</code>) [T]</td>
+<td>Menyu satri ilovasi: holat, juftlash kodi, "Ovoz berasizmi?" oynasi</td>
+</tr>
+<tr>
+<td>M8</td>
+<td><strong>Login item va App Attest konteksti</strong></td>
+<td><code>SMAppService</code> macOS 13+ (<code>register()</code>) [F] developer.apple.com/documentation/servicemanagement/smappservice; App Attest <strong>LaunchAgent/daemon'da yo'q</strong> [F] forum 836329</td>
+<td><strong>Bitta ilova jarayoni</strong>: menyu satri ilovasining o'zi <code>SMAppService.mainApp</code> orqali login item bo'ladi; App Attest va ovoz tasdiqlash shu jarayonda; alohida LaunchAgent yo'q. <code>LSUIElement</code> ilova Apple ta'rifidagi "to'liq Mac ilovasi" hisoblanishi <strong>PoC'da tasdiqlanadi</strong> [T]. Sandbox'li ilovada <code>false</code> kuzatilgan [F-2] =&gt; avval sandbox'siz Developer ID build'ni sinash</td>
+</tr>
+<tr>
+<td>M9</td>
+<td><strong>Safari va <code>ws://127.0.0.1</code></strong></td>
+<td>Safari https sahifadan <code>ws://</code> localhost'ni bloklaydi [F] bugs.webkit.org/show_bug.cgi?id=171934 (03)</td>
+<td><strong>Server orqali presence</strong> (ilova &lt;-&gt; gateway kanali, 03 tavsiya C) + <strong>custom URL scheme</strong> <code>obdesk://pair?code=...</code> (05 §3.3) + 6 xonali kod. macOS'da mahalliy port <strong>umuman ochilmaydi</strong> (hujum yuzasi kichrayadi). Ixtiyoriy: Universal Links (Associated Domains) orqali <code>https://&lt;domen&gt;/app/...</code> =&gt; ilova [T]</td>
+</tr>
+<tr>
+<td>M10</td>
+<td><strong>MDM bo'lmagan qurilmalar</strong></td>
+<td>Managed Device Attestation faqat MDM bilan ishlaydi [F]; fuqaroning shaxsiy Mac'ini davlat MDM'iga ulash = masofaviy boshqaruv imkoniyati, maxfiylik va ishonch muammosi [T]</td>
+<td><strong>Ishlatmaymiz</strong> (fuqaro uchun). Faqat davlat xizmatchilari Mac'lari uchun kelajakdagi ixtiyoriy kanal [T]. Asosiy yo'l: App Attest (MDM shart emas)</td>
+</tr>
+<tr>
+<td>M11</td>
+<td><strong>Intel T2 va T2'siz Mac'lar</strong></td>
+<td>App Attest yo'q (§1.2)</td>
+<td><strong>Rad</strong> + aniq xabar: "Bu Mac kompyuterdan ovoz berish uchun mos emas. Telefon ilovasidan foydalaning." Panelda <code>desktop.macos.intel.mode = reject</code> (standart). Kelajakda o'zgartirish imkoniyati yo'q, chunki Intel macOS 27 olmaydi</td>
+</tr>
+<tr>
+<td>M12</td>
+<td><strong>macOS 27 dan eski Apple Silicon</strong></td>
+<td>App Attest yo'q</td>
+<td>Ilova o'rnatiladi, lekin "macOS 27 ga yangilang" deydi; ro'yxatdan o'tmaydi</td>
+</tr>
+<tr>
+<td>M13</td>
+<td><strong>Rosetta ostida ishga tushish</strong></td>
+<td>universal binary'da x86 qismi Rosetta'da ishlashi mumkin</td>
+<td>Faqat <strong>arm64</strong> build (Intel baribir rad); <code>sysctl.proc_translated=1</code> =&gt; rad</td>
+</tr>
+<tr>
+<td>M14</td>
+<td><strong>Apple xizmatiga bog'liqlik</strong></td>
+<td>attestatsiya va metric Apple serverida</td>
+<td>Ro'yxat vaqtida Apple ishlamasa: qayta urinish (fail-closed: reg yo'q); ovoz vaqtida assertion lokal tekshiriladi, Apple'ga murojaat yo'q [T]</td>
+</tr>
+<tr>
+<td>M15</td>
+<td><strong>Huquqiy: seriya xeshi</strong></td>
+<td>seriya + PINFL bog'lanishi = shaxsiy ma'lumot (02 §7, 07 C.5)</td>
+<td>Faqat HMAC; xom seriya serverga yetmaydi (V1); rozilik matnida "Mac seriya raqami xeshi" aniq ko'rsatiladi</td>
+</tr>
+<tr>
+<td>M16</td>
+<td><strong>Apple siyosati o'zgarishi</strong></td>
+<td>App Attest macOS'da yangi (2026); xatti-harakati, cheklovlari o'zgarishi mumkin (beta va 27.0.1 da g'alati holatlar) [F-2]</td>
+<td>Kill-switch <code>desktop.macos.enabled</code>; ilova versiyasi bo'yicha minimal; har macOS yangilanishida regressiya testi</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="4-variantlar-va-tavsiya-qaror-egasida">4. Variantlar va tavsiya (qaror egasida)</h2>
+<h3 id="41-ozbekistonda-macos-ulushi">4.1. O'zbekistonda macOS ulushi</h3>
+<p>StatCounter (desktop, O'zbekiston) oylar bo'yicha keskin farq qiladi. 2026 iyun: macOS + OS X ≈ 9,7 %; iyul ≈ 26 % (aniq og'ish); sentyabr ≈ 15 % [F-2] gs.statcounter.com/os-market-share/desktop/uzbekistan. Bu <strong>veb-trafik</strong> ulushi, kompyuterlar soni emas. Toshkent va yuqori daromadli foydalanuvchilar ko'proq ko'rinadi.</p>
+<p><strong>Taxmin [T]:</strong> fuqarolar kompyuterlari orasida Mac 5–12 %. Ulardan Apple Silicon 55–75 % (2020 dan beri sotilgan va Intel'lar eskirmoqda). macOS 27 ga yangilangani 2027 bahorigacha 50–70 %, keyin ko'proq. Amaldagi <code>apple_se</code> qamrovi <strong>kompyuterdan ovoz beruvchilarning ~3–8 %</strong> i [T].</p>
+<h3 id="42-variantlar">4.2. Variantlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Mazmuni</th>
+<th>Qamrov (macOS foydalanuvchilaridan)</th>
+<th>Xavf</th>
+<th>Ish hajmi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>(a) macOS 1-relizda yo'q</strong></td>
+<td>TPMsiz = rad qoidasi to'liq qo'llanadi; Mac egalari telefon ilovasidan ovoz beradi</td>
+<td>0 %</td>
+<td>eng past (yangi hujum yuzasi yo'q); siyosiy/UX: "Mac'dan ovoz berolmayman" shikoyatlari, ayniqsa qamrov 10–15 % bo'lsa</td>
+<td>0 (lekin keyinroq baribir kerak)</td>
+</tr>
+<tr>
+<td><strong>(b) <code>apple_se</code>: faqat Apple Silicon + macOS 27+</strong>, App Attest + seriya + (DeviceCheck)</td>
+<td>alohida ishonch darajasi, panelda alohida yoqiladi (<strong>standart o'chiq</strong>), alohida chegara (masalan 2 ovoz/qurilma/mavsum), telefon 2FA majburiy</td>
+<td>~50–70 % (Apple Silicon + 27), o'sib boradi</td>
+<td>o'rtacha-past: §2.5 dagi qoldiqlar (OS 0-day, Apple'ga bog'liqlik, yangi API'ning yetilmaganligi); kamroq kvota bilan cheklanadi</td>
+<td>Swift ilova + server App Attest: 8–12 odam-hafta (§6.5)</td>
+</tr>
+<tr>
+<td><strong>(c) to'liq teng</strong></td>
+<td><code>apple_se</code> = <code>desktop_tpm</code> (5 ovoz)</td>
+<td>(b) bilan bir xil</td>
+<td>(b) dan yuqori: Apple tomonidagi zanjir (seriya ilova orqali) TPM imzosidan zaifroq; buzilgan har Mac 5 ovoz beradi</td>
+<td>(b) bilan bir xil</td>
+</tr>
+<tr>
+<td>(d) T2/eski Intel'ni ham qo'shish (<code>desktop_soft</code>)</td>
+<td>dasturiy kalit, kvota 1</td>
+<td>+25–45 %</td>
+<td><strong>yuqori</strong>: server tekshira olmaydi; egasining "TPMsiz rad" qaroriga <strong>zid</strong></td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-tavsiya-b-bosqichma-bosqich">4.3. Tavsiya: (b), bosqichma-bosqich</h3>
+<ol>
+<li><strong>Texnik tayyorgarlik 1-relizda, yoqish 1-reliz + pilotda.</strong> Windows MVP bilan parallel ravishda macOS PoC (2–3 hafta) va ilova qilinadi. Panelda <code>desktop.macos.enabled=false</code> (standart). Pilotda 50–200 ta real Apple Silicon Mac'da yoqiladi, keyin egasi qaror qiladi.</li>
+<li><strong>Nega (a) emas:</strong> (a) xavfsiz, lekin macOS foydalanuvchisi kompyuterdan ovoz bera olmaydi. Egasi "kompyuterdan faqat ilova" deb qaror qilgan, shuning uchun Mac egasi <strong>telefonga majburan o'tadi</strong>. App Attest macOS 27 bilan endi mavjud bo'lgani uchun texnik asos bor.</li>
+<li><strong>Nega (c) emas:</strong> ishonch zanjiri TPM'dan bir pog'ona past (§2.4). Yangi API'ning birinchi yilida noma'lum xatti-harakatlar kuzatilgan (forum 836329, 850096). Kichik kvota xavfni cheklaydi. Pilot statistikasi (risk metric taqsimoti, qayta o'rnatishlar, drift) yaxshi bo'lsa, kvotani panelda oshirish mumkin.</li>
+<li><strong>Nega bu "TPMsiz rad" qoidasiga zid emas:</strong> qoida mazmunan "apparat ildizli, uchinchi tomon tasdiqlagan attestatsiyasiz rad" deb talqin qilinadi. Apple Silicon + App Attest shu talabga javob beradi (Apple CA zanjiri, SE). T2 va eski Intel javob bermaydi, shuning uchun ular rad etiladi. <strong>Egasi bu talqinni tasdiqlashi kerak</strong> (§7 savol 1).</li>
+</ol>
+<hr />
+<h2 id="5-panel-sozlamalari-macos-eng-qattiq-standartlar">5. Panel sozlamalari (macOS), eng qattiq standartlar</h2>
+<p>Hammasi Limit registri orqali (08 §6). Yumshatish = superadmin + step-up + kritik audit. <strong>Panel qo'llanmasi yangilanadi</strong> (memory qoidasi).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit (shartli nom)</th>
+<th>Standart (eng qattiq)</th>
+<th>Qiymatlar</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop.macos.enabled</code></td>
+<td><strong>false</strong></td>
+<td>true/false</td>
+<td>asosiy kill-switch</td>
+</tr>
+<tr>
+<td><code>desktop.apple_se.accepted</code></td>
+<td><strong>false</strong></td>
+<td>true/false</td>
+<td><code>apple_se</code> ishonch darajasini TPM ekvivalenti sifatida qabul qilish</td>
+</tr>
+<tr>
+<td><code>desktop.apple_se.vote_limit</code></td>
+<td><strong>2</strong></td>
+<td>0–5</td>
+<td>ovoz/qurilma/mavsum (Windows TPM: 5)</td>
+</tr>
+<tr>
+<td><code>desktop.apple_se.accounts_per_device</code></td>
+<td><strong>2</strong></td>
+<td>1–5</td>
+<td>bir Mac'ga bog'langan OneID hisoblari</td>
+</tr>
+<tr>
+<td><code>desktop.macos.min_version</code></td>
+<td><strong>27.0</strong></td>
+<td>versiya</td>
+<td>App Attest uchun pastki chegara</td>
+</tr>
+<tr>
+<td><code>desktop.macos.min_app_version</code></td>
+<td>joriy</td>
+<td>versiya</td>
+<td>majburiy yangilash</td>
+</tr>
+<tr>
+<td><code>desktop.macos.arch</code></td>
+<td><strong>arm64</strong></td>
+<td>arm64</td>
+<td>Intel (x86_64) rad</td>
+</tr>
+<tr>
+<td><code>desktop.macos.intel.mode</code></td>
+<td><strong>reject</strong></td>
+<td>reject</td>
+<td>o'zgartirib bo'lmaydi (Intel'da App Attest yo'q); ma'lumot uchun</td>
+</tr>
+<tr>
+<td><code>desktop.macos.rosetta</code></td>
+<td><strong>reject</strong></td>
+<td>reject/flag</td>
+<td><code>sysctl.proc_translated</code></td>
+</tr>
+<tr>
+<td><code>desktop.macos.vm</code></td>
+<td><strong>reject</strong></td>
+<td>reject/flag</td>
+<td><code>kern.hv_vmm_present</code>, <code>hw.model</code> VirtualMac, attestatsiya yo'qligi</td>
+</tr>
+<tr>
+<td><code>desktop.apple.app_attest.required</code></td>
+<td><strong>true</strong></td>
+<td>true</td>
+<td><code>apple_se</code> uchun majburiy (false = macOS umuman yopiq)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.app_attest.env</code></td>
+<td><strong>production</strong></td>
+<td>production/development</td>
+<td>development faqat staging'da</td>
+</tr>
+<tr>
+<td><code>desktop.apple.app_attest.validation_categories</code></td>
+<td><strong>[6]</strong></td>
+<td>ro'yxat</td>
+<td>6 = Developer ID; 3 (dev) faqat staging</td>
+</tr>
+<tr>
+<td><code>desktop.apple.app_attest.acl_blob_strict</code></td>
+<td><strong>true</strong></td>
+<td>true</td>
+<td>SIP + Full Security majburiy</td>
+</tr>
+<tr>
+<td><code>desktop.apple.risk_metric.flag_threshold</code></td>
+<td><strong>3</strong></td>
+<td>1–20</td>
+<td>30 kunda kalitlar soni &gt;= N =&gt; flag</td>
+</tr>
+<tr>
+<td><code>desktop.apple.risk_metric.quarantine_threshold</code></td>
+<td><strong>6</strong></td>
+<td>2–50</td>
+<td>&gt;= N =&gt; karantin (bloklash emas, ko'rib chiqish)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.risk_metric.refresh_hours</code></td>
+<td><strong>24</strong></td>
+<td>1–720</td>
+<td>receipt yangilash</td>
+</tr>
+<tr>
+<td><code>desktop.apple.devicecheck.enabled</code></td>
+<td><strong>true</strong> (agar PoC ishlasa)</td>
+<td>true/false</td>
+<td>2 bit qulf</td>
+</tr>
+<tr>
+<td><code>desktop.apple.devicecheck.required</code></td>
+<td><strong>false</strong> (PoC'gacha)</td>
+<td>true/false</td>
+<td>ishlamasa reg rad etilmasin</td>
+</tr>
+<tr>
+<td><code>desktop.macos.serial_binding</code></td>
+<td><strong>required</strong></td>
+<td>required</td>
+<td>reg = seriya+UUID HMAC</td>
+</tr>
+<tr>
+<td><code>desktop.macos.hard_drift</code></td>
+<td><strong>serial, uuid, hw.model, chip</strong> =&gt; karantin</td>
+<td>ro'yxat</td>
+<td>Apple Silicon'da RAM/SSD lehimlangan: o'zgarishi = shubha</td>
+</tr>
+<tr>
+<td><code>desktop.macos.reinstall_limit</code></td>
+<td><strong>3/mavsum</strong></td>
+<td>N</td>
+<td>bir seriyada yangi App Attest kaliti soni; ortig'i =&gt; karantin</td>
+</tr>
+<tr>
+<td><code>desktop.macos.phone_2fa</code></td>
+<td><strong>majburiy</strong></td>
+<td>ha</td>
+<td>08 §6 bilan bir xil</td>
+</tr>
+<tr>
+<td><code>desktop.macos.cloud_asn_reject</code></td>
+<td><strong>true</strong></td>
+<td>true/false</td>
+<td>Mac bulut provayderlari (EC2 Mac, MacStadium va h.k.) ASN ro'yxati</td>
+</tr>
+<tr>
+<td><code>desktop.macos.local_port</code></td>
+<td><strong>off</strong></td>
+<td>off</td>
+<td>macOS'da mahalliy port yo'q, faqat deep link + kod</td>
+</tr>
+<tr>
+<td><code>desktop.macos.remote_session</code></td>
+<td><strong>flag</strong></td>
+<td>flag/reject</td>
+<td>Screen Sharing/ARD belgisi</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="6-macos-ilovasi-texnik-rejasi-swift">6. macOS ilovasi texnik rejasi (Swift)</h2>
+<h3 id="61-modullar">6.1. Modullar</h3>
+<pre><code>ob-desktop-mac/                       (Swift 6, Xcode 27, faqat arm64, macOS 27+)
+  App/            SwiftUI + NSStatusItem menyu satri ilovasi (LSUIElement), SMAppService.mainApp login item
+  Attest/         DCAppAttestService: generateKey, attestKey, generateAssertion; keyId Keychain'da
+  DeviceCheck/    DCDevice.generateToken (PoC natijasiga ko'ra)
+  Enclave/        CryptoKit SecureEnclave.P256 kanal kaliti (ixtiyoriy, App Attest'dan alohida)
+  Inventory/      IOKit (IOPlatformExpertDevice: serial, UUID), sysctl (hw.model, machdep, kern.hv_vmm_present,
+                  sysctl.proc_translated), system_profiler JSON (SPHardware, SPNVMe, SPDisplays), getifaddrs
+  Posture/        SIP/arch/VM/Rosetta/remote-session signallari (faqat signal; asosiy isbot = aclBlob)
+  Channel/        URLSessionWebSocketTask -&gt; gw.&lt;domen&gt; (TLS pinning), heartbeat, presence (05)
+  Protocol/       dk-reg-1 / dk-inv-1 (05, 07 C.3) + &quot;attest&quot; bloki; umumiy test vektorlari
+  DeepLink/       obdesk:// URL sxemasi (Info.plist CFBundleURLTypes), ixtiyoriy Associated Domains
+  Update/         imzolangan manifest (/dk/v1/update/check), yangi .pkg ni yuklab o'rnatish
+  UI/             juftlash kodi, &quot;Ovoz berasizmi?&quot; (+ LocalAuthentication: Touch ID / parol), diagnostika
+</code></pre>
+<p><code>dk-reg-1</code> ga macOS bloki (taklif): <code>"apple": {"attestation_b64", "key_id_b64", "assertion_b64", "devicecheck_token_b64"?, "serial_hash", "uuid_hash", "hw_model", "os": "27.1"}</code>. Inventar va <code>vote_ack</code> App Attest <strong>assertion</strong> bilan imzolanadi (<code>clientData</code> = kanonik JSON + server nonce).</p>
+<h3 id="62-kerakli-apple-apilari">6.2. Kerakli Apple API'lari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Soha</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Attestatsiya</td>
+<td><code>DeviceCheck.DCAppAttestService</code> (<code>isSupported</code>, <code>generateKey</code>, <code>attestKey(_:clientDataHash:)</code>, <code>generateAssertion</code>) [F]; entitlement <code>com.apple.developer.devicecheck.appattest-environment</code> [F]</td>
+</tr>
+<tr>
+<td>Qurilma bitlari</td>
+<td><code>DCDevice.current.generateToken</code> [F]</td>
+</tr>
+<tr>
+<td>Kalitlar</td>
+<td><code>CryptoKit.SecureEnclave.P256.Signing</code>, <code>Security</code> (<code>SecItemAdd</code>, data-protection keychain, access group) [T]</td>
+</tr>
+<tr>
+<td>Inventar</td>
+<td><code>IOKit</code> (<code>IOServiceGetMatchingService</code>, <code>IORegistryEntryCreateCFProperty</code>), <code>sysctlbyname</code>, <code>Process</code> + <code>system_profiler -json</code> [T]</td>
+</tr>
+<tr>
+<td>Tizim</td>
+<td><code>ServiceManagement.SMAppService.mainApp.register()</code> [F]; <code>AppKit.NSStatusItem</code> [T]; <code>LocalAuthentication.LAContext</code> [T]</td>
+</tr>
+<tr>
+<td>Tarmoq</td>
+<td><code>URLSessionWebSocketTask</code>, <code>Network.NWPathMonitor</code> [T]</td>
+</tr>
+<tr>
+<td>Imzo/tarqatish</td>
+<td><code>codesign --options runtime</code>, <code>productbuild --sign "Developer ID Installer"</code>, <code>xcrun notarytool</code>, <code>xcrun stapler</code> [T]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="63-imzo-va-notarizatsiya-quvuri">6.3. Imzo va notarizatsiya quvuri</h3>
+<ol>
+<li>Apple Developer (tashkilot) =&gt; Team ID; App ID (explicit) + App Attest capability; Developer ID Application va Developer ID Installer sertifikatlari; DeviceCheck kaliti (.p8) faqat serverga.</li>
+<li>CI (self-hosted Apple Silicon Mac mini yoki egasining Mac'i): <code>xcodebuild archive</code> (arm64, Release, hardened runtime, entitlement'lar) =&gt; <code>codesign --verify --strict</code> =&gt; <code>.pkg</code> (<code>productbuild</code>) =&gt; <code>notarytool submit --wait</code> =&gt; <code>stapler staple</code> =&gt; <code>spctl -a -vv -t install</code> tekshiruvi =&gt; SHA-256 =&gt; imzolangan yangilash manifesti.</li>
+<li>Imzo kalitlari: CI sirlarida emas; alohida himoyalangan Mac keychain'ida, chiqarish ikki kishilik tasdiq bilan (04 #14).</li>
+<li>Server: App Attest tekshiruvchisi (§3 M4) + receipt/metric jobi + DeviceCheck mijozi; conformance test (har ilova build'i staging'da attestatsiyadan o'tishi shart).</li>
+</ol>
+<h3 id="64-test-matritsasi">6.4. Test matritsasi</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qurilma / holat</th>
+<th>Kutilgan natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1 (2020), M2, M3, M4 (MacBook Air/Pro, iMac, mini), MacBook Neo (A18 Pro) — macOS 27.x</td>
+<td><code>apple_se</code> reg, ovoz</td>
+</tr>
+<tr>
+<td>Apple Silicon, macOS 26</td>
+<td>"yangilang", reg yo'q</td>
+</tr>
+<tr>
+<td>Apple Silicon, SIP o'chiq yoki Reduced Security</td>
+<td>attestatsiya <code>aclBlob</code> bo'yicha <strong>rad</strong></td>
+</tr>
+<tr>
+<td>Intel T2 (MBP 2019, iMac 2020), macOS 26</td>
+<td><strong>rad</strong> (<code>isSupported=false</code>)</td>
+</tr>
+<tr>
+<td>Intel T2'siz</td>
+<td><strong>rad</strong></td>
+</tr>
+<tr>
+<td>UTM / Parallels / VirtualBuddy (Virtualization.framework) macOS 27 mehmon</td>
+<td><strong>rad</strong> (SE yo'q)</td>
+</tr>
+<tr>
+<td>Rosetta ostida x86 build (agar kimdir qursa)</td>
+<td><strong>rad</strong></td>
+</tr>
+<tr>
+<td>Qayta o'rnatish ×3, yangi macOS foydalanuvchisi, OS'ni toza o'rnatish</td>
+<td>reg o'sha; risk metric o'sadi; <code>reinstall_limit</code> ishlaydi</td>
+</tr>
+<tr>
+<td>Bir Mac, 3 OneID hisob</td>
+<td>2 tasi bog'lanadi, 3-si rad</td>
+</tr>
+<tr>
+<td>Development imzoli build prod serverga</td>
+<td>validation category 3 =&gt; rad</td>
+</tr>
+<tr>
+<td>Patchlangan (qayta imzolangan) ilova</td>
+<td>RP ID/category mos emas =&gt; rad</td>
+</tr>
+<tr>
+<td>Tarmoq uzilishi, presence TTL, Safari/Chrome/Firefox deep link</td>
+<td>03/05 mezonlari</td>
+</tr>
+<tr>
+<td>FileVault yoqiq/o'chiq, standart foydalanuvchi (admin emas), MDM ostidagi korporativ Mac</td>
+<td>ishlaydi; MDM siyosati login item'ni bloklasa — diagnostika</td>
+</tr>
+<tr>
+<td>DeviceCheck <code>isSupported</code> (PoC)</td>
+<td>natija yoziladi; <code>required</code> qarori shunga qarab</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="65-mac-kerakligi-va-muddat-bahosi-t">6.5. Mac kerakligi va muddat bahosi [T]</h3>
+<ul>
+<li><strong>Apparat:</strong> kamida 2 ta Apple Silicon Mac (build/CI + test). Egasining Mac'i boshlash uchun yetarli (agar Apple Silicon va macOS 27 bo'lsa). Test parki: M1 + M3/M4 + 1 ta Intel T2 (rad testi uchun) + VM.</li>
+<li><strong>Mutaxassis:</strong> 1 Swift dasturchi (macOS tizim API tajribasi bilan) + 0,3 backend (App Attest server tekshiruvi PHP'da) + QA.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>Davomiylik</th>
+<th>Natija</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0: Apple Developer hisob (tashkilot, D-U-N-S)</td>
+<td>2–6 hafta (parallel)</td>
+<td>Team ID, sertifikatlar</td>
+</tr>
+<tr>
+<td>P1: PoC (App Attest macOS 27 Developer ID build'da, <code>LSUIElement</code> + login item'da <code>isSupported</code>, DeviceCheck Mac'da, seriya o'qish, VM/SIP rad)</td>
+<td>2–3 hafta</td>
+<td>go/no-go hisoboti</td>
+</tr>
+<tr>
+<td>P2: Ilova (modullar 6.1)</td>
+<td>5–7 hafta</td>
+<td>beta</td>
+</tr>
+<tr>
+<td>P3: Server (attest tekshiruvchi, receipt/metric, DeviceCheck, panel sozlamalari)</td>
+<td>2–3 hafta (P2 bilan parallel)</td>
+<td>conformance test</td>
+</tr>
+<tr>
+<td>P4: Imzo/notarizatsiya CI, yangilash</td>
+<td>1 hafta</td>
+<td>reliz quvuri</td>
+</tr>
+<tr>
+<td>P5: Test matritsasi + ichki pentest</td>
+<td>2 hafta</td>
+<td></td>
+</tr>
+<tr>
+<td>P6: Pilot (50–200 Mac)</td>
+<td>3–4 hafta</td>
+<td>metric taqsimoti, kvota qarori</td>
+</tr>
+<tr>
+<td><strong>Jami</strong></td>
+<td><strong>~12–16 hafta kalendar</strong>, <strong>8–12 odam-hafta</strong> dasturlash (01 §: 5/8/12 bilan mos)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="7-xulosa">7. Xulosa</h2>
+<h3 id="71-eng-muhim-5-topilma">7.1. Eng muhim 5 topilma</h3>
+<ol>
+<li><strong>App Attest macOS'da faqat macOS 27 dan boshlab ishlaydi</strong> (2026-09-14 chiqqan) [F]. Undan oldin Apple hujjati bo'yicha barcha Mac'larda <code>false</code> edi. macOS 27 faqat Apple Silicon'da ishlaydi [F-2], shuning uchun <strong>Intel T2 Mac'lar hech qachon App Attest olmaydi</strong> va TPMsiz Windows bilan teng =&gt; rad.</li>
+<li><strong>macOS'da App Attest kaliti SIP + Full Security siyosatiga bog'langan.</strong> Server <code>aclBlob</code> OID'ni aniq qiymat bilan tekshiradi [F]. SIP'ni o'chirgan yoki xavfsizlikni pasaytirgan Mac attestatsiyadan o'tmaydi. Bu TPM PCR quote'ning qisman analogi.</li>
+<li><strong>App Attest qurilma ID'sini bermaydi, kaliti qayta o'rnatishda yangilanadi</strong> [F]. Yechim: reg = <strong>App Attest bilan tasdiqlangan ilova o'qigan <code>IOPlatformSerialNumber</code>/UUID xeshi</strong>. U qayta o'rnatishdan omon qoladi va SIP o'chmaguncha soxtalashtirilmaydi [T, PoC]. Risk metric (30 kunda kalitlar soni) qayta o'rnatishni sanaydi [F].</li>
+<li><strong>TPM EK'ning haqiqiy ekvivalenti (Managed Device Attestation: Apple imzolagan seriya/UDID) faqat MDM bilan ishlaydi</strong> [F] va fuqaro qurilmasi uchun yaroqsiz. <strong>DeviceCheck 2 bit</strong> reinstalldan omon qoladi [F], lekin Mac'da ishlashi tasdiqlanmagan [F-2] =&gt; PoC.</li>
+<li><strong>App Attest faqat to'liq ilova jarayonida ishlaydi</strong>, LaunchAgent/daemon'da emas [F]. Arxitektura: bitta menyu satri ilovasi + <code>SMAppService.mainApp</code>. Mahalliy port yo'q (Safari), faqat server presence + <code>obdesk://</code> + kod.</li>
+</ol>
+<h3 id="72-tavsiya">7.2. Tavsiya</h3>
+<p><strong>(b) varianti:</strong> <code>apple_se</code> = Apple Silicon + macOS 27+ + App Attest (<code>aclBlob</code>, Developer ID kategoriyasi) + seriya bilan bog'langan reg + (DeviceCheck, agar ishlasa). Panelda <strong>standart o'chiq</strong>, kvota 2/qurilma/mavsum, telefon 2FA majburiy. Intel (T2 ham) va VM rad. Ilova Windows MVP bilan parallel tayyorlanadi, pilotdan keyin egasi yoqadi. (c) to'liq teng qilish tavsiya etilmaydi. (a) xavfsiz, lekin Mac egalarini (taxminan 10–15 % veb-trafik) telefonga majbur qiladi.</p>
+<h3 id="73-egasi-uchun-savollar">7.3. Egasi uchun savollar</h3>
+<ol>
+<li>"TPMsiz rad" qoidasini "apparat ildizli, uchinchi tomon tasdiqlagan attestatsiyasiz rad" deb talqin qilamizmi? Shunda Apple Silicon + App Attest qabul qilinadi.</li>
+<li>Variant: (a), (b) yoki (c)? (b) bo'lsa <code>apple_se</code> kvotasi: 1, 2 yoki 3?</li>
+<li>Apple Developer hisobi qaysi yuridik shaxs nomida ochiladi (vazirlik yoki IT korxona)? D-U-N-S kim tomonidan olinadi? Team ID keyin o'zgarmasligi kerak.</li>
+<li>Egasining Mac'i: modeli (Apple Silicon?) va macOS versiyasi? CI uchun alohida Mac mini sotib olinadimi?</li>
+<li>Rozilik matniga "Mac seriya raqami xeshi va Apple attestatsiya xizmati" qo'shiladimi (Apple serveriga so'rov ketadi)?</li>
+<li>macOS 27 dan eski Apple Silicon foydalanuvchilariga "yangilang" xabari yetarlimi yoki ularga ham telefon yo'nalishi ko'rsatiladimi?</li>
+</ol>
+<hr />
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>App Attest <code>isSupported</code> (Mac'da <code>false</code> izohi, macOS 11+ mavjudligi): https://developer.apple.com/documentation/devicecheck/dcappattestservice/issupported</li>
+<li>App Attest server tekshiruvi (macOS <code>aclBlob</code>, validation category, RP ID = imzo identifikatori): https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server</li>
+<li>Risk metric, receipt, reinstall'da yangi kalit: https://developer.apple.com/documentation/devicecheck/assessing-fraud-risk</li>
+<li>WWDC26 201 "Secure your apps with App Attest" (macOS 27+, SIP + Full Security, fraud metric): https://developer.apple.com/videos/play/wwdc2026/201/</li>
+<li>macOS 27 da faqat to'liq ilova / foydalanuvchi konteksti (Apple muhandisi): https://developer.apple.com/forums/thread/836329 ; https://developer.apple.com/forums/thread/831492</li>
+<li>Mac'da App Attest/DeviceCheck tarixi (T2'da <code>false</code>, 2026 holati): https://developer.apple.com/forums/thread/682488</li>
+<li>macOS dev build'da production AAGUID: https://developer.apple.com/forums/thread/850096</li>
+<li>Apple namunasidagi nomuvofiqlik: https://developer.apple.com/forums/thread/842509 ; server o'zi tekshiradi: https://developer.apple.com/forums/thread/818677</li>
+<li>DCDevice (macOS 10.15+, 2 bit, reset): https://developer.apple.com/documentation/devicecheck/dcdevice ; https://developer.apple.com/documentation/devicecheck/accessing-and-modifying-per-device-data ; M1'da DeviceCheck: https://developer.apple.com/forums/thread/668255 , https://developer.apple.com/forums/thread/682847</li>
+<li>Managed Device Attestation (macOS 14+, Apple Silicon, MDM, seriya/UDID, Enterprise Attestation Root CA): https://support.apple.com/guide/deployment/dep28afbde6a ; https://support.apple.com/guide/security/sec8a37b4cb2</li>
+<li>Secure Enclave bor Mac'lar: https://support.apple.com/guide/security/secf020d1074 ; T2 ro'yxati: https://support.apple.com/HT208862 ; T1 bahsi: https://eclecticlight.co/2025/08/30/a-brief-history-of-the-secure-enclave/</li>
+<li>macOS 27 chiqishi va mosligi: https://www.macrumors.com/2026/09/10/macos-27-golden-gate-release-date/ ; https://www.macrumors.com/2026/06/03/macos-27-wont-run-on-these-macs/ ; https://appleinsider.com/articles/26/06/08/macos-27-compatibility-list-focuses-entirely-on-apple-silicon</li>
+<li>Intel uchun oxirgi macOS 26, xavfsizlik ~2028, Rosetta: https://eclecticlight.co/2025/07/04/whats-the-future-for-your-intel-mac/ ; https://www.engadget.com/computing/macos-tahoe-is-the-end-of-the-line-for-intel-macs-113036626.html ; https://wccftech.com/macos-tahoe-26-will-be-the-final-intel-compatible-update-as-apple-phases-out-rosetta-2-with-macos-28-ending-support-for-x86-apps/</li>
+<li>VM: SE yo'qligi va seriya: https://khronokernel.com/macos/2023/08/18/AS-VM-SERIAL.html ; VM identifikatori: https://eclecticlight.co/2022/08/24/virtualisation-on-apple-silicon-macs-11-machine-identities/ ; <code>kern.hv_vmm_present</code>: https://developer.apple.com/forums/thread/738564 ; <code>VirtualMac2,1</code>: https://theapplewiki.com/wiki/VirtualMac2,1 ; VM'da Apple ID: https://developer.apple.com/forums/thread/707682</li>
+<li>SMAppService: https://developer.apple.com/documentation/servicemanagement/smappservice</li>
+<li>Gatekeeper macOS 15: https://developer.apple.com/forums/thread/768376 ; https://mjtsai.com/blog/2024/07/05/sequoia-removes-gatekeeper-contextual-menu-override</li>
+<li>Apple Developer, D-U-N-S, fee waiver: https://developer.apple.com/support/D-U-N-S/ ; https://developer.apple.com/programs/enroll/ ; https://developer.apple.com/support/fee-waiver ; https://developer.apple.com/support/compare-memberships</li>
+<li>Safari <code>ws://</code> localhost: https://bugs.webkit.org/show_bug.cgi?id=171934</li>
+<li>O'zbekiston OS ulushi: https://gs.statcounter.com/os-market-share/desktop/uzbekistan</li>
+<li>Repo [K]: <code>desktop-app/docs/00..08</code>, <code>src/Modules/Vote/Device/DeviceRegistry.php</code>, <code>VotePaths.php</code>, <code>DeviceRegistryLimits.php</code>.</li>
+</ul>
+<h2 id="taxminlar">Taxminlar</h2>
+<ol>
+<li>Ilova o'qigan seriya/UUID'ni SIP + Full Security + hardened runtime sharoitida soxtalashtirib bo'lmasligi va bu App Attest bilan birga TPM'ga yaqin ekanligi ekspert bahosi [T]. Bu hujjatning <strong>asosiy farazi</strong>, PoC va tashqi pentest bilan tekshiriladi.</li>
+<li><code>LSUIElement</code> menyu satri ilovasi + <code>SMAppService.mainApp</code> App Attest uchun "to'liq Mac ilovasi" hisoblanishi [T]. Sandbox'li ilovada <code>false</code> kuzatilgani [F-2] faqat beta davridagi bitta xabar.</li>
+<li>DeviceCheck (<code>DCDevice</code>) Mac'da ishlashi tasdiqlanmagan [T]. 2 bitning reinstalldan omon qolishi Apple server saqlashidan kelib chiqadi [F], lekin Mac uchun alohida tasdiq yo'q.</li>
+<li>Developer ID ilovalari App Attest production muhitida ishlashi: validation category 6 mavjud [F], receipt URL hujjatida Developer ID nomi yo'q [T].</li>
+<li>macOS'da ilova o'chirilganda data-protection keychain yozuvi qolishi [T].</li>
+<li>O'zbekistonda Mac ulushi, Apple Silicon ulushi, macOS 27 ga yangilanish sur'ati: taxmin; StatCounter oylar bo'yicha bir-biriga zid [F-2].</li>
+<li>Muddat va odam-hafta bahosi [T]; 01 dagi 5/8/12 hafta bilan mos.</li>
+<li>D-U-N-S hukumat tashkiloti uchun majburiyligi Apple sahifalarida turlicha ifodalangan [F-2]; Apple bilan aniqlashtiriladi.</li>
+<li>Apple siyosati (App Attest macOS'da 2026 da yangi) o'zgarishi mumkin; hujjat 2026-11-26 holatiga ko'ra.</li>
+<li>Hech narsa o'lchanmagan, hech bir kod ishga tushirilmagan.</li>
+</ol></main></body></html>

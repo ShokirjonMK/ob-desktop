@@ -1,0 +1,523 @@
+{
+  "spec": "ob-desktop-protocol",
+  "version": 1,
+  "file": "errors.json",
+  "about": "Error catalogue: one source for HTTP status, WebSocket close code, retryability and the app's action. Body: {\"error\":{\"code\",\"message\",\"retry_after\"?,\"details\"?}}.",
+  "generator": "spec/tools/gen_vectors.mjs",
+  "envelope_example": {
+    "error": {
+      "code": "clock_skew",
+      "message": "Clock skew too large",
+      "retry_after": 1,
+      "details": {
+        "server_time": 1795651200000
+      }
+    }
+  },
+  "codes": [
+    {
+      "code": "bad_request",
+      "http": 400,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "So'rov tuzilishi buzuq (JSON emas, sarlavha yetishmaydi)"
+    },
+    {
+      "code": "bad_schema",
+      "http": 422,
+      "ws_close": 4400,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "JSON Schema (spec/schemas) tekshiruvidan o'tmadi; details.path beriladi"
+    },
+    {
+      "code": "bad_canonical",
+      "http": 422,
+      "ws_close": 4400,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "OB-CJ1 qoidasi buzilgan (float, -0, bo'sh obyekt, takror kalit, taqiqlangan belgi)"
+    },
+    {
+      "code": "proto_unsupported",
+      "http": 400,
+      "ws_close": 4400,
+      "retry": false,
+      "app_action": "update",
+      "uz": "X-DK-Proto / hello.proto server qo'llamaydi"
+    },
+    {
+      "code": "app_outdated",
+      "http": 426,
+      "ws_close": 4026,
+      "retry": false,
+      "app_action": "update",
+      "uz": "Ilova versiyasi desktop.app.min_version dan past: majburiy yangilash"
+    },
+    {
+      "code": "app_version_blocked",
+      "http": 426,
+      "ws_close": 4027,
+      "retry": false,
+      "app_action": "update",
+      "uz": "Ilova versiyasi panel ro'yxatida bloklangan (zaif versiya): majburiy yangilash, ovoz yo'q"
+    },
+    {
+      "code": "desktop_disabled",
+      "http": 503,
+      "ws_close": 4050,
+      "retry": true,
+      "app_action": "wait",
+      "uz": "Kill-switch yoqilgan (desktop.kill_switch): hech qanday desktop amali yo'q"
+    },
+    {
+      "code": "clock_skew",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": true,
+      "app_action": "resync_time",
+      "uz": "ts server vaqtidan desktop.clock.skew_s dan ko'p farq qiladi; javobda server_time"
+    },
+    {
+      "code": "bad_signature",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "Imzo kalitga mos emas (DSK/AK/Ed25519)"
+    },
+    {
+      "code": "nonce_replayed",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": false,
+      "app_action": "retry_new_nonce",
+      "uz": "Nonce allaqachon ishlatilgan"
+    },
+    {
+      "code": "nonce_unknown",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": true,
+      "app_action": "retry_new_nonce",
+      "uz": "Server bermagan yoki muddati o'tgan challenge/nonce"
+    },
+    {
+      "code": "device_unknown",
+      "http": 401,
+      "ws_close": 4404,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "device_id registrda yo'q"
+    },
+    {
+      "code": "device_revoked",
+      "http": 403,
+      "ws_close": 4003,
+      "retry": false,
+      "app_action": "show_revoked",
+      "uz": "Qurilma bekor qilingan (registry status revoked)"
+    },
+    {
+      "code": "device_blocked",
+      "http": 403,
+      "ws_close": 4003,
+      "retry": false,
+      "app_action": "show_blocked",
+      "uz": "Qurilma bloklangan (registry status blocked)"
+    },
+    {
+      "code": "device_quarantined",
+      "http": 403,
+      "ws_close": 4030,
+      "retry": false,
+      "app_action": "show_quarantine",
+      "uz": "Qurilma karantinda (hard drift, klon gumoni, qo'lda)"
+    },
+    {
+      "code": "device_offline",
+      "http": 403,
+      "ws_close": null,
+      "retry": true,
+      "app_action": "reconnect",
+      "uz": "Presence yo'q: ovoz/so'rov rad (fail-closed)"
+    },
+    {
+      "code": "tpm_required",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_tpm_help",
+      "uz": "TPM 2.0 yo'q yoki o'chiq (desktop.tpm.required)"
+    },
+    {
+      "code": "attestation_kind_unsupported",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "attestation.kind qabul qilinmaydi (masalan apple_se, panel: reject)"
+    },
+    {
+      "code": "tpm_untrusted",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "EK sertifikati zanjiri desktop.ek.roots ga yetmadi / ishlab chiqaruvchi ruxsat ro'yxatida emas / bekor qilingan"
+    },
+    {
+      "code": "ek_cert_missing",
+      "http": 403,
+      "ws_close": null,
+      "retry": true,
+      "app_action": "retry_later",
+      "uz": "EK sertifikati topilmadi (NV yo'q, ishlab chiqaruvchi URL javob bermadi)"
+    },
+    {
+      "code": "ek_invalid",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "EK shabloni (L-1) yoki atributlari mos emas, sertifikat kaliti EK bilan mos emas"
+    },
+    {
+      "code": "ak_invalid",
+      "http": 422,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "AK atributlari/algoritmi talabga mos emas"
+    },
+    {
+      "code": "dsk_invalid",
+      "http": 422,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "DSK atributlari yoki Certify isboti noto'g'ri"
+    },
+    {
+      "code": "credential_mismatch",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "ActivateCredential natijasi (secret) mos emas"
+    },
+    {
+      "code": "quote_invalid",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "Quote imzosi/nonce/PCR tanlovi/digest noto'g'ri; details.reason"
+    },
+    {
+      "code": "quote_replay",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "TPM soati (resetCount, restartCount, clock) orqaga ketdi"
+    },
+    {
+      "code": "vm_detected",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "Virtual mashina/bulut/emulyator (desktop.vm.policy = reject)"
+    },
+    {
+      "code": "os_unsupported",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "OS/build desktop.os.allowed ro'yxatida emas"
+    },
+    {
+      "code": "inventory_invalid",
+      "http": 422,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "dk-inv-1 sxemasi/allowlist buzilgan yoki X-sinf maydon bor"
+    },
+    {
+      "code": "inventory_fp_mismatch",
+      "http": 422,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "Mijoz yuborgan fp server hisoblagani bilan mos emas"
+    },
+    {
+      "code": "device_clone_suspect",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_quarantine",
+      "uz": "Boshqa EK bilan bir xil fp_hard: ikkala qurilma karantin"
+    },
+    {
+      "code": "reg_session_gone",
+      "http": 410,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "restart_registration",
+      "uz": "reg_session topilmadi/muddati o'tdi/ishlatilgan"
+    },
+    {
+      "code": "download_token_gone",
+      "http": 410,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "restart_download",
+      "uz": "Yuklash tokeni muddati o'tgan yoki ishlatilgan"
+    },
+    {
+      "code": "not_linked",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "relink",
+      "uz": "Kompyuter bu sessiyaga ulanmagan (sayt avtomatik qayta ulaydi)"
+    },
+    {
+      "code": "link_gone",
+      "http": 410,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "relink",
+      "uz": "Ulash challenge'i yo'q/muddati o'tgan/ishlatilgan yoki manzil mos emas"
+    },
+    {
+      "code": "offer_gone",
+      "http": 410,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "none",
+      "uz": "Ovoz taklifi (vote offer) yo'q/muddati o'tgan/bekor"
+    },
+    {
+      "code": "offer_used",
+      "http": 409,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "none",
+      "uz": "Taklif allaqachon ishlatilgan (idempotent: oldingi natija qaytariladi)"
+    },
+    {
+      "code": "offer_mismatch",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "none",
+      "uz": "Intent maydonlari taklifga mos emas (device, initiative, season, n)"
+    },
+    {
+      "code": "vote_not_allowed",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_state",
+      "uz": "Fuqaro holati ovozga yo'l qo'ymaydi (VoteGate::stateRefusal); details.state"
+    },
+    {
+      "code": "device_limit",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_limit",
+      "uz": "Qurilma mavsum limiti (DeviceGuard: 5)"
+    },
+    {
+      "code": "rate_limited",
+      "http": 429,
+      "ws_close": 4029,
+      "retry": true,
+      "app_action": "backoff",
+      "uz": "Tezlik limiti; Retry-After / retry_after"
+    },
+    {
+      "code": "registry_unavailable",
+      "http": 503,
+      "ws_close": 1013,
+      "retry": true,
+      "app_action": "backoff",
+      "uz": "Registr/Redis javob bermadi: fail-closed"
+    },
+    {
+      "code": "internal_error",
+      "http": 500,
+      "ws_close": 1011,
+      "retry": true,
+      "app_action": "backoff",
+      "uz": "Kutilmagan xato (ichki tafsilot javobda yo'q)"
+    },
+    {
+      "code": "tamper_blocked",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_tamper",
+      "uz": "Buzish/avtomatlashtirish signali sababli ovoz vaqtincha bloklangan (TAMPER.md); details.signals, details.until"
+    },
+    {
+      "code": "aead_failed",
+      "http": null,
+      "ws_close": 4421,
+      "retry": true,
+      "app_action": "reconnect",
+      "uz": "v2: shifrlangan freym teg/sanagich (q)/epoch tekshiruvidan o'tmadi; yangi ulanish (yangi handshake)"
+    },
+    {
+      "code": "rekey_required",
+      "http": null,
+      "ws_close": 4422,
+      "retry": true,
+      "app_action": "reconnect",
+      "uz": "v2: epoch limiti (2^20 freym) yoki sessiya umri tugadi, ilova rekey'ga javob bermadi; yangi ulanish"
+    },
+    {
+      "code": "entry_required",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "none",
+      "uz": "Ovoz sahifasi (VoteEntry) shu sessiyada ochilmagan; sayt ovoz sahifasini qayta ochadi (v1 va v2)"
+    },
+    {
+      "code": "session_unbound",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "reconnect",
+      "uz": "v2: offer boshqa WS ulanishiga tegishli yoki intent th/hc joriy sessiyaga mos emas"
+    },
+    {
+      "code": "update_unavailable",
+      "http": 404,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "none",
+      "uz": "Yangilanish yo'q yoki tarqatish (rollout) bu qurilmani hali qamramaydi"
+    },
+    {
+      "code": "update_token_gone",
+      "http": 410,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "retry_check",
+      "uz": "Yangilanish faylining bir martalik tokeni ishlatilgan yoki muddati o'tgan; update/check qayta"
+    },
+    {
+      "code": "registration_paused",
+      "http": 503,
+      "ws_close": null,
+      "retry": true,
+      "app_action": "wait",
+      "uz": "Ro'yxatdan o'tish panelda vaqtincha to'xtatilgan (faqat register/*; mavjud qurilmalar ishlaydi); Retry-After bo'yicha uzoq kutish"
+    },
+    {
+      "code": "apple_unsupported_hw",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "Apple Silicon emas (Intel/T2) yoki Rosetta: bu Mac mos emas"
+    },
+    {
+      "code": "apple_vm",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "macOS virtual mashinasi"
+    },
+    {
+      "code": "apple_sip_off",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_unsupported",
+      "uz": "SIP o'chiq yoki xavfsizlik rejimi to'liq emas"
+    },
+    {
+      "code": "apple_os_too_old",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "update_os",
+      "uz": "macOS versiyasi past (27.0 dan)"
+    },
+    {
+      "code": "apple_attest_invalid",
+      "http": 403,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "restart_registration",
+      "uz": "App Attest attestatsiyasi rad etildi"
+    },
+    {
+      "code": "apple_assertion_invalid",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "App Attest assertion rad etildi"
+    },
+    {
+      "code": "apple_assertion_replay",
+      "http": 401,
+      "ws_close": 4401,
+      "retry": false,
+      "app_action": "reregister",
+      "uz": "App Attest hisoblagichi o'smadi (takror)"
+    },
+    {
+      "code": "device_account_limit",
+      "http": 409,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "show_limit",
+      "uz": "Bu kompyuterdan mavsumda ovoz bera oladigan hisoblar soni to'ldi (link/finish, link_claim_ack, desktop/start)"
+    },
+    {
+      "code": "diag_bad_envelope",
+      "http": 400,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "Diagnostika konverti yaroqsiz (diag; v/kid/epk/nonce/ct, AES-GCM tag, AAD)"
+    },
+    {
+      "code": "diag_kid_unknown",
+      "http": 409,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "retry_later",
+      "uz": "Diagnostika kaliti (diag_kid) serverda noma'lum: configni yangilab, keyin yuboring"
+    },
+    {
+      "code": "diag_unconfigured",
+      "http": 503,
+      "ws_close": null,
+      "retry": true,
+      "app_action": "retry_later",
+      "uz": "Serverda diagnostika kaliti sozlanmagan (diag_pubkey yo'q); keyinroq"
+    },
+    {
+      "code": "payload_too_large",
+      "http": 413,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "Diagnostika hajmi chegaradan katta (256 KiB gacha)"
+    }
+  ]
+}

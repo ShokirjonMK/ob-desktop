@@ -1,0 +1,7 @@
+# Open Budget companion (audit L-02, 2026-11-28): NO `uaccess` (the active seat user, guests included, must not get raw TPM
+# access: TPM2_Clear / HierarchyChangeAuth / NV fill / DA lockout through an empty owner auth could break LUKS/systemd-cryptenroll).
+# Only the kernel resource manager /dev/tpmrm0 is used, owned root:tss mode 0660 (same as the distro tpm-udev / tpm2-tss rule).
+# The raw device /dev/tpm0 is NOT touched (stays as the distro sets it). The desktop user is NOT added to group `tss`:
+# /usr/bin/ob-companion is installed setgid `tss` (root:tss 2755, set by postinst), so only the companion process gets the
+# group; children it starts drop it, and the process is non-dumpable (same-user processes cannot ptrace it).
+SUBSYSTEM=="tpmrm", KERNEL=="tpmrm[0-9]*", GROUP="tss", MODE="0660"

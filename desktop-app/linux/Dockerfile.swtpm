@@ -1,0 +1,10 @@
+# Software TPM (swtpm) sidecar for integration tests. NOT a real TPM: its EK certificate is signed by swtpm's own local CA,
+# which is not on any manufacturer allowlist, so a correct server must reject it (tpm_untrusted).
+FROM debian:12
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends swtpm swtpm-tools tpm2-tools libtss2-tcti-swtpm0 ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+COPY scripts/swtpm-entry.sh /usr/local/bin/swtpm-entry.sh
+RUN chmod +x /usr/local/bin/swtpm-entry.sh
+EXPOSE 2321 2322
+ENTRYPOINT ["/usr/local/bin/swtpm-entry.sh"]

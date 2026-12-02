@@ -1,0 +1,61 @@
+# macOS ilova (ObOvoz) — o'zgarishlar tarixi
+
+Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows ilovasining `desktop-app/windows/CHANGELOG.md` shakli bilan bir xil.
+Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. Hozircha hech bir versiya haqiqiy Mac'da qurilmagan va sinalmagan (Mac qatlami faqat `swiftc -parse`); hujjatlarda allowlist/kanal holati qayd etilmagan.
+Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
+
+### 1.1.8 — 2026-12-01 (commit 3c498498)
+- **Tasdiq oynasida hisob oxiri:** `obvote://` havolasi kelganda ilova avval serverdan "qaysi hisob?" deb so'raydi (`link_preview`); menyu avval "tekshirilmoqda..." deydi, so'ng "Bu kompyuterni hisob …1234 ga ulaysizmi?" + Tasdiqlash / Rad etish (5 tilda).
+- Server 2 soniyada javob bermasa (eski server) yoki ko'rsatkich bermasa — avvalgidek ko'rsatkichsiz tasdiq. Havola yo'q/ishlatilgan/eskirgan bo'lsa so'rov yopiladi (DK-LINK-2). Tasdiq muddati `min(60 s, server muddati)`.
+- Hisob oxiri hech qayerga yozilmaydi (jurnal, diagnostika, mahalliy port, hisoblagich, disk) va tasdiq/rad/muddat/almashtirishdan keyin xotiradan o'chadi.
+- Holat: Linux testlari ✅ (223 swift + 18 python), Mac'da ❌ (menyu matni va tugmalar haqiqiy menyuda ko'rilmagan).
+
+### 1.1.7 — 2026-12-01 (bf748d81)
+- **Menyuda tasdiq (egasi qarori):** `obvote://` havolasi kelganda ilova darhol ulamaydi; menyuda "Ulash so'rovi — Tasdiqlash / Rad etish", 60 soniyada bosilmasa yo'qoladi. Oyna yo'q, belgida `!`.
+- **Xavfsizlik tekshiruvi:** virtual mashinadan ovoz yo'q belgilari to'g'ri yuboriladi; mahalliy port Origin ro'yxati faqat serverdan imzolangan sozlamadan; yangi base manzilini sinash jonli sessiyada ham qayta uriniladi.
+- Release yig'ish tekshiruvi (`check-release.py`): notarizatsiyani chetlab o'tish yo'q, prodda http yo'q.
+- Holat: Linux testlari ✅ (206), Mac'da ❌.
+
+### 1.1.6 — 2026-12-01 (ad2f5883)
+- **`obvote://` havolasi tunnel manzilida ham ishlaydi:** `b` belgisi ilovaning barcha ishonchli manzillariga qarshi tekshiriladi (avval faqat joriy manzilga — havola jim tashlanardi).
+- Rad etilgan havola endi jim emas: menyuda "(DK-LINK-1)" (manzil mos emas) yoki "(DK-LINK-2)" (yaroqsiz/eskirgan).
+- Holat: Linux testlari ✅ (184), Mac'da ❌.
+
+### 1.1.5 — 2026-11-30 (7eb294bd)
+- Sinov (dev) sozlamasiga haqiqiy zaxira manzillar va ularning pinlari qo'shildi; yig'ish skripti sozlamani tekshiradi (Windows bilan bir xilligi).
+- Spec yangi vektorlariga moslandi.
+- Holat: Linux testlari ✅, Mac'da ❌.
+
+### 1.1.4 — 2026-11-30 (7eb58524)
+- **Zaxira manzillar halqasi spec bo'yicha:** server manzili ishlamasa 2 xatodan keyin keyingisiga o'tadi (ko'pi bilan 4 ta zaxira), Cloudflare 520..530 xatolari tarmoq xatosi hisoblanadi.
+- Holat: Linux testlari ✅, Mac'da ❌.
+
+### 1.1.3 — 2026-11-30 (b26e6572)
+- **"O'lik qulf" tuzatildi (E-BASE-5):** manzil almashtirilgandan keyin bootstrap'ga yetib bo'lmasa ilova bir joyda qotib qolmaydi, zaxira manzillarga o'tadi.
+- Menyuda "Serverga ulanib bo'lmadi (DK-NET-x)" va keyingi urinish vaqti (5 til).
+- Holat: Linux testlari ✅, Mac'da ❌.
+
+### 1.1.2 — 2026-11-30 (6abd8bdd)
+- **Ovoz cheklangani sababi menyuda (DK-VOTE-1)**, 5 tilda: nima yopish kerakligi va qachongacha (signal nomi ko'rsatilmaydi).
+- Signal matnlari tozalanadi, diagnostika gzip tekshiruvi, tayyorlik jadvali.
+- Holat: Linux testlari ✅, Mac'da ❌.
+
+### 1.1.1 — 2026-11-30 (f0477b99)
+- **Diagnostika yuborish serverga mos:** shifrlangan konvert server sinov vektori bilan bayt-ma-bayt mos; haqiqiy serverning 202 javobida yuborish xato ko'rinmaydi (tuzatildi); 409/429/503/413 javoblari to'g'ri ishlanadi.
+- Holat: Linux testlari ✅ (150), Mac'da ❌.
+
+### 1.1.0 — 2026-11-30 (d2a4fd8e)
+- Menyu satrida ulanish bosqichlari ("Qurilma tekshiruvi / Ro'yxatdan o'tish / Ulanish") va "juda ko'p urinish — N daqiqadan keyin" matni; oyna yo'q.
+- Himoya: xotiradagi himoyalangan jurnal, ilova fayli o'zgargan yoki nosozlik tuzatuvchi ulangan bo'lsa belgi (release); shifrlangan "Diagnostikani yuborish".
+- Uyqu/tarmoq hodisalari, kam CPU; notarizatsiya majburiy yig'ish skripti; o'chirish (uninstall) skripti.
+- Holat: Linux testlari ✅ (146), Mac'da ❌.
+
+### 1.0.1 — 2026-11-30 (98173d6c)
+- **Audit tuzatmalari (11 band):** pin to'plami birlashmasi, serverning 4xx javobida "Qayta ulash" uzmaydi, Retry-After chegarasi, ovoz yuborishni qayta urinish, "bekor qilingan" holatni qayta tekshirish, ortiqcha brauzer jarayonlari olib tashlandi, listener qayta ishga tushishi.
+- Shu oraliqda (versiya o'zgarmagan, e5444765): Windows 1.0.4-1.0.15 bilan tenglik — mahalliy port chaqiruvchisini tekshirish, ro'yxatdan o'tish rad etilsa 5 daqiqa kutish, menyuda versiya/til/"Ilova haqida", masofaviy sessiya.
+- Holat: Linux testlari ✅ (89), Mac'da ❌.
+
+### 1.0.0 — 2026-11-27 (b77e338c)
+- Birinchi macOS ilovasi: Apple Silicon + App Attest + Secure Enclave kaliti, menyu satri, `obvote://` (Safari) va mahalliy port (Chrome/Firefox/Edge), ovoz taklifi va imzo.
+- Keyingi kunlarda (11-28, versiya o'zgarmagan): App Attest imzolari bitta navbatda (e6c96fae), DK-MAC-1/2 va `device_account_limit` sabab kodlari (ef0ee433, c681dbcb), senior audit tuzatmalari (1c5a1e62).
+- Holat: Linux testlari ✅ (32 -> 68), Mac'da ❌.

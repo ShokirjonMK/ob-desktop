@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/vote-intent.json",
+  "title": "POST <intent_url> (= /api/desktop/v1/vote/intent/{token}): the app's signed vote intent",
+  "$defs": {
+    "intent_doc": {
+      "description": "Signed by the DSK: sig = RS256 over M(\"ob.dk.vote.v1\", doc without sig). Every field must equal the offer (offer_id, device_id, initiative_id, season_id, n).",
+      "type": "object", "additionalProperties": false,
+      "required": ["typ", "offer_id", "device_id", "initiative_id", "season_id", "n", "ts", "approve", "fp_all", "app_version", "sig"],
+      "properties": {
+        "typ": { "const": "dk-vote-intent-1" },
+        "offer_id": { "$ref": "common.json#/$defs/nonce16" },
+        "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "initiative_id": { "$ref": "common.json#/$defs/uuid" },
+        "season_id": { "$ref": "common.json#/$defs/uuid" },
+        "n": { "$ref": "common.json#/$defs/nonce32" },
+        "ts": { "$ref": "common.json#/$defs/ts_ms" },
+        "approve": { "description": "false = the person declined in the app window (offer is closed, no vote)", "type": "boolean" },
+        "fp_all": { "description": "fingerprint of the inventory the app holds right now", "$ref": "common.json#/$defs/hex64" },
+        "app_version": { "$ref": "common.json#/$defs/semver" },
+        "tamper": { "description": "optional (TAMPER.md 2), inside the signature; injected_input is reported here", "$ref": "common.json#/$defs/tamper" },
+        "sig": { "$ref": "common.json#/$defs/sig_rs256" }
+      }
+    },
+    "request": {
+      "type": "object", "additionalProperties": false, "required": ["intent", "quote"],
+      "properties": {
+        "intent": { "$ref": "#/$defs/intent_doc" },
+        "quote": { "description": "AK quote, qualifyingData = SHA-256(M(\"ob.dk.vote.v1\", intent without sig))", "$ref": "common.json#/$defs/quote" }
+      }
+    },
+    "response": {
+      "type": "object", "additionalProperties": false, "required": ["status", "next"],
+      "properties": {
+        "status": { "enum": ["accepted", "declined"] },
+        "next": { "enum": ["site_confirm", "none"] },
+        "expires_in": { "type": "integer", "minimum": 0, "maximum": 600 }
+      }
+    }
+  }
+}

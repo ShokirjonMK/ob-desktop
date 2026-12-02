@@ -1,0 +1,9 @@
+[Unit]
+Description=Open Budget: a new signed site list arrived
+
+[Path]
+PathChanged=/run/ob-companion/config-in
+Unit=ob-companion-policy.service
+
+[Install]
+WantedBy=multi-user.target

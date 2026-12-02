@@ -1,0 +1,558 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INVENTORY: dk-inv-1, normalizatsiya, fingerprint, drift (protokol v1)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="inventory-dk-inv-1-normalizatsiya-fingerprint-drift-protokol-v1">INVENTORY: dk-inv-1, normalizatsiya, fingerprint, drift (protokol v1)</h1>
+<p>Sana: 2026-11-26. Holat: <strong>v1 qoralama, normativ</strong>. Sxema: <code>schemas/inventory.json</code>. Vektorlar: <code>test-vectors/normalization.json</code>, <code>fingerprint.json</code>, <code>drift.json</code>. Bajariladigan ta'rif: <code>tools/gen_vectors.mjs</code> (<code>toWire</code>, <code>COMPONENTS</code>, <code>fingerprint</code>, <code>classifyDrift</code>), mustaqil tekshiruvchi <code>tools/check_vectors.py</code>.</p>
+<h2 id="1-tamoyil">1. Tamoyil</h2>
+<ol>
+<li><strong>Identifikatsiya = TPM EK</strong> (CRYPTO.md §7). Inventar <strong>hech qachon</strong> identifikatsiya emas: u mijozda yig'iladi va soxtalashtirilishi mumkin (07 A.4, F.6). Inventarning vazifasi: <strong>drift</strong> (o'zgarish) va <strong>signal</strong> (VM, masofaviy sessiya), hamda <strong>klon</strong> gumonini topish.</li>
+<li>Inventar har doim TPM bilan bog'lanadi: ro'yxatda quote'ning qualifyingData'si inventar xeshini o'z ichiga oladi (CRYPTO.md §6.5); keyingi hisobotlar DSK bilan imzolangan so'rovda.</li>
+<li>Server <strong>allowlist</strong> qiladi: sxemada yo'q maydon = rad (<code>inventory_invalid</code>). X-sinf ma'lumot uchun maydon umuman yo'q.</li>
+<li>Server mijoz hisoblagan fingerprint'ni <strong>qayta hisoblaydi</strong>; farq = <code>inventory_fp_mismatch</code> (implementatsiya xatosi yoki soxta mijoz).</li>
+</ol>
+<h2 id="2-maydon-sinflari-07-c1">2. Maydon sinflari (07 C.1)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sinf</th>
+<th>Qoida</th>
+<th>Simda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>R</strong> (xom)</td>
+<td>model darajasidagi, shaxsni yolg'iz aniqlamaydigan qiymat</td>
+<td>display-normallashtirilgan satr (§4.2), son, bool, enum</td>
+</tr>
+<tr>
+<td><strong>H</strong> (xesh)</td>
+<td>seriya, UUID, MAC, mashina ID</td>
+<td><code>&lt;nom&gt;_h</code> = mijoz xeshi <code>H(path, type, raw)</code> (§4.4) yoki <code>null</code>. Serverda yana HMAC (§4.5)</td>
+</tr>
+<tr>
+<td><strong>E</strong> (shifrlangan)</td>
+<td>V2 varianti (xom seriyani shifrlab saqlash)</td>
+<td><strong>v1 da yo'q</strong> (<code>desktop.inventory.raw_serials = off</code>); maydon nomlari v2 uchun band</td>
+</tr>
+<tr>
+<td><strong>X</strong> (hech qachon)</td>
+<td>hostname, foydalanuvchi nomi, fayl yo'llari, Wi-Fi SSID, shlyuz, DNS, dasturlar ro'yxati, brauzer tarixi, ekran tasviri</td>
+<td>maydoni yo'q; kelsa rad</td>
+</tr>
+<tr>
+<td><strong>IP</strong></td>
+<td>ichki IP: R (xom, qisqa saqlanadi); chiqish (public) IP'ni <strong>ilova yubormaydi</strong>, server o'zi ko'radi</td>
+<td><code>network.lan[]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>V1 tanlangan (07 G.1 tavsiyasi): panelda "qaysi disk almashdi" emas, "disk komponenti o'zgardi" ko'rinadi.</p>
+<h2 id="3-dk-inv-1-maydonlari">3. dk-inv-1 maydonlari</h2>
+<p>Majburiy bo'limlar: <code>schema</code>, <code>collected_at</code>, <code>platform</code>, <code>tpm</code>, <code>firmware</code>, <code>system</code>, <code>board</code>, <code>cpu</code>, <code>storage</code>, <code>virt</code>. Ixtiyoriy (panel <code>desktop.inventory.*</code> yoqsa yig'iladi va yuboriladi): <code>gpu</code>, <code>ram</code>, <code>network</code> (<code>lan</code> alohida kalit), <code>displays</code>, <code>peripherals</code>, <code>ids</code>. Bo'lim yoqilgan, lekin o'qib bo'lmadi: bo'lim yuboriladi, maydon <code>null</code> (yoki ro'yxat bo'sh). Bo'lim o'chirilgan: kalit <strong>umuman yo'q</strong> (komponent "absent").</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Maydon</th>
+<th>Sinf</th>
+<th>Windows (faqat o'qish)</th>
+<th>Linux</th>
+<th>Izoh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>platform.os</code>, <code>arch</code></td>
+<td>R enum</td>
+<td><code>RtlGetVersion</code>, <code>GetNativeSystemInfo</code>, <code>IsWow64Process2</code></td>
+<td><code>uname -m</code></td>
+<td><code>windows/linux/macos</code>, <code>x64/arm64</code></td>
+</tr>
+<tr>
+<td><code>platform.os_name</code>, <code>os_version</code>, <code>os_build</code>, <code>kernel</code></td>
+<td>R</td>
+<td><code>RtlGetVersion</code> + <code>UBR</code> registr</td>
+<td><code>/etc/os-release</code>, <code>uname -r</code></td>
+<td>Windows: <code>os_version = 10.0.&lt;build&gt;</code>, <code>os_build = &lt;build&gt;.&lt;UBR&gt;</code></td>
+</tr>
+<tr>
+<td><code>platform.distro_id</code>, <code>distro_version</code></td>
+<td>R</td>
+<td>yo'q</td>
+<td><code>/etc/os-release</code> <code>ID</code>, <code>VERSION_ID</code> (Kali: <code>kali-rolling</code> -&gt; <code>kali</code>, <code>rolling</code> ham ruxsat)</td>
+<td>OS allowlist (PANEL) shu bo'yicha</td>
+</tr>
+<tr>
+<td><code>platform.distro_id_like</code></td>
+<td>R (ixtiyoriy)</td>
+<td>yo'q</td>
+<td><code>/etc/os-release</code> <code>ID_LIKE</code> (masalan Rocky/Alma: <code>rhel centos fedora</code>)</td>
+<td>server noma'lum <code>ID</code> ni <code>ID_LIKE</code> ning panelda bor birinchi so'zi bilan moslaydi (Rocky 9 -&gt; <code>rhel:9</code>); fingerprint komponenti emas</td>
+</tr>
+<tr>
+<td><code>tpm.present</code>, <code>spec</code>, <code>kind</code></td>
+<td>R</td>
+<td>TBS <code>Tbsi_GetDeviceInfo</code>, <code>Get-Tpm</code></td>
+<td><code>/sys/class/tpm/tpm0/tpm_version_major</code></td>
+<td><code>kind</code>: <code>discrete/firmware/virtual/unknown</code></td>
+</tr>
+<tr>
+<td><code>tpm.manufacturer</code></td>
+<td>R</td>
+<td><code>TPM2_GetCapability(TPM_PT_MANUFACTURER)</code> -&gt; 4 ASCII</td>
+<td><code>tpm2_getcap properties-fixed</code></td>
+<td><code>IFX</code>, <code>INTC</code>, <code>AMD</code>, <code>NTC</code>, <code>STM</code>... (NUL olib tashlanadi)</td>
+</tr>
+<tr>
+<td><code>tpm.vendor_string</code>, <code>fw_version</code></td>
+<td>R</td>
+<td><code>TPM_PT_VENDOR_STRING_1..4</code>, <code>TPM_PT_FIRMWARE_VERSION_1/2</code></td>
+<td>shu</td>
+<td></td>
+</tr>
+<tr>
+<td><code>firmware.vendor</code>, <code>version</code>, <code>date</code></td>
+<td>R</td>
+<td>WMI <code>Win32_BIOS</code> / SMBIOS type 0</td>
+<td><code>/sys/class/dmi/id/bios_*</code></td>
+<td><code>date</code> = <code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td><code>firmware.uefi</code>, <code>secure_boot</code></td>
+<td>R</td>
+<td><code>GetFirmwareType</code>, <code>Confirm-SecureBootUEFI</code> (registr <code>SecureBoot\State</code>)</td>
+<td><code>/sys/firmware/efi</code>, efivar <code>SecureBoot-8be4...</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>firmware.smbios_uuid_h</code></td>
+<td>H uuid</td>
+<td><code>Win32_ComputerSystemProduct.UUID</code> / SMBIOS type 1</td>
+<td><code>/sys/class/dmi/id/product_uuid</code> (root)</td>
+<td>SMBIOS &gt;= 2.6 matn shakli ikkala OS da bir xil [T]</td>
+</tr>
+<tr>
+<td><code>system.manufacturer</code>, <code>product</code>, <code>family</code>, <code>chassis</code></td>
+<td>R</td>
+<td>SMBIOS type 1/3</td>
+<td><code>sys_vendor</code>, <code>product_name</code>, <code>product_family</code>, <code>chassis_type</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>system.serial_h</code></td>
+<td>H serial</td>
+<td>SMBIOS type 1 <code>SerialNumber</code></td>
+<td><code>product_serial</code> (root)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>board.vendor</code>, <code>product</code>, <code>version</code></td>
+<td>R</td>
+<td><code>Win32_BaseBoard</code></td>
+<td><code>board_vendor</code>, <code>board_name</code>, <code>board_version</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>board.serial_h</code></td>
+<td>H serial</td>
+<td><code>Win32_BaseBoard.SerialNumber</code></td>
+<td><code>board_serial</code> (root)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cpu[]</code></td>
+<td>R + H</td>
+<td>CPUID leaf 0/1/0x80000002-4; ARM64: registr <code>CentralProcessor\0</code></td>
+<td><code>/proc/cpuinfo</code>, CPUID</td>
+<td><code>family</code>, <code>model_id</code>, <code>stepping</code> = CPUID qiymatlari (ARM64: MIDR maydonlari)</td>
+</tr>
+<tr>
+<td><code>cpu[].id_h</code></td>
+<td>H serial</td>
+<td><code>Win32_Processor.ProcessorId</code></td>
+<td>yo'q (<code>null</code>)</td>
+<td><strong>unikal emas</strong> (protsessor imzosi + flaglar): faqat drift uchun</td>
+</tr>
+<tr>
+<td><code>gpu[]</code></td>
+<td>R + H</td>
+<td>DXGI <code>DXGI_ADAPTER_DESC1</code> (<code>VendorId</code>, <code>DeviceId</code>, <code>SubSysId</code>, <code>DedicatedVideoMemory</code>)</td>
+<td><code>/sys/class/drm/card*/device/{vendor,device,subsystem_*}</code></td>
+<td>hex kichik harf, <code>0x</code> siz; dasturiy adapterlar (Microsoft Basic Render) yuborilmaydi</td>
+</tr>
+<tr>
+<td><code>ram.total_mb</code></td>
+<td>R</td>
+<td><code>GlobalMemoryStatusEx</code></td>
+<td><code>/proc/meminfo</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>ram.modules[]</code></td>
+<td>R + H</td>
+<td><code>Win32_PhysicalMemory</code></td>
+<td><code>/sys/firmware/dmi/entries/17-*</code> (root)</td>
+<td>root'siz o'qilmasa <code>modules</code> kaliti yo'q</td>
+</tr>
+<tr>
+<td><code>storage[]</code></td>
+<td>R + H</td>
+<td><code>IOCTL_STORAGE_QUERY_PROPERTY</code>, <code>Get-PhysicalDisk</code></td>
+<td><code>/sys/block/*/device/{model,serial,wwid}</code>, <code>/sys/class/nvme/*</code></td>
+<td><strong>aynan bitta</strong> <code>system: true</code> (OS turgan disk)</td>
+</tr>
+<tr>
+<td><code>network.adapters[]</code></td>
+<td>R + H</td>
+<td><code>GetAdaptersAddresses</code>; doimiy MAC <code>OID_802_3_PERMANENT_ADDRESS</code></td>
+<td><code>/sys/class/net/*/address</code>, <code>ethtool -P</code></td>
+<td>virtual adapter (<code>/sys/class/net/&lt;if&gt;/device</code> yo'q) <code>virtual: true</code></td>
+</tr>
+<tr>
+<td><code>network.lan[]</code></td>
+<td>IP (R)</td>
+<td><code>GetAdaptersAddresses</code> <code>FirstUnicastAddress</code></td>
+<td><code>ip -j addr</code></td>
+<td>faqat ichki diapazonlar (sxema izohi); shlyuz/DNS/SSID <strong>TAQIQ</strong></td>
+</tr>
+<tr>
+<td><code>displays[]</code></td>
+<td>R + H</td>
+<td>EDID (registr <code>Enum\DISPLAY\...\EDID</code>)</td>
+<td><code>/sys/class/drm/card*-*/edid</code></td>
+<td><code>manufacturer</code> = 3 harfli PNP, <code>product_code</code> = 4 hex</td>
+</tr>
+<tr>
+<td><code>peripherals[]</code></td>
+<td>R + H</td>
+<td>SetupAPI / <code>Win32_PnPEntity</code> (VID/PID)</td>
+<td><code>/sys/bus/usb/devices/*</code></td>
+<td>marketing nomi yuborilmaydi (07 C.5)</td>
+</tr>
+<tr>
+<td><code>virt.*</code></td>
+<td>R</td>
+<td>CPUID leaf 1 ECX[31], leaf 0x40000000; <code>SM_REMOTESESSION</code></td>
+<td><code>systemd-detect-virt</code>, <code>/proc/1/cgroup</code>, WSL belgisi</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ids.machine_guid_h</code></td>
+<td>H uuid</td>
+<td><code>HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid</code></td>
+<td>yo'q</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ids.machine_id_h</code></td>
+<td>H hexid</td>
+<td>yo'q</td>
+<td><code>/etc/machine-id</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Hajm: kanonik inventar &lt;= <code>desktop.inventory.max_bytes</code> (64 KiB). Linux'da DMI seriyalar root talab qiladi. <strong>v1 Linux ilovasi foydalanuvchi sessiyasida ishlaydi (root xizmati emas)</strong>, shuning uchun root talab qiladigan maydonlar (<code>firmware.smbios_uuid_h</code>, <code>system.serial_h</code>, <code>board.serial_h</code>, <code>ram.modules</code>) Linux'da doimiy <code>null</code> / yo'q keladi (§8.1); Windows'da xizmat <code>LocalSystem</code> (07 B.3). macOS: v1 da inventar manbalari belgilanmagan (07 A.2 asos), chunki <code>apple_se</code> qabul qilinmaydi.</p>
+<h2 id="4-normalizatsiya">4. Normalizatsiya</h2>
+<h3 id="41-boshliq-sinfi">4.1. Bo'shliq sinfi</h3>
+<p>"Bo'shliq sinfi" = U+0000..U+0020, U+007F..U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF (C0, DEL, C1 va Unicode bo'shliqlari). Kod nuqtalari bo'yicha ishlanadi.</p>
+<h3 id="42-display-shakli-n_dispraw-r-maydonlar-simda">4.2. Display shakli <code>N_disp(raw)</code> (R maydonlar simda)</h3>
+<p>Bo'shliq sinfidagi har bir ketma-ketlik bitta U+0020 ga aylanadi, bosh va oxirdagi bo'shliq olib tashlanadi. Katta-kichik harf saqlanadi. <strong>Unicode normalizatsiyasi (NFC) qilinmaydi.</strong> Agar <code>N_text(raw) = null</code> bo'lsa simda <code>null</code>.</p>
+<h3 id="43-solishtirish-shakllari">4.3. Solishtirish shakllari</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Funksiya</th>
+<th>Qoida</th>
+<th><code>null</code> qachon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>N_text(raw)</code></td>
+<td><code>N_disp</code>, keyin <strong>faqat ASCII</strong> <code>a-z</code> -&gt; <code>A-Z</code></td>
+<td>bo'sh; yoki natija <code>invalid_values</code> ro'yxatida (<code>normalization.json</code>, 57 qiymat: <code>TO BE FILLED BY O.E.M.</code>, <code>DEFAULT STRING</code>, <code>SYSTEM SERIAL NUMBER</code>, <code>N/A</code>, <code>0</code>, <code>123456789</code>...)</td>
+</tr>
+<tr>
+<td><code>N_serial(raw)</code></td>
+<td><code>N_text</code>; <code>core</code> = <code>-._:/</code> olib tashlangan</td>
+<td><code>N_text</code> null; <code>core</code> uzunligi (kod nuqtada) &lt; 3; <code>core</code> bir xil belgidan iborat (<code>00000000</code>, <code>FFFF</code>, <code>....</code>)</td>
+</tr>
+<tr>
+<td><code>N_uuid(raw)</code></td>
+<td><code>N_text</code>; bosh <code>{</code> va oxirgi <code>}</code> olib tashlanadi, <code>-</code> olib tashlanadi; 32 hex -&gt; <code>8-4-4-4-12</code></td>
+<td>32 hex emas; hammasi <code>0</code> yoki <code>F</code>; <code>bogus_uuids</code> ro'yxatida (<code>03000200-0400-0500-0006-000700080009</code> va b.)</td>
+</tr>
+<tr>
+<td><code>N_mac(raw)</code></td>
+<td><code>N_text</code>; <code>- : .</code> va bo'shliq olib tashlanadi; 12 hex</td>
+<td>12 hex emas; hammasi <code>0</code> yoki <code>F</code></td>
+</tr>
+<tr>
+<td><code>N_hexid(raw)</code></td>
+<td><code>N_text</code>; 32 hex</td>
+<td>32 hex emas; hammasi <code>0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Ro'yxatlar (<code>invalid_values</code>, <code>bogus_uuids</code>) <strong>protokol versiyasining bir qismi</strong>: o'zgarsa fingerprint o'zgaradi, shuning uchun ular panelda emas; yangilash = <code>ob-dk-h2</code> / <code>fp.v2</code> (README §versiyalash).</p>
+<h3 id="44-mijoz-xeshi-h-h-sinf">4.4. Mijoz xeshi <code>H</code> (H-sinf)</h3>
+<pre><code>H(path, type, raw) = hex(SHA-256(UTF8(&quot;ob-dk-h1|&quot; + path + &quot;|&quot; + N_type(raw))))     ;  N_type(raw) = null  =&gt;  H = null
+</code></pre>
+<p><code>path</code> qat'iy: <code>firmware.smbios_uuid</code> (uuid), <code>system.serial</code>, <code>board.serial</code>, <code>cpu.id</code>, <code>gpu.serial</code>, <code>ram.modules.serial</code>, <code>storage.serial</code>, <code>storage.wwn</code>, <code>displays.serial</code>, <code>peripherals.serial</code> (serial), <code>network.adapters.mac</code>, <code>network.adapters.perm_mac</code> (mac), <code>ids.machine_guid</code> (uuid), <code>ids.machine_id</code> (hexid). Ro'yxat elementlarida indeks yo'q.</p>
+<h3 id="45-hmac-kaliti-qayerda">4.5. HMAC kaliti qayerda</h3>
+<p>Mijoz xeshi <strong>kalitsiz</strong> (domen ajratilgan SHA-256): shu sababli bir xil seriya turli qurilmalarda bir xil xesh beradi va server <strong>klonni</strong> ko'radi. Past entropiyali seriyalarni brute-force qilish mumkinligi sababli serverda saqlashdan oldin <strong>server kaliti bilan HMAC</strong> qilinadi: komponent digestlari <code>DeviceRegistry::snapshotOf</code> orqali <code>HMAC(K_device, "rp1|" + name + "|" + digest)</code> (12 hex) bo'lib <code>param_snapshot</code> ga yoziladi; to'liq inventar tarixi (V1) ham H maydonlarini <code>HMAC(K_inv, value)</code> qilib saqlaydi (<code>K_inv</code> = <code>Encrypter::hmac(..., 'desktop-inventory')</code>). <strong>HMAC kaliti faqat serverda</strong>, ilovada hech qanday sir yo'q.</p>
+<h2 id="5-komponentlar">5. Komponentlar</h2>
+<h3 id="51-royxat-va-standart-sinf">5.1. Ro'yxat va standart sinf</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Komponent</th>
+<th>Proyeksiya (simdagi maydonlardan)</th>
+<th>Standart</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manufacturer</code></td>
+<td><code>[T(system.manufacturer)]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td><code>[T(system.product)]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>board</code></td>
+<td><code>[T(board.vendor), T(board.product), board.serial_h]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>serial</code></td>
+<td><code>[firmware.smbios_uuid_h, system.serial_h]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>cpu</code></td>
+<td>har CPU: <code>[T(vendor), T(model), family, model_id, stepping, cores, threads, id_h]</code>, saralangan</td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>os</code></td>
+<td><code>[platform.os, platform.arch]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>tpm_mfr</code></td>
+<td><code>[T(tpm.manufacturer), tpm.kind]</code></td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>sysdisk</code></td>
+<td><code>system: true</code> disk: <code>[T(model), serial_h, type]</code>; aynan bitta bo'lmasa absent</td>
+<td><strong>hard</strong></td>
+</tr>
+<tr>
+<td><code>ram</code></td>
+<td><code>[total_mb, modules yo'q bo'lsa null, aks holda har modul [T(slot), T(manufacturer), T(part), size_mb, serial_h] saralangan]</code></td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>gpu</code></td>
+<td>har GPU: <code>[vendor_id, device_id, subsys_id, serial_h]</code>, saralangan</td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>disk</code></td>
+<td><code>system != true</code> va <code>type != usb</code> disklar: <code>[T(model), serial_h, type, size_gb]</code>, saralangan</td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td>har ekran: <code>[T(manufacturer), T(product_code), serial_h, internal]</code>, saralangan</td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>usb</code></td>
+<td>har qurilma: <code>[bus, vid, pid, serial_h]</code>, saralangan</td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>net</code></td>
+<td><code>virtual != true</code> adapterlar: <code>[kind, perm_mac_h ?? mac_h]</code>, saralangan</td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>bios</code></td>
+<td><code>[T(firmware.vendor), T(firmware.version), T(firmware.date)]</code></td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>os_build</code></td>
+<td><code>[T(platform.os_version), T(platform.os_build)]</code></td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>tpm_fw</code></td>
+<td><code>[T(tpm.fw_version)]</code></td>
+<td>soft</td>
+</tr>
+<tr>
+<td><code>lan</code></td>
+<td>har manzil: <code>[prefix]</code>; IPv4 -&gt; <code>a.b.c.0/24</code>; IPv6 -&gt; birinchi 4 guruh (bosh nollarsiz, kichik hex) + <code>::/64</code>; noto'g'ri -&gt; <code>null</code></td>
+<td>signal</td>
+</tr>
+<tr>
+<td><code>virt</code></td>
+<td><code>[hypervisor_bit, T(hypervisor_vendor), vm_vendor_class, container, wsl, emulation]</code></td>
+<td>signal</td>
+</tr>
+<tr>
+<td><code>remote</code></td>
+<td><code>[virt.remote_session]</code></td>
+<td>signal</td>
+</tr>
+<tr>
+<td><code>machine_id</code></td>
+<td><code>[ids.machine_guid_h, ids.machine_id_h]</code></td>
+<td>signal</td>
+</tr>
+<tr>
+<td><code>secure_boot</code></td>
+<td><code>[firmware.uefi, firmware.secure_boot]</code></td>
+<td>signal</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>T(x) = N_text(x)</code>. Yo'q maydon = <code>null</code>. Hard/soft ro'yxatlari PANELDA (<code>vote.registry.hard.desktop</code>, <code>desktop.drift.soft</code>); ikkalasida ham bo'lmagan komponent = signal. Komponent nomlari <code>^[a-z_]{1,16}$</code> (mavjud <code>snapshotOf</code> cheklovi).</p>
+<h3 id="52-absent-qoidasi">5.2. Absent qoidasi</h3>
+<ul>
+<li>Bo'lim kaliti yo'q (yig'ilmagan / panelda o'chiq) -&gt; komponent <strong>absent</strong> (<code>null</code>).</li>
+<li>Skalyar proyeksiyada hamma element <code>null</code> -&gt; absent.</li>
+<li>Ro'yxat bo'limi bor, lekin bo'sh (<code>peripherals: []</code>) -&gt; <strong>mavjud</strong>, proyeksiya <code>[]</code>.</li>
+<li><code>serial</code> ikki bo'limdan: ikkalasi ham null/yo'q -&gt; absent.</li>
+</ul>
+<h3 id="53-saralash">5.3. Saralash</h3>
+<p>Ro'yxat elementlari (har biri massiv) <strong>OB-CJ1 kanonik matnining baytlari</strong> bo'yicha o'sish tartibida saralanadi; takrorlar saqlanadi.</p>
+<h2 id="6-fingerprint">6. Fingerprint</h2>
+<pre><code>cd[name] = proj = null ? null : hex(SHA-256(M(&quot;ob.dk.fp.v1&quot;, {&quot;c&quot;: name, &quot;v&quot;: proj})))
+fp_all   = hex(SHA-256(M(&quot;ob.dk.fp.v1&quot;, {&quot;c&quot;: &quot;_all&quot;,  &quot;v&quot;: [[name, cd[name]] for name in ALL  sorted]})))
+fp_hard  = hex(SHA-256(M(&quot;ob.dk.fp.v1&quot;, {&quot;c&quot;: &quot;_hard&quot;, &quot;v&quot;: [[name, cd[name]] for name in HARD sorted]})))   // HARD = panel ro'yxati; faqat server
+</code></pre>
+<ul>
+<li>Ilova <code>fp = {"v": 1, "components": {...22 ta...}, "all": fp_all}</code> yuboradi (ro'yxat, inventar hisoboti); <code>hb</code> va vote intent'da <code>fp_all</code>.</li>
+<li><code>fp_hard</code> panel ro'yxatiga bog'liq: uni <strong>faqat server</strong> hisoblaydi (vektorlarda standart ro'yxat bilan).</li>
+<li>EK komponent emas: shuning uchun bir xil apparatda TPM almashtirilsa <code>fp_hard</code> o'zgarmaydi -&gt; klon/EK almashtirish aniqlanadi (§7.3).</li>
+</ul>
+<p>Vektorlar (<code>fingerprint.json</code>, 7 holat): Win11 Intel+Infineon (to'liq), Win10 AMD fTPM (yaroqsiz qiymatlar bilan to'la), Ubuntu 24.04 Nuvoton (root'siz, RAM modullari yo'q), RAM+GPU yangilanishi, anakart almashtirish, tizim diski yo'qolishi, Kali QEMU VM. Har holatda: <code>raw</code> -&gt; <code>wire</code> -&gt; <code>projections</code> -&gt; <code>components</code> -&gt; <code>fp_all</code>, <code>fp_hard</code>.</p>
+<h2 id="7-drift">7. Drift</h2>
+<h3 id="71-tasnif-algoritmi-server">7.1. Tasnif algoritmi (server)</h3>
+<p>Kirish: oldingi qabul qilingan <code>old</code> va yangi <code>new</code> komponent digestlari, siyosat (<code>hard</code>, <code>soft</code>, <code>hard_missing</code>, <code>hard_action</code>, <code>soft_burst</code>, <code>prior_soft_24h</code>).</p>
+<pre><code>for name in sorted(keys(old) ∪ keys(new)):
+    o, n = old[name], new[name]            // yo'q = null
+    if o == n: continue
+    if name in hard:
+        if o != null and n != null: HARD += name
+        elif o != null and n == null: (hard_missing == &quot;soft&quot; ? SOFT : HARD) += name    // standart: hard
+        else: SOFT += name                                                              // paydo bo'ldi
+    elif name in soft: SOFT += name
+    else: SIGNAL += name
+verdict =
+    HARD  non-empty -&gt; hard_action (&quot;quarantine&quot; standart | &quot;flag&quot;),           reason hard_drift
+    SOFT  non-empty -&gt; prior_soft_24h + |SOFT| &gt; soft_burst (soft_burst &gt; 0) ? &quot;quarantine&quot; (soft_burst) : &quot;flag&quot; (soft_drift)
+    SIGNAL non-empty -&gt; &quot;note&quot;
+    else -&gt; &quot;none&quot;
+</code></pre>
+<p>Vektorlar: <code>drift.json</code> (9 holat, standart va maxsus siyosatlar).</p>
+<h3 id="72-harakatlar">7.2. Harakatlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Server qiladi</th>
+<th>Ilova va sayt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quarantine</code></td>
+<td><code>DeviceRegistry::setStatus(QUARANTINED, "auto: &lt;reason&gt;: &lt;komponentlar&gt;", "system")</code>, jurnal, kritik hodisa; ochiq offer/path bekor; WS <code>revoke</code> (<code>reason: quarantined</code>) va yopish <code>4030</code></td>
+<td>ilova <code>QUARANTINED</code> holati; sayt <code>DESKTOP_QUARANTINED</code>; ovoz yo'q; karantindan oldingi ovozlar alohida belgilanadi (07 C.4)</td>
+</tr>
+<tr>
+<td><code>flag</code></td>
+<td>jurnal <code>soft_change</code> (mavjud <code>DeviceRegistry::softChange</code> uslubi), <code>drift_count</code> emas</td>
+<td>hech narsa</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>signal jurnali (xavf bahosi)</td>
+<td>hech narsa</td>
+</tr>
+</tbody>
+</table></div>
+<p>Asos (<code>old</code>) qachon yangilanadi: <code>flag</code>/<code>note</code> dan keyin yangi digestlar asos bo'ladi (soft o'zgarish qayta-qayta flag bermaydi); <code>quarantine</code> da asos <strong>o'zgarmaydi</strong> (xodim ko'rib chiqadi; qayta faollashtirishda yangi asos qabul qilinadi).</p>
+<h3 id="73-klon-va-ek-almashtirish">7.3. Klon va EK almashtirish</h3>
+<p>Server <code>fp_hard</code> ni (HMAC qilib) indekslaydi. Yangi <code>device_id</code> (yangi EK) ro'yxatdan o'tganda uning <code>fp_hard</code> boshqa EK'li <code>active</code> qurilmaniki bilan bir xil bo'lsa: <code>device_clone_suspect</code> -&gt; panel <code>desktop.drift.clone_action</code> (standart <code>quarantine_both</code>: ikkala qurilma karantin). Bu "TPM almashtirildi / VM klonlandi / bitta anakart, bir nechta diskret TPM" holatlarini ushlaydi.</p>
+<h3 id="74-registr-bilan-integratsiya">7.4. Registr bilan integratsiya</h3>
+<ul>
+<li><code>DeviceRegistry::register('desktop', ek_hash, AK_SPKI_b64, 'desktop_attested', params = cd)</code> (<code>cd</code> 64 hex digestlar, <code>null</code> lar tashlab yuboriladi): yangi qurilma uchun qator va <code>param_snapshot</code> (HMAC) yaratadi, ma'lum qurilma uchun <code>last_seen</code>.</li>
+<li>Mavjud <code>register()</code> ichidagi drift <code>vote.registry.drift_action</code> (global, standart <code>flag</code>) ga bog'liq va "yo'qolgan = drift emas" qoidasini qo'llaydi. Desktop moduli §7.1 ni <strong>o'zi</strong> bajaradi va karantinni <code>setStatus</code> bilan qo'yadi; <code>register()</code> ning o'z drift jurnali ikkinchi yozuv sifatida qoladi (zarari yo'q).</li>
+<li><code>vote.registry.hard.desktop</code> standarti (hozir <code>manufacturer, model, board, cpu, serial, os</code>) <code>board, cpu, manufacturer, model, os, serial, sysdisk, tpm_mfr</code> ga yangilanishi kerak (kod o'zgarishi, bu spetsifikatsiya doirasidan tashqari).</li>
+</ul>
+<h2 id="8-yigish-va-yuborish-qoidalari">8. Yig'ish va yuborish qoidalari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qachon</th>
+<th>Nima</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ro'yxat (<code>register/begin</code>)</td>
+<td>to'liq inventar + <code>fp</code></td>
+</tr>
+<tr>
+<td>Har ishga tushish va har <code>desktop.inventory.interval</code> (24 soat)</td>
+<td><code>POST /inventory</code> (<code>seq</code> +1)</td>
+</tr>
+<tr>
+<td><code>inventory_request</code> freymi</td>
+<td>darhol <code>POST /inventory</code></td>
+</tr>
+<tr>
+<td>Mahalliy o'zgarish aniqlansa (USB/ekran ulanishi)</td>
+<td><code>fp_all</code> keyingi <code>hb</code> da yangi; server farqni ko'rsa <code>inventory_request</code></td>
+</tr>
+<tr>
+<td>Ovoz intent'i</td>
+<td><code>fp_all</code> intent ichida; server oxirgi qabul qilingan inventar <code>fp_all</code> bilan solishtiradi: farq -&gt; avval <code>POST /inventory</code> talab qilinadi (<code>offer_mismatch</code>, <code>details.reason = inventory_stale</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>seq</code> qurilma bo'yicha qat'iy o'sadi (takror/eski <code>seq</code> = <code>nonce_replayed</code>). Server inventarga o'zi qo'shadi: chiqish IP, ASN, mamlakat, qabul vaqti (simda emas).</p>
+<h3 id="81-linux-rootsiz-yigish-2026-11-26-qoshildi-normativ">8.1. Linux: root'siz yig'ish (2026-11-26 qo'shildi, normativ)</h3>
+<ol>
+<li>Ilova bir qurilmada inventarni <strong>har doim bir xil rejimda</strong> yig'adi (v1 Linux: foydalanuvchi sessiyasi, root'siz). Root talab qiladigan maydonlar <code>null</code> (H-sinf) yoki kalit yo'q (<code>ram.modules</code>) bo'ladi; bu holat <strong>drift emas</strong>: §7.1 algoritmi ikkala tomonda <code>null</code> ni teng deb biladi.</li>
+<li>Natijada Linux'da <code>serial</code> komponenti odatda <strong>absent</strong>, <code>board</code> = <code>[vendor, product, null]</code>, <code>ram</code> = <code>[total_mb, null]</code>. Hard ro'yxat baribir ishlaydi (manufacturer, model, board, cpu, os, sysdisk, tpm_mfr); qurilma <strong>identifikatsiyasi faqat TPM EK</strong> (CRYPTO §7), seriyalarga tayanmaydi.</li>
+<li>Rejim o'zgarsa (keyinroq root xizmati bilan ishga tushirilsa) seriya <strong>paydo bo'lishi</strong> = soft (algoritmning "paydo bo'ldi" qoidasi), qaytib <strong>yo'qolishi</strong> = <code>desktop.drift.hard_missing</code> (standart <code>hard</code> -&gt; karantin). Shuning uchun ilova rejimni o'zgartirmaydi; o'zgartirish kerak bo'lsa qayta ro'yxat (<code>register/begin</code>) yangi asos beradi.</li>
+<li>Klon tekshiruvi (§7.3) Linux'da seriyasiz <code>fp_hard</code> bilan ishlaydi: bir xil model/CPU/diskli ikki kompyuter (masalan sinf xonasi) ehtimoliy to'qnashuvi sysdisk <code>serial_h</code> (root'siz o'qiladi: <code>/sys/block/*/device/serial</code> yoki NVMe) bilan ajratiladi; disk seriyasi ham <code>null</code> bo'lsa server <code>desktop.drift.clone_action</code> ni qo'llaydi - PoC'da o'lchanadi [T].</li>
+</ol>
+<h2 id="9-saqlash-muddatlari">9. Saqlash muddatlari</h2>
+<p>Paneldan (<code>desktop.retention.*</code>, PANEL-SETTINGS.md): xom ichki IP 30 kun (keyin <code>/24</code> prefiks + xesh), chiqish IP/ASN jurnali 365 kun, inventar tarixi 730 kun, yuklash reyestri 730 kun. Registr qatori va uning jurnali o'zgarmas (mavjud trigger qoidasi).</p>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li><code>desktop-app/docs/07</code> (A, C bo'limlari), <code>02</code> §6; <code>src/Modules/Vote/Device/DeviceRegistry.php</code> (<code>snapshotOf</code>, <code>drift</code>, <code>softChange</code>, <code>HARD_DESKTOP</code>, <code>SOFT</code>), <code>src/Modules/Vote/DeviceRegistryLimits.php</code>; Rust qoralamasi <code>desktop-app/crates/ob-core/src/{inventory,drift,hash,sensitive}.rs</code> (sinflar va drift g'oyasi olindi; xesh prefiksi <code>ob-dk-h1</code>, <code>lowercase</code> o'rniga ASCII upper, komponent ro'yxati va absent qoidasi shu hujjatda qat'iylandi).</li>
+</ul></main></body></html>

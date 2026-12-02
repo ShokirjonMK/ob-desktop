@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/release-manifest.v1.json",
+  "title": "dk-release-manifest-1: signed release manifest (one per release, all platforms)",
+  "description": "Stored as OB-CJ1 canonical JSON (spec/CRYPTO.md 2.1). sig = Ed25519 (dk-rel key, offline) over M(\"ob.dk.release.manifest.v1\", manifest without sig) (CRYPTO.md 2.4, 8.2). Imported on the server with `desktop:release:import` (release/MANIFEST-FORMAT.md). Rules a schema cannot express (env/kid pairing, prod restrictions, version order, uniqueness, doc_v2 consistency) are listed in MANIFEST-FORMAT.md section 4 and implemented in release/lib/manifest.mjs and release/tools/check_manifest.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["typ", "kid", "env", "seq", "release_id", "created_at", "git", "build_id", "entries", "sig"],
+  "properties": {
+    "typ": { "const": "dk-release-manifest-1" },
+    "kid": { "description": "v1 kid pattern (spec common.json kid). prod: dk-rel-<YYYY>[b]; dev: dk-rel-dev-<name>", "type": "string", "pattern": "^(dk-rel-[0-9]{4}[a-z]?|dk-rel-dev-[a-z0-9][a-z0-9-]{0,29})$" },
+    "env": { "enum": ["prod", "dev"] },
+    "seq": { "description": "monotonic per env; the server refuses seq <= the last imported one (except the byte-identical manifest: idempotent)", "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "release_id": { "description": "human release name, e.g. 2026.11.27-1", "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+    "created_at": { "$ref": "#/$defs/ts_ms" },
+    "git": {
+      "type": "object", "additionalProperties": false, "required": ["commit", "dirty"],
+      "properties": {
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "dirty": { "description": "true = uncommitted changes in the build tree (refused for env prod)", "type": "boolean" },
+        "ref": { "type": "string", "pattern": "^[A-Za-z0-9._/-]{1,100}$" }
+      }
+    },
+    "build_id": { "description": "CI pipeline / job id or local-<host-free tag>", "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,80}$" },
+    "entries": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/entry" } },
+    "blocked": {
+      "description": "optional: versions to add to blocked_versions on import (rollback, RELEASE.md 8). Import only ADDS (tightening)",
+      "type": "array", "maxItems": 50,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["platform", "version", "reason"],
+        "properties": {
+          "platform": { "$ref": "#/$defs/platform" },
+          "version": { "$ref": "#/$defs/semver" },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "notes": {
+      "description": "optional: change notes per language, one string per line (copied to the version policy rows)",
+      "type": "object", "additionalProperties": false,
+      "patternProperties": { "^(uz|oz|ru|en|kp)$": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/text" } } }
+    },
+    "kc_v2": { "description": "optional, required when any entry has docs_v2: the dk-kcert-2 (role rel) of the key that signed docs_v2 (spec server-docs.json kcert); the server returns it as rel_kc in update/check", "type": "object" },
+    "sig": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+  },
+  "$defs": {
+    "ts_ms": { "type": "integer", "minimum": 1600000000000, "maximum": 4102444800000 },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})$" },
+    "platform": { "enum": ["windows", "linux", "macos"] },
+    "hex64": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u0000-\\u001f\\u007f\\u2028\\u2029]*$" },
+    "signer": {
+      "description": "who signed the INSTALLER: authenticode = SHA-256 of the leaf certificate DER (= desktop.tamper.signers), gpg = v4 fingerprint of the repository/package key, apple_team = Developer ID Team ID, none = unsigned (env dev only)",
+      "type": "object", "additionalProperties": false, "required": ["type", "value"],
+      "properties": {
+        "type": { "enum": ["authenticode", "gpg", "apple_team", "none"] },
+        "value": { "type": ["string", "null"], "pattern": "^([0-9a-f]{64}|[0-9a-f]{40}|[A-Z0-9]{10})$" }
+      }
+    },
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["platform", "arch", "os_family", "distros", "channel", "flavor", "version", "min_version", "recommended_version", "kind", "file", "size", "sha256", "bin_name", "bin_sha256", "bin_size", "signer", "built_at"],
+      "properties": {
+        "platform": { "$ref": "#/$defs/platform" },
+        "arch": { "enum": ["x64", "arm64"] },
+        "os_family": { "description": "windows | debian (.deb: Ubuntu, Debian, Kali) | rhel (.rpm: RHEL, Rocky, Alma) | linux (bare binary) | macos", "enum": ["windows", "debian", "rhel", "linux", "macos"] },
+        "distros": { "description": "version policy rows (PROTOCOL.md 4.3 distro): [\"*\"] for windows/macos/bare binary", "type": "array", "minItems": 1, "maxItems": 5, "items": { "enum": ["*", "ubuntu", "debian", "kali", "rhel"] } },
+        "channel": { "enum": ["stable", "pilot"] },
+        "flavor": { "description": "prod = production bootstrap; lan / local = developer builds (http base allowed) - env dev only", "enum": ["prod", "lan", "local"] },
+        "version": { "$ref": "#/$defs/semver" },
+        "min_version": { "description": "recommended new min_version for the policy row; null = do not change (import never LOWERS min_version)", "oneOf": [{ "$ref": "#/$defs/semver" }, { "type": "null" }] },
+        "recommended_version": { "$ref": "#/$defs/semver" },
+        "kind": { "enum": ["msi", "deb", "rpm", "bin", "pkg", "dmg"] },
+        "file": { "type": "string", "pattern": "^[A-Za-z0-9._+-]{1,120}$" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "sha256": { "description": "SHA-256 of the installer / package file (what the user downloads)", "$ref": "#/$defs/hex64" },
+        "bin_name": { "description": "the installed executable (ObOvoz.exe, /usr/bin/ob-companion, ...)", "type": "string", "pattern": "^[A-Za-z0-9._/+-]{1,120}$" },
+        "bin_sha256": { "description": "SHA-256 of the INSTALLED binary = TAMPER.md bin_sha256 = desktop_release_bins row", "$ref": "#/$defs/hex64" },
+        "bin_size": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+        "signer": { "$ref": "#/$defs/signer" },
+        "built_at": { "description": "build time from the build metadata (SIZES*.txt) or null", "oneOf": [{ "$ref": "#/$defs/ts_ms" }, { "type": "null" }] },
+        "docs_v2": { "description": "optional: offline-signed dk-release-2 documents for this entry, one per distro of `distros` (spec server-docs.json release_doc_v2, CRYPTO-v2.md 12.1), made in the same ceremony with the v2 rel key; served by update/check (PROTOCOL.md 4.5). Each keeps its own sig", "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "object" } }
+      }
+    }
+  }
+}

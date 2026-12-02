@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/site-and-device.json",
+  "title": "Download, site link, inventory report, app-side revoke, site status",
+  "description": "Responses are wrapped as {\"data\": ...}. Site calls: OneID session + CSRF. App calls: X-DK-* request signature (PROTOCOL.md 3.3).",
+  "$defs": {
+    "download_token_request": {
+      "description": "site -> POST /api/desktop/v1/download/token",
+      "type": "object", "additionalProperties": false, "required": ["platform", "arch"],
+      "properties": { "platform": { "$ref": "common.json#/$defs/platform" }, "arch": { "$ref": "common.json#/$defs/arch" }, "channel": { "$ref": "common.json#/$defs/channel" },
+        "consent": { "description": "required while desktop.consent.mode = site: the sentence next to the download button was shown and the person pressed it (bad_schema $.consent otherwise)", "type": "object", "additionalProperties": false, "required": ["version", "lang"], "properties": { "version": { "$ref": "common.json#/$defs/consent_version" }, "lang": { "enum": ["uz", "oz", "ru", "en", "kp"] } } } }
+    },
+    "download_token_response": {
+      "type": "object", "additionalProperties": false, "required": ["token", "url", "expires_in", "file"],
+      "properties": {
+        "token": { "$ref": "common.json#/$defs/token24" },
+        "url": { "type": "string", "pattern": "^/api/desktop/v1/download/[A-Za-z0-9_-]{32}$" },
+        "expires_in": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "file": {
+          "type": "object", "additionalProperties": false, "required": ["name", "version", "sha256", "size"],
+          "properties": { "name": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,120}$" }, "version": { "$ref": "common.json#/$defs/semver" }, "sha256": { "$ref": "common.json#/$defs/hex64" }, "size": { "type": "integer", "minimum": 1 } }
+        }
+      }
+    },
+    "link_begin_request": {
+      "description": "site -> POST /api/desktop/v1/site/link/begin body (2026-11-27 (4), optional): no body or {} = local_port (unchanged). prefer = what the browser can do (Safari, or the local port failed / LNA refused -> url_scheme); the server decides (PROTOCOL.md 4.4)",
+      "type": "object", "additionalProperties": false,
+      "properties": { "prefer": { "enum": ["local_port", "url_scheme"] } }
+    },
+    "link_begin_response": {
+      "description": "site -> POST /api/desktop/v1/site/link/begin (session + CSRF): local_port = a one-time challenge and the local ports of the computers connected from the session's own address (LOCAL-PORT.md 6; mode absent = local_port, unchanged); url_scheme = a server link the site opens as obvote://link (LOCAL-PORT.md 8)",
+      "oneOf": [ { "$ref": "#/$defs/link_begin_local_port" }, { "$ref": "#/$defs/link_begin_url_scheme" } ]
+    },
+    "link_begin_local_port": {
+      "type": "object", "additionalProperties": false, "required": ["challenge", "ports", "expires_in"],
+      "properties": {
+        "mode": { "description": "optional; absent = local_port (responses of the old server)", "const": "local_port" },
+        "state": { "description": "what the page tells the person: DESKTOP_LINKING (a computer answered) | DESKTOP_OFFLINE (the app was downloaded but is not running) | DESKTOP_NOT_INSTALLED (download it)", "enum": ["DESKTOP_LINKING", "DESKTOP_OFFLINE", "DESKTOP_NOT_INSTALLED"] },
+        "message": { "type": "string", "maxLength": 300 }, "no_tpm_message": { "description": "the text for DESKTOP_NO_TPM (the app answered error no_tpm on the local port)", "type": "string", "maxLength": 300 },
+        "mobile": { "$ref": "#/$defs/mobile_links" },
+        "challenge": { "$ref": "common.json#/$defs/nonce32" },
+        "ports": { "type": "array", "items": { "type": "integer", "minimum": 1024, "maximum": 65535 }, "maxItems": 5 },
+        "expires_in": { "type": "integer", "minimum": 15, "maximum": 300 }
+      }
+    },
+    "link_begin_url_scheme": {
+      "description": "url = obvote://link?l=<link_id>&c=<challenge>[&b=<base tag>] (link.json -> url); link_id >= 128 bit, bound to (user, session, session IP); the site opens url once (click / location.href) and then polls site/link/status",
+      "type": "object", "additionalProperties": false, "required": ["mode", "link_id", "challenge", "url", "expires_in"],
+      "properties": {
+        "mode": { "const": "url_scheme" },
+        "link_id": { "$ref": "common.json#/$defs/nonce16" },
+        "challenge": { "$ref": "common.json#/$defs/nonce32" },
+        "url": { "type": "string", "maxLength": 256, "pattern": "^obvote://link[?]l=[A-Za-z0-9_-]{22}&c=[A-Za-z0-9_-]{43}(&b=[A-Za-z0-9_-]{11})?$" },
+        "expires_in": { "type": "integer", "minimum": 15, "maximum": 300 },
+        "poll_ms": { "description": "how often the site polls site/link/status (default 1500)", "type": "integer", "minimum": 1000, "maximum": 2000 },
+        "state": { "description": "hint only: DESKTOP_OFFLINE = no computer of this account is online now (the URL may still start the app)", "enum": ["DESKTOP_LINKING", "DESKTOP_OFFLINE", "DESKTOP_NOT_INSTALLED"] },
+        "message": { "type": "string", "maxLength": 300 },
+        "mobile": { "$ref": "#/$defs/mobile_links" }
+      }
+    },
+    "link_fail_reason": { "description": "detail of a failed url_scheme link (link.json -> decisions)", "enum": ["unknown", "used", "expired", "challenge_mismatch", "reg_mismatch", "ip_mismatch"] },
+    "link_status_response": {
+      "description": "site -> GET /api/desktop/v1/site/link/status?link_id= (session + CSRF; poll every poll_ms, at most expires_in). A link_id of another session or unknown = 410 link_gone (error envelope). failed.code = a code of the error catalogue",
+      "type": "object", "additionalProperties": false, "required": ["state"],
+      "properties": {
+        "state": { "enum": ["pending", "linked", "failed"] },
+        "expires_in": { "description": "only in pending: seconds left", "type": "integer", "minimum": 0, "maximum": 300 },
+        "reg_number": { "description": "only in linked: the computer that claimed the link", "$ref": "common.json#/$defs/reg_number" },
+        "code": { "description": "only in failed", "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$" },
+        "reason": { "$ref": "#/$defs/link_fail_reason" },
+        "message": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "mobile_links": { "description": "store links of the mobile app from the channel settings (\"or vote in the phone app\")", "type": "object", "additionalProperties": false, "properties": { "play": { "type": "string", "maxLength": 300 }, "appStore": { "type": "string", "maxLength": 300 } } },
+    "link_finish_request": {
+      "description": "site -> POST /api/desktop/v1/site/link/finish: what the app answered on the local port; sig = RS256(DSK) over M(\"ob.dk.link.v1\", {device_id, ch: challenge, ts})",
+      "type": "object", "additionalProperties": false, "required": ["challenge", "device_id", "ts", "sig"],
+      "properties": { "challenge": { "$ref": "common.json#/$defs/nonce32" }, "device_id": { "$ref": "common.json#/$defs/device_id" }, "ts": { "$ref": "common.json#/$defs/ts_ms" }, "sig": { "$ref": "common.json#/$defs/sig_dsk" },
+        "assertion": { "description": "macOS: REQUIRED (APPLE.md 7, 11), over the same M(\"ob.dk.link.v1\", ...) message", "$ref": "common.json#/$defs/apple_assertion" },
+        "v": { "description": "optional (2026-11-27 (5)): 2 = the app signed the v2 link doc M(L/link, {device_id, ch, ts, conn, origin}) (conn = its live WS v2 connection, origin = the page Origin it saw); the server rebuilds conn and origin itself (LOCAL-PORT.md 5)", "const": 2 } }
+    },
+    "link_finish_response": {
+      "type": "object", "additionalProperties": false, "required": ["state"],
+      "properties": { "state": { "const": "linked" } }
+    },
+    "inventory_report_request": {
+      "description": "app -> POST /api/desktop/v1/inventory (signed request); seq strictly increasing per device",
+      "type": "object", "additionalProperties": false, "required": ["seq", "inventory", "fp"],
+      "properties": { "seq": { "type": "integer", "minimum": 1 }, "inventory": { "$ref": "inventory.json" }, "fp": { "$ref": "common.json#/$defs/fp" } }
+    },
+    "inventory_report_response": {
+      "type": "object", "additionalProperties": false, "required": ["status", "drift"],
+      "properties": { "status": { "enum": ["active", "quarantined"] }, "drift": { "$ref": "common.json#/$defs/drift" } }
+    },
+    "revoke_request": {
+      "description": "app -> POST /api/desktop/v1/revoke (signed request): the person removes the computer",
+      "type": "object", "additionalProperties": false, "required": ["scope", "reason"],
+      "properties": { "scope": { "enum": ["all_accounts"] }, "reason": { "enum": ["user_unpair", "uninstall", "reset"] } }
+    },
+    "revoke_response": {
+      "type": "object", "additionalProperties": false, "required": ["unlinked"],
+      "properties": { "unlinked": { "type": "integer", "minimum": 0 } }
+    },
+    "site_status_response": {
+      "description": "site -> GET /{lang}/cabinet/vote/{id}/desktop/status (polled every 2-5 s)",
+      "type": "object", "additionalProperties": false, "required": ["state"],
+      "properties": {
+        "state": { "enum": ["DESKTOP_NOT_INSTALLED", "DESKTOP_NOT_LINKED", "DESKTOP_LINKING", "DESKTOP_OFFLINE", "DESKTOP_OUTDATED", "DESKTOP_QUARANTINED", "DESKTOP_REVOKED", "DESKTOP_LIMIT", "DESKTOP_DISABLED", "DESKTOP_TAMPER", "DESKTOP_READY", "DESKTOP_WAIT_APP", "ELIGIBLE", "APP_ONLY"] },
+        "reg_number": { "$ref": "common.json#/$defs/reg_number" },
+        "offer_ttl": { "type": "integer", "minimum": 0 },
+        "confirm": { "description": "the one-time vote path (VotePaths), only in state ELIGIBLE", "type": "string", "pattern": "^[0-9a-f]{48}$" },
+        "auto": { "description": "only with confirm: true = the page posts the vote at once (the app already confirmed; panel desktop.vote.site_confirm = off), false = the person presses the confirm button", "type": "boolean" },
+        "message": { "type": "string", "maxLength": 300 },
+        "mobile": { "$ref": "#/$defs/mobile_links" },
+        "consent": { "description": "in every state but the vote itself: what the site shows next to the download button (the permanent download section)", "type": "object", "additionalProperties": false, "required": ["mode", "version"],
+          "properties": { "mode": { "enum": ["site", "app_short", "app_full", "off"] }, "version": { "$ref": "common.json#/$defs/consent_version" }, "text": { "type": "string", "maxLength": 400 }, "full_url": { "type": "string", "maxLength": 200 } } },
+        "download": { "description": "optional (2026-12-01): the permanent site download section; done = this browser/device already downloaded, nearby = an installed app was seen near this browser, version = the downloaded app version, at = the download date", "type": "object", "additionalProperties": false,
+          "properties": { "done": { "type": "boolean" }, "nearby": { "type": "boolean" }, "version": { "type": "string", "maxLength": 20 }, "at": { "type": "string", "pattern": "^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$" } } }
+      }
+    },
+    "update_check_request": {
+      "description": "2026-11-27 (5), POST /api/desktop/v1/update/check (device-signed request, v1 or v2 signature; CRYPTO-v2.md 12.2)",
+      "type": "object", "additionalProperties": false, "required": ["platform", "arch", "channel", "current_version"],
+      "properties": { "platform": { "$ref": "common.json#/$defs/platform" }, "arch": { "$ref": "common.json#/$defs/arch" }, "channel": { "$ref": "common.json#/$defs/channel" },
+        "distro": { "enum": ["*", "ubuntu", "debian", "kali", "rhel"] }, "current_version": { "$ref": "common.json#/$defs/semver" } }
+    },
+    "update_check_response": {
+      "description": "an update for THIS device (else 404 update_unavailable). manifest = offline-signed dk-release-2, rollout = online dk-rollout-2; download.url is one-time, bound to the device, fetched with a device-signed GET",
+      "type": "object", "additionalProperties": false, "required": ["manifest", "rollout", "download"],
+      "properties": { "manifest": { "$ref": "server-docs.json#/$defs/release_doc_v2" }, "rollout": { "$ref": "server-docs.json#/$defs/rollout_doc" },
+        "rel_kc": { "description": "optional: the RELEASE key certificate", "$ref": "server-docs.json#/$defs/kcert" }, "upd_kc": { "description": "optional: the rollout key certificate", "$ref": "server-docs.json#/$defs/kcert" },
+        "download": { "type": "object", "additionalProperties": false, "required": ["url", "expires_in"],
+          "properties": { "url": { "type": "string", "pattern": "^/api/desktop/v1/update/file/[A-Za-z0-9_-]{32}$" }, "expires_in": { "type": "integer", "minimum": 30, "maximum": 900 } } } }
+    },
+    "update_report_request": {
+      "description": "POST /api/desktop/v1/update/report (device-signed): the outcome; code = the app diagnostic (E-UP-1 manifest signature / window, E-UP-2 hash / size, E-UP-3 OS signature, E-UP-4 signer not pinned, E-UP-5 downgrade) or a short reason",
+      "type": "object", "additionalProperties": false, "required": ["version", "result"],
+      "properties": { "version": { "$ref": "common.json#/$defs/semver" }, "result": { "enum": ["installed", "failed", "rejected", "postponed"] }, "code": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" } }
+    }
+  }
+}

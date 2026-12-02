@@ -1,0 +1,648 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRYPTO: kanonik JSON, kalitlar, imzolar, TPM attestatsiyasi (protokol v1)</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="crypto-kanonik-json-kalitlar-imzolar-tpm-attestatsiyasi-protokol-v1">CRYPTO: kanonik JSON, kalitlar, imzolar, TPM attestatsiyasi (protokol v1)</h1>
+<p>Sana: 2026-11-26 (yangilangan 2026-11-27 (5): xavfsizlik auditi, AK faqat SHA-256, v2 ko'rsatkichlari). Holat: <strong>v1 qoralama, normativ</strong>. Protokol <strong>v2</strong> kriptografiyasi (kalit ierarxiyasi, sessiya qatlami, imzolangan vaqt, intent v2, release-2) alohida: <a href="CRYPTO-v2.md">CRYPTO-v2.md</a>; v1 o'tish davrida parallel ishlaydi (<code>desktop.protocol.min_version</code> standarti 1). Bu hujjat va <code>tools/gen_vectors.mjs</code> bir-birining aksi: matn asosiy, skript uning bajariladigan shakli, <code>test-vectors/*.json</code> natija. Ikkinchi, mustaqil tekshiruvchi: <code>tools/check_vectors.py</code>.</p>
+<p>Belgilar: <strong>SHART</strong> = majburiy (MUST), <strong>TAQIQ</strong> = mumkin emas (MUST NOT), <strong>TAVSIYA</strong> = kuchli tavsiya (SHOULD). [T] = PoC'da tasdiqlanadigan taxmin. Barcha xeshlar SHA-256, hex har doim kichik harf, base64 har doim <strong>base64url, paddingsiz</strong> (RFC 4648 §5).</p>
+<h2 id="1-qisqa-xulosa-qarorlar">1. Qisqa xulosa (qarorlar)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Masala</th>
+<th>Qaror</th>
+<th>Sabab (qisqa)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kanonik JSON</td>
+<td><strong>OB-CJ1</strong> = mavjud <code>Ob\VoteKernel\Canonical::encode</code> ning qat'iy kichik to'plami (§2)</td>
+<td>Server allaqachon shu qoidani imzolar uchun ishlatadi; qat'iy kichik to'plamda PHP, C#, Swift, Rust bir xil baytlarni oson beradi</td>
+</tr>
+<tr>
+<td>Domen ajratish</td>
+<td><code>label || 0x00 || canonical(doc)</code> (<code>Domain::message</code> bilan bir xil)</td>
+<td>Bir turdagi imzo boshqa tur sifatida qayta ishlatilmaydi</td>
+</tr>
+<tr>
+<td>Qurilma identifikatori</td>
+<td><strong>TPM EK</strong> (RSA-2048, EK sertifikati ishlab chiqaruvchi CA'ga zanjir)</td>
+<td>Yagona "deyarli o'zgarmas" parametr (07 A.4)</td>
+</tr>
+<tr>
+<td>Attestatsiya kaliti (AK)</td>
+<td><strong>RSA-2048, restricted signing, RSASSA-PKCS1-v1_5 / SHA-256</strong> (yagona sxema, SHA-1 istisnosi yo'q: §5.3)</td>
+<td>xom TPM2 (Windows TBS, Linux tpm2-tss) va TSS.MSR'da universal; deterministik imzo (§4.1)</td>
+</tr>
+<tr>
+<td>Ilova imzo kaliti (DSK)</td>
+<td><strong>RSA-2048, non-restricted signing, RS256</strong>, AK tomonidan <code>TPM2_Certify</code> bilan tasdiqlangan</td>
+<td>Restricted AK tashqi ma'lumotni to'g'ridan-to'g'ri imzolay olmaydi (§4.2)</td>
+</tr>
+<tr>
+<td>Server hujjatlari (config, revoke, offer)</td>
+<td><strong>Ed25519</strong> (<code>kid</code> bilan), alohida offline <strong>release</strong> kaliti</td>
+<td><code>vote-kernel</code> <code>Ed25519Signer</code> bilan bir oila; deterministik</td>
+</tr>
+<tr>
+<td>reg_number</td>
+<td>Mavjud <code>DeviceRegistry::regNumberOf</code> (server kaliti bilan, <code>OB-XXXX-XXXX-C</code>)</td>
+<td>Mobil registr bilan bir xil format; mijoz faqat formatni tekshiradi</td>
+</tr>
+<tr>
+<td>ECC P-256</td>
+<td>v1 da <strong>ishlatilmaydi</strong>; <code>es256</code> nomi zaxira, panel <code>desktop.crypto.allow_es256 = false</code></td>
+<td>ECC EK sertifikati barcha TPM'larda yo'q; PCP ECC AIK qo'llab-quvvatlashi bir xil emas [T]</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-kanonik-json-ob-cj1">2. Kanonik JSON: OB-CJ1</h2>
+<h3 id="21-qoidalar-shart">2.1. Qoidalar (SHART)</h3>
+<p>Imzolanadigan yoki xeshlanadigan har bir JSON hujjat quyidagi profilga mos bo'lishi SHART. Tekshiruvchi tomon <strong>avval qat'iy parse qiladi, keyin profilni tekshiradi, keyin kanonik baytlarni quradi, keyin imzoni tekshiradi</strong>. Kelgan xom tana (raw body) hech qachon imzolanmaydi/xeshlanmaydi (HTTP so'rov imzosidagi <code>b</code> bundan mustasno, §8.3).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Qoida</th>
+<th>Buzilsa (xato kodi vektorlarda)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Qiymat turlari: <code>null</code>, <code>true</code>, <code>false</code>, butun son, satr, massiv, obyekt. <strong>Float yo'q</strong>: <code>1.5</code>, <code>1.0</code>, <code>1e3</code> rad</td>
+<td><code>float</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Butun son oralig'i: <code>[-(2^53-1), 2^53-1]</code>; <code>-0</code> rad; JSON tokeni kasr/eksponentsiz bo'lishi shart</td>
+<td><code>int_range</code>, <code>neg_zero</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Obyekt kaliti <code>^[a-z][a-z0-9_]{0,63}$</code> (ASCII snake_case). Takror kalit rad</td>
+<td><code>bad_key</code>, <code>dup_key</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Bo'sh obyekt <code>{}</code> rad</strong> (PHP <code>[]</code> va <code>{}</code> ni ajratmaydi; noaniqlik yo'q bo'lishi uchun)</td>
+<td><code>empty_object</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Satr: to'g'ri UTF-8/Unicode (yolg'iz surrogat yo'q); U+0000..U+001F, U+007F, U+2028, U+2029 <strong>taqiq</strong></td>
+<td><code>bad_unicode</code>, <code>bad_char</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Ichma-ich chuqurlik: ildiz konteyner = 1, maksimum 16</td>
+<td><code>too_deep</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Chiqish: bo'shliqsiz; obyekt kalitlari <strong>bayt tartibida</strong> o'sish bo'yicha (kalitlar ASCII, shuning uchun oddiy satr solishtirish); massiv tartibi saqlanadi</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Satr chiqishi: <code>"</code> -&gt; <code>\"</code>, <code>\</code> -&gt; <code>\\</code>; <strong>boshqa hech narsa escape qilinmaydi</strong> (<code>/</code> va ASCII'dan tashqari belgilar xom UTF-8)</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Son chiqishi: o'nlik, minimal (<code>0</code>, <code>-17</code>, oldida nol yo'q)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Kirishdagi JSON matnida <code>\uXXXX</code>, <code>\/</code> kabi escape'lar bo'lishi mumkin (parse qilinadi), chiqishda ular xom belgiga aylanadi (vektor <code>unicode_raw_utf8</code>, <code>slash_not_escaped</code>).</p>
+<h3 id="22-mavjud-server-qoidasi-bilan-mosligi">2.2. Mavjud server qoidasi bilan mosligi</h3>
+<p><code>packages/vote-kernel/src/Canonical.php</code>: kalitlar <code>ksort(SORT_STRING)</code> (bayt tartibi), <code>JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES</code>, float rad. OB-CJ1 ga mos har bir hujjat uchun <code>Canonical::encode()</code> <strong>aynan bir xil baytlarni</strong> beradi, chunki: (a) taqiqlangan belgilar (C0, U+2028/2029) yo'q, shuning uchun PHP'ning <code>\u001f</code>/<code></code> escape'lari ishga tushmaydi; (b) kalitlar raqamli satr emas (PHP massiv kalitini int'ga aylantirmaydi); (c) bo'sh obyekt yo'q. Server (<code>src/Modules/Desktop</code>) qo'shimcha ravishda §2.1 tekshiruvlarini <strong>parse paytida</strong> bajarishi SHART (PHP <code>json_decode</code> takror kalitni jim yutadi va <code>1.0</code> ni float qiladi: profil tekshiruvi <code>Canonical</code>dan oldin).</p>
+<h3 id="23-tillar-boyicha-eslatma">2.3. Tillar bo'yicha eslatma</h3>
+<ul>
+<li><strong>C#</strong>: <code>System.Text.Json</code> <code>Utf8JsonWriter</code> sukut bo'yicha <code>+</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>, ASCII'dan tashqari belgilarni escape qiladi: kanonik yozuvchini o'zingiz yozing (8-qoida). Parse uchun <code>JsonDocument</code> takror kalitni aniqlamaydi: tokenlar bo'yicha o'qib, <code>HashSet</code> bilan tekshiring; sonlarni <code>JsonTokenType.Number</code> + <code>TryGetInt64</code> + xom tokenda <code>.</code>/<code>e</code> yo'qligi bilan.</li>
+<li><strong>Swift</strong>: <code>JSONSerialization</code>/<code>JSONEncoder</code> <code>/</code> ni escape qiladi va <code>sortedKeys</code> Unicode tartibida: o'z yozuvchingiz SHART.</li>
+<li><strong>Rust</strong>: <code>serde_json::Value</code> takror kalitni oxirgisi bilan almashtiradi: qat'iy parse uchun <code>serde_json::Deserializer</code> + <code>RawValue</code> yoki o'z parser. <code>desktop-app/crates/ob-core/src/canonical.rs</code> qoralamasi 1, 3 (qisman), 7-qoidalarni bajaradi, lekin 2 (oraliq), 3 (kalit naqshi), 4, 5, 6 va 8 (<code>serde_json::to_string</code> boshqaruv belgilarini escape qiladi) ni qo'shish kerak.</li>
+</ul>
+<h3 id="24-domen-ajratilgan-xabar">2.4. Domen ajratilgan xabar</h3>
+<pre><code>M(label, doc) = UTF8(label) || 0x00 || UTF8(OB-CJ1(doc))
+</code></pre>
+<p>Imzo bitta obyekt ichida <code>sig</code> a'zosi bilan yuboriladi: <strong>imzo <code>sig</code> olib tashlangan obyekt ustida hisoblanadi</strong> (ichma-ich hujjat bo'lsa, o'sha hujjatning o'z <code>sig</code>i). Yorliqlar (yangi yorliq = yangi versiya):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Yorliq</th>
+<th>Kim imzolaydi</th>
+<th>Algoritm</th>
+<th>Hujjat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ob.dk.req.v1</code></td>
+<td>ilova (DSK)</td>
+<td>RS256</td>
+<td>HTTP so'rov (§8.3)</td>
+</tr>
+<tr>
+<td><code>ob.dk.ws.hello.v1</code></td>
+<td>ilova (DSK)</td>
+<td>RS256</td>
+<td>WS <code>hello</code></td>
+</tr>
+<tr>
+<td><code>ob.dk.hb.v1</code></td>
+<td>ilova (DSK)</td>
+<td>RS256</td>
+<td>WS <code>hb</code></td>
+</tr>
+<tr>
+<td><code>ob.dk.link.v1</code></td>
+<td>ilova (DSK)</td>
+<td>RS256</td>
+<td>mahalliy port <code>link_result</code> (<code>{device_id, ch, ts}</code>, LOCAL-PORT §5)</td>
+</tr>
+<tr>
+<td><code>ob.dk.link.claim.v1</code></td>
+<td>ilova (DSK) (+ macOS App Attest assertion)</td>
+<td>RS256</td>
+<td>WS <code>link_claim</code> (<code>{link_id, challenge, reg, ts}</code>, PROTOCOL §4.4; 2026-11-27 (4): yangi freym uchun yangi yorliq, mavjudlari o'zgarmagan)</td>
+</tr>
+<tr>
+<td><code>ob.dk.vote.v1</code></td>
+<td>ilova (DSK) + AK quote</td>
+<td>RS256 + TPM2_Quote</td>
+<td>vote intent</td>
+</tr>
+<tr>
+<td><code>ob.dk.reg.v1</code></td>
+<td>AK (quote qualifyingData)</td>
+<td>TPM2_Quote</td>
+<td>ro'yxat bog'lovchisi</td>
+</tr>
+<tr>
+<td><code>ob.dk.certify.v1</code></td>
+<td>AK (certify qualifyingData)</td>
+<td>TPM2_Certify</td>
+<td>DSK isboti</td>
+</tr>
+<tr>
+<td><code>ob.dk.fp.v1</code></td>
+<td>hech kim (faqat xesh)</td>
+<td>SHA-256</td>
+<td>fingerprint komponentlari</td>
+</tr>
+<tr>
+<td><code>ob.dk.config.v1</code></td>
+<td>server</td>
+<td>Ed25519</td>
+<td>sozlamalar</td>
+</tr>
+<tr>
+<td><code>ob.dk.revoke.v1</code></td>
+<td>server</td>
+<td>Ed25519</td>
+<td>bekor qilish</td>
+</tr>
+<tr>
+<td><code>ob.dk.offer.v1</code></td>
+<td>server</td>
+<td>Ed25519</td>
+<td>ovoz taklifi</td>
+</tr>
+<tr>
+<td><code>ob.dk.release.v1</code></td>
+<td>release kaliti (offline)</td>
+<td>Ed25519</td>
+<td>versiya manifesti</td>
+</tr>
+<tr>
+<td><code>ob.dk.release.manifest.v1</code></td>
+<td>release kaliti (offline)</td>
+<td>Ed25519</td>
+<td>reliz manifesti (<code>dk-release-manifest-1</code>, <code>desktop-app/release/MANIFEST-FORMAT.md</code>; serverga <code>desktop:release:import</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Vektorlar: <code>test-vectors/canonical.json</code> (27 holat: 12 ijobiy, 15 xato), <code>signatures.json</code> (<code>message_hex</code> maydoni M ning o'zi).</p>
+<p><strong>v2 yorliqlari</strong> (2026-11-27 (5)): <code>ShokirjonMK/ob-desktop/v2/&lt;nom&gt;</code> (prod) va <code>MKdev/ob-desktop/v2/&lt;nom&gt;</code> (dev), ro'yxat CRYPTO-v2 §4. Yuqoridagi <code>ob.dk.*.v1</code> yorliqlari v1 da o'zgarmaydi; v2 sessiyada ham <code>ob.dk.reg.v1</code>, <code>ob.dk.certify.v1</code> (TPM) va <code>ob.dk.link.claim.v1</code> saqlanadi.</p>
+<h2 id="3-kodlash-qoidalari">3. Kodlash qoidalari</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Narsa</th>
+<th>Qoida</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base64url</td>
+<td>paddingsiz; decoder <code>=</code>, <code>+</code>, <code>/</code>, bo'shliqni <strong>rad etadi</strong> (qat'iy; Rust qoralamasidagi "tolerant" decode protokolda TAQIQ)</td>
+</tr>
+<tr>
+<td>hex</td>
+<td>kichik harf; xeshlar 64 belgi; <code>device_id</code> 32 belgi</td>
+</tr>
+<tr>
+<td>vaqt</td>
+<td><code>ts</code> = Unix ms, butun son; server vaqti <code>server_time</code></td>
+</tr>
+<tr>
+<td>nonce</td>
+<td>server: 32 bayt (43 belgi b64u); mijoz: 16 bayt (22 belgi); token: 24 bayt (32 belgi)</td>
+</tr>
+<tr>
+<td>TPM tuzilmalari</td>
+<td>big-endian, TPM 2.0 Part 2 bo'yicha; <code>TPM2B_*</code> uzunlik prefiksi bilan faqat hujjatda shunday deyilgan joyda</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-kalitlar-ierarxiyasi">4. Kalitlar ierarxiyasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Algoritm</th>
+<th>Qayerda</th>
+<th>Kim tekshiradi</th>
+<th>Umr</th>
+<th>Vazifa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>EK</strong> (endorsement)</td>
+<td>RSA-2048, TCG EK profili L-1 shabloni (decrypt, restricted, AES-128-CFB, policy <code>8371...69AA</code>)</td>
+<td>TPM (ishlab chiqaruvchi)</td>
+<td>server: sertifikat zanjiri</td>
+<td>TPM umri</td>
+<td><strong>identifikatsiya</strong>: <code>ek_hash = SHA-256(EK SPKI DER)</code></td>
+</tr>
+<tr>
+<td><strong>AK</strong> (attestation)</td>
+<td>RSA-2048 restricted sign, RSASSA-SHA256 (faqat)</td>
+<td>TPM, ilova yaratadi (Windows: TBS orqali xom <code>TPM2_Create</code>, SRK <code>0x81000001</code> ostida; Linux: tpm2-tss)</td>
+<td>server: MakeCredential/ActivateCredential bilan EK'ga bog'laydi</td>
+<td>qayta ro'yxatgacha</td>
+<td>Quote, Certify</td>
+</tr>
+<tr>
+<td><strong>DSK</strong> (device signing)</td>
+<td>RSA-2048 non-restricted sign, RS256</td>
+<td>TPM (eksport qilinmaydi)</td>
+<td>server: AK Certify</td>
+<td>rotatsiya (§10)</td>
+<td>so'rov, hello, hb, intent imzosi</td>
+</tr>
+<tr>
+<td><strong>dk-srv</strong> (server)</td>
+<td>Ed25519</td>
+<td>server HSM/KMS</td>
+<td>ilova: build'dagi pin + config <code>next_keys</code></td>
+<td>1 yil, rotatsiya</td>
+<td>config, revoke, offer</td>
+</tr>
+<tr>
+<td><strong>dk-rel</strong> (release)</td>
+<td>Ed25519</td>
+<td><strong>offline</strong>, ikki kishilik</td>
+<td>ilova: build'dagi 2 pin</td>
+<td>uzoq</td>
+<td>versiya manifesti</td>
+</tr>
+<tr>
+<td><strong>K_device</strong></td>
+<td>HMAC-SHA256 kaliti (<code>Encrypter::hmac(..., 'device')</code>)</td>
+<td>server</td>
+<td>faqat server</td>
+<td><strong>o'zgarmas</strong></td>
+<td><code>device_id</code>, <code>reg_number</code>, snapshot HMAC</td>
+</tr>
+<tr>
+<td>TLS</td>
+<td>server sertifikati</td>
+<td>gateway</td>
+<td>ilova: SPKI pin</td>
+<td>CA siyosati</td>
+<td>transport</td>
+</tr>
+<tr>
+<td><strong>ROOT</strong> (v2)</td>
+<td>Ed25519</td>
+<td><strong>offline</strong> (<code>ShokirjonMK-root-&lt;YYYY&gt;</code>, zaxira <code>...b</code>; dev <code>MKdev-root-&lt;YYYY&gt;</code>)</td>
+<td>ilova: build'dagi pin</td>
+<td>3-5 yil</td>
+<td>faqat <code>kcert</code>, <code>krl</code> (CRYPTO-v2 §3)</td>
+</tr>
+<tr>
+<td><strong>ONLINE <code>srv</code></strong> (v2)</td>
+<td>Ed25519</td>
+<td>server (<code>ShokirjonMK-srv-&lt;YYYYMMDD&gt;</code>)</td>
+<td>ilova: <code>kcert</code> ROOT bilan</td>
+<td>14 kun (&lt;= 30)</td>
+<td>v2 config, revoke, offer, <code>/time</code>, WS challenge, REST javobi</td>
+</tr>
+<tr>
+<td><strong>RELEASE <code>rel</code></strong> (v2)</td>
+<td>Ed25519</td>
+<td><strong>offline</strong> (<code>ShokirjonMK-rel-&lt;YYYY&gt;</code>)</td>
+<td>ilova: <code>kcert</code> ROOT bilan + imzolovchi pini</td>
+<td>&lt;= 400 kun</td>
+<td><code>dk-release-2</code></td>
+</tr>
+<tr>
+<td><strong>UPDATE <code>upd</code></strong> (v2, ixtiyoriy)</td>
+<td>Ed25519</td>
+<td>server (<code>ShokirjonMK-upd-&lt;YYYYMMDD&gt;</code>)</td>
+<td>ilova: <code>kcert</code></td>
+<td>&lt;= 30 kun</td>
+<td><code>dk-rollout-2</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Test kalitlari: <code>test-vectors/keys.json</code> (ochiq yorliqlardan deterministik; <strong>production'da ishonilmasin</strong>).</p>
+<h3 id="41-nega-rsa-2048-rsassa-pkcs1-v1_5-ak-va-dsk">4.1. Nega RSA-2048 + RSASSA-PKCS1-v1_5 (AK va DSK)</h3>
+<ol>
+<li><strong>EK sertifikati</strong>: RSA EK sertifikati (NV <code>0x01C00002</code>) amalda barcha TPM 2.0 da bor; ECC EK sertifikati (<code>0x01C0000A</code>) hamma joyda emas [T: PoC-A statistikasi]. MakeCredential uchun EK ning o'zi RSA bo'lgani yetarli, lekin bitta algoritm oilasi kodni kamaytiradi.</li>
+<li><strong>Windows</strong>: ilova TPM'ga TBS (<code>Tbsip_Submit_Command</code>) orqali xom TPM2 buyruqlarini yuboradi: AK va DSK <code>TPM2_Create</code> bilan Windows SRK <code>0x81000001</code> (yo'q bo'lsa standart SRK shablonidan <code>CreatePrimary(OWNER)</code>) ostida yaratiladi, RSA-2048, AK restricted RSASSA-SHA256 (haqiqiy Intel PTT'da tasdiqlangan, 2026-11-27). PCP AIK yo'li (SHA-1 sxemali) <strong>ishlatilmaydi</strong> (§5.3). Linux <code>tpm2-tss</code> va C# <code>TSS.MSR</code> xuddi shu shablonni qo'llaydi.</li>
+<li><strong>Deterministik</strong>: PKCS#1 v1.5 imzosi deterministik, shuning uchun test vektorlari bayt-bayt takrorlanadi (ECDSA uchun RFC 6979 kerak bo'lardi, TPM esa tasodifiy k ishlatadi).</li>
+<li><strong>PSS tuzog'i</strong>: TPM spetsifikatsiyasi revizyalari RSAPSS tuz uzunligini turlicha belgilagan (hash uzunligi vs maksimal), tekshiruvchi ikkalasini qabul qilishga majbur bo'ladi: v1 da PSS TAQIQ.</li>
+<li><strong>Narx</strong>: RSA-2048 tekshiruvi ~20-50 mks/yadro; 2 mln qurilma x har 15 s imzolangan heartbeat = ~133 ming tekshiruv/s = bir necha yadro: qabul qilinadi.</li>
+</ol>
+<h3 id="42-nega-alohida-dsk">4.2. Nega alohida DSK</h3>
+<p>AK <code>restricted</code> (TPM o'zi yaratgan tuzilmalarni imzolaydi): tashqi ma'lumotni imzolash uchun <code>TPM2_Hash</code> chiptasi kerak. Standart yo'l (Windows: TBS orqali xom <code>TPM2_Certify</code>; Linux <code>tpm2_certify</code> / <code>Esys_Certify</code>; TSS.MSR <code>Certify</code>): oddiy imzo kaliti (DSK) TPM ichida yaratiladi va AK uni <code>TPM2_Certify</code> bilan tasdiqlaydi. Ovoz intent'i bundan tashqari <strong>AK quote</strong> bilan ham bog'lanadi (§6.5): "AK bilan imzolash" talabi shu bilan bajariladi.</p>
+<h3 id="43-ek-sertifikati-manbalar-va-tekshiruv">4.3. EK sertifikati: manbalar va tekshiruv</h3>
+<p><strong>Kim oladi</strong>: ilova o'zida borini yuboradi (<code>ek_certs</code>, <code>ek_cert_source</code>): Windows <code>Get-TpmEndorsementKeyInfo</code> / TBS NV o'qish (<code>0x01C00002</code>) / Windows EK sertifikat ombori; Linux <code>tpm2_nvread 0x01C00002</code> (<code>tpm2_getekcertificate</code>). Agar <strong>leaf yo'q bo'lsa</strong> (Intel PTT va ba'zi fTPM'larda NV bo'sh), <strong>sertifikatni SERVER oladi</strong>: ishlab chiqaruvchi xizmati URL'ini EK ochiq kalitidan <strong>o'zi hisoblaydi</strong> (Intel EK sertifikat xizmati; aniq formula tpm2-tools <code>tpm2_getekcertificate</code> va go-attestation'dagidek, PoC-A da tasdiqlanadi [T]) va faqat <code>desktop.ek.fetch_hosts</code> dagi hostlarga boradi. Oraliq sertifikatlar AIA orqali ham faqat shu hostlardan. Server <strong>mijoz bergan URL'ga hech qachon bormaydi</strong>; natija kesh (EK xeshi bo'yicha, 30 kun). Sabab: zanjir baribir server tomonda tekshiriladi, lekin tarmoq so'rovini mijoz boshqarmasligi kerak (SSRF, kuzatuv).</p>
+<p><strong>Tekshiruv tartibi (server, SHART, birinchi xato bilan to'xtaydi)</strong>:</p>
+<ol>
+<li><code>ek_pub</code> TPMT_PUBLIC ni parse qil: <code>type=RSA</code>, <code>nameAlg=SHA256</code>, atributlar §5.1 qoidasiga mos, <code>authPolicy</code> = EK policy, <code>symmetric = AES-128-CFB</code>, <code>scheme = NULL</code>, <code>keyBits = 2048</code>, <code>exponent ∈ {0, 65537}</code>. Aks holda <code>ek_invalid</code>.</li>
+<li>Leaf sertifikat SPKI modulus = <code>ek_pub.unique</code> va eksponent mos. Aks holda <code>ek_invalid</code>.</li>
+<li>Zanjirni qur: leaf -&gt; oraliqlar -&gt; ildiz; ildizning <code>SHA-256(DER)</code> qiymati <code>desktop.ek.roots</code> da bo'lishi SHART. Imzolar RFC 5280 bo'yicha (RSA/ECDSA ruxsat), oraliqlarda <code>basicConstraints cA=TRUE</code>. Aks holda <code>tpm_untrusted</code>.</li>
+<li>Ishlab chiqaruvchi: leaf <code>subjectAltName</code> dagi <code>tcg-at-tpmManufacturer</code> (OID 2.23.133.2.1, masalan <code>id:49465800</code>) -&gt; 4 belgili ID; u <code>desktop.ek.manufacturers</code> da va ilova yuborgan <code>tpm_info.manufacturer</code> bilan bir xil bo'lishi SHART. Aks holda <code>tpm_untrusted</code>.</li>
+<li>Muddat: <code>desktop.ek.expiry = strict</code> da butun zanjir hozir amal qilishi shart; <code>ignore_leaf</code> da faqat leaf muddati e'tiborsiz (ayrim EK sertifikatlari g'alati muddatli [T]).</li>
+<li>Bekor qilish: <code>desktop.ek.crl = require</code> da har oraliq/leaf uchun CRL (faqat ruxsat etilgan hostlardan, kesh 24 soat); CRL olinmasa <code>ek_cert_missing</code> (retry), bekor qilingan bo'lsa <code>tpm_untrusted</code>.</li>
+</ol>
+<p>Ruxsat etilgan ishlab chiqaruvchilar (standart): <code>IFX</code> (Infineon), <code>STM</code> (STMicro), <code>NTC</code> (Nuvoton), <code>INTC</code> (Intel PTT), <code>AMD</code> (AMD fTPM). <strong>Kiritilmaganlar</strong> (rad): <code>MSFT</code> (Hyper-V vTPM <strong>va</strong> Pluton bir xil ID ishlatadi: ajratish usuli ochiq savol), <code>IBM</code>/<code>SW</code> (swtpm), <code>GOOG</code>, <code>AMZN</code> va boshqa bulut vTPM'lari, <code>QCOM</code> (ARM64 PoC'dan keyin).</p>
+<h2 id="5-tpm-tuzilmalari">5. TPM tuzilmalari</h2>
+<h3 id="51-tpmt_public-va-atributlar">5.1. TPMT_PUBLIC va atributlar</h3>
+<p>Server ilova yuborgan TPMT_PUBLIC'ni (TPM2B prefiksisiz) parse qiladi va <strong>kalit nomini o'zi hisoblaydi</strong>: <code>Name = 0x000B || SHA-256(TPMT_PUBLIC)</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kalit</th>
+<th>Kutilgan <code>objectAttributes</code></th>
+<th>SHART (required)</th>
+<th>TAQIQ (forbidden)</th>
+<th>Sxema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EK</td>
+<td><code>0x000300B2</code></td>
+<td>fixedTPM, fixedParent, sensitiveDataOrigin, adminWithPolicy, restricted, decrypt (<code>0x000300B2</code>)</td>
+<td>sign, userWithAuth (<code>0x00040040</code>)</td>
+<td>symmetric AES-128-CFB, scheme NULL</td>
+</tr>
+<tr>
+<td>AK</td>
+<td><code>0x00050072</code></td>
+<td>fixedTPM, fixedParent, sensitiveDataOrigin, restricted, sign (<code>0x00050032</code>)</td>
+<td>decrypt (<code>0x00020000</code>)</td>
+<td><strong>faqat</strong> RSASSA + SHA256 (§5.3; boshqasi <code>ak_invalid</code>)</td>
+</tr>
+<tr>
+<td>DSK</td>
+<td><code>0x00040072</code></td>
+<td>fixedTPM, fixedParent, sensitiveDataOrigin, sign (<code>0x00040032</code>)</td>
+<td>decrypt, restricted (<code>0x00030000</code>)</td>
+<td>RSASSA + SHA256 yoki NULL</td>
+</tr>
+</tbody>
+</table></div>
+<p>Qolgan bitlar (<code>noDA</code>, <code>userWithAuth</code> AK/DSK da, <code>stClear</code>) "farqi yo'q": Windows xom TPM2 kalitlari <code>userWithAuth + noDA</code> bilan (AK <code>0x00050472</code>, DSK <code>0x00040472</code>). Barcha kalitlar: <code>nameAlg = SHA256</code>, <code>keyBits = 2048</code>, <code>exponent ∈ {0, 65537}</code>. Vektorlar: <code>keys.json</code> (<code>tpma</code>, <code>attr_rules</code>, har kalit uchun <code>tpmt_public_b64u</code>, <code>tpm_name_hex</code>).</p>
+<h3 id="52-tpms_attest">5.2. TPMS_ATTEST</h3>
+<p><code>magic (u32 = 0xFF544347) | type (u16) | qualifiedSigner (TPM2B_NAME) | extraData (TPM2B_DATA) | clock (u64) | resetCount (u32) | restartCount (u32) | safe (u8) | firmwareVersion (u64) | attested</code>.
+- Quote (<code>type = 0x8018</code>): <code>attested = TPML_PCR_SELECTION (count u32, {hash u16, sizeofSelect u8, bitmap}) | pcrDigest (TPM2B_DIGEST)</code>.
+- Certify (<code>type = 0x8017</code>): <code>attested = name (TPM2B_NAME) | qualifiedName (TPM2B_NAME)</code>.</p>
+<p>Simda: <code>attest</code> = TPMS_ATTEST baytlari (TPM2B prefiksisiz), <code>sig</code> = xom RSA imzosi (256 bayt; <code>TPMT_SIGNATURE</code> dan ajratib olinadi). Imzo <code>RSASSA-PKCS1-v1_5(SHA-256(attest))</code>, ya'ni oddiy RS256 tekshiruvi <code>attest</code> baytlari ustida (AK sxemasi faqat SHA-256: §5.3). <code>qualifiedSigner</code> tekshirilmaydi (ota kalitga bog'liq, vendorlar turlicha).</p>
+<h3 id="53-ak-imzo-xeshi-faqat-sha-256-2026-11-27-5-windows-pcp-sha-1-istisnosi-olib-tashlandi">5.3. AK imzo xeshi: faqat SHA-256 (2026-11-27 (5); Windows PCP SHA-1 istisnosi olib tashlandi)</h3>
+<p>Qaror: AK sxemasi <strong>RSASSA + SHA-256, boshqa variant yo'q</strong>. Quote va Certify imzosi <code>RSASSA-PKCS1-v1_5(SHA-256(attest))</code>, Quote <code>pcrDigest = SHA-256(PCR...)</code> (32 bayt). Sabab: Windows ilovasi endi PCP AIK (<code>NCryptCreatePersistedKey</code> + <code>PCP_KEY_USAGE_POLICY = AIK</code>, sxemasi majburan RSASSA + SHA-1) o'rniga TBS orqali <strong>xom TPM2</strong> yo'lidan foydalanadi va SHA-256 AK yaratadi; bu haqiqiy Intel PTT (INTC, Windows 11) da ro'yxat, Certify va Quote bilan tasdiqlangan.</p>
+<ol>
+<li><strong>Windows shabloni</strong> (SHART): ota kalit Windows SRK <code>0x81000001</code> (restricted decrypt RSA bo'lsa; aks holda standart RSA-2048 SRK shablonidan <code>CreatePrimary(TPM_RH_OWNER)</code>); AK = <code>TPM2_Create</code>: <code>type = RSA</code>, <code>nameAlg = SHA256</code>, <code>objectAttributes = 0x00050472</code> (§5.1 talablari + <code>userWithAuth</code> + <code>noDA</code>), <code>authPolicy</code> bo'sh, <code>symmetric = NULL</code>, <code>scheme = RSASSA</code>, <code>scheme.details.hashAlg = SHA256</code>, <code>keyBits = 2048</code>, <code>exponent = 0</code>. Kalitning ochiq va yopiq qismi (TPM2B_PRIVATE, SRK bilan TPM ichida shifrlangan) diskda saqlanadi (DPAPI bilan o'ralgan), har foydalanishda <code>TPM2_Load</code>. DSK xuddi shunday, <code>0x00040472</code>, restricted emas. Linux (tpm2-tss) va macOS uchun ham sxema bir xil.</li>
+<li>Ilova <code>TPM2_Quote</code> / <code>TPM2_Certify</code> ga <code>inScheme = TPM_ALG_NULL</code> (kalit sxemasi) yoki aniq <code>RSASSA/SHA256</code> beradi; ikkalasi bir xil natija.</li>
+<li><strong>Server</strong> (SHART): <code>register/begin</code> da <code>ak_pub</code> (TPMT_PUBLIC) ni parse qiladi; <code>scheme != RSASSA</code> yoki <code>scheme.details.hashAlg != SHA256</code> (masalan PCP AIK <code>RSASSA + SHA1</code>, <code>0x0014 0x0004</code>), <code>NULL</code> sxema, RSAPSS, atributlar §5.1 ga mos emas yoki <code>keyBits != 2048</code> bo'lsa <strong><code>422 ak_invalid</code></strong> (mavjud kod). Imzo va <code>pcrDigest</code> faqat SHA-256 bilan tekshiriladi; SHA-1 kod yo'li (<code>OPENSSL_ALGO_SHA1</code>, 20 baytli digest) TAQIQ.</li>
+<li>Panelda AK xeshi uchun sozlama <strong>yo'q</strong> (algoritm protokol invarianti, PANEL-SETTINGS §1-5): <code>desktop.ak.sig_hashes</code> olib tashlandi; server kodida qolgan bo'lsa yagona ruxsat etilgan qiymat <code>sha256</code>.</li>
+<li>Eski reja (audit 04 P0-1 va ilova W-1 "SHA-1 AK yo'li") <strong>bekor</strong>: SHA-1 AK bilan ro'yxatdan o'tgan qurilma prodda yo'q (v1 hali prodda emas); dev/test serverda shunday yozuv bo'lsa qurilma qayta ro'yxatdan o'tadi (yangi SHA-256 AK, o'sha EK -&gt; o'sha <code>device_id</code>, CRYPTO §10).</li>
+<li>Vektorlar: <code>keys.json -&gt; ak_scheme_cases</code> (test AK va Windows xom TPM2 shabloni <code>ok</code>; PCP AIK SHA-1, NULL, RSAPSS, <code>decrypt</code>, restricted emas -&gt; <code>ak_invalid</code> + sabab), CONFORMANCE V09 va E-AK-1. Mavjud attestatsiya vektorlari (SHA-256) o'zgarmagan.</li>
+</ol>
+<h2 id="6-royxatdan-otish-kriptografiyasi">6. Ro'yxatdan o'tish kriptografiyasi</h2>
+<h3 id="61-makecredential-server">6.1. MakeCredential (server)</h3>
+<p>Kirish: EK ochiq kaliti (RSA-2048, nameAlg SHA-256, AES-128-CFB), AK nomi <code>akName</code>, server tanlagan <code>secret</code> (32 tasodifiy bayt, bir martalik). Server har ro'yxatda yangi tasodifiy <code>seed</code> (32 bayt) va OAEP seed oladi (vektorlarda qat'iy qiymatlar).</p>
+<pre><code>encSeed        = RSAES-OAEP-ENCRYPT(EKpub, seed, hash = SHA-256, MGF1-SHA-256, label = &quot;IDENTITY\0&quot;)   // label NUL bilan, 9 bayt
+symKey         = KDFa(SHA-256, seed, &quot;STORAGE&quot;,   contextU = akName, contextV = &quot;&quot;, 128)
+encIdentity    = AES-128-CFB(key = symKey, IV = 0^16, plaintext = u16(len(secret)) || secret)        // 34 bayt
+hmacKey        = KDFa(SHA-256, seed, &quot;INTEGRITY&quot;, &quot;&quot;, &quot;&quot;, 256)
+outerHMAC      = HMAC-SHA-256(hmacKey, encIdentity || akName)
+credential_blob  = TPM2B_ID_OBJECT       = u16(2 + 32 + len(encIdentity)) || u16(32) || outerHMAC || encIdentity
+encrypted_secret = TPM2B_ENCRYPTED_SECRET = u16(256) || encSeed
+</code></pre>
+<p><code>KDFa(hash, key, label, U, V, bits)</code> (TPM 2.0 Part 1 §11.4.10.2): <code>K(i) = HMAC(key, u32(i) || label || 0x00 || U || V || u32(bits))</code>, <code>i = 1, 2, ...</code>, natija birlashtirilib <code>bits/8</code> baytgacha kesiladi. Barcha oraliq qiymatlar <code>test-vectors/credential.json</code> -&gt; <code>intermediate</code> da.</p>
+<h3 id="62-activatecredential-ilova">6.2. ActivateCredential (ilova)</h3>
+<p>TPM bajaradi: EK ga avtorizatsiya <code>PolicySecret(TPM_RH_ENDORSEMENT)</code> sessiyasi bilan (EK policy), AK ga uning o'z avtorizatsiyasi. Platformalar: Windows TBS orqali xom <code>TPM2_ActivateCredential</code> (AK xom TPM2 kaliti, §4.1) / TSS.MSR <code>ActivateCredential</code>; Linux <code>Esys_ActivateCredential</code> (<code>tpm2_activatecredential</code>). Natija <code>secret</code> (32 bayt) <code>register/finish</code> ga <code>secret</code> maydonida yuboriladi; server doimiy vaqtda solishtiradi. Boshqa kalit nomi bilan faollashtirish integrity xatosi beradi (vektor <code>negative</code>).</p>
+<h3 id="63-quote-tekshiruvi-server-shart">6.3. Quote tekshiruvi (server, SHART)</h3>
+<ol>
+<li>RS256 (SHA-256, §5.3): <code>attest</code> imzosi AK kaliti (<code>ak_pub</code>) bilan to'g'ri. Aks holda <code>quote_invalid / bad_signature</code>.</li>
+<li><code>magic = 0xFF544347</code>, <code>type = 0x8018</code>.</li>
+<li><code>extraData</code> = kutilgan qiymat (§6.5).</li>
+<li>Bitta tanlov, bank SHA-256, PCR ro'yxati aynan <code>register/begin</code> da berilgan <code>pcrs</code> (standart <code>desktop.quote.pcrs = 0..7</code>).</li>
+<li><code>pcrDigest = SHA-256(PCR[i0] || PCR[i1] || ...)</code> ilova yuborgan <code>pcr_values</code> (o'sish tartibida) bo'yicha (32 bayt).</li>
+<li><code>(resetCount, restartCount, clock)</code> shu qurilma uchun oxirgi qabul qilingandan leksikografik <strong>kichik emas</strong>; kichik bo'lsa <code>quote_replay</code>.</li>
+<li>PCR qiymatlari <strong>signal</strong>: PCR0 (firmware) o'zgarsa soft, PCR7 (Secure Boot siyosati) o'zgarsa signal; v1 da event log tahlil qilinmaydi.</li>
+</ol>
+<p>Vektorlar: <code>attestation.json</code> -&gt; <code>quotes</code> (2 ta to'g'ri, 5 ta noto'g'ri: nonce, PCR, magic, kalit, tur).</p>
+<h3 id="64-certify-tekshiruvi-server-shart">6.4. Certify tekshiruvi (server, SHART)</h3>
+<p>RS256 AK bilan (SHA-256); <code>type = 0x8017</code>; <code>extraData = SHA-256(M("ob.dk.certify.v1", {"reg_session", "nonce"}))</code>; <code>attested.name = Name(dsk.pub)</code>; DSK atributlari §5.1 ga mos. Vektorlar: <code>attestation.json</code> -&gt; <code>certify</code>.</p>
+<h3 id="65-boglovchi-hujjatlar-qualifyingdata">6.5. Bog'lovchi hujjatlar (qualifyingData)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qayerda</th>
+<th>qualifyingData</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ro'yxat quote</td>
+<td><code>SHA-256(M("ob.dk.reg.v1", {"reg_session", "nonce", "inv": hex(SHA-256(OB-CJ1(inventory))), "dsk_name": hex(Name(DSK)), "ak_name": hex(Name(AK))}))</code></td>
+</tr>
+<tr>
+<td>DSK certify</td>
+<td><code>SHA-256(M("ob.dk.certify.v1", {"reg_session", "nonce"}))</code></td>
+</tr>
+<tr>
+<td>ovoz quote</td>
+<td><code>SHA-256(M("ob.dk.vote.v1", intent_without_sig))</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Natija: bitta quote inventarni, DSK ni va AK ni bir TPM'ga va shu sessiyaga bog'laydi; secret esa AK ni EK ga.</p>
+<h2 id="7-reg_number-va-device_id">7. reg_number va device_id</h2>
+<pre><code>ek_hash     = hex(SHA-256(EK SPKI DER))                       // RSA SPKI: rsaEncryption OID + NULL, RSAPublicKey{n, e}
+fingerprint = hex(HMAC-SHA-256(K_device, &quot;reg1|desktop|&quot; + ek_hash))     // DeviceRegistry::fingerprint('desktop', ek_hash)
+device_id   = fingerprint[0:32]                                // DeviceRegistry::idOf
+x           = first 40 bits of HMAC-SHA-256(K_device, &quot;regno|&quot; + device_id)
+sym[0..7]   = 5-bit groups of x, most significant first
+reg_number  = &quot;OB-&quot; + B32[sym0..3] + &quot;-&quot; + B32[sym4..7] + &quot;-&quot; + B32[(Σ sym[i]·(i+1)) mod 32]
+B32         = &quot;0123456789ABCDEFGHJKMNPQRSTVWXYZ&quot;               // Crockford, I L O U yo'q
+</code></pre>
+<p>Bu aynan mavjud <code>DeviceRegistry::regNumberOf</code>. <code>K_device</code> faqat serverda: <strong>ilova reg_number'ni hisoblay olmaydi</strong>, faqat formatni va nazorat belgisini tekshiradi (<code>regNumberValid</code>, vektor <code>reg_number.json -&gt; validity</code>). Bir EK = bir <code>device_id</code> = bir <code>reg_number</code> (idempotent). Ro'yxatga <code>register(channel = 'desktop', keyHash = ek_hash, publicKey = AK SPKI (base64), trust = 'desktop_attested', params = komponent digestlari)</code> bilan yoziladi (INVENTORY.md §7.4). <code>K_device</code> <strong>rotatsiya qilinmaydi</strong> (barcha id'lar o'zgarardi).</p>
+<h2 id="8-imzolangan-hujjatlar">8. Imzolangan hujjatlar</h2>
+<h3 id="81-ilova-server-rs256-dsk">8.1. Ilova -&gt; server (RS256, DSK)</h3>
+<p><code>hello</code>, <code>hb</code>, vote intent va har bir imzolangan HTTP so'rov. Tekshiruv: registrdagi <code>active</code> qurilmaning <strong>joriy</strong> DSK'si (<code>desktop_keys</code> jadvali, §10.1) bilan; yorliq to'g'ri; <code>ts</code> oynada; nonce bir martalik.</p>
+<h3 id="82-server-ilova-ed25519">8.2. Server -&gt; ilova (Ed25519)</h3>
+<p><code>config_doc</code>, <code>revoke_doc</code>, <code>offer_doc</code> (<code>dk-srv</code> kaliti) va <code>release_doc</code> (<code>dk-rel</code> kaliti). Ilova: <code>kid</code> pinlangan to'plamda bo'lishi SHART (build'dagi + imzolangan config'dagi <code>next_keys</code>, <code>not_before</code> o'tgan); imzo noto'g'ri bo'lsa hujjat e'tiborsiz, hodisa jurnalga. <code>config.seq</code> monoton (kichik yoki teng <code>seq</code> rad, faqat bayt-bayt bir xil bo'lsa jim qabul), <code>expires_at</code> o'tgan config ishlatilmaydi (ilova <code>GET /config</code> qiladi; olinmasa <strong>eng qattiq</strong> build standartlari bilan ishlaydi va ovoz bermaydi).</p>
+<h3 id="83-http-sorov-imzosi">8.3. HTTP so'rov imzosi</h3>
+<p>Sarlavhalar: <code>X-DK-Device: &lt;device_id&gt;</code>, <code>X-DK-Ts: &lt;ms&gt;</code>, <code>X-DK-Nonce: &lt;16 bayt b64u&gt;</code>, <code>X-DK-Sig: &lt;RS256 b64u&gt;</code>.</p>
+<pre><code>doc = {&quot;d&quot;: device_id, &quot;m&quot;: METHOD, &quot;p&quot;: path_with_query_exactly_as_sent, &quot;ts&quot;: ts, &quot;n&quot;: nonce, &quot;b&quot;: hex(SHA-256(raw body bytes))}   // bo'sh tana: SHA-256(&quot;&quot;)
+sig = RS256_DSK(M(&quot;ob.dk.req.v1&quot;, doc))
+</code></pre>
+<p>Server: <code>|ts - now| &lt;= desktop.clock.skew</code>; <code>n</code> <code>2 x skew</code> davomida birinchi marta (Redis <code>SET NX</code>); imzo; keyin tana JSON sifatida parse va sxema. Vektor: <code>signatures.json -&gt; http_request</code>.</p>
+<h2 id="9-nonce-vaqt-replay">9. Nonce, vaqt, replay</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Qiymat</th>
+<th>Kim beradi</th>
+<th>Hajm</th>
+<th>TTL</th>
+<th>Bir martalik</th>
+<th>Saqlash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reg_session</code></td>
+<td>server</td>
+<td>16 B</td>
+<td><code>desktop.reg.session_ttl</code> (120 s)</td>
+<td>ha</td>
+<td>Redis</td>
+</tr>
+<tr>
+<td><code>nonce</code> (reg)</td>
+<td>server</td>
+<td>32 B</td>
+<td>shu</td>
+<td>ha</td>
+<td>Redis</td>
+</tr>
+<tr>
+<td><code>secret</code></td>
+<td>server</td>
+<td>32 B</td>
+<td>shu</td>
+<td>ha</td>
+<td>Redis (faqat xesh)</td>
+</tr>
+<tr>
+<td>WS <code>challenge.n</code></td>
+<td>server</td>
+<td>32 B</td>
+<td><code>desktop.ws.hello_timeout</code> (10 s)</td>
+<td>ha</td>
+<td>gateway xotirasi</td>
+</tr>
+<tr>
+<td>WS <code>n_next</code></td>
+<td>server</td>
+<td>32 B</td>
+<td>keyingi hb gacha</td>
+<td>ha (zanjir)</td>
+<td>gateway</td>
+</tr>
+<tr>
+<td>HTTP <code>X-DK-Nonce</code></td>
+<td>ilova</td>
+<td>16 B</td>
+<td>2 x skew</td>
+<td>ha</td>
+<td>Redis</td>
+</tr>
+<tr>
+<td><code>offer.n</code></td>
+<td>server</td>
+<td>32 B</td>
+<td><code>desktop.vote.offer_ttl</code> (120 s)</td>
+<td>ha</td>
+<td>Redis</td>
+</tr>
+<tr>
+<td>intent token (URL)</td>
+<td>server</td>
+<td>24 B</td>
+<td>offer bilan</td>
+<td>ha</td>
+<td>Postgres (faqat SHA-256)</td>
+</tr>
+<tr>
+<td>link challenge</td>
+<td>server</td>
+<td>32 B</td>
+<td><code>desktop.link.ttl</code> (60 s)</td>
+<td>ha (bir martalik, sessiya + hisobga bog'liq)</td>
+<td>Postgres (SHA-256)</td>
+</tr>
+<tr>
+<td><code>link_id</code> (<code>url_scheme</code>, 2026-11-27 (4))</td>
+<td>server</td>
+<td>16 B (&gt;= 128 bit)</td>
+<td><code>desktop.link.ttl</code></td>
+<td>ha (bir martalik; user + sessiya + sessiya IP'siga bog'liq)</td>
+<td>Postgres (SHA-256)</td>
+</tr>
+<tr>
+<td>download token</td>
+<td>server</td>
+<td>24 B</td>
+<td><code>desktop.download.token_ttl</code> (900 s)</td>
+<td>ha</td>
+<td>Postgres (SHA-256)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Soat</strong>: har javobda <code>X-DK-Server-Time</code> (ms) va WS <code>server_time</code>. Ilova <code>offset = server_time - (t_send + t_recv)/2</code> ni hisoblaydi va barcha <code>ts</code> larni <code>local_now + offset</code> bilan yozadi; offset 5 daqiqadan katta bo'lsa foydalanuvchiga ogohlantirish (imzolar baribir offset bilan to'g'ri). Server <code>clock_skew</code> xatosida <code>details.server_time</code> beradi; ilova bir marta qayta sinxronlab qayta yuboradi.</p>
+<h2 id="10-kalit-rotatsiyasi">10. Kalit rotatsiyasi</h2>
+<ol>
+<li><strong>DSK</strong>: ilova yangi DSK yaratib <code>register/begin</code>-&gt;<code>finish</code> ni qaytadan bajaradi (bir xil EK -&gt; bir xil <code>device_id</code>, <code>created = false</code>). Registr qatori o'zgarmas (trigger) bo'lgani uchun joriy DSK/AK <code>desktop_keys(device_id, ak_name, ak_spki, dsk_spki, dsk_hash, valid_from, revoked_at)</code> jadvalida; eski DSK darhol bekor. Tavsiya: 180 kunda bir yoki DSK xatosi bo'lganda.</li>
+<li><strong>AK</strong>: xuddi shu (yangi MakeCredential). <code>vote_device_registry.public_key</code> = birinchi AK (ma'lumot uchun); haqiqiy tekshiruv <code>desktop_keys</code> bo'yicha.</li>
+<li><strong>dk-srv</strong>: yangi kalit avval config <code>next_keys</code> da e'lon qilinadi (<code>not_before</code> &gt;= 7 kun), keyin imzolash o'tadi; eskisi 30 kun qabul qilinadi; build'da kamida 2 kalit pinlangan.</li>
+<li><strong>dk-rel</strong>: faqat ilova yangilanishi bilan (build'da 2 kalit: joriy + zaxira).</li>
+<li><strong>TLS pinlari</strong>: build'da &gt;= 2 SPKI pin (joriy + zaxira, zaxira kalit oldindan yaratilgan, offline); imzolangan config pin <strong>qo'sha oladi</strong>, build pinlarini <strong>olib tashlay olmaydi</strong>. Pin mos kelmasa: ulanish yo'q, hech qanday "pinsiz" zaxira yo'l TAQIQ.</li>
+<li><strong>K_device</strong>: rotatsiya yo'q (§7).</li>
+<li><strong>v2 server kalitlari</strong> (ROOT, <code>srv</code>, <code>rel</code>, <code>upd</code>): sertifikatlar (<code>dk-kcert-2</code>), KRL va aylanish tartibi CRYPTO-v2 §3.5. v1 <code>dk-srv-1</code> / <code>dk-rel-1</code> v1 hujjatlari uchun o'tish davri tugaguncha (PROTOCOL §11, <code>v1_sunset</code> + 30 kun) saqlanadi.</li>
+</ol>
+<h2 id="11-amalga-oshirish-eslatmalari-shart">11. Amalga oshirish eslatmalari (SHART)</h2>
+<ul>
+<li>Maxfiy/imzo qiymatlarini solishtirish doimiy vaqtda.</li>
+<li><code>secret</code>, <code>seed</code>, AES/HMAC kalitlari ishlatilgach xotiradan tozalanadi (C#: <code>CryptographicOperations.ZeroMemory</code>, Rust: <code>zeroize</code>, Swift: <code>withUnsafeMutableBytes</code> + <code>memset_s</code>).</li>
+<li>RNG: OS CSPRNG (<code>RandomNumberGenerator</code>, <code>SecRandomCopyBytes</code>, <code>getrandom</code>). Server: <code>random_bytes</code>.</li>
+<li>Jurnalda imzo, nonce, secret, token, xom seriya <strong>yozilmaydi</strong> (faqat xeshning 8 belgisi).</li>
+<li>TPM xatolari foydalanuvchiga TPM kodi bilan ko'rsatilmaydi; diagnostika oynasida.</li>
+</ul>
+<h2 id="manbalar">Manbalar</h2>
+<ul>
+<li>TPM 2.0 Library Part 1 (§11.4.10 KDFa, §24 Credential Protection), Part 2 (TPMT_PUBLIC, TPMS_ATTEST), Part 3 (MakeCredential, ActivateCredential, Quote, Certify); TCG EK Credential Profile (template L-1, NV 0x01C00002).</li>
+<li>RFC 8017 (RSAES-OAEP, RSASSA-PKCS1-v1_5), RFC 8032 (Ed25519), RFC 5280, RFC 4648.</li>
+<li>Repo: <code>packages/vote-kernel/src/{Canonical,Domain,Ed25519Signer}.php</code>, <code>src/Modules/Vote/Device/{DeviceRegistry,AppDeviceProof}.php</code>, <code>desktop-app/docs/05</code>, <code>07</code>, <code>08</code>.</li>
+</ul></main></body></html>

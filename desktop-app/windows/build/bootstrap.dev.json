@@ -1,0 +1,24 @@
+{
+  "gateway": "https://gw.example.invalid",
+  "channel": "stable",
+  "download_host": "download.example.invalid",
+  "consent_version": "2026-11-26",
+  "tls_pins": [
+    "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "sha256/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+  ],
+  "srv_keys": [
+    {
+      "kid": "dk-srv-test-1",
+      "public_raw": "HJxUv-epyTbDPXamswyiNIzqLqiJ9kWySLKK887DEwo"
+    }
+  ],
+  "rel_keys": [
+    {
+      "kid": "dk-srv-test-1",
+      "public_raw": "HJxUv-epyTbDPXamswyiNIzqLqiJ9kWySLKK887DEwo"
+    }
+  ],
+  "dev_allow_self_signed": false,
+  "_note": "PLACEHOLDER: real qiymatlar faqat build vaqtida (build/bootstrap.prod.json, repoga kiritilmaydi). Test kalitlari productionda ISHONILMASIN."
+}

@@ -1,0 +1,17 @@
+bin/
+obj/
+*.user
+.vs/
+# Imzo kalitlari va prod bootstrap hech qachon repoga kirmaydi
+*.pfx
+*.p12
+*.key
+build/bootstrap.prod.json
+dist/
+build/dev-signing/*.key
+out/
+out-e2e/
+out-local/
+out-lan/
+out/
+out-e2e/

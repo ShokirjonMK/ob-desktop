@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v2/ws-frames-v2.json",
+  "title": "WebSocket /api/desktop/v1/ws, subprotocol ob-dk.v2 (protocol v2, 2026-11-27 (5)): outer frames and the inner frames inside x",
+  "description": "Outer (plain text JSON): challenge (server), hello (app), then ONLY x frames. Inner frames are OB-CJ1 JSON encrypted with AES-256-GCM (CRYPTO-v2.md 8). A plain frame after the handshake closes with 4400; a tag / q / epoch error closes with 4421 (aead_failed). Max frame 16 KiB (inner too). L = ShokirjonMK/ob-desktop/v2 (prod) or MKdev/ob-desktop/v2 (dev).",
+  "oneOf": [ { "$ref": "#/$defs/challenge" }, { "$ref": "#/$defs/hello" }, { "$ref": "#/$defs/x" } ],
+  "$defs": {
+    "challenge": {
+      "description": "server -> app, first frame after the upgrade, plain text. sig = Ed25519(srv) over M(L/ws/challenge, {conn, eph, kch, kid, n, proto, server_time}); kc = the full kcert (always sent). The app checks kc against its pinned ROOT (CRYPTO-v2.md 3.4) and sig with kc.pub",
+      "type": "object", "additionalProperties": false, "required": ["t", "proto", "conn", "n", "eph", "server_time", "kid", "kch", "kc", "sig"],
+      "properties": {
+        "t": { "const": "challenge" }, "proto": { "const": 2 }, "conn": { "$ref": "common.json#/$defs/nonce16" }, "n": { "$ref": "common.json#/$defs/nonce32" },
+        "eph": { "$ref": "common.json#/$defs/x25519_pub" }, "server_time": { "$ref": "common.json#/$defs/ts_ms" }, "kid": { "$ref": "common.json#/$defs/kid_v2" },
+        "kch": { "$ref": "common.json#/$defs/kch" }, "kc": { "$ref": "server-docs.json#/$defs/kcert" }, "sig": { "$ref": "common.json#/$defs/sig_ed25519" }
+      }
+    },
+    "hello": {
+      "description": "app -> server within desktop.ws.hello_timeout, plain text. versions = what the app speaks (ascending), inside the DSK signature (downgrade protection); chh = hex(SHA-256(OB-CJ1(challenge as received, with kc and sig))); sig = RS256(DSK) over M(L/ws/hello, frame without sig)",
+      "type": "object", "additionalProperties": false, "required": ["t", "proto", "versions", "device_id", "app", "cfg_seq", "n", "nc", "eph", "chh", "ts", "sig"],
+      "properties": {
+        "t": { "const": "hello" }, "proto": { "const": 2 }, "versions": { "type": "array", "items": { "$ref": "common.json#/$defs/proto" }, "minItems": 1, "maxItems": 4, "uniqueItems": true },
+        "device_id": { "$ref": "common.json#/$defs/device_id" }, "app": { "$ref": "common.json#/$defs/app" }, "cfg_seq": { "type": "integer", "minimum": 0 },
+        "local_port": { "type": "integer", "minimum": 1024, "maximum": 65535 }, "n": { "$ref": "common.json#/$defs/nonce32" }, "nc": { "$ref": "common.json#/$defs/nonce16" },
+        "eph": { "$ref": "common.json#/$defs/x25519_pub" }, "chh": { "$ref": "common.json#/$defs/hex64" }, "ts": { "$ref": "common.json#/$defs/ts_ms" },
+        "tamper": { "description": "optional (TAMPER.md 2), inside the signature", "$ref": "common.json#/$defs/tamper" },
+        "sig": { "$ref": "common.json#/$defs/sig_rs256" }
+      }
+    },
+    "x": {
+      "description": "encrypted frame: c = b64u(AES-256-GCM ciphertext || 16-byte tag); nonce = iv_dir XOR (0^4 || u64be(q)); aad = M(L/frame, {conn, dir, e, q}). q from 0 per direction and epoch, strictly +1; at most 2^20 frames per epoch",
+      "type": "object", "additionalProperties": false, "required": ["t", "e", "q", "c"],
+      "properties": { "t": { "const": "x" }, "e": { "type": "integer", "minimum": 0, "maximum": 4294967295 }, "q": { "type": "integer", "minimum": 0, "maximum": 1048575 }, "c": { "$ref": "common.json#/$defs/b64u" } }
+    },
+    "inner": {
+      "description": "the plaintext of an x frame (one of these)",
+      "oneOf": [
+        { "$ref": "#/$defs/ready" }, { "$ref": "#/$defs/hb" }, { "$ref": "#/$defs/hb_ack" }, { "$ref": "#/$defs/vote_offer" }, { "$ref": "#/$defs/intent" },
+        { "$ref": "#/$defs/intent_result" }, { "$ref": "#/$defs/rekey" }, { "$ref": "#/$defs/config" }, { "$ref": "#/$defs/revoke" },
+        { "$ref": "ws-frames.json#/$defs/offer_cancel" }, { "$ref": "ws-frames.json#/$defs/update_required" }, { "$ref": "ws-frames.json#/$defs/inventory_request" },
+        { "$ref": "ws-frames.json#/$defs/bye" }, { "$ref": "ws-frames.json#/$defs/error" }, { "$ref": "ws-frames.json#/$defs/link_claim" }, { "$ref": "ws-frames.json#/$defs/link_claim_ack" }
+      ]
+    },
+    "ready": {
+      "description": "server -> app, the FIRST encrypted frame (s2c, e = 0, q = 0). Presence is written only after the first valid encrypted hb",
+      "type": "object", "additionalProperties": false, "required": ["t", "conn_id", "hb_s", "presence_ttl_s", "rekey_s", "server_time", "status"],
+      "properties": {
+        "t": { "const": "ready" }, "conn_id": { "description": "= challenge.conn", "$ref": "common.json#/$defs/nonce16" }, "hb_s": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "presence_ttl_s": { "type": "integer", "minimum": 10, "maximum": 300 }, "rekey_s": { "type": "integer", "minimum": 60, "maximum": 3600 },
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" }, "status": { "const": "active" }
+      }
+    },
+    "hb": {
+      "description": "app -> server every hb_s * U (U in [0.80, 1.00]). hc = heartbeat hash chain (hc_0 = hex(TH); hc_k = hex(SHA-256(raw(hc_{k-1}) || u64be(seq) || SHA-256(M(L/hb, hb without sig and hc))))); sig = RS256(DSK) over M(L/hb, hb without sig, with hc); desktop.hb.sign_every (default 1 = every one)",
+      "type": "object", "additionalProperties": false, "required": ["t", "device_id", "seq", "ts", "state", "fp_all", "hc"],
+      "properties": {
+        "t": { "const": "hb" }, "device_id": { "$ref": "common.json#/$defs/device_id" }, "seq": { "type": "integer", "minimum": 1 }, "ts": { "$ref": "common.json#/$defs/ts_ms" },
+        "state": { "enum": ["idle", "offer_shown", "updating", "locked"] }, "fp_all": { "$ref": "common.json#/$defs/hex64" },
+        "tamper": { "$ref": "common.json#/$defs/tamper" }, "hc": { "$ref": "common.json#/$defs/hex64" }, "sig": { "$ref": "common.json#/$defs/sig_rs256" }
+      }
+    },
+    "hb_ack": {
+      "type": "object", "additionalProperties": false, "required": ["t", "seq", "server_time"],
+      "properties": {
+        "t": { "const": "hb_ack" }, "seq": { "type": "integer", "minimum": 1 }, "server_time": { "$ref": "common.json#/$defs/ts_ms" },
+        "vote_block": { "$ref": "common.json#/$defs/vote_block" }, "proto_warn": { "$ref": "ws-frames.json#/$defs/proto_warn" }
+      }
+    },
+    "vote_offer": {
+      "type": "object", "additionalProperties": false, "required": ["t", "offer"],
+      "properties": { "t": { "const": "vote_offer" }, "offer": { "$ref": "server-docs.json#/$defs/offer_doc_v2" } }
+    },
+    "intent_doc": {
+      "description": "dk-vote-intent-2 (CRYPTO-v2.md 10): signed by the DSK, sig = RS256 over M(L/vote, doc); the AK quote extraData = SHA-256(M(L/vote, doc)). th = hex(TH) of this session; hc = the hc of the last accepted heartbeat",
+      "type": "object", "additionalProperties": false, "required": ["typ", "offer_id", "device_id", "initiative_id", "season_id", "n", "eb", "approve", "ts", "app_version", "fp_all", "th", "hc"],
+      "properties": {
+        "typ": { "const": "dk-vote-intent-2" }, "offer_id": { "$ref": "common.json#/$defs/nonce16" }, "device_id": { "$ref": "common.json#/$defs/device_id" },
+        "initiative_id": { "$ref": "common.json#/$defs/uuid" }, "season_id": { "$ref": "common.json#/$defs/uuid" }, "n": { "$ref": "common.json#/$defs/nonce32" },
+        "eb": { "$ref": "common.json#/$defs/hex64" }, "approve": { "type": "boolean" }, "ts": { "$ref": "common.json#/$defs/ts_ms" },
+        "app_version": { "$ref": "common.json#/$defs/semver" }, "fp_all": { "$ref": "common.json#/$defs/hex64" }, "tamper": { "$ref": "common.json#/$defs/tamper" },
+        "presence": { "description": "optional: how the person confirmed when the signed config has user_presence = click | hello", "enum": ["click", "hello"] },
+        "th": { "$ref": "common.json#/$defs/hex64" }, "hc": { "$ref": "common.json#/$defs/hex64" }
+      }
+    },
+    "intent": {
+      "description": "app -> server (replaces the v1 POST /vote/intent/{token}): only on the connection the offer is bound to",
+      "type": "object", "additionalProperties": false, "required": ["t", "intent", "sig", "quote"],
+      "properties": { "t": { "const": "intent" }, "intent": { "$ref": "#/$defs/intent_doc" }, "sig": { "$ref": "common.json#/$defs/sig_rs256" }, "quote": { "$ref": "common.json#/$defs/quote" } }
+    },
+    "intent_result": {
+      "description": "server -> app: accepted = next site_confirm (the vote path is ready on the site); declined; rejected + code from the error catalogue",
+      "type": "object", "additionalProperties": false, "required": ["t", "offer_id", "status", "next"],
+      "properties": {
+        "t": { "const": "intent_result" }, "offer_id": { "$ref": "common.json#/$defs/nonce16" }, "status": { "enum": ["accepted", "declined", "rejected"] },
+        "next": { "enum": ["site_confirm", "none"] }, "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$" }, "expires_in": { "type": "integer", "minimum": 0, "maximum": 600 }
+      }
+    },
+    "rekey": {
+      "description": "server -> app, sent in epoch e; the server then uses e + 1, the app switches when it reads it. Every desktop.v2.rekey_s",
+      "type": "object", "additionalProperties": false, "required": ["t", "e", "server_time"],
+      "properties": { "t": { "const": "rekey" }, "e": { "type": "integer", "minimum": 1, "maximum": 4294967295 }, "server_time": { "$ref": "common.json#/$defs/ts_ms" } }
+    },
+    "config": {
+      "type": "object", "additionalProperties": false, "required": ["t", "config"],
+      "properties": { "t": { "const": "config" }, "config": { "$ref": "server-docs.json#/$defs/config_doc_v2" }, "kc": { "$ref": "server-docs.json#/$defs/kcert" }, "krl": { "$ref": "server-docs.json#/$defs/krl" } }
+    },
+    "revoke": {
+      "type": "object", "additionalProperties": false, "required": ["t", "revoke"],
+      "properties": { "t": { "const": "revoke" }, "revoke": { "$ref": "server-docs.json#/$defs/revoke_doc_v2" } }
+    }
+  }
+}

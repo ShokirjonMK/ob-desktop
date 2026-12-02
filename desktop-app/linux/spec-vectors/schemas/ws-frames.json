@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openbudget.uz/schemas/desktop/v1/ws-frames.json",
+  "title": "WebSocket wss://<gw>/api/desktop/v1/ws, subprotocol ob-dk.v1: one JSON text frame = one object with member t",
+  "description": "Max frame 16 KiB. Unknown t or a schema error closes the connection with 4400.",
+  "oneOf": [
+    { "$ref": "#/$defs/challenge" }, { "$ref": "#/$defs/hello" }, { "$ref": "#/$defs/ready" }, { "$ref": "#/$defs/hb" }, { "$ref": "#/$defs/hb_ack" },
+    { "$ref": "#/$defs/vote_offer" }, { "$ref": "#/$defs/offer_cancel" }, { "$ref": "#/$defs/config" }, { "$ref": "#/$defs/revoke" },
+    { "$ref": "#/$defs/update_required" }, { "$ref": "#/$defs/inventory_request" }, { "$ref": "#/$defs/bye" }, { "$ref": "#/$defs/error" },
+    { "$ref": "#/$defs/link_claim" }, { "$ref": "#/$defs/link_claim_ack" }
+  ],
+  "$defs": {
+    "challenge": {
+      "description": "server -> app, first frame after the upgrade",
+      "type": "object", "additionalProperties": false, "required": ["t", "proto", "n", "server_time"],
+      "properties": { "t": { "const": "challenge" }, "proto": { "const": 1 }, "n": { "$ref": "common.json#/$defs/nonce32" }, "server_time": { "$ref": "common.json#/$defs/ts_ms" } }
+    },
+    "hello": {
+      "description": "app -> server within 10 s of the challenge; sig = RS256(DSK) over M(\"ob.dk.ws.hello.v1\", frame without sig)",
+      "type": "object", "additionalProperties": false, "required": ["t", "proto", "device_id", "app", "cfg_seq", "n", "ts", "sig"],
+      "properties": {
+        "t": { "const": "hello" }, "proto": { "const": 1 }, "device_id": { "$ref": "common.json#/$defs/device_id" }, "app": { "$ref": "common.json#/$defs/app" },
+        "cfg_seq": { "type": "integer", "minimum": 0 }, "n": { "$ref": "common.json#/$defs/nonce32" }, "ts": { "$ref": "common.json#/$defs/ts_ms" }, "sig": { "$ref": "common.json#/$defs/sig_dsk" },
+        "assertion": { "description": "macOS: REQUIRED (APPLE.md 7)", "$ref": "common.json#/$defs/apple_assertion" },
+        "tamper": { "description": "optional (TAMPER.md 2), inside the signature: lets the server judge integrity_fail/debugger at connect time; absent = nothing observed yet", "$ref": "common.json#/$defs/tamper" },
+        "local_port": { "description": "the RANDOM port the app opened on 127.0.0.1 (OS-assigned at every start, LOCAL-PORT.md); the server hands it only to an authenticated site session; absent = no local channel", "type": "integer", "minimum": 1024, "maximum": 65535 }
+      }
+    },
+    "ready": {
+      "description": "server -> app: authenticated, presence is live from now on",
+      "type": "object", "additionalProperties": false, "required": ["t", "conn_id", "hb_s", "presence_ttl_s", "n_next", "server_time", "status"],
+      "properties": {
+        "t": { "const": "ready" }, "conn_id": { "$ref": "common.json#/$defs/nonce16" }, "hb_s": { "type": "integer", "minimum": 5, "maximum": 120 },
+        "presence_ttl_s": { "type": "integer", "minimum": 10, "maximum": 300 }, "n_next": { "$ref": "common.json#/$defs/nonce32" },
+        "server_time": { "$ref": "common.json#/$defs/ts_ms" }, "status": { "const": "active" }
+      }
+    },
+    "hb": {
+      "description": "app -> server every hb_s * U, U uniform in [0.80, 1.00] (TAMPER.md 6.1); n = the n_next of the previous ready/hb_ack (chain); sig = RS256(DSK) over M(\"ob.dk.hb.v1\", frame without sig). Panel desktop.hb.sign_every (default 1 = every heartbeat signed)",
+      "type": "object", "additionalProperties": false, "required": ["t", "device_id", "seq", "n", "ts", "state", "fp_all"],
+      "properties": {
+        "t": { "const": "hb" }, "device_id": { "$ref": "common.json#/$defs/device_id" }, "seq": { "type": "integer", "minimum": 1 },
+        "n": { "$ref": "common.json#/$defs/nonce32" }, "ts": { "$ref": "common.json#/$defs/ts_ms" },
+        "state": { "enum": ["idle", "offer_shown", "updating", "locked"] }, "fp_all": { "$ref": "common.json#/$defs/hex64" },
+        "tamper": { "description": "optional (TAMPER.md 2), inside the signature; absent = report_missing", "$ref": "common.json#/$defs/tamper" },
+        "sig": { "$ref": "common.json#/$defs/sig_dsk" },
+        "assertion": { "description": "macOS: on every desktop.apple.assert_every-th signed heartbeat (APPLE.md 7)", "$ref": "common.json#/$defs/apple_assertion" }
+      }
+    },
+    "hb_ack": {
+      "type": "object", "additionalProperties": false, "required": ["t", "seq", "n_next", "server_time"],
+      "properties": { "t": { "const": "hb_ack" }, "seq": { "type": "integer", "minimum": 1 }, "n_next": { "$ref": "common.json#/$defs/nonce32" }, "server_time": { "$ref": "common.json#/$defs/ts_ms" },
+        "vote_block": { "description": "optional (TAMPER.md 5): voting is blocked; the app shows it", "$ref": "common.json#/$defs/vote_block" },
+        "proto_warn": { "description": "optional (2026-11-27 (5)): protocol v1 ends at v1_sunset (desktop.protocol.sunset_warn_days before); the app shows 'update the app'. An old app ignores it", "$ref": "#/$defs/proto_warn" } }
+    },
+    "proto_warn": { "type": "object", "additionalProperties": false, "required": ["v1_sunset"], "properties": { "v1_sunset": { "$ref": "common.json#/$defs/ts_ms" } } },
+    "vote_offer": {
+      "type": "object", "additionalProperties": false, "required": ["t", "offer"],
+      "properties": { "t": { "const": "vote_offer" }, "offer": { "$ref": "server-docs.json#/$defs/offer_doc" } }
+    },
+    "offer_cancel": {
+      "type": "object", "additionalProperties": false, "required": ["t", "offer_id", "reason"],
+      "properties": { "t": { "const": "offer_cancel" }, "offer_id": { "$ref": "common.json#/$defs/nonce16" }, "reason": { "enum": ["expired", "site_cancelled", "voted_elsewhere", "state_changed", "offline"] } }
+    },
+    "config": {
+      "type": "object", "additionalProperties": false, "required": ["t", "config"],
+      "properties": { "t": { "const": "config" }, "config": { "$ref": "server-docs.json#/$defs/config_doc" } }
+    },
+    "revoke": {
+      "type": "object", "additionalProperties": false, "required": ["t", "revoke"],
+      "properties": { "t": { "const": "revoke" }, "revoke": { "$ref": "server-docs.json#/$defs/revoke_doc" } }
+    },
+    "update_required": {
+      "type": "object", "additionalProperties": false, "required": ["t", "min_version"],
+      "properties": { "t": { "const": "update_required" }, "min_version": { "$ref": "common.json#/$defs/semver" } }
+    },
+    "inventory_request": {
+      "type": "object", "additionalProperties": false, "required": ["t", "reason"],
+      "properties": { "t": { "const": "inventory_request" }, "reason": { "enum": ["periodic", "fp_changed", "staff", "config_changed"] } }
+    },
+    "bye": {
+      "type": "object", "additionalProperties": false, "required": ["t", "reason"],
+      "properties": { "t": { "const": "bye" }, "reason": { "enum": ["drain", "replaced", "shutdown", "client_exit"] }, "retry_after_s": { "type": "integer", "minimum": 0, "maximum": 3600 } }
+    },
+    "link_claim": {
+      "description": "app -> server (2026-11-27 (4), url_scheme link, PROTOCOL.md 4.4): the app got obvote://link?l=&c= from the OS and claims that server link; nothing goes back to the browser. Sent only after ready and only while the signed config has settings.link_url_scheme = true; at most one claim in flight (wait for link_claim_ack, 10 s). sig = RS256(DSK) over M(\"ob.dk.link.claim.v1\", {link_id, challenge, reg, ts}) (frame without t, sig, app_attest). Vector: link.json -> claim",
+      "type": "object", "additionalProperties": false, "required": ["t", "link_id", "challenge", "reg", "ts", "sig"],
+      "properties": {
+        "t": { "const": "link_claim" }, "link_id": { "$ref": "common.json#/$defs/nonce16" }, "challenge": { "$ref": "common.json#/$defs/nonce32" },
+        "reg": { "$ref": "common.json#/$defs/reg_number" }, "ts": { "$ref": "common.json#/$defs/ts_ms" }, "sig": { "$ref": "common.json#/$defs/sig_dsk" },
+        "app_attest": { "description": "macOS only (APPLE.md): App Attest assertion with clientDataHash = SHA-256(the same M(...) message); absent on Windows/Linux", "type": "object", "additionalProperties": false, "required": ["key_id", "assertion"],
+          "properties": { "key_id": { "$ref": "common.json#/$defs/b64u" }, "assertion": { "$ref": "common.json#/$defs/b64u" } } }
+      }
+    },
+    "link_claim_ack": {
+      "description": "server -> app: the verdict on link_claim (link.json -> decisions). A refused claim does NOT close the connection (only a schema error does: 4400); the app only changes its tray state",
+      "type": "object", "additionalProperties": false, "required": ["t", "link_id", "result"],
+      "properties": {
+        "t": { "const": "link_claim_ack" }, "link_id": { "$ref": "common.json#/$defs/nonce16" }, "result": { "enum": ["linked", "failed"] },
+        "code": { "description": "only with failed: a code of the error catalogue (errors.json)", "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$" },
+        "reason": { "$ref": "site-and-device.json#/$defs/link_fail_reason" }
+      }
+    },
+    "error": {
+      "type": "object", "additionalProperties": false, "required": ["t", "code"],
+      "properties": { "t": { "const": "error" }, "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$" }, "message": { "type": "string", "maxLength": 200 }, "retry_after_s": { "type": "integer", "minimum": 0, "maximum": 86400 } }
+    }
+  }
+}

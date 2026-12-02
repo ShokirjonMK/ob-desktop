@@ -1,0 +1,841 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>15. Paritet matritsasi: Windows 1.0.4 - 1.0.15 o&#x27;zgarishlari -&gt; Linux va macOS</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="15-paritet-matritsasi-windows-104-1015-ozgarishlari-linux-va-macos">15. Paritet matritsasi: Windows 1.0.4 - 1.0.15 o'zgarishlari -&gt; Linux va macOS</h1>
+<p>Sana: 2026-11-30. Holat: <strong>faqat tahlil va reja, kodga tegilmagan</strong>. Manba: <code>git log --since=2026-11-27 -- desktop-app/windows desktop-app/spec</code> (commitlar <code>98608c9</code> 1.0.4, <code>d650463</code>/<code>1fffe7f</code> 1.0.5-1.0.6, <code>71502ac</code> 1.0.7, <code>7eeb76e</code> 1.0.8, <code>5ffcfa4</code> 1.0.10, <code>4c5a84f</code> 1.0.11-1.0.12, <code>1152892</code> 1.0.13, <code>d652900</code> 1.0.14, <code>8fd0f76</code> 1.0.15, <code>05e57ae</code> avtomatik yangilanish dev), <code>desktop-app/windows/README.md</code>, hujjatlar 14, 18, 19, spec (PROTOCOL 4.5, LOCAL-PORT 3/7, CHANGELOG), <code>ob-docs/hisobot/2026-11-28-desktop-audit.md</code>, shuningdek Linux (<code>desktop-app/linux</code>, hozir <strong>1.0.3</strong>) va macOS (<code>desktop-app/macos</code>, <code>project.yml</code> <strong>1.0.0</strong>) joriy kodi.</p>
+<p>Egasi talabi: Windows'da 1.0.4 dan 1.0.15 gacha qilingan o'zgarishlarni Linux (Rust) va macOS (Swift) ilovalariga ham qo'llash.</p>
+<h2 id="0-muhim-farqlar-nega-windowsni-nusxalab-bolmaydi">0. Muhim farqlar: nega Windows'ni "nusxalab" bo'lmaydi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mavzu</th>
+<th>Windows</th>
+<th>Linux (hozir)</th>
+<th>macOS (hozir)</th>
+<th>Oqibat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jarayon modeli</td>
+<td><strong>LocalSystem xizmat</strong> (<code>ObOvozSvc</code>: TPM, holat, port, WS) + foydalanuvchi <strong>tray</strong> (pipe orqali)</td>
+<td><strong>bitta foydalanuvchi jarayoni</strong> (<code>ob-companion run</code>, systemd <code>--user</code>, setgid <code>tss</code>); tray = shu jarayonning ichida (ksni); boshqaruv soketi <code>$XDG_RUNTIME_DIR/ob-companion/ctl.sock</code></td>
+<td><strong>bitta menyu satri ilovasi</strong> (LSUIElement, login item); xizmat yo'q</td>
+<td>"xizmat/tray bo'linishi" bilan bog'liq tuzatishlar (pipe SYSTEM egasi, eski tray'ni o'ldirish, nazoratchi, belgi qadash) Linux/Mac'da boshqacha shaklda yoki kerak emas</td>
+</tr>
+<tr>
+<td>Holat saqlash</td>
+<td><code>%ProgramData%\ObOvoz</code> (SYSTEM+Admins, DPAPI LocalMachine)</td>
+<td><code>~/.local/state/ob-companion</code> (0700, foydalanuvchi), AK bloblari TPM bilan shifrlangan</td>
+<td>data-protection Keychain (ThisDeviceOnly), DSK = Secure Enclave</td>
+<td>foydalanuvchi o'zi egasi bo'lgan papka: ProgramData reparse hujumi (W-05) shu shaklda yo'q</td>
+</tr>
+<tr>
+<td>Imtiyoz</td>
+<td>SYSTEM (hamma narsani qila oladi)</td>
+<td>oddiy foydalanuvchi + setgid <code>tss</code>; root ishi faqat paket skriptlarida</td>
+<td>oddiy foydalanuvchi; root faqat <code>.pkg</code> postinstall'da</td>
+<td>brauzer siyosati va avtomatik o'rnatish uchun <strong>root yordamchi</strong> kerak (Linux), <strong>pkg orqali o'rnatish</strong> (Mac)</td>
+</tr>
+<tr>
+<td>Kod imzosi</td>
+<td>Authenticode (EV)</td>
+<td><strong>imzo yo'q</strong> (faqat apt/dnf repo GPG, <code>scripts/sign-release.sh</code>)</td>
+<td>Developer ID + notarizatsiya (<code>build-mac.sh</code>)</td>
+<td>Linux'da "brauzer imzosi" tekshiruvi o'rniga <strong>paket egaligi + yo'l</strong> ishlatiladi</td>
+</tr>
+<tr>
+<td>Mahalliy portga ulanuvchi</td>
+<td><code>GetExtendedTcpTable</code> -&gt; PID</td>
+<td><code>/proc/net/tcp*</code> inode -&gt; <code>/proc/&lt;pid&gt;/fd</code></td>
+<td><code>proc_pidfdinfo</code></td>
+<td>uchala OS'da "kim ulandi" aniqlanadi, lekin API va chegaralar boshqa (3-bo'lim P-01)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Linux'da bitta nozik nuqta: ilova <strong>setgid <code>tss</code></strong> (TPM uchun) bo'lgani uchun yadro boshqa jarayonlarning <code>/proc/&lt;pid&gt;/fd</code> va <code>/proc/&lt;pid&gt;/exe</code> ni o'qishga ruxsat bermaydi (ptrace-access: egid foydalanuvchi guruhidan farq qiladi). W-01 analogini yozishdan oldin buni hal qilish shart (P-01, "Linux amalga oshirish").</p>
+<h2 id="1-ustuvorlik-shkalasi">1. Ustuvorlik shkalasi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Daraja</th>
+<th>Ma'nosi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P0</strong></td>
+<td>xavfsizlik (asosiy tahdid: ommaviy ovoz) yoki real foydalanuvchi to'siqi; Windows'dagi P1 audit topilmasining Linux/Mac analogi; yoki arzon va tahlikali bo'shliq</td>
+</tr>
+<tr>
+<td><strong>P1</strong></td>
+<td>fuqaro tajribasi ("hech qanday oyna") yoki ishonchlilik; go-live'dan oldin</td>
+</tr>
+<tr>
+<td><strong>P2</strong></td>
+<td>qulaylik, polish, platforma-maxsus qoldiq</td>
+</tr>
+</tbody>
+</table></div>
+<p>Murakkablik: <strong>S</strong> &lt;= 1 kun, <strong>M</strong> 2-4 kun, <strong>L</strong> 1-2 hafta (bir dasturchi, test bilan). Hamma baholar test (birlik + mock E2E) va hujjat bilan; haqiqiy qurilmada sinov alohida (7-bo'lim).</p>
+<h2 id="2-asosiy-jadval-har-windows-ozgarishi-uchun-alohida-qator">2. Asosiy jadval (har Windows o'zgarishi uchun alohida qator)</h2>
+<p>Belgilar: <strong>MUST</strong> = platformadan mustaqil protokol/mantiq (yadroga yoziladi: Linux <code>ob-core</code>, Mac <code>ObCore</code>); <strong>WIN</strong> = Windows-maxsus (analog kerak yoki yo'q).</p>
+<h3 id="21-windows-104-commit-98608c9-audit-p1">2.1. Windows 1.0.4 (commit <code>98608c9</code>, audit P1)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Versiya / commit</th>
+<th>Nima o'zgardi (aniq xulq)</th>
+<th>Tur</th>
+<th>Linux holati</th>
+<th>Mac holati</th>
+<th>Linux uchun reja</th>
+<th>Mac uchun reja</th>
+<th>Murak.</th>
+<th>Xavf</th>
+<th>Ust.</th>
+<th>Nima uchun kerak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-01</strong></td>
+<td>1.0.4 <code>98608c9</code> (W-01, <code>CallerPolicy.cs</code>, <code>WindowsLocalCallers.cs</code>, <code>LocalServer.cs</code>)</td>
+<td>Mahalliy portga TCP ulangan jarayon aniqlanadi (PID, obraz yo'li, sessiya, imzo). Qaror <code>CallerPolicy.Decide</code>: obraz nomi ma'lum brauzer (chrome, msedge, firefox, brave, opera, vivaldi, Yandex) <strong>va</strong> haqiqiy Authenticode <strong>va</strong> imzolovchi <code>O=</code> mos <strong>va</strong> interaktiv sessiya. Aks holda 403 va imzo yo'q (fail-closed). <code>Origin</code> sarlavhasi soxtalashtirilsa ham begona jarayon challenge imzolata olmaydi</td>
+<td>mantiq <strong>MUST</strong> (<code>Decide</code>), aniqlash <strong>WIN</strong></td>
+<td><strong>YO'Q</strong>. <code>local/server.rs</code> faqat loopback + Origin + Host tekshiradi (<code>peer.ip().is_loopback()</code>). <code>LocalBackend</code> interfeysida chaqiruvchi ma'lumoti yo'q</td>
+<td><strong>YO'Q</strong>. <code>LocalListener.swift</code> (NWListener) + <code>ObCore/LocalPort.swift</code> faqat Origin/Host/subprotocol</td>
+<td>Yadro: <code>ob-core/src/local/caller.rs</code> (yangi): <code>LocalCaller {pid, exe, uid, session_active, signer_ok}</code> + <code>decide()</code> (Windows <code>Decide</code> bilan bir xil vektorlar). Platforma: <code>ob-platform-linux/src/callers.rs</code>: (1) <code>/proc/net/tcp{,6}</code> (yoki netlink <code>sock_diag</code>) dan ulanish qatori: mahalliy port = bizniki, masofaviy port = mijoz portu -&gt; <strong>uid</strong> (bizning uid bo'lmasa rad) va <strong>inode</strong>; (2) <code>/proc/&lt;pid&gt;/fd/*</code> ni aylanib <code>socket:[inode]</code> topiladi -&gt; PID; (3) <code>/proc/&lt;pid&gt;/exe</code> -&gt; brauzer yo'li. <strong>Imzo o'rniga</strong>: yo'l <strong>root egali</strong> va boshqa foydalanuvchi yoza olmaydigan (har yo'l komponenti root:root, <code>o-w</code>) bo'lishi, hamda yo'l ruxsat etilgan ildizlardan birida: <code>/usr/bin</code>, <code>/usr/lib/{firefox,chromium,brave-browser,...}</code>, <code>/opt/google/chrome</code>, <code>/opt/microsoft/msedge</code>, <code>/opt/brave.com</code>, <code>/opt/vivaldi</code>, <code>/opt/opera</code>, <code>/snap/*/current</code>, <code>/var/lib/snapd/snap</code>, <code>/var/lib/flatpak/app</code> va <code>~/.local/share/flatpak/app</code> (flatpak: faqat <code>exports</code>/appid ro'yxati). Obraz nomi ro'yxati (Windows jadvali bilan bir xil) + paket egaligi <strong>ixtiyoriy</strong>: <code>dpkg -S</code>/<code>rpm -qf</code> (keshlangan) bilan "brauzer paketiga tegishli" tasdiq. <code>~/.local</code>, <code>/tmp</code>, <code>/home</code> ostidagi brauzer = rad (per-user o'rnatish: Windows'dagi "DLL side-loading" xavfining analogi). <strong>Setgid muammosi</strong>: <code>/proc/&lt;pid&gt;/fd</code> o'qish uchun ilova TPM ochgach <code>setegid(getgid())</code> bilan <code>tss</code> egid'ni tashlashi kerak (TPM <code>ESYS</code> fd allaqachon ochiq, qayta ochish kerak bo'lsa <code>tss</code> ni qayta olish emas, balki TPM'ni bir marta ochib doimiy ushlab turish; <code>tpm.rs</code> da tekshirish) - bu <strong>birinchi prototip</strong>. Muqobil: <code>sock_diag</code> bilan faqat uid olish (PID/exe yo'q) = qisman himoya</td>
+<td>Yadro: <code>ObCore/LocalPort.swift</code> ga <code>LocalCaller</code> + <code>CallerPolicy.decide</code> (Windows vektorlari). Platforma: <code>ObMac/CallerVerifier.swift</code>: <code>NWConnection</code> o'rniga <code>NWListener</code> ulanishidan masofaviy port -&gt; <code>proc_listpids(PROC_ALL_PIDS)</code> + <code>proc_pidinfo(PROC_PIDLISTFDS)</code> + <code>proc_pidfdinfo(PROC_PIDFDSOCKETINFO)</code> bilan <code>insi_fport</code>/<code>insi_lport</code> mos PID (faqat bizning uid jarayonlari ko'rinadi = yetarli). Keyin <code>SecCodeCopyGuestWithAttributes(kSecGuestAttributePid)</code> + <code>SecCodeCheckValidity</code> + <code>SecRequirement</code>: <code>anchor apple generic and certificate leaf[subject.OU] = "&lt;TeamID&gt;"</code> (Chrome <code>EQHXZ8M8AV</code>, Edge <code>UBF8T346G9</code>, Firefox <code>43AQ936H96</code>, Brave <code>KL8N8XSYF4</code>, Opera, Vivaldi; <strong>Team ID'lar kodga kiritishdan oldin real o'rnatilgan brauzerdan <code>codesign -dv</code> bilan tasdiqlansin</strong>); Chrome "Helper" jarayonlari: bir xil Team ID + identifier prefiksi. Safari mahalliy portni ishlatmaydi (<code>obvote://</code>), shuning uchun ro'yxatda yo'q. App Sandbox yo'q (hardened runtime), <code>proc_pidfdinfo</code> ruxsat so'ramaydi</td>
+<td><strong>M</strong> (Linux: +S setgid prototipi) / <strong>M</strong> (Mac)</td>
+<td>Linux: <code>/proc</code> ko'rinmasligi (hidepid, snap/flatpak PID ns), setgid cheklovi, noma'lum brauzer (masalan Tor Browser, ixtisoslashgan fork) rad bo'ladi -&gt; ro'yxatni <strong>panel/config</strong> emas, kodda kichik saqlash (Windows bilan bir xil qaror), yangi brauzer = yangi reliz. Mac: Team ID xato = barcha ovoz yo'li yopiladi (fail-closed), real Mac'da sinov shart. Ikkalasida: qoldiq xavf (brauzer jarayoniga injection) Windows bilan bir xil, server limitlari yopadi</td>
+<td><strong>P0</strong></td>
+<td>Asosiy tahdid: mahalliy zararli dastur <code>Origin</code> yolg'on yuborib challenge'ni imzolatadi (audit W-01/L/M analogi). Windows 1.0.4 da yopildi; Linux/Mac'da ochiq. Bitta kompyuterdagi botnet narxini oshiradi</td>
+</tr>
+<tr>
+<td><strong>P-02</strong></td>
+<td>1.0.4 (W-03, <code>Proxy.cs</code>, <code>WinProxy.cs</code>)</td>
+<td>Proksi: faqat HKLM siyosati / <code>netsh winhttp</code>; foydalanuvchi HKCU, PAC, WPAD <strong>o'qilmaydi</strong>; <code>fAutoLogonIfChallenged</code> yo'q; proksiga <strong>hech qachon credential yuborilmaydi</strong> (kompyuter hisobi NTLM relay xavfi); 407 = <code>proxy_auth</code> (DK-NET-3)</td>
+<td>xulq <strong>MUST</strong> (credential yo'q), manba <strong>WIN</strong></td>
+<td>Proksi yo'q: <code>ureq 2</code> (<code>default-features=false, tls, json</code>) env proksini o'qimaydi, WS (<code>tokio-tungstenite</code>) to'g'ridan-to'g'ri. Korporativ proksi ortida ishlamaydi. Xavf kam (xizmat emas, credential yuborilmaydi)</td>
+<td>URLSession tizim proksisini (PAC, WPAD, tizim sozlamasi) <strong>o'zi</strong> ishlatadi; delegate faqat server trust'ni boshqaradi, qolgan challenge <code>performDefaultHandling</code> = proksi autentifikatsiyasi uchun Keychain credential ishlatilishi mumkin</td>
+<td>Linux: <code>ob-core/src/net/proxy.rs</code>: faqat <code>/etc/ob-companion/config.json</code> <code>proxy</code> (<code>host:port</code>/<code>direct</code>, ixtiyoriy bypass) va (ixtiyoriy, administrator tomoni) <code>/etc/environment</code>; foydalanuvchi env'i (<code>HTTPS_PROXY</code>) <strong>o'qilmaydi</strong> (Windows qarori bilan bir xil: foydalanuvchi o'zgartira olmasin). REST: <code>ureq</code> proksi (CONNECT), WS: o'z CONNECT tunneli (Windows <code>WsClient</code> mantiqi, <code>proxy_*</code> xato tasnifi). Credential yo'q, 407 = <code>proxy_auth</code>. Test: mock CONNECT 200/407</td>
+<td><code>MacNetwork.swift</code>: <code>URLSessionConfiguration.connectionProxyDictionary</code> ni aniq belgilash (tizim proksi kutilgan xulq; ammo <code>didReceive challenge</code> da <code>NSURLAuthenticationMethodHTTPBasic/NTLM/Negotiate</code> + <code>protectionSpace.isProxy()</code> -&gt; <code>.cancelAuthenticationChallenge</code>, xato <code>proxy_auth</code>). Foydalanuvchi ilovasi bo'lgani uchun tizim proksisi/PAC qabul qilinadi (Windows xizmatidan farqli: relay xavfi yo'q)</td>
+<td><strong>M</strong> / <strong>S</strong></td>
+<td>Linux: ko'p korporativ tarmoq proksi talab qiladi, hozir "ilova ishlamaydi" bo'ladi; noto'g'ri proksi sozlamasi TLS pin tekshiruvini buzmaydi (pin proksidan qat'i nazar)</td>
+<td><strong>P1</strong></td>
+<td>Korporativ/universitet tarmog'ida ilovaning ishlashi (Linux'da hozir umuman imkonsiz); Mac'da credential sizib ketmasligi</td>
+</tr>
+<tr>
+<td><strong>P-03</strong></td>
+<td>1.0.4 (W-04, <code>PipeHost.cs</code>)</td>
+<td>Tray &lt;-&gt; xizmat pipe: server <code>FirstPipeInstance</code> + egasi SYSTEM tekshiruvi, mijoz SQOS (impersonatsiya yo'q); <code>link</code> faqat faol konsol sessiyasidan</td>
+<td><strong>WIN</strong></td>
+<td><strong>Analog bor</strong>: <code>ctl.rs</code> soketi <code>$XDG_RUNTIME_DIR</code> (0700) + <code>SO_PEERCRED</code> uid tekshiruvi; xizmat/tray bo'linishi yo'q, shuning uchun squatting yo'q. Qoldiq: <code>XDG_RUNTIME_DIR</code> yo'q bo'lsa <code>/tmp/ob-companion-&lt;uid&gt;</code> zaxirasi (ctl <code>Paths::from_env</code>)</td>
+<td>Yo'q (IPC yo'q, ilova bitta)</td>
+<td>Linux: zaxira yo'lni <code>/tmp</code> da yaratishda <code>lstat</code> + egasi uid + 0700 tekshiruvi (symlink/oldindan yaratilgan papka), <code>ctl</code> ga <code>peer_cred().pid</code> ni jurnalga yozmaslik. Boshqa o'zgarish yo'q</td>
+<td>Kerak emas</td>
+<td><strong>S</strong> (Linux)</td>
+<td>past</td>
+<td><strong>P2</strong></td>
+<td>Windows pipe squatting Linux'da <code>XDG_RUNTIME_DIR</code> bilan yopilgan; faqat zaxira yo'l qattiqlashtiriladi</td>
+</tr>
+<tr>
+<td><strong>P-04</strong></td>
+<td>1.0.4 (W-05, <code>Hardening.cs</code>, MSI <code>PrepareData</code>)</td>
+<td><code>%ProgramData%\ObOvoz</code> junction/reparse hujumidan himoya: handle bo'yicha ACL, begona yozuvlar o'chiriladi, havola o'chiriladi</td>
+<td><strong>WIN</strong></td>
+<td><strong>Analog kerak emas</strong>: holat foydalanuvchining o'z <code>0700</code> papkasida. Tekshirish: <code>Paths::ensure</code> mavjud papka egasi/symlink tekshirmaydi (<code>create_dir_all</code> + <code>set_permissions</code> symlink'ni kuzatadi)</td>
+<td>Analog kerak emas (Keychain)</td>
+<td>Linux: <code>ensure()</code> da <code>symlink_metadata</code>, egasi = o'zimiz, <code>O_NOFOLLOW</code>/<code>openat</code> bilan; mavjud begona egali yoki symlink bo'lsa rad (holat qayta tiklanadi)</td>
+<td>-</td>
+<td><strong>S</strong> (Linux)</td>
+<td>past</td>
+<td><strong>P2</strong></td>
+<td>Windows'dagi eng og'ir qism bu yerda yo'q; faqat gigiyena</td>
+</tr>
+<tr>
+<td><strong>P-05</strong></td>
+<td>1.0.4 (W-07, <code>RemoteSessions.cs</code>, <code>WindowsTamperProbe.cs</code>)</td>
+<td><code>remote_session</code> signali: barcha WTS sessiyalari (faol/ulangan/shadow) ko'riladi; RDP/ICA yoki <code>WTSIsRemoteSession</code> = remote; ro'yxat olinmasa remote (fail-closed). Sabab: xizmat 0-sessiyada <code>GetSystemMetrics</code> doim 0</td>
+<td>mantiq <strong>MUST</strong> (qaror), manba <strong>WIN</strong></td>
+<td><strong>Qisman, zaif</strong>: <code>tamper.rs</code>/<code>inventory.rs</code> faqat <strong>jarayon muhiti</strong> (<code>SSH_CONNECTION</code>, <code>SSH_CLIENT</code>, <code>SSH_TTY</code>, <code>XRDP_SESSION</code>, <code>DISPLAY</code> host qismi). Wayland/RDP/VNC/AnyDesk sessiyasi, <code>systemd-run</code> orqali ssh o'zgaruvchisiz ishga tushgan holat aniqlanmaydi</td>
+<td>Qisman: <code>remote_control</code>/<code>automation_tool</code> jarayon nomlari (TamperProbe); <code>SSH_*</code> env; <strong>ekran ulashish</strong> (Screen Sharing/ARD <code>screensharingd</code>, <code>RemoteDesktop</code>) faqat nom bo'yicha</td>
+<td>Linux: <code>loginctl show-session $XDG_SESSION_ID -p Remote -p Type -p RemoteHost -p Service</code> (logind D-Bus <code>org.freedesktop.login1.Session.Remote</code>) - <strong>sessiya darajasida</strong> haqiqat manbai; plus <code>ss -tn state established '( sport = :3389 or :5900 or :22 )'</code> o'rniga <code>/proc/net/tcp</code> da 3389/5900/5901 (xrdp, VNC, gnome-remote-desktop 3389) ulanishi + <code>gnome-remote-desktop</code>/<code>x11vnc</code>/<code>teamviewerd</code>/<code>anydesk</code> jarayoni <strong>faol</strong> bo'lsa. Ro'yxat olinmasa (logind yo'q) = fail-closed yo'q (headless/WSL ni bloklamaslik uchun <code>unknown</code> flag yuborish), server <code>remote_session</code> siyosatini paneldan beradi. Yadro: <code>tamper.rs</code> ga kiritiladigan <code>RemoteSessions::any_remote</code> (Windows vektori bilan)</td>
+<td>Mac: <code>screensharingd</code>/<code>ARDAgent</code> jarayoni <strong>faol sessiya ulanishi</strong> bilan (<code>lsof</code>-siz: <code>proc_pidfdinfo</code> ga 5900 TCP ulanish), <code>SSH_CONNECTION</code>/<code>who -u</code> (ttys), <code>CGSessionCopyCurrentDictionary</code> (<code>kCGSSessionOnConsoleKey</code>: konsolda emas = remote), Apple Remote Desktop/AnyDesk/TeamViewer jarayon nomlari (mavjud)</td>
+<td><strong>M</strong> / <strong>S</strong></td>
+<td>Soxta ijobiy: ko'p Linux foydalanuvchisi <code>ssh</code> bilan ishlamaydi lekin <code>xrdp</code>/VNC bilan ishlaydi -&gt; blok = fuqaro ovoz bera olmaydi. Siyosat server tomonda (<code>desktop.tamper.remote_session</code>: <code>flag</code>/<code>block_vote</code>); standart xatti-harakatni o'zgartirmaslik</td>
+<td><strong>P1</strong></td>
+<td>RDP/VNC orqali ovoz berish tahdidi (W-07). Linux'da hozirgi aniqlash faqat env'ga tayanadi</td>
+</tr>
+<tr>
+<td><strong>P-06</strong></td>
+<td>1.0.4 (O-6, <code>WsClient.cs</code>)</td>
+<td>WS upgrade 4xx tanasidan <code>error.code</code> o'qiladi; <code>proto_unsupported</code> = terminal "yangilash kerak" (qayta urinish yo'q); PROTOCOL 1008</td>
+<td><strong>MUST</strong></td>
+<td><strong>BAJARILGAN</strong> (Linux 1.0.2: <code>daemon.rs</code> <code>proto_refused</code>, <code>PROTO_REFUSED_WAIT_S</code>, <code>Outdated</code>)</td>
+<td><strong>BAJARILGAN</strong> (<code>1c5a1e6</code>: <code>Engine.swift</code> 4400/<code>proto_unsupported</code> -&gt; <code>.outdated("proto")</code>)</td>
+<td>Faqat Windows 1.0.7+ dagi "yangilash ochish" bandi bilan bog'lash (P-09, P-18)</td>
+<td>Xuddi shu</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>Ikkalasida bor</td>
+</tr>
+<tr>
+<td><strong>P-07</strong></td>
+<td>1.0.5-1.0.6 <code>d650463</code>, <code>1fffe7f</code></td>
+<td><code>device_account_limit</code> (409, <code>show_limit</code>) / <code>device_limit</code> (403) -&gt; sabab kodi <strong>DK-LIM-1</strong>, 5 tilda: "kompyuterga mavsumda bog'lanadigan hisoblar limiti"; xato katalogi <code>errors.json</code></td>
+<td><strong>MUST</strong></td>
+<td><strong>Qisman</strong>: <code>errors.rs</code> da <code>("device_account_limit","show_limit")</code> bor, lekin <em><em>DK-</em> kodlari tizimi umuman yo'q</em>* (grep <code>DK-</code> faqat <code>X-DK-*</code> sarlavhalari) -&gt; tray'da sabab ko'rinmaydi, hujjat 14 ga mos emas</td>
+<td><strong>BAJARILGAN</strong>: <code>AppState.swift</code> <code>DK-LIM-1</code>, <code>DK-MAC-1/2</code>, <code>DK-REG-PAUSED</code>, <code>DK-NET-*</code></td>
+<td>Linux: <code>ob-app/src/reason.rs</code> (yangi) = Windows <code>ReasonCodes.cs</code> (33 kod) jadvali: <code>From(state, phase, error, blocked, ...)</code> + 5 til matnlari (<code>i18n.rs</code> ga <code>K::Dk*</code> kalitlari: matn manbasi <code>docs/14-SABAB-KODLARI.md</code> ikkinchi jadval). <code>view.rs</code> <code>View.dk</code>; tray holat qatori <code>Holat: &lt;matn&gt; (&lt;DK-...&gt;)</code> (onlayn = kodsiz); <code>ob-companion status --json</code> ga <code>dk</code>. Mahalliy portda <code>status</code> (LOCAL-PORT 5) ga <code>dk</code> (hozirgi Linux <code>local/mod.rs</code> holati tekshirilsin)</td>
+<td>Mac: Windows 1.0.13 dagi <code>DK-SVC-1</code> (xizmat yo'q) kerak emas; yangi sabab kodi qo'shilmasa o'zgarish yo'q. <code>DK-MAC-1/2</code> bor. Vektor testi: <code>errors.json</code> ni <code>spec/</code> sinxronida tekshirish</td>
+<td><strong>M</strong> (Linux) / <strong>S</strong> (Mac: faqat sinxron + test)</td>
+<td>past; kod ro'yxati drift (audit W-18) -&gt; kodlarni <code>spec/test-vectors</code> ga ko'chirish alohida vazifa</td>
+<td><strong>P1</strong></td>
+<td>Fuqaro va support "nima uchun ishlamayapti"ni kod bilan ko'radi; sayt <code>dk</code> ni o'qiydi</td>
+</tr>
+<tr>
+<td><strong>P-08</strong></td>
+<td>1.0.4 (sabab kodlari DK-MAC-1/2, PROTOCOL 1008)</td>
+<td>macOS Apple attestatsiyasi/SIP kodlari katalogga qo'shildi</td>
+<td>Mac-maxsus</td>
+<td>Kerak emas</td>
+<td>Bajarilgan (P-07)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-windows-105-108-tray-til-versiya">2.2. Windows 1.0.5 - 1.0.8 (tray, til, versiya)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Versiya / commit</th>
+<th>Nima o'zgardi</th>
+<th>Tur</th>
+<th>Linux holati</th>
+<th>Mac holati</th>
+<th>Linux uchun reja</th>
+<th>Mac uchun reja</th>
+<th>Murak.</th>
+<th>Xavf</th>
+<th>Ust.</th>
+<th>Nima uchun kerak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-09</strong></td>
+<td>1.0.7 <code>71502ac</code> (<code>TrayApp.cs</code>, <code>VersionText.cs</code>, <code>PipeProtocol.cs</code>, <code>VersionPolicy.cs</code>, <code>CompanionEngine.cs</code>)</td>
+<td>Tray menyusida <strong>versiya qatori</strong>: <code>Versiya: 1.0.6 - oxirgi versiya</code> / <code>... - yangi versiya bor: 1.0.7</code> / <code>... - yangilash majburiy (1.0.7)</code> / faqat <code>Versiya: 1.0.6</code> (server hali aytmagan). <code>Latest</code> = imzolangan <code>release_doc.latest</code> (<code>VersionPolicy</code> <code>Verdict.Latest</code>). Pipe <code>status</code> ga <code>version</code>, <code>latest</code> (faqat raqam/nuqta, &lt;= 20). Bosilsa rasmiy yuklash sahifasi (<code>update_url</code>) ochiladi</td>
+<td>mantiq <strong>MUST</strong></td>
+<td><strong>YO'Q</strong>: <code>view.rs</code> da <code>version: APP_VERSION</code> maydoni bor, lekin menyu 3 band ("Holat", "Qayta ulash", "Chiqish"), <code>latest</code> yo'q; <code>daemon.rs</code> <code>release</code> hujjatidan <code>min_version</code> ni o'qiydi, <code>latest</code> ni saqlamaydi</td>
+<td><strong>YO'Q</strong>: <code>StatusMenu.swift</code> 3 band; <code>Rules.swift</code> <code>Verdict</code> da <code>latest</code> bor (<code>Policy.latest</code>), menyuda ko'rsatilmaydi</td>
+<td>Yadro: <code>ob-core/src/version.rs</code> ga <code>latest</code> (<code>Verdict.latest</code>); <code>daemon.rs</code> <code>release</code> qabul qilinganda <code>view.latest</code>; yangi sof funksiya <code>version_line(lang, cur, latest, state)</code> (Windows <code>VersionText</code> vektorlari: <code>1.0.6</code>/<code>1.0.7</code> holatlari) + <code>i18n.rs</code> ga <code>K::VersionLabel/Latest/New/Required</code> (5 til; matnlar Windows <code>Strings/*.txt</code> dan). <code>tray.rs</code>: ikkinchi <code>StandardItem</code> (bosilsa <code>xdg-open &lt;update_url&gt;</code>; URL faqat bootstrap hostiga tekshiriladi - Windows <code>Official()</code>). <code>status --json</code>: <code>version</code>, <code>latest</code></td>
+<td>Yadro: <code>ObCore/AppState.swift</code> ga <code>VersionText.line(...)</code>; <code>Engine</code> <code>latest</code> ni holatga; <code>StatusMenu.swift</code> ga ikkinchi <code>NSMenuItem</code> (bosilsa <code>NSWorkspace.open</code>, host tekshiruvi) + 5 til (<code>StatusText.text</code> kalitlari)</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past; matn tarjimasini Windows bilan sinxron saqlash</td>
+<td><strong>P1</strong></td>
+<td>Fuqaro "ilovam eskirdimi?" ni menyudan ko'radi; support versiya so'ramaydi</td>
+</tr>
+<tr>
+<td><strong>P-10</strong></td>
+<td>1.0.8 <code>7eeb76e</code> (<code>TrayApp.cs</code>, <code>Strings/*.txt</code>)</td>
+<td>Tray'da <strong>til tanlash</strong> (5 til: O'zbekcha, Ўзбекча, Русский, English, Qaraqalpaqsha), tanlov foydalanuvchi bo'yicha saqlanadi (HKCU), belgi; <strong>"Ilova haqida"</strong> submenyu (nom + versiya, tavsif, sayt hosti, o'chirilgan band)</td>
+<td>mantiq <strong>MUST</strong>, saqlash <strong>WIN</strong></td>
+<td><strong>YO'Q</strong>: til = OS tili (<code>i18n.rs</code> <code>Lang</code>), tanlov va "haqida" yo'q</td>
+<td><strong>YO'Q</strong>: <code>StatusText.language(preferred:)</code> OS tili</td>
+<td>Linux: <code>store.rs</code> (foydalanuvchi holati, <code>~/.local/state/ob-companion</code>) ga <code>lang: Option&lt;String&gt;</code> (ro'yxatdan tashqari <strong>holat</strong> sifatida, serverga yuborilmaydi); <code>ctl.rs</code> ga <code>lang &lt;kod&gt;</code> buyrug'i; <code>tray.rs</code>: "Til" submenyu (5 radio-element, nomlar Windows <code>LangNames</code> bilan) + "Ilova haqida" (3 o'chirilgan qator). SNI (ksni) submenyuni qo'llaydi (KDE/AppIndicator sinaladi; GNOME kengaytmasi submenyuni ba'zan tekis ko'rsatadi)</td>
+<td>Mac: <code>UserDefaults</code> (<code>uz.openbudget.desktop</code> domeni) <code>lang</code>; <code>StatusMenu</code> ga "Til" + "Ilova haqida" submenyular (<code>NSMenu</code> submenu - mahalliy qo'llab-quvvatlash); til o'zgarganda holat qatori qayta chiziladi</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>O'zbekcha xalqaro nomlar shrifti (Ўзбекча, Qaraqalpaqsha) Linux GNOME'da shrift yo'qligi; menyu matn uzunligi</td>
+<td><strong>P2</strong></td>
+<td>Fuqaro OS tilidan boshqa tilni tanlay oladi (Windows'da egasi so'ragan); "haqida" support uchun</td>
+</tr>
+<tr>
+<td><strong>P-11</strong></td>
+<td>1.0.8 <code>7eeb76e</code> (MSI CustomAction, <code>OBEXE</code>)</td>
+<td>MSI maxsus amallari fayl jadvaliga (FileKey) emas, <strong>property-asosli exe</strong>ga bog'landi (2753 "File not marked for installation" himoyasi); <code>build-inner.sh</code> <code>msiinfo</code> bilan CustomAction jadvalini tekshiradi (wixl jimgina tashlamasin)</td>
+<td><strong>WIN</strong></td>
+<td>Analog kerak emas</td>
+<td>Analog kerak emas</td>
+<td><strong>Dars</strong>: <code>.deb</code>/<code>.rpm</code> skriptlari uchun build tekshiruvi: <code>scripts/package.sh</code> oxirida <code>dpkg-deb -I</code>/<code>rpm -qp --scripts</code> ichida kutilgan buyruqlar (<code>dpkg-statoverride</code>, <code>udevadm</code>) borligini <code>grep</code> bilan tekshirish (jim tashlanishga qarshi)</td>
+<td><code>build-mac.sh</code> oxirida <code>pkgutil --expand</code> + <code>postinstall</code> borligi/bajariluvchanligi (<code>-x</code>) tekshiruvi</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>-</td>
+<td><strong>P2</strong></td>
+<td>Windows'dagi "jim tashlangan atribut" turidagi xatolar paket skriptlarida ham bo'lishi mumkin</td>
+</tr>
+<tr>
+<td><strong>P-12</strong></td>
+<td>1.0.10 <code>5ffcfa4</code>, 1.0.13 <code>1152892</code> (<code>PinIcon</code>)</td>
+<td><strong>Windows 11</strong>: yangi tray belgisi "yashirin belgilar" ichida turadi -&gt; <code>NotifyIconSettings\...\IsPromoted=1</code> (bir marta, <code>IconPinned</code> bayrog'i), 1.0.13 da belgi qayta ro'yxatdan o'tkaziladi</td>
+<td><strong>WIN</strong></td>
+<td><strong>Analog: qisman</strong>. GNOME'da belgi <code>AppIndicator</code> kengaytmasisiz <strong>umuman ko'rinmaydi</strong> (README ogohlantiradi); KDE/Xfce/Cinnamon muammosiz</td>
+<td>Analog: macOS 26+ da menyu satri belgisi <strong>System Settings &gt; Menu Bar</strong> da foydalanuvchi o'chirgan bo'lishi mumkin; Notch/ko'p belgi tufayli ko'rinmay qolishi</td>
+<td>Linux: postinst'da <code>gnome-extensions list | grep appindicator</code> aniqlanmasa <strong>konsol/jurnalga</strong> xabar (<code>logger</code>), tray yo'q holatda <strong>minimal zaxira</strong>: <code>ob-companion status</code> + <code>.desktop</code> yorlig'i (mavjud) "Open Budget" bosilsa holat qisqa terminalsiz <strong>notify-send EMAS</strong> (oyna/bildirishnoma yo'q qarori) -&gt; faqat hujjat: <code>docs/</code> ga GNOME uchun yo'riqnoma. Avtomatik yo'l: Ubuntu'da <code>gnome-shell-extension-appindicator</code> paketini <code>Recommends:</code> qilish (deb), Fedora <code>Recommends</code>. Kod o'zgarishi kerak emas</td>
+<td>Mac: kod analogi yo'q (Apple API bermaydi); <code>SMAppService</code> login item birinchi ishga tushganda tizim "Background item added" bildirishnomasini ko'rsatadi (OS, biz emas). Menyu satri belgisi ko'rinishi: <code>NSStatusItem.isVisible</code> + <code>autosaveName</code> o'rnatish (foydalanuvchi sudrab joyini saqlaydi); belgi yashirin bo'lsa kuzatish API yo'q</td>
+<td><strong>S</strong></td>
+<td>GNOME'da tray ko'rinmaydi -&gt; "ilova ishlamayapti" tuyg'usi (Windows 11 bilan bir xil muammo). Hal qilish to'liq emas</td>
+<td><strong>P2</strong></td>
+<td>Foydalanuvchi belgini ko'rishi (UX). Kod bilan to'liq yopilmaydi; paket bog'liqligi va hujjat</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23-windows-1011-1015-siyosat-ornatish-ishonchliligi-royxat">2.3. Windows 1.0.11 - 1.0.15 (siyosat, o'rnatish ishonchliligi, ro'yxat)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Versiya / commit</th>
+<th>Nima o'zgardi</th>
+<th>Tur</th>
+<th>Linux holati</th>
+<th>Mac holati</th>
+<th>Linux uchun reja</th>
+<th>Mac uchun reja</th>
+<th>Murak.</th>
+<th>Xavf</th>
+<th>Ust.</th>
+<th>Nima uchun kerak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-13</strong></td>
+<td>1.0.11-1.0.12 <code>4c5a84f</code> (<code>BrowserPolicy.cs</code>, <code>ServiceHost.cs</code>, <code>Program.cs</code> cleanup) + egasi qarori "fuqaro hech qanday oyna ko'rmasin"</td>
+<td>Xizmat imzolangan config'dagi <code>local_origins</code> (panel <code>desktop.local.origins</code>) dan <strong>brauzer korporativ siyosati</strong>ni yuritadi: Chrome va Edge (<code>HKLM\SOFTWARE\Policies\{Google\Chrome, Microsoft\Edge}</code>) uchun <code>LoopbackNetworkAllowedForUrls</code>, <code>LocalNetworkAccessAllowedForUrls</code> (brauzer "bu qurilmadagi boshqa ilovalarga kirish" so'rovi <strong>chiqmaydi</strong>), <code>AutoLaunchProtocolsFromOrigins</code> (<code>[{"allowed_origins":[...],"protocol":"obvote"}]</code>: <code>obvote://</code> "Ochish?" oynasisiz). Faqat tekshirilgan <code>^https?://...$</code> Origin'lar (&lt;= 20); bizning yozuvlar <code>HKLM\SOFTWARE\ObOvoz\Policy</code> da qayd, <strong>boshqa (korporativ) yozuvlarga tegilmaydi</strong>; o'chirishda olib tashlanadi; <code>OriginsAccepted</code> hodisasi config qabul qilinganda. Kamchilik: brauzerda "Tashkilot tomonidan boshqariladi" yozuvi chiqadi (egasi qabul qilgan)</td>
+<td>mantiq <strong>MUST</strong> (Origin ro'yxati, tekshiruv, "o'ziniki/begona" ajratish), yozish <strong>WIN</strong></td>
+<td><strong>YO'Q</strong>. <code>obvote://</code> uchun <code>.desktop</code> (<code>x-scheme-handler/obvote</code>) bor, lekin brauzer oynalari (LNA so'rovi, "Open xdg-open?") siyosat bilan yopilmagan</td>
+<td><strong>YO'Q</strong>. Chrome/Edge uchun hech narsa; Safari <code>obvote://</code> ni o'zi so'raydi ("Open ObOvoz?") - siyosatsiz yopib bo'lmaydi</td>
+<td><strong>Arxitektura</strong>: siyosat fayllari <code>/etc/...</code> da (root). Foydalanuvchi jarayoni yoza olmaydi. Reja: (a) <strong><code>ob-companion-policy</code></strong> kichik root yordamchi (<code>/usr/libexec/ob-companion/policy-sync</code>, bir xil binar <code>ob-companion policy-sync</code> subkomandasi, setuid <strong>emas</strong>); systemd <strong>root</strong> xizmati <code>ob-companion-policy.service</code> (socket-activated, <code>/run/ob-companion/policy.sock</code>, 0666 lekin faqat <code>SO_PEERCRED</code> uid &gt;= 1000 ruxsat). (b) Foydalanuvchi demoni imzolangan <code>config</code> hujjatini (Ed25519, server kalitlari <code>/etc/ob-companion/config.json</code> da) shu soketga yuboradi; <strong>root yordamchi imzoni o'zi qayta tekshiradi</strong> (<code>ob-core</code> <code>docs.rs</code>/<code>config.rs</code>, <code>seq</code>/muddat) va faqat shundan <code>local_origins</code> ni oladi (foydalanuvchi o'zboshimchalik bilan Origin qo'sha olmaydi; eski imzolangan config'ni qayta yuborishi mumkin = qabul qilinadigan qoldiq). (c) Yozadigan fayllar (bir xil JSON kalitlari, Windows bilan <strong>bir xil nomlar</strong>): <strong>Chrome</strong> <code>/etc/opt/chrome/policies/managed/ob-companion.json</code>; <strong>Edge</strong> <code>/etc/opt/edge/policies/managed/ob-companion.json</code>; <strong>Chromium</strong> <code>/etc/chromium/policies/managed/</code> (Debian/Fedora), <code>/etc/chromium-browser/policies/managed/</code> (Ubuntu deb), snap: <code>/var/snap/chromium/current/policies/managed/</code>; <strong>Brave</strong> <code>/etc/brave/policies/managed/</code>; <strong>Vivaldi</strong> <code>/etc/vivaldi/policies/managed/</code>; <strong>Opera</strong> <code>/etc/opera/policies/managed/</code> (mavjud papka bo'lsa). <strong>Alohida fayl</strong> <code>ob-companion.json</code> (boshqa egalar fayllariga tegilmaydi - Windows'dagi "begona yozuv" qoidasining Linux analogi tabiiy: har egada o'z fayli); o'chirishda (<code>prerm remove</code>/<code>purge</code>) fayl o'chiriladi. Kalitlar: <code>LoopbackNetworkAllowedForUrls</code>, <code>LocalNetworkAccessAllowedForUrls</code>, <code>AutoLaunchProtocolsFromOrigins</code>. (d) <strong>Firefox</strong>: <code>policies.json</code> ni bitta fayl sifatida yozish <strong>boshqa siyosatlarni buzadi</strong>; Firefox'da "mahalliy tarmoq ruxsati" va avtomatik protokol uchun mos siyosat kaliti (<code>Permissions</code>/<code>Handlers</code>) <strong>versiyaga bog'liq va tasdiqlanmagan</strong> - dastlab <strong>qamrovdan tashqarida</strong>, Firefox uchun <code>obvote://</code> (xdg-mime) va hozirgi ruxsat so'rovi qoladi; real Firefox'da alohida sinov. (e) Boshlang'ich yuritish: o'rnatishda <code>postinst</code> bootstrap <code>config.json</code> dagi <code>local_origins_hint</code> (yoki build vaqtidagi sayt originlari) bilan yozadi, keyin demon yangi config bilan yangilaydi. Snap/Flatpak brauzerlar: siyosat ildizlari boshqa (<code>/var/snap/...</code>), Flatpak'da <code>/etc</code> ko'rinmaydi -&gt; <strong>qamrovdan tashqarida</strong> (hujjatlashtiriladi)</td>
+<td><strong>Faqat <code>.pkg</code> + root yordamchi</strong>: Chrome/Edge macOS siyosati <strong>MDM tomonidan boshqariladigan</strong> <code>/Library/Managed Preferences/com.google.Chrome.plist</code> (va <code>com.microsoft.Edge.plist</code>) dan o'qiladi; uni to'g'ridan-to'g'ri fayl sifatida yozish <strong>Chrome tomonidan "platform siyosati" deb qabul qilinadimi - real Mac'da tasdiqlash SHART</strong> (Chrome faqat boshqariladigan kompyuterda ishonishi mumkin). <code>.mobileconfig</code> profil o'rnatish esa System Settings'da <strong>foydalanuvchi tasdig'ini</strong> talab qiladi = "oyna yo'q" qarorini buzadi -&gt; <strong>qabul qilinmaydi</strong>. Reja: (a) <code>.pkg</code> postinstall (root) bootstrap Origin'laridan <code>com.google.Chrome.plist</code> / <code>com.microsoft.Edge.plist</code> kalitlarini <code>PlistBuddy</code>/<code>defaults write</code> bilan yozadi (xuddi shu 3 kalit; boshqa kalitlarga tegmaydi); (b) config o'zgarganda yangilash faqat <strong>keyingi <code>.pkg</code> yangilanishi</strong> bilan (dinamik root yordamchi <code>SMAppService.daemon</code> foydalanuvchining <strong>Login Items'da tasdig'ini</strong> talab qiladi = oyna) -&gt; <strong>tavsiya: statik, build vaqtida</strong>; (c) Safari: <code>obvote://</code> "Open?" so'rovi uchun siyosat yo'q -&gt; <strong>qoladi</strong> (LOCAL-PORT 8.2 da hujjatlashtirilgan); Firefox Mac: <code>/Applications/Firefox.app/Contents/Resources/distribution/policies.json</code> (bundle ichiga yozish - Firefox yangilanganda yo'qoladi, qamrovdan tashqarida). (d) o'chirishda (<code>uninstall.sh</code>) plist kalitlari olib tashlanadi</td>
+<td><strong>L</strong> (Linux: root xizmat + imzo qayta tekshirish + 6 brauzer yo'li) / <strong>M</strong> (Mac: statik postinstall, tasdiqlash qiyin)</td>
+<td><strong>Yuqori</strong>: (1) brauzer "Tashkilot tomonidan boshqariladi" yozuvi (egasi qabul qilgan); (2) noto'g'ri JSON/Origin = brauzer siyosatni <strong>butunlay e'tiborsiz</strong> qoldirishi yoki xato ko'rsatishi (<code>chrome://policy</code>) -&gt; Origin tekshiruvi qat'iy, JSON'ni <code>serde</code> bilan; (3) korporativ siyosat bilan to'qnashuv: bizniki alohida fayl, kalit bir xil bo'lsa Chrome birlashtirmaydi (ro'yxat siyosatlari <strong>yo'llar bo'yicha</strong>, bir xil kalit bir faylda ustun) -&gt; boshqa fayl <strong>ustunlik</strong> tartibi tekshirilsin; (4) siyosat <code>LoopbackNetworkAllowedForUrls</code> faqat yangi Chrome/Edge (146+) da; eski brauzerda kalit e'tiborsiz; (5) Linux root yordamchi = yangi hujum yuzasi (soket)</td>
+<td><strong>P1</strong></td>
+<td>Egasi qarori: fuqaro hech qanday brauzer oynasini ko'rmasin (LNA ruxsat + obvote "Ochish?"). Linux/Mac'da bu oynalar hozir chiqadi (docs/18 §3 #3)</td>
+</tr>
+<tr>
+<td><strong>P-14</strong></td>
+<td>1.0.11 <code>4c5a84f</code>, 1.0.13 <code>1152892</code> (<code>TrayLauncher.KillStaleTrays</code>, nazoratchi, <code>ExitIfStale</code>, <code>HasTray</code>)</td>
+<td>Yangilash/qayta o'rnatishdan keyin <strong>eski tray</strong> (eski kod) tirik qolsa, yangi tray chiqolmaydi. Xizmat: o'rnatilgan exe'dan <strong>oldin</strong> boshlangan har <code>--tray</code> ni o'ldiradi; <strong>nazoratchi har 30 s</strong>: har faol sessiyada tray bormi, yo'q bo'lsa ishga tushiradi; tray o'zi: diskdagi exe versiyasi o'zinikidan farq qilsa <strong>o'zi chiqadi</strong> (<code>ExitIfStale</code>); xizmat qayta ishga tushganda eski <code>Global\</code> hodisa dastagi qayta ochiladi</td>
+<td><strong>WIN</strong> (xizmat/tray)</td>
+<td>Analog: <strong>bor qisman</strong>. Bitta demon, <code>flock</code> lock (<code>lock.rs</code>). Yangilanishdan keyin eski demon ishlab qolsa: <code>postinst</code> "ishlab turgan nusxalarni to'xtatadi" (README), lekin yangi nusxani <strong>qayta ishga tushirish</strong> foydalanuvchi kirishigacha (autostart) kechikishi mumkin</td>
+<td>Analog: <code>.pkg</code> postinstall eski nusxani <code>pkill</code> qilib <code>open -g -a</code> bilan yangisini ishga tushiradi (<code>installer/scripts/postinstall</code>: <strong>bor</strong>). <code>ExitIfStale</code> analogi yo'q</td>
+<td>Linux: (a) <code>postinst</code>/<code>%post</code> oxirida <strong>barcha faol foydalanuvchi sessiyalari</strong> uchun <code>systemctl --user -M &lt;user&gt;@ restart ob-companion.service</code> (yoki <code>loginctl list-sessions</code> + <code>runuser -u</code>); (b) demon ichida <code>ExitIfStale</code>: ishga tushishda <code>/usr/bin/ob-companion</code> mtime/versiyasini eslab, har 5 daqiqada o'zgargan bo'lsa <strong>toza chiqadi</strong> (systemd <code>Restart=on-failure</code> emas, <code>Restart=always</code> + <code>RestartSec=2</code> ga o'tkazish, chunki toza chiqish <code>on-failure</code> da qayta ishga tushmaydi; yoki <code>exit(1)</code> ishlatish). <code>ctl</code> <code>quit</code> ham shu bilan mos</td>
+<td>Mac: (a) postinstall bor; (b) <code>ExitIfStale</code> + login item qayta ishga tushirish: ilova diskdagi <code>Info.plist</code> <code>CFBundleShortVersionString</code> ni kuzatadi, farq qilsa <code>exit(0)</code>; <strong>launchd KeepAlive</strong> yo'q (login item), shuning uchun postinstall <code>open -g -a</code> ni davom ettiradi (bor) - bo'shliq: foydalanuvchi <strong>ikkinchi</strong> kirgan sessiya (fast user switching). Kam ahamiyat</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past; Linux'da avtomatik qayta ishga tushirish yangilash paytida ovoz oqimini uzishi mumkin -&gt; Windows kabi "ovoz imzolanayotganda o'rnatilmaydi" qoidasi (P-18)</td>
+<td><strong>P1</strong></td>
+<td>Yangilashdan keyin foydalanuvchi <strong>eski kod</strong> bilan qoladi: yangi menyu/tuzatishlar ko'rinmaydi, eski xato davom etadi</td>
+</tr>
+<tr>
+<td><strong>P-15</strong></td>
+<td>1.0.13 <code>1152892</code> (MSI <code>KillTrays</code>, <code>PrepareData Return=ignore</code>)</td>
+<td>MSI: tray'lar <code>taskkill /F /IM ObOvoz.exe /FI "SESSION ne 0"</code> bilan majburan yopiladi (fayl band = yangi exe yozilmaydi = 1721); <code>PrepareData</code> <strong>o'rnatishni to'xtatmaydi</strong> (xizmat startda ACL'ni qayta qo'yadi)</td>
+<td><strong>WIN</strong></td>
+<td>Analog: <code>prerm</code> (eski demonni to'xtatish) <strong>bor</strong>. <code>postinst</code> <code>set -e</code> bilan xato = o'rnatish to'xtaydi: <code>dpkg-statoverride</code>/<code>udevadm</code> xatosi o'rnatishni sindirishi mumkin (hozirgi skript <code>|| true</code> bilan to'g'ri)</td>
+<td>Analog: <code>postinstall</code> <code>set -u</code>, har buyruq <code>|| true</code>, <code>exit 0</code> (<strong>to'g'ri</strong>)</td>
+<td>Linux: <code>postinst</code>/<code>%post</code> ni "hech qachon yiqilmasin" tamoyili bo'yicha ko'rib chiqish (har buyruq <code>|| true</code>, <code>exit 0</code>), <code>rpm</code> <code>%post</code> xato kodi. <code>scripts/distro-test.sh</code> ga "ikkinchi marta o'rnatish / yangilash" ssenariysi (eski demon tirik)</td>
+<td>Mac: <code>postinstall</code> ni <code>pkgutil --check</code>/yangilash ssenariysida sinash (eski nusxa ishlab turganda <code>.pkg</code> ustidan)</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past</td>
+<td><strong>P2</strong></td>
+<td>O'rnatish ishonchliligi (fuqaro "o'rnatilmadi" demasin)</td>
+</tr>
+<tr>
+<td><strong>P-16</strong></td>
+<td>1.0.14 <code>d652900</code> (<code>ObOvoz.wxs</code>, <code>build-inner.sh</code>)</td>
+<td>MSI'dan <strong>ilovaning o'z exe'sini ishga tushiradigan</strong> amallar olib tashlandi (<code>QuitTrays</code>, <code>PrepareData</code>, <code>UninstallCleanup</code>: birinchi o'rnatishda fayl hali yo'q = 1721); build tekshiruvi; DK-SRV-2 matni aniqlashtirildi</td>
+<td><strong>WIN</strong></td>
+<td>Analog kerak emas; <strong>dars</strong>: o'rnatish skriptlari hali yozilmagan binarni chaqirmasin. Hozir <code>postinst</code> <code>/usr/bin/ob-companion</code> ni chaqirmaydi (faqat <code>chown</code>/<code>chmod</code>) - <strong>to'g'ri</strong></td>
+<td>Analog: <code>postinstall</code> <code>[ -d "$APP" ] || exit 0</code> (<strong>to'g'ri</strong>)</td>
+<td>Kerak emas (P-13 dagi <code>policy-sync</code> ni <code>postinst</code>da chaqirishda binar mavjudligini tekshirish)</td>
+<td>Kerak emas</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td><strong>P-17</strong></td>
+<td>1.0.15 <code>8fd0f76</code> (<code>CompanionEngine.cs</code> <code>RegistrationRefusalMinMs = 5 daqiqa</code>)</td>
+<td>Ro'yxatdan o'tishda server <strong>4xx</strong> bilan rad etsa (masalan <code>quote_replay</code>, kunlik/soatlik limit), keyingi urinish <strong>kamida 5 daqiqadan keyin</strong> (<code>Math.Max(backoff, 5 min)</code>). Sabab: server <strong>har</strong> <code>register/begin|finish</code> urinishini sanaydi (kompyuter/kun va manzil/soat limiti, muvaffaqiyatsizi ham): 2026-11-30 da 4 urinish 22 soniyada kunlik limitni yeb qo'ygan</td>
+<td>mantiq <strong>MUST</strong></td>
+<td><strong>YO'Q</strong>. Ro'yxat xatosi umumiy <code>Backoff</code> (<code>base_ms</code>..<code>min(cap, 60 s)</code>, <code>daemon.rs:896-898</code>, jitter <code>next_random</code>) bilan; 4xx uchun alohida pol yo'q -&gt; soniyalar ichida qayta uriniladi</td>
+<td><strong>YO'Q</strong>: <code>Engine.swift</code> ro'yxat xatosi umumiy backoff (<code>register()</code>), 4xx uchun pol yo'q</td>
+<td>Yadro: <code>ob-core/src/backoff.rs</code> ga <code>Backoff::with_floor(ms)</code>; <code>daemon.rs</code> <code>register()</code> natijasida <code>ApiError.status in 400..500</code> bo'lsa <code>delay = max(delay, REGISTRATION_REFUSAL_MIN_MS = 300_000)</code> (qiymat config'dan emas, kodda; panel kalitida bo'lmasa kodda). <code>registration_paused</code> (503 + Retry-After &gt;= 15 daqiqa) allaqachon <code>wait</code>: tegilmaydi. Birlik test: 4xx -&gt; &gt;= 300 s, 5xx -&gt; oddiy backoff</td>
+<td>Yadro: <code>ObCore/Engine.swift</code> <code>register()</code> xato tarmog'ida xuddi shunday (<code>ApiError.status</code>); <code>Transport.swift</code> allaqachon <code>status</code> beradi. Test: <code>E2ETests</code> ga "4xx -&gt; &gt;= 300 s"</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past; juda uzun pol haqiqiy tuzatilgan holatda foydalanuvchini kutdiradi (Windows bilan bir xil 5 daqiqa; "Qayta ulash" qo'lda urinishi alohida limitga duchor bo'lishi mumkin - 10 s da 1 qoidasi bilan mos)</td>
+<td><strong>P0</strong></td>
+<td>Kunlik limit soniyalarda tugasa kompyuter bir kun ro'yxatdan o'ta olmaydi (jonli hodisa); arzon, platformadan mustaqil, tarmoqdagi barcha yangi ilovalarga ta'sir qiladi</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="24-avtomatik-yangilanish-dev-va-yordamchi-ozgarishlar">2.4. Avtomatik yangilanish (dev) va yordamchi o'zgarishlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Versiya / commit</th>
+<th>Nima o'zgardi</th>
+<th>Tur</th>
+<th>Linux holati</th>
+<th>Mac holati</th>
+<th>Reja</th>
+<th>Murak.</th>
+<th>Xavf</th>
+<th>Ust.</th>
+<th>Nima uchun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-18</strong></td>
+<td>1.0.1 <code>9c3040d</code> (mijoz, <strong>o'chiq</strong>), <code>05e57ae</code> (dev yoqildi: bootstrap <code>update {enabled, roots, signers}</code>, kalit marosimi, <code>dev-manifest.sh</code>, hujjat 19), 1.0.8-1.0.15</td>
+<td>To'liq oqim: <code>update/check</code> (DSK imzoli, 60 s keyin, <strong>har 1 soat</strong>, <code>update_required</code>da va endi <code>UpdateAvailable</code>da <strong>darhol</strong>) -&gt; <code>dk-release-2</code> + <code>dk-rollout-2</code> -&gt; <code>update/file/{token}</code> -&gt; SHA-256/hajm -&gt; OS imzosi -&gt; imzolovchi manifestda <strong>va</strong> build pinida -&gt; o'rnatish -&gt; <code>update/report</code>; <code>upd_failed</code> 24 soat eslab qoladi; ovoz imzolanayotganda o'rnatilmaydi</td>
+<td><strong>MUST</strong> (oqim, 0-8 tekshiruvlar) + <strong>WIN</strong> (o'rnatish)</td>
+<td><strong>YO'Q</strong> (grep <code>update/check</code> = 0). Faqat "Outdated" holati va (kelajakda) brauzer yo'li</td>
+<td><strong>YO'Q</strong></td>
+<td><strong>Alohida 4-bo'limga qarang</strong></td>
+<td>Linux <strong>L</strong>, Mac <strong>L</strong></td>
+<td>yuqori</td>
+<td><strong>P1</strong> (Linux), <strong>P1</strong> (Mac)</td>
+<td>Fuqaro qo'lda yangilamasin; xavfsizlik tuzatishi tez yetib borsin</td>
+</tr>
+<tr>
+<td><strong>P-19</strong></td>
+<td>1.0.2-1.0.3 <code>780a2eb</code> (WS upgrade 5xx)</td>
+<td>WS upgrade <strong>5xx</strong> javobi = <code>ws_unavailable</code> (DK-SRV-2, "server band"), <code>ws_blocked</code> (DK-NET-5, proksi/firewall) emas. Sabab: server qayta yig'ilganda (502) yolg'on "bloklangan"</td>
+<td><strong>MUST</strong></td>
+<td>Tekshirilmagan; <code>ws.rs</code> upgrade xatolarini umumiy <code>Net</code> xatosiga o'rab, 5xx ni ajratmaydi (grep <code>ws_unavailable</code> = 0)</td>
+<td><code>ws_blocked</code> -&gt; DK-NET-5 (<code>AppState.swift</code>); <code>ws_unavailable</code> yo'q</td>
+<td><code>ob-core/src/net/ws.rs</code>: upgrade javobi status &gt;= 500 -&gt; <code>Error::Net("ws_unavailable")</code>, timeout/refused -&gt; tarmoq; 4xx -&gt; <code>ws_refused</code>; Mac: <code>WebSocket.swift</code>/<code>Transport.swift</code> xuddi shunday; DK-SRV-2 xaritasi (P-07 bilan)</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past</td>
+<td><strong>P1</strong></td>
+<td>Server qayta yuklashda fuqaro noto'g'ri tavsiya ("proksini tekshiring") ko'rmasin</td>
+</tr>
+<tr>
+<td><strong>P-20</strong></td>
+<td>1.0.3 <code>780a2eb</code> (<code>WindowsTamperProbe.cs</code>)</td>
+<td>Tamper: <strong>Microsoft imzoli modul begona emas</strong> (Defender <code>mpoav.dll</code> yolg'on <code>injected_module</code>)</td>
+<td><strong>WIN</strong></td>
+<td>Analog: <code>tamper.rs</code> "mods" = <code>/usr/lib</code>, <code>/lib</code>, <code>/usr/lib64</code>, <code>/lib64</code> tashqaridagi bajariluvchi <code>.so</code> (<code>/proc/self/maps</code>): <strong>allaqachon</strong> tizim yo'llarini istisno qiladi</td>
+<td>Analog: <code>dyld modullar</code> + <code>SecStaticCode</code> (Developer ID + Team) allaqachon</td>
+<td>Linux: AV/EDR (CrowdStrike, ClamAV) kutubxonalari <code>/opt</code> yoki <code>/usr/local</code> dan yuklansa yolg'on signal: <code>/opt</code> ostida <strong>paket egali</strong> (<code>dpkg -S</code>) fayllarni istisno qilish ro'yxatini ko'rib chiqish; panel <code>tamper.signers</code>-ga o'xshash ruxsat (server tomoni mavjud). Mac: Apple-imzoli (platform binary) modullar istisno - tekshirish</td>
+<td><strong>S</strong></td>
+<td>past</td>
+<td><strong>P2</strong></td>
+<td>Yolg'on ijobiy kamaytirish</td>
+</tr>
+<tr>
+<td><strong>P-21</strong></td>
+<td>1.0.1 <code>9c3040d</code> (DK-* kodlari, 5 til, tray holat qatori)</td>
+<td>Tray <code>Holat: &lt;matn&gt; (&lt;DK-..&gt;)</code>; <code>--status</code> JSON <code>dk</code></td>
+<td><strong>MUST</strong></td>
+<td>Yo'q (P-07 ga qarang)</td>
+<td>Bor</td>
+<td>P-07 ga kiritilgan</td>
+<td>-</td>
+<td>-</td>
+<td><strong>P1</strong></td>
+<td>-</td>
+</tr>
+<tr>
+<td><strong>P-22</strong></td>
+<td>1.0.2 <code>780a2eb</code> (MSI codepage 1252, <code>RemoveExistingProducts</code> 1401)</td>
+<td>Kirill Windows 1620, eski versiya o'chirilishi</td>
+<td><strong>WIN</strong></td>
+<td>Kerak emas</td>
+<td>Kerak emas</td>
+<td><code>deb</code>/<code>rpm</code> metadata (<code>Description</code>) ASCII/UTF-8 muammosi yo'q; tekshirilgan</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td><strong>P-23</strong></td>
+<td>spec <code>b12c0ed</code>, <code>d650463</code>, <code>25f9811</code>, <code>41e1fe4</code></td>
+<td><code>accounts_per_device_season</code> standart <strong>5</strong> (1..10), <code>app_confirm</code> standart <strong>false</strong> (ilova tasdiqsiz imzolaydi), <code>settings.apple_assert_every</code> (Mac, 1..20), <code>hb_ack.vote_block/proto_warn</code>, <code>url_scheme/link_claim</code> site status avto, <code>device_account_limit</code> xato katalogi</td>
+<td><strong>MUST</strong> (spec)</td>
+<td><code>app_confirm</code>/<code>proto_warn</code> hech qayerda ishlatilmaydi (e'tiborsiz = to'g'ri: spec "hozirgi ilovalar e'tiborsiz"). <code>vote_block</code> bor. Katalog <code>errors.json</code> nusxasi: <code>scripts/sync-spec.sh</code> bilan yangilash</td>
+<td>Mac: <code>apple_assert_every</code> <strong>bor</strong> (<code>ServerDocs.swift:103</code>), <code>vote_block</code> bor; <code>proto_warn</code> ixtiyoriy</td>
+<td>Faqat sinxron: Linux <code>scripts/sync-spec.sh</code>, Mac <code>scripts/sync-spec.sh</code> yurgizib <code>errors.json</code>/sxemalarni yangilash; Linux/Mac kodida o'zgarish: <code>proto_warn</code> ni <strong>ko'rsatmaslik</strong> (oyna yo'q)</td>
+<td><strong>S</strong> / <strong>S</strong></td>
+<td>past</td>
+<td><strong>P2</strong></td>
+<td>Spec nusxalari drift (hujjat 18, #8)</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>Jadval ustunlari 2.1-2.3 da bir xil, 2.4 da "Linux uchun reja"/"Mac uchun reja" bitta ustunga birlashtirilgan (P-18 uchun 4-bo'lim).</p>
+</blockquote>
+<h2 id="3-platforma-maxsus-windows-qismlari-analogi-kerakmi">3. Platforma-maxsus Windows qismlari: analogi kerakmi</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Windows qismi</th>
+<th>Linux analogi kerakmi</th>
+<th>Nima</th>
+<th>Mac analogi kerakmi</th>
+<th>Nima</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSI (WiX/wixl), <code>UpgradeCode</code>, <code>RemoveExistingProducts</code> 1401, codepage 1252, property-asosli CustomAction, <code>KillTrays</code></td>
+<td><strong>Ha, boshqa shaklda</strong></td>
+<td><code>.deb</code>/<code>.rpm</code> skriptlari (<code>postinst</code>/<code>%post</code>, <code>prerm</code>/<code>%preun</code>): idempotent, xato bermasin; yangilashda eski demon to'xtatilib yangisi ishga tushsin (P-14, P-15); <code>conffile</code> (<code>/etc/ob-companion/config.json</code>) yangilashda saqlansin</td>
+<td><strong>Ha, boshqa shaklda</strong></td>
+<td><code>.pkg</code> (<code>pkgbuild</code> + <code>productbuild</code>), <code>postinstall</code> (bor); eski nusxani <code>pkill</code> + <code>open -g -a</code> (bor)</td>
+</tr>
+<tr>
+<td><code>%ProgramData%\ObOvoz</code> ACL, reparse himoyasi, <code>SealedStore</code> DPAPI LocalMachine</td>
+<td><strong>Yo'q</strong> (analog allaqachon)</td>
+<td>holat <code>~/.local/state</code> 0700; faqat <code>ensure()</code> da symlink/egasi tekshiruvi (P-04)</td>
+<td><strong>Yo'q</strong></td>
+<td>Keychain ThisDeviceOnly</td>
+</tr>
+<tr>
+<td>Pipe <code>\\.\pipe\ObOvoz-v1</code> (SYSTEM egasi, SQOS, INTERACTIVE)</td>
+<td><strong>Qisman</strong></td>
+<td><code>ctl.sock</code> allaqachon <code>0700</code> + <code>SO_PEERCRED</code> uid; faqat <code>/tmp</code> zaxirasi (P-03)</td>
+<td><strong>Yo'q</strong></td>
+<td>IPC yo'q</td>
+</tr>
+<tr>
+<td>Windows xizmati (<code>ObOvozSvc</code>, LocalSystem), qayta tiklash 5/10/60 s, nazoratchi 30 s</td>
+<td><strong>Qisman</strong></td>
+<td>systemd user unit <code>Restart=on-failure</code>/<code>always</code>; root xizmat faqat <strong>siyosat yordamchisi</strong> (P-13) va <strong>o'rnatuvchi</strong> (4-bo'lim) uchun</td>
+<td><strong>Yo'q</strong></td>
+<td>Login item; qayta ishga tushirish <code>SMAppService</code> (tizim o'zi qayta ishga tushirmaydi: jarayon o'lsa qayta chiqmaydi -&gt; <strong>KeepAlive</strong> kerak bo'lsa <code>LaunchAgent</code> (09 §3 M8: App Attest faqat to'liq ilova jarayonida, shuning uchun login item tanlangan; bo'shliq qayd etiladi))</td>
+</tr>
+<tr>
+<td>Windows 11 tray belgisini qadash (<code>NotifyIconSettings</code>)</td>
+<td><strong>Yo'q</strong> (kod); GNOME uchun paket <code>Recommends</code></td>
+<td>P-12</td>
+<td><strong>Yo'q</strong></td>
+<td>P-12</td>
+</tr>
+<tr>
+<td>Tray til (HKCU), <code>Strings/*.txt</code></td>
+<td><strong>Ha</strong></td>
+<td><code>store.rs</code> + <code>i18n.rs</code> (P-10)</td>
+<td><strong>Ha</strong></td>
+<td><code>UserDefaults</code> (P-10)</td>
+</tr>
+<tr>
+<td>Authenticode <code>WinVerifyTrust</code>, EV</td>
+<td><strong>Yo'q, boshqa mexanizm</strong></td>
+<td>apt/dnf repo GPG + paket SHA-256 (4-bo'lim)</td>
+<td><strong>Yo'q, boshqa mexanizm</strong></td>
+<td>Developer ID + notarizatsiya + <code>SecStaticCode</code> (4-bo'lim)</td>
+</tr>
+<tr>
+<td>RDP aniqlash <code>WTS*</code></td>
+<td><strong>Ha</strong></td>
+<td><code>logind</code> <code>Session.Remote</code> (P-05)</td>
+<td><strong>Ha</strong></td>
+<td><code>CGSessionCopyCurrentDictionary</code>, ARD (P-05)</td>
+</tr>
+<tr>
+<td>WER crash dump yo'q, jarayon mitigation, DACL</td>
+<td><strong>Qisman bor</strong></td>
+<td><code>harden.rs</code>: umask 077, non-dumpable, core 0, no_new_privs, seccomp</td>
+<td><strong>Ha, tekshirish</strong></td>
+<td><code>PT_DENY_ATTACH</code> bor (<code>TamperProbe</code>), hardened runtime; core dump: <code>RLIMIT_CORE 0</code> ni <code>main.swift</code> da tasdiqlash</td>
+</tr>
+<tr>
+<td><code>HKLM\...\SignedDllOnly</code></td>
+<td><strong>Yo'q</strong></td>
+<td>-</td>
+<td><strong>Yo'q</strong></td>
+<td>hardened runtime library validation</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-avtomatik-yangilash">4. AVTOMATIK YANGILASH</h2>
+<h3 id="41-windows-mijozi-qanday-ishlaydi-hujjat-19-protocol-45-crypto-v2-3412">4.1. Windows mijozi qanday ishlaydi (hujjat 19, PROTOCOL 4.5, CRYPTO-v2 3.4/12)</h3>
+<ul>
+<li><strong>Bootstrap</strong> (build'ga qotirilgan): <code>update {enabled, roots: [{kid, pub}], signers: [leaf SHA-256]}</code>; ROOT kid kanali build kanaliga teng (LAN = <code>MKdev-*</code>). Yo'q yoki <code>enabled=false</code> = brauzer yo'li ("Holat" bosilsa rasmiy sahifa).</li>
+<li><strong>Xizmat</strong> (<code>CompanionEngine.Update.cs</code>, LocalSystem): 60 s keyin, keyin <strong>har 1 soat</strong> (xato bo'lsa 1 soat, 05e57ae gacha 24 soat), <code>update_required</code> freymida va <code>UpdateAvailable</code>da darhol: <code>POST update/check</code> (DSK imzoli) -&gt; javob: imzolangan <code>dk-release-2</code> (<code>rel_kc</code> = ROOT-imzolangan kcert), <code>dk-rollout-2</code> (<code>upd_kc</code>, qurilmaga xos foiz/<code>halted</code>), bir martalik <code>download.url</code> (300 s, <code>device_id</code> ga bog'liq).</li>
+<li><strong>Tekshiruv tartibi (birinchi xato to'xtatadi)</strong>: 0 bootstrap/ROOT; 1 <code>rel_kc</code> (ROOT imzosi, rol <code>rel</code>, umr &lt;= 400 kun, KRL, <code>E-UP-1</code>); 2 manifest imzosi/oyna/platforma; 3 rollout (<code>upd_kc</code> rol <code>upd|srv</code> &lt;= 30 kun, <code>device_id</code>, <code>version</code>, <code>halted</code> -&gt; <code>wait</code>); 4 versiya o'sishi (<code>E-UP-5</code>, pasaytirish taqiq); 5 <code>download.url</code> faqat <code>base_url</code> hostiga, fayl nomi <code>[A-Za-z0-9._-]+.msi</code>; 6 yuklangan fayl SHA-256 + hajm (<code>E-UP-2</code>); 7 OS imzosi <code>WinVerifyTrust</code> (<code>E-UP-3</code>); 8 imzolovchi leaf SHA-256 manifest <code>signers[]</code> <strong>va</strong> bootstrap pinida (<code>E-UP-4</code>).</li>
+<li><strong>O'rnatish</strong>: <code>msiexec /i FILE /qn /norestart /l*v install.log</code> (SYSTEM, <strong>UAC yo'q</strong>, <code>%ProgramData%\ObOvoz\update</code>), MSI <code>UpgradeCode</code> bo'yicha eski versiyani olib tashlaydi, xato = MSI orqaga qaytaradi; yangi versiya <code>update/report installed</code>; <code>msi_rollback</code> -&gt; <code>upd_failed</code> 24 soat (05e57ae). Ovoz imzolanayotganda o'rnatilmaydi.</li>
+<li><strong>Kalitlar</strong> (dev): ROOT <code>MKdev-root-2026</code>, <code>rel</code> kcert 365 kun, <code>upd</code> kcert 30 kun (<strong>2026-12-30 gacha</strong>), repodan tashqarida <code>~/ob-keys</code>; <code>dev-ceremony.mjs</code> + <code>dev-manifest.sh</code>; prod: oflayn marosim (<code>release/RELEASE.md</code>, EV imzo, 2 kishi).</li>
+<li><strong>Ma'lum bo'shliqlar</strong> (hujjat 19 §8): tekshiruv chastotasi, orqaga qaytgandan keyingi sikl, xizmat o'zini yangilashi E2E sinalmagan, bir xil versiya qayta build.</li>
+</ul>
+<h3 id="42-platformadan-mustaqil-qismi-ikkala-osga-bir-xil-yoziladi">4.2. Platformadan mustaqil qismi (ikkala OS'ga bir xil yoziladi)</h3>
+<ol>
+<li><code>update/check</code>/<code>update/file/{token}</code>/<code>update/report</code> REST (mavjud DSK imzoli so'rov), <code>rel_kc</code>/<code>upd_kc</code>/<code>kch</code>, <code>dk-release-2</code>, <code>dk-rollout-2</code>, KRL, versiya taqqoslash, <code>upd_failed</code>, 24 soat qoidasi: <strong>Windows <code>Core/Protocol</code> (<code>KeyCerts</code>, <code>UpdatePolicy</code>, <code>ReleaseV2</code>) mantig'ini Rust/Swift'ga ko'chirish</strong>; vektorlar <code>spec/test-vectors/v2-kcert.json</code>, <code>v2-release.json</code> (<code>update</code> bo'limi) - ikkala OS uchun bayt-bayt tekshiruv. <strong>Bu qism eng katta ish va eng xavfsiz</strong>: bir marta yoziladi, OS'lar orasida bir xil.</li>
+<li>Bootstrap <code>update</code> bloki: <code>config.json</code> (Linux, root egali <code>/etc/ob-companion/config.json</code>) va <code>bootstrap.json</code> (Mac, bundle ichida).</li>
+<li>Yuklash: faqat <code>base_url</code> hosti, TLS pin, <code>Content-Length</code> &lt;= manifest <code>size</code> + 1 KiB, vaqtinchalik papka (Linux <code>/var/lib/ob-companion/update</code>, Mac <code>~/Library/Caches/uz.openbudget.desktop/update</code> yoki root-egali <code>/Library/Application Support/...</code>), SHA-256 (ring/CryptoKit).</li>
+<li>OS imzosi + <code>signers[]</code> pin (OS-maxsus, 4.3/4.4).</li>
+<li>Ovoz imzolanayotganda (<code>busy</code>) o'rnatmaslik; muvaffaqiyatdan keyin <code>update/report installed</code> (yangi jarayon ishga tushgach), xato kodlari <code>E-UP-1..5</code> + <code>os_install:&lt;kod&gt;</code>.</li>
+</ol>
+<h3 id="43-linux-mos-ornatish-mexanizmi">4.3. Linux: mos o'rnatish mexanizmi</h3>
+<p><strong>Cheklov</strong>: ilova foydalanuvchi jarayoni, paket o'rnatish <strong>root</strong> talab qiladi. Foydalanuvchiga parol/oyna chiqarmaslik shart (egasi qarori).</p>
+<p><strong>Tavsiya etilgan yo'l: root <code>ob-companion-updater</code> (systemd) + foydalanuvchi demoni "yuklaydi va tekshiradi", root "qayta tekshiradi va o'rnatadi"</strong></p>
+<ol>
+<li>Foydalanuvchi demoni P-18 mantig'ini yuritadi (check -&gt; manifest -&gt; yuklash -&gt; SHA-256 -&gt; <code>signers</code>). Faylni <strong>root egali, foydalanuvchi yoza olmaydigan</strong> joyga <strong>to'g'ridan-to'g'ri yozmaydi</strong>; o'rniga yuklangan faylni (tekshirilgan) <code>/run/ob-companion/update/</code> ga emas, <strong>root xizmatiga</strong> uzatadi: <code>ob-companion-updater.socket</code> (<code>/run/ob-companion/updater.sock</code>, <code>SO_PEERCRED</code> uid &gt;= 1000 qabul) orqali <strong>manifest + rollout + fayl yo'li/descriptor</strong> yuboradi.</li>
+<li><strong>Root xizmat hamma narsani qayta tekshiradi</strong> (foydalanuvchi jarayoniga ishonmaydi): ROOT -&gt; kcert -&gt; manifest imzosi (kalitlar <code>/etc/ob-companion/config.json</code>, root egali), versiya &gt; o'rnatilgan (<code>dpkg-query</code>/<code>rpm -q</code>), SHA-256 + hajm, <strong>paket GPG imzosi</strong>: <code>.rpm</code> uchun <code>rpm -K</code> / <code>rpmkeys --checksig</code> (RELEASE GPG kaliti <code>/usr/share/keyrings/ob-companion.gpg</code> yoki <code>rpm --import</code> qilingan), <code>.deb</code> uchun apt <strong>repozitoriy</strong> imzosi (<code>InRelease</code>) - yagona <code>.deb</code> faylida apt imzo tekshirmaydi (<code>sign-release.sh</code> izohi), shuning uchun <strong>ikki variant</strong>:
+   - <strong>A (tavsiya)</strong>: yangilash = <strong>imzolangan apt/dnf repozitoriydan</strong> <code>apt-get install --only-upgrade ob-companion</code> / <code>dnf upgrade ob-companion</code> (repo allaqachon <code>dist/signed/apt</code>, <code>rpm</code> tayyorlanadi; foydalanuvchi bir marta repoga ulanadi, <code>signed-by=</code> kalit). Manifest va rollout (foiz, <code>halted</code>) <strong>qaror qiladi</strong>, repo <strong>o'rnatadi</strong>. Plyus: GPG paket-manager darajasida, bizning <code>.deb</code> o'zi imzolash kodi kerak emas, bog'liqliklar to'g'ri hal qilinadi.
+   - <strong>B (zaxira, repo yo'q)</strong>: yuklangan <code>.deb</code>/<code>.rpm</code> ni root xizmat <code>gpgv</code> (deb: <code>*.deb.asc</code> ajratilgan imzo, <code>SHA256SUMS.asc</code>) yoki <code>rpm -K</code> bilan tekshirib, <code>dpkg -i</code>/<code>rpm -U</code> (<code>apt-get install ./file.deb</code>) ishga tushiradi. Imzolovchi barmoq izi (<code>signers[]</code> = GPG kalit fingerprint) manifest <strong>va</strong> <code>/etc/ob-companion/config.json</code> pinida.</li>
+<li>O'rnatish: <code>DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ./pkg.deb</code> yoki <code>dnf -y upgrade ./pkg.rpm</code>; <code>postinst</code> demonni qayta ishga tushiradi (P-14). Xato = dpkg/rpm tranzaksiya (qisman - <code>dpkg</code> to'liq orqaga qaytarmaydi): eski <code>.deb</code> nusxasini <code>/var/cache/ob-companion/prev/</code> da saqlab, xatoda qayta o'rnatish (<code>upd_failed</code> 24 soat).</li>
+<li><code>update/report</code> yangi demon ishga tushgach. Root xizmat natijani (kod) demonga qaytaradi.</li>
+<li><strong>Polkit</strong> (alternativa): foydalanuvchi demoni <code>pkexec</code>/<code>polkit</code> <code>org.freedesktop.packagekit.package-install</code> bilan o'rnatsa, GNOME/KDE <strong>parol oynasini</strong> chiqaradi (administrator bo'lmagan foydalanuvchi uchun rad) -&gt; <strong>"oyna yo'q" qaroriga zid</strong>; <strong>PackageKit</strong>ni faqat maxsus polkit qoidasi (<code>/etc/polkit-1/rules.d/</code> da <code>ob-companion</code> paketi uchun jim ruxsat) bilan ishlatish mumkin, lekin keng ruxsat xavfli -&gt; <strong>tanlanmaydi</strong>.</li>
+<li><strong>Unattended-upgrades</strong>/<code>dnf-automatic</code>: eng oddiy "xizmatsiz" yo'l (paket repoga qo'yilgach OS o'zi yangilaydi). Minus: rollout foizi/<code>halted</code>/majburiylik ustidan nazorat yo'q, ovoz paytida demon almashadi, yangilanish hisobotsiz. <strong>Zaxira variant</strong>, asosiy emas.</li>
+</ol>
+<p><strong>Xavflar (Linux)</strong>: root soketi hujum yuzasi (faqat imzolangan manifestni qabul qiladi, fayl yo'li emas, <strong>descriptor</strong> (<code>memfd</code>/<code>openat</code>) uzatiladi, TOCTOU yo'q); repo GPG kaliti ro'yxati; <code>dpkg</code> qisman holati; <code>tss</code> setgid bayrog'i yangilanishda saqlanishi (<code>dpkg-statoverride</code> bor); eski <code>.rpm</code>da <code>%post</code> setgid; demon ovozni uzishi; <strong>barcha distributivlar</strong> (Ubuntu 22.04/24.04, Debian 12, Kali, RHEL 9, Fedora 41) uchun sinov. Qamrovdan tashqarida: Flatpak/Snap/AppImage (1-relizda yo'q).</p>
+<h3 id="44-macos-mos-ornatish-mexanizmi">4.4. macOS: mos o'rnatish mexanizmi</h3>
+<p><strong>Cheklov</strong>: ilova foydalanuvchi jarayoni, <code>.pkg</code> o'rnatish <code>/Applications</code> va <code>installer</code> <strong>admin huquqi</strong>ni talab qiladi.</p>
+<p><strong>Variantlar</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Ishlashi</th>
+<th>Admin parol so'raydimi</th>
+<th>Tavsiya</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>(a) <code>installer -pkg X -target /</code> foydalanuvchi jarayonidan</strong></td>
+<td><strong>Ishlamaydi</strong>: root kerak</td>
+<td><strong>Ha</strong> (<code>AuthorizationExecuteWithPrivileges</code> eskirgan, oyna)</td>
+<td>Rad</td>
+</tr>
+<tr>
+<td><strong>(b) Privileged helper (<code>SMAppService.daemon</code>, LaunchDaemon root)</strong> + XPC</td>
+<td>Ilova <code>.pkg</code> ni yuklab, tekshiradi, root helper qayta tekshirib <code>installer -pkg ... -target /</code> ni ishga tushiradi</td>
+<td>Birinchi ro'yxatdan o'tishda <strong>bir marta</strong> foydalanuvchi System Settings &gt; Login Items da yoqadi (bildirishnoma + qo'lda); MDM bor bo'lsa jim</td>
+<td><strong>Tavsiya etilgan texnik yo'l</strong>, lekin birinchi tasdiq = <strong>bir martalik oyna</strong> (egasiga yetkazish shart). Tasdiqni <strong><code>.pkg</code> postinstall</strong> (root) tashqarida hal qilib bo'lmaydi: <code>SMAppService</code> foydalanuvchi sessiyasida, <code>launchctl bootstrap</code> bilan root <code>LaunchDaemon</code> plist'ini <strong><code>.pkg</code> postinstall'da to'g'ridan-to'g'ri o'rnatish</strong> (<code>/Library/LaunchDaemons/uz.openbudget.updater.plist</code> + <code>/Library/PrivilegedHelperTools/...</code>) - bu <strong>tasdiqsiz</strong> ishlaydi (root bo'lgani uchun), lekin macOS 13+ "Background Items" bildirishnomasi (ma'lumot, tasdiq emas) chiqishi mumkin</td>
+</tr>
+<tr>
+<td><strong>(c) Ilovaning o'zini almashtirish</strong> (Sparkle-uslubi): foydalanuvchi yoza oladigan joyda ilova (<code>~/Applications</code>)</td>
+<td><code>.app</code> ni zip/dmg dan almashtirish, admin kerak emas</td>
+<td>Yo'q</td>
+<td>Hozirgi <code>.pkg</code> <code>/Applications</code>ga o'rnatadi (root egali) -&gt; o'zgartirish kerak; <strong>App Attest/Keychain identifikatsiyasi</strong> bundle ID + Team ID bilan bog'liq, lekin yo'l bilan emas; <strong>Developer ID + notarizatsiya</strong> saqlanadi. Xavf: foydalanuvchi yozadigan yo'ldagi <code>.app</code> -&gt; mahalliy zararli dastur uni almashtira oladi (Gatekeeper/<code>SecStaticCode</code> bilan har ishga tushishda tekshirish; lekin zararli dastur <strong>yangi imzo bilan</strong> almashtirolmaydi: imzo tekshiruvi <code>anchor</code> Team ID). <strong>Qabul qilinadigan</strong>, lekin <code>.pkg</code> yo'lidan zaifroq (root egali emas)</td>
+</tr>
+<tr>
+<td><strong>(d) MDM / <code>softwareupdate</code></strong></td>
+<td>Korporativ</td>
+<td>Yo'q</td>
+<td>Faqat tashkilot Mac'lari uchun qo'shimcha</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tavsiya (xavfsiz va oynasiz)</strong>: <strong>(b) varianti, LaunchDaemon <code>.pkg</code> postinstall'da root tomonidan o'rnatiladi</strong> (birinchi o'rnatish paytida foydalanuvchi allaqachon <code>.pkg</code> uchun admin parolini bergan: bu mavjud <strong>bitta</strong> o'rnatish tasdig'i). Keyingi yangilanishlar parolsiz.</p>
+<ol>
+<li>Ilova (user) P-18 mantig'ini yuritadi: check -&gt; yuklash -&gt; SHA-256/hajm -&gt; <code>signers[]</code> (manifest: <strong>Team ID</strong>) tekshiruvi (<code>pkgutil --check-signature</code> natijasida "Developer ID Installer: <org> (<TEAMID>)" + <code>spctl -a -t install -vv</code> yoki <code>xcrun stapler validate</code> notarizatsiya).</li>
+<li>Root <code>uz.openbudget.updater</code> (LaunchDaemon, XPC <code>NSXPCListener</code> mach-service; ulanishda <strong><code>SecCodeCopyGuestWithAttributes</code> + code requirement</strong> bilan chaqiruvchi = bizning imzolangan ilova): <strong>hamma narsani qayta tekshiradi</strong> (manifest, SHA-256, <code>pkgutil --check-signature</code> Team ID == bootstrap pin, <code>spctl --assess --type install</code> notarizatsiya, versiya &gt; o'rnatilgan <code>CFBundleShortVersionString</code>), faylni root egali <code>/Library/Application Support/uz.openbudget.desktop/update/</code> ga <strong>ko'chiradi</strong> (foydalanuvchi yozolmaydi, TOCTOU yo'q), keyin <code>installer -pkg FILE -target / -allowUntrusted</code> <strong>EMAS</strong> (<code>-allowUntrusted</code> yo'q!), faqat <code>installer -pkg FILE -target /</code>.</li>
+<li><code>.pkg</code> postinstall (mavjud) eski nusxani <code>pkill</code>, yangisini <code>open -g -a</code> (P-14). Natija -&gt; <code>update/report</code>.</li>
+<li>Gatekeeper/notarizatsiya: <code>.pkg</code> stapled; tarmoqdan yuklangan fayl <code>com.apple.quarantine</code> oladi - <code>installer</code> buyrug'i uni baribir tekshiradi; yuklashda <code>NSURLSession</code> karantin bayrog'ini <strong>qo'ymaydi</strong>, shuning uchun <code>spctl</code> aniq chaqiriladi.</li>
+<li>App Attest kalit(lar)i: bundle ID/Team ID bir xil bo'lsa saqlanadi; <code>.app</code> almashganda Keychain kirish ro'yxati (ThisDeviceOnly, access group) <strong>saqlanishi sinalsin</strong> (yangilashdan keyin ro'yxat yo'qolmasligi - 7-bo'lim sinovi).</li>
+</ol>
+<p><strong>Xavflar (Mac)</strong>: root helper = imtiyozli yuza (faqat XPC + code requirement + imzolangan paket, <code>Resources/</code> ichida SMJobBless/<code>SMAppService</code> plist imzosi); <code>macOS 27</code> da <code>SMAppService.daemon</code> talablari real Mac'da tasdiqlanishi shart; notarizatsiya kechikishi (Apple servisi) reliz tezligini sekinlatadi; <strong>dev (LAN) yig'ma</strong> <code>Info-Dev.plist</code> uchun ayrim tekshiruvlar yumshatiladi (Windows <code>!Prod</code> bilan bir xil qoida, lekin imzo zanjiri yumshatilmaydi).</p>
+<h3 id="45-umumiy-xavflar-va-tavsiya">4.5. Umumiy xavflar va tavsiya</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Xavf</th>
+<th>Chora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Imzo kalitlari: Linux GPG, Mac Developer ID, ROOT/rel/upd</td>
+<td>prod oflayn marosim (<code>release/RELEASE.md</code>); <code>upd</code> kcert 30 kun (dev: <strong>2026-12-30</strong> tugaydi - kuzatuv)</td>
+</tr>
+<tr>
+<td>Foydalanuvchi jarayoniga ishonmaslik</td>
+<td>root qismi hamma narsani <strong>qayta</strong> tekshiradi (manifest imzosi + paket imzosi)</td>
+</tr>
+<tr>
+<td>Yangilanish paytida ovoz</td>
+<td><code>busy</code> tekshiruvi; o'rnatish oynasi (ovoz imzolash tugagach)</td>
+</tr>
+<tr>
+<td>Orqaga qaytarish</td>
+<td>pasaytirish taqiq (E-UP-5); <code>halted</code>/<code>rollout_percent=0</code>; Linux/Mac'da oldingi paket nusxasi</td>
+</tr>
+<tr>
+<td>Server endpointlari</td>
+<td><code>update/*</code> serverda tayyor (hujjat 19 §5); server rollout <code>rollout_percent</code>/<code>min_version</code> qatori <strong>Linux/Mac uchun alohida</strong> (<code>linux/amd64/stable/&lt;distro&gt;</code>, <code>macos/arm64/stable/*</code>) panelda yaratilsin</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tavsiya</strong>: Linux = <strong>imzolangan apt/dnf repo + root <code>ob-companion-updater</code></strong> (variant A, B zaxira), Mac = <strong>root LaunchDaemon <code>uz.openbudget.updater</code> (<code>.pkg</code> postinstall o'rnatadi) + XPC + <code>.pkg</code> Developer ID/notarizatsiya tekshiruvi</strong>. Ikkalasida yadro (P-18 4.2) <strong>bir vaqtda</strong> yoziladi, OS qatlami keyin. Avval <strong>dev (LAN)</strong> kalitlar bilan (hujjat 19 marosimi, <code>MKdev-*</code>), keyin prod.</p>
+<h2 id="5-tavsiya-etilgan-amalga-oshirish-tartibi">5. TAVSIYA etilgan amalga oshirish TARTIBI</h2>
+<h3 id="51-bogliqliklar">5.1. Bog'liqliklar</h3>
+<pre><code>P-17 (4xx pol)  ----------------------------------------&gt; mustaqil (birinchi)
+P-19 (ws_unavailable), P-23 (spec sinxron) ------------&gt; mustaqil
+P-07/P-21 (DK kodlari, Linux)  ---&gt; P-09 (versiya satri, DK-OK-1) ---&gt; P-10 (til, haqida)
+P-02 (proksi) ----------------------------------------&gt; P-18 (yuklash proksi orqali)
+P-01 (chaqiruvchi tekshiruvi) ---&gt; P-13 (siyosat: LNA ochilgach P-01 muhimroq)
+P-05 (remote) ----------------------------------------&gt; mustaqil
+P-18 yadro (4.2) ---&gt; P-18 OS qatlami (root helper) ---&gt; P-14 (qayta ishga tushirish) ---&gt; P-09 (&quot;yangilash majburiy&quot; bosilishi)
+P-13 (siyosat, root yordamchi)  ---- Linux root soketi bilan P-18 updater **bitta root xizmat** sifatida birlashtirilishi mumkin
+</code></pre>
+<h3 id="52-bosqichlar">5.2. Bosqichlar</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bosqich</th>
+<th>Mazmun</th>
+<th>Nima uchun shu tartibda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1 (ikkala OS, ~1 hafta)</strong></td>
+<td>P-17, P-19, P-23 sinxron; Linux: P-07 (DK kodlari)</td>
+<td>arzon, mustaqil, real to'siqni (kunlik limit) yopadi; DK kodlari keyingi tray ishlariga asos</td>
+</tr>
+<tr>
+<td><strong>2 (xavfsizlik, ~1-2 hafta)</strong></td>
+<td>P-01 (chaqiruvchi), P-05 (remote), P-02 (proksi)</td>
+<td>Windows audit P1 topilmalarining analogi; P-01 Linux'da setgid prototipi bilan boshlanadi</td>
+</tr>
+<tr>
+<td><strong>3 (tray UX, ~3-4 kun)</strong></td>
+<td>P-09 (versiya), P-10 (til, haqida), P-14 qisman (<code>postinst</code> qayta ishga tushirish, <code>ExitIfStale</code>), P-12 (paket <code>Recommends</code>/hujjat)</td>
+<td>past xavf, ko'rinadigan natija</td>
+</tr>
+<tr>
+<td><strong>4 (egasi qarori: oyna yo'q, ~1-2 hafta)</strong></td>
+<td>P-13 (brauzer siyosati)</td>
+<td>root yordamchi (Linux) bilan P-18 updater birga loyihalanadi; Mac'da statik postinstall; <strong>real brauzerda tasdiqlash</strong></td>
+</tr>
+<tr>
+<td><strong>5 (avtomatik yangilanish, ~3-4 hafta)</strong></td>
+<td>P-18 yadro (bir marta, ikkala OS uchun vektorlar bilan) -&gt; Linux root updater + repo -&gt; Mac LaunchDaemon + XPC</td>
+<td>eng katta ish; P-14/P-02 tayyor bo'lishi kerak; prod EV/GPG/Developer ID marosimi bilan</td>
+</tr>
+<tr>
+<td><strong>6 (gigiyena)</strong></td>
+<td>P-03, P-04, P-11, P-15, P-20</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-hajm-va-vaqt-bahosi-bitta-dasturchi-test-va-hujjat-bilan-real-qurilmada-sinovsiz">5.3. Hajm va vaqt bahosi (bitta dasturchi, test va hujjat bilan, real qurilmada sinovsiz)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ish</th>
+<th>Linux</th>
+<th>Mac</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P-17, P-19, P-23</td>
+<td>1 kun</td>
+<td>1 kun</td>
+</tr>
+<tr>
+<td>P-07 DK kodlari</td>
+<td>3 kun</td>
+<td>0.5 kun (sinxron)</td>
+</tr>
+<tr>
+<td>P-01 chaqiruvchi tekshiruvi</td>
+<td>4-5 kun (setgid prototipi bilan)</td>
+<td>3-4 kun (Team ID'larni real brauzerdan olish bilan)</td>
+</tr>
+<tr>
+<td>P-05 remote_session</td>
+<td>3 kun</td>
+<td>1.5 kun</td>
+</tr>
+<tr>
+<td>P-02 proksi</td>
+<td>3-4 kun (REST + WS CONNECT tunneli)</td>
+<td>1 kun</td>
+</tr>
+<tr>
+<td>P-09 + P-10 (tray)</td>
+<td>2 kun</td>
+<td>1.5 kun</td>
+</tr>
+<tr>
+<td>P-14 + P-12 + P-15</td>
+<td>1.5 kun</td>
+<td>1 kun</td>
+</tr>
+<tr>
+<td>P-13 brauzer siyosati</td>
+<td>8-10 kun (root xizmat + imzo tekshiruvi + 6 brauzer yo'li + test)</td>
+<td>3-4 kun (statik postinstall; tasdiqlash ko'p vaqt oladi)</td>
+</tr>
+<tr>
+<td>P-18 yadro (ikkala OS uchun <strong>bir-biridan mustaqil</strong> yoziladi, bitta algoritm)</td>
+<td>7-8 kun</td>
+<td>7-8 kun</td>
+</tr>
+<tr>
+<td>P-18 OS qatlami</td>
+<td>6-8 kun (updater + repo + distro testlari)</td>
+<td>6-8 kun (daemon + XPC + notarizatsiya)</td>
+</tr>
+<tr>
+<td>P-03, P-04, P-11, P-20</td>
+<td>2 kun</td>
+<td>1 kun</td>
+</tr>
+<tr>
+<td><strong>Jami</strong></td>
+<td><strong>~6-7 hafta</strong></td>
+<td><strong>~5-6 hafta</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Real qurilma sinovlari (Ubuntu/Debian/Fedora/RHEL, GNOME va KDE, Chrome/Edge/Firefox; Apple Silicon Mac, Chrome/Safari/Firefox) hisobga olinmagan: +1-1.5 hafta har OS uchun (<code>docs/18</code> #5-#7 holati bilan: Linux haqiqiy TPM'da va Mac build hali yo'q).</p>
+<h2 id="6-ochiq-savollar-kodni-yozishdan-oldin-egasireal-qurilmada-hal-qilinadi">6. Ochiq savollar (kodni yozishdan oldin egasi/real qurilmada hal qilinadi)</h2>
+<ol>
+<li><strong>Linux setgid va <code>/proc/&lt;pid&gt;/fd</code></strong> (P-01): egid <code>tss</code> ni TPM ochilgach tashlash mumkinmi (tss-esapi fd ushlab turadimi, qayta ochish talab qilinadimi)? Prototip birinchi.</li>
+<li><strong>Mac <code>/Library/Managed Preferences/*.plist</code></strong> (P-13): Chrome/Edge MDM'siz kompyuterda fayl siyosatini qabul qiladimi? Tasdiqlanmasa Mac uchun faqat <code>obvote://</code> oynasi va LNA so'rovi qoladi.</li>
+<li><strong>Firefox</strong> (P-13): LNA/protokol uchun mos siyosat kaliti mavjudmi? Qamrovdan chiqarildi.</li>
+<li><strong>Mac login item vs LaunchAgent</strong> (09 §3 M8 qarori saqlanadi): jarayon o'lsa qayta chiqmaydi; qabul qilinadimi?</li>
+<li><strong>Linux repo</strong>: foydalanuvchilar apt/dnf repoga qanday ulanadi (o'rnatuvchi <code>.deb</code> repo faylini <code>/etc/apt/sources.list.d</code> ga o'zi qo'shadimi)? P-18 variant A shunga bog'liq.</li>
+<li><strong>Mac App Attest kaliti <code>.app</code> almashganda</strong> saqlanadimi (real Mac'da sinash).</li>
+<li><strong>Windows'dagi tuzatishlar real Windows'da sinalmagan</strong> (hujjat 19 §8): Linux/Mac'ga ko'chirishda Windows xulqini "etalon" deb olish, lekin 1.0.13-1.0.15 hali field sinovdan o'tmagan.</li>
+</ol>
+<h2 id="7-qisqa-xulosa">7. Qisqa xulosa</h2>
+<p><strong>Linux (Rust, hozir 1.0.3)</strong></p>
+<ul>
+<li><strong>P0</strong>: P-01 mahalliy port chaqiruvchisini tekshirish (brauzer yo'li + root egaligi, setgid prototipi bilan); P-17 ro'yxatdan o'tishda 4xx dan keyin &gt;= 5 daqiqa kutish.</li>
+<li><strong>P1</strong>: P-07/P-21 DK sabab kodlari va holat qatori; P-02 proksi (korporativ tarmoq); P-05 <code>logind</code> orqali remote_session; P-09 versiya satri; P-13 brauzer siyosati (root yordamchi); P-14 yangilashdan keyin qayta ishga tushirish/<code>ExitIfStale</code>; P-18 avtomatik yangilanish (apt/dnf repo + root updater); P-19 <code>ws_unavailable</code>.</li>
+<li><strong>P2</strong>: P-10 til/haqida, P-12 GNOME <code>Recommends</code>, P-03/P-04 gigiyena, P-15, P-20, P-23 sinxron.</li>
+</ul>
+<p><strong>macOS (Swift, hozir 1.0.0)</strong></p>
+<ul>
+<li><strong>P0</strong>: P-01 chaqiruvchini <code>proc_pidfdinfo</code> + <code>SecCode</code>/Team ID bilan tekshirish; P-17 4xx dan keyin &gt;= 5 daqiqa.</li>
+<li><strong>P1</strong>: P-05 remote_session (ARD/konsol); P-09 versiya satri; P-13 brauzer siyosati (statik, real Mac'da tasdiqlash); P-14 <code>ExitIfStale</code>; P-18 avtomatik yangilanish (root LaunchDaemon + XPC + <code>.pkg</code> notarizatsiya tekshiruvi); P-19 <code>ws_unavailable</code>; P-02 proksi challenge'larini rad etish (kichik).</li>
+<li><strong>P2</strong>: P-10 til/haqida, P-12, P-11, P-15, P-20, P-23 sinxron.</li>
+</ul>
+<p>Bajarilgan (qayta ish kerak emas): P-06 (<code>proto_unsupported</code>) ikkalasida; P-07 Mac'da (DK-LIM-1, DK-MAC-1/2); P-03/P-04 Linux'da analog allaqachon.</p>
+<p>Hujjat: <code>desktop-app/docs/15-PARITET-MATRITSASI.md</code> (HTML: <code>15-PARITET-MATRITSASI.html</code>).</p></main></body></html>

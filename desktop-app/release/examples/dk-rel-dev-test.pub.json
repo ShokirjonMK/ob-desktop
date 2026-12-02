@@ -1,0 +1,7 @@
+{
+ "typ": "ob-dk-ed25519-public",
+ "kid": "dk-rel-dev-test",
+ "env": "dev",
+ "public_raw_b64u": "UXeFCPrpmCLjN7Wm2O6_GRSpCH1MvJYyv_ZCzV7wQfc",
+ "note": "TEST ONLY: seed = SHA-256(\"ob-dk-rel-test|dk-rel-dev-test\")"
+}
