@@ -1,8 +1,14 @@
 # macOS ilova (ObOvoz) — o'zgarishlar tarixi
 
 Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows ilovasining `desktop-app/windows/CHANGELOG.md` shakli bilan bir xil.
-Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. Hozircha hech bir versiya haqiqiy Mac'da qurilmagan va sinalmagan (Mac qatlami faqat `swiftc -parse`); hujjatlarda allowlist/kanal holati qayd etilmagan.
+Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
+
+### 1.1.8 (build 10) — 2026-12-02, mahalliy sinov (78e1d21)
+
+- Swift kompilyatori displey ma’lumotlarini va ilovaning asosiy oqimda ishga tushishini qabul qildi.
+- macOS 15 da ilova qurilma kalitini yaratishdan oldin ovoz berish uchun zarur tizim versiyasini menyu modeliga chiqaradi. Matn besh tilda tekshirildi.
+- Apple Silicon Mac’da 224 Swift sinovidan 142 tasi o‘tdi. 82 ta sinovda mock server portni ocha olmadi. Reliz kutilmoqda. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
 
 ### 1.1.8 — 2026-12-01 (commit 3c498498)
 - **Tasdiq oynasida hisob oxiri:** `obvote://` havolasi kelganda ilova avval serverdan "qaysi hisob?" deb so'raydi (`link_preview`); menyu avval "tekshirilmoqda..." deydi, so'ng "Bu kompyuterni hisob …1234 ga ulaysizmi?" + Tasdiqlash / Rad etish (5 tilda).
