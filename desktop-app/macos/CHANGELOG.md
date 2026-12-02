@@ -7,7 +7,7 @@ Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta
 ### 1.1.8 (build 10) — 2026-12-02, Mac’da 2-sinov (asosiy repo)
 
 - Shu Mac’da lokal port ochildi: Swift sinovlaridan 223 tasi o‘tdi, 0 yiqildi (1 tasi muhit o‘zgaruvchisi kerakligi uchun tashlab ketildi). 18 ta Python sinovi ham o‘tdi.
-- Dev ilova Xcode bilan yig‘ildi va ochildi, menyu satrida holat belgisi paydo bo‘ldi. Bu imzosiz, faqat mahalliy sinov uchun yig‘ma. Menyuni bosib ochish qo‘lda tasdiqlanishi kerak.
+- Dev ilova Xcode bilan yig‘ildi va ochildi, menyu satrida holat belgisi paydo bo‘ldi. Bu imzosiz, faqat mahalliy sinov uchun yig‘ma. Egasi belgini bosganda menyu ochildi va bandlar ko‘rindi.
 - macOS 15 da App Attest yo‘q, shuning uchun hisobni bog‘lash va ovoz berish bloklangan (spec bo‘yicha). Serverga savol: [SPEC-SAVOL](docs/SPEC-SAVOL.md).
 - Developer ID va notarizatsiya profili yo‘q: tarqatiladigan .pkg yig‘ilmadi. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
 
