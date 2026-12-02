@@ -148,6 +148,22 @@ final class MenuModelTests: XCTestCase {
         XCTAssertTrue(MenuModel.build(state: .offline, dk: "DK-NET-1", reg: nil, lang: "uz", boot: p, holdRemainingMs: 0, nowMs: 0).bootLines.isEmpty)
     }
 
+    func testMacOS15ExplainsVotingRequirementInEveryMenuLanguage() {
+        let device = Posture(appleSilicon: true, osMajor: 15, vm: false, rosetta: false,
+                             sipEnabled: true, secureEnclave: true)
+        let result = Preflight.evaluate(device, attestSupported: false)
+        XCTAssertEqual(result.dk, "DK-OS-1")
+        var translations = Set<String>()
+        for language in StatusText.languages {
+            let menu = MenuModel.build(state: .unsupported(result.reason), dk: result.dk, reg: nil, lang: language,
+                                       boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
+            let text = menu.nextStep ?? ""
+            XCTAssertTrue(text.contains("macOS 27"), language)
+            translations.insert(text)
+        }
+        XCTAssertEqual(translations.count, StatusText.languages.count)
+    }
+
     func testOfflineTextAllLanguages() {
         for l in StatusText.languages {
             XCTAssertTrue(StatusText.text("offline", lang: l).lowercased().contains("offline") || StatusText.text("offline", lang: l).contains("Офлайн"), l)

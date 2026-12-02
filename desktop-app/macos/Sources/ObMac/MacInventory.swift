@@ -167,11 +167,12 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
         guard CGGetOnlineDisplayList(0, nil, &n) == .success, n > 0 else { return [] }
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
         guard CGGetOnlineDisplayList(n, &ids, &n) == .success else { return [] }
-        return ids.prefix(16).map { d in
+        return ids.prefix(min(Int(n), 16)).map { d -> JSON in
             let v = CGDisplayVendorNumber(d), m = CGDisplayModelNumber(d), sn = CGDisplaySerialNumber(d)
             let mm = CGDisplayScreenSize(d)
             // EISA/PNP: 3 ta 5-bitli harf
-            let pnp = String([(v >> 10) & 0x1f, (v >> 5) & 0x1f, v & 0x1f].map { Character(Unicode.Scalar(UInt8(64 + $0))) })
+            let letters: [UInt32] = [(v >> 10) & 31, (v >> 5) & 31, v & 31]
+            let pnp = String(decoding: letters.map { UInt8(64 + $0) }, as: UTF8.self)
             return ["manufacturer": .str(v == 0 ? nil : pnp), "product_code": .string(String(format: "%04x", m & 0xffff)),
                     "size_cm": mm.width > 0 ? JSON.array([.int(Int64(mm.width / 10)), .int(Int64(mm.height / 10))]) : JSON.null,
                     "resolution": .string("\(CGDisplayPixelsWide(d))x\(CGDisplayPixelsHigh(d))"), "internal": .bool(CGDisplayIsBuiltin(d) != 0),

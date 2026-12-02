@@ -84,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             p.executableURL = URL(fileURLWithPath: "/bin/sh")
             p.arguments = ["-c", "sleep 3; /usr/bin/open -g -a \"$1\"", "sh", path]
             try? p.run()
-            self?.quit()
+            MainActor.assumeIsolated { self?.quit() }
         }
         t.tolerance = 10
         staleTimer = t
@@ -117,6 +117,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LoginItem.ensureEnabled()
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
         startStaleWatch(version: bc.engine.app.version)
+        guard ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= Preflight.minimumVotingOSMajor else {
+            let state = AppState.unsupported("macos_old")
+            let dk = ReasonCode.dk(state)
+            bootTracker.fail(.check, dk: dk)
+            m.update(state, dk: dk, reg: nil)
+            return
+        }
         bootEngine(bc: bc, menu: m)
     }
 
@@ -252,9 +259,11 @@ if CommandLine.arguments.contains("--uninstall") {
     exit(0)
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.accessory)
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.accessory)
+    withExtendedLifetime(delegate) { app.run() }
+}
 #endif

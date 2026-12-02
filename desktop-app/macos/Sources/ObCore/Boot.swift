@@ -131,9 +131,11 @@ public struct PreflightResult: Equatable, Sendable {
 }
 
 public enum Preflight {
+    public static let minimumVotingOSMajor = 27
+
     /// Mahalliy tekshiruv (serverga hech narsa yuborilmaydi; ro'yxat kvotasi yemaydi). Tartib: Apple Silicon -> macOS -> Secure Enclave -> App Attest.
     /// SIP/VM bu yerda RAD EMAS (qaror serverda, aclBlob; bu qonuniy o'rnatishni buzmasligi uchun): ular faqat signal.
-    public static func evaluate(_ p: Posture, attestSupported: Bool, minOSMajor: Int = 27) -> PreflightResult {
+    public static func evaluate(_ p: Posture, attestSupported: Bool, minOSMajor: Int = minimumVotingOSMajor) -> PreflightResult {
         func fail(_ r: String) -> PreflightResult { PreflightResult(ok: false, reason: r, dk: ReasonCode.dk(.unsupported(r))) }
         if !p.appleSilicon { return fail("intel") }
         if p.osMajor < minOSMajor { return fail("macos_old") }
@@ -229,6 +231,9 @@ public struct MenuModel: Equatable, Sendable {
         var showBoot = false
         switch state { case .starting, .registering, .offline, .unsupported: showBoot = !boot.isComplete; default: break }
         var next = NextStep.text(dk: dk, lang: lang)
+        if state == .unsupported("macos_old") {
+            next = StatusText.text("voting_os", lang: lang).replacingOccurrences(of: "{0}", with: String(Preflight.minimumVotingOSMajor))
+        }
         // 1.1.2: ovoz bloki (DK-VOTE-1): signal nomisiz yechim ("keyingi qadam") + "HH:MM gacha (qoldi m:ss)" (blok tugagan bo'lsa qo'shilmaydi)
         if dk == "DK-VOTE-1", let vb = voteBlock {
             let l = VoteBlockText.lines(info: vb, nowMs: nowMs, lang: lang, tz: tz)
