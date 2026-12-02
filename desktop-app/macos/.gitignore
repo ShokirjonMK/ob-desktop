@@ -19,3 +19,4 @@
 # notarytool / App Store Connect API kalitlari
 AuthKey_*.p8
 /Resources/*.local.json
+scripts/__pycache__/

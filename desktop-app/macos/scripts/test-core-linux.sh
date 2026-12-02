@@ -13,7 +13,7 @@ export MSYS_NO_PATHCONV=1
 MODE="${1:-test}"; shift || true
 case "$MODE" in
   build) CMD="swift build --build-tests" ;;
-  test)  CMD="swift build --build-tests && swift test --skip-build --parallel --num-workers 2 $* && python3 -I scripts/test_check_bootstrap.py && python3 -I scripts/check-release.py && python3 -I scripts/test_check_release.py" ;;
+  test)  CMD="swift build --build-tests && swift test --skip-build --parallel --num-workers 2 $* && python3 -I scripts/test_check_bootstrap.py && python3 -I scripts/check-release.py && python3 -I scripts/test_check_release.py && python3 -I scripts/test_verify_gzip_vectors.py" ;;
   *)     CMD="swift build --build-tests && swift test --skip-build $MODE $*" ;;
 esac
 docker rm -f obmac-test >/dev/null 2>&1 || true
