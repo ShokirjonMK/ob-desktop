@@ -1,4 +1,4 @@
-<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: `DK-TPM-5`, `hold_wait` holat matni, holat -&gt; kod xaritasi)</title><style>
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: `DK-TPM-5`, `hold_wait` holat matni, holat -&gt; kod xaritasi; 2026-12-02: `DK-CFG-2` rozilik rejimlari)</title><style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
 @media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
 *{box-sizing:border-box}
@@ -11,7 +11,7 @@ pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;
 .table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
 blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
 img{max-width:100%}
-</style></head><body><main><h1 id="kompyuter-ilovasi-sabab-kodlari-dk-2026-11-27-yangilangan-2026-11-30-dk-tpm-5-hold_wait-holat-matni-holat-kod-xaritasi">Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: <code>DK-TPM-5</code>, <code>hold_wait</code> holat matni, holat -&gt; kod xaritasi)</h1>
+</style></head><body><main><h1 id="kompyuter-ilovasi-sabab-kodlari-dk-2026-11-27-yangilangan-2026-11-30-dk-tpm-5-hold_wait-holat-matni-holat-kod-xaritasi">Kompyuter ilovasi: sabab kodlari (DK-...) (2026-11-27; yangilangan 2026-11-30: <code>DK-TPM-5</code>, <code>hold_wait</code> holat matni, holat -&gt; kod xaritasi; 2026-12-02: <code>DK-CFG-2</code> rozilik rejimlari)</h1>
 <p>Maqsad (K14, Y3): foydalanuvchi va support bir xil qisqa kodni ko'radi, murojaat 1 daqiqada aniqlanadi. Kod <strong>barqaror</strong>: ma'nosi o'zgartirilmaydi, yangi holat uchun yangi kod qo'shiladi. Kod maxfiy ma'lumot emas (qurilma identifikatori, IP, hisob yo'q).</p>
 <h2 id="1-kod-qayerda-korinadi">1. Kod qayerda ko'rinadi</h2>
 <div class="table-wrap"><table>
@@ -244,8 +244,8 @@ img{max-width:100%}
 </tr>
 <tr>
 <td><code>DK-CFG-2</code></td>
-<td>Panel rozilikni ilovada so'raydi (<code>app_short</code>/<code>app_full</code>), ilovada oyna yo'q (<code>consent_required</code>)</td>
-<td>panelda <code>desktop.consent.mode = site</code> (standart)</td>
+<td>Rozilik kutilmoqda (<code>consent_required</code>). Rozilik qayerda olinishi panelga bog'liq (<code>desktop.consent.mode</code>, PROTOCOL §2.5): <code>site</code> (standart) — saytda yuklash tugmasi yonida olinadi, ilovada oyna yo'q; <code>app_short</code> / <code>app_full</code> — ilova rozilik oynasini ko'rsatadi, qabul qilinmaguncha ro'yxat boshlanmaydi (versiya oshsa qayta so'raladi); <code>off</code> — so'ralmaydi</td>
+<td><code>site</code>: saytda rozilik berib sahifani yangilash; <code>app_*</code>: ilova oynasida matnni o'qib tasdiqlash (macOS: menyuda "Rozilik matnini ochish"); takrorlansa panelda <code>desktop.consent.mode</code> / <code>version</code> va server jurnalida <code>bad_schema $.consent</code></td>
 </tr>
 <tr>
 <td><code>DK-APP-1</code></td>
@@ -661,11 +661,11 @@ img{max-width:100%}
 </tr>
 <tr>
 <td><code>DK-CFG-2</code></td>
-<td>Rozilik saytda berilishi kerak: sahifani yangilang.</td>
-<td>Розилик сайтда берилиши керак: саҳифани янгиланг.</td>
-<td>Согласие нужно дать на сайте: обновите страницу.</td>
-<td>Consent must be given on the website: refresh the page.</td>
-<td>Razılıq saytta beriliwi kerek: bettı jan'alan'.</td>
+<td>Rozilik kerak: ilova oynasi ochilgan bo'lsa matnni o'qib tasdiqlang, aks holda saytda rozilik berib sahifani yangilang.</td>
+<td>Розилик керак: илова ойнаси очилган бўлса матнни ўқиб тасдиқланг, акс ҳолда сайтда розилик бериб саҳифани янгиланг.</td>
+<td>Нужно согласие: если открылось окно приложения, прочитайте текст и подтвердите; иначе дайте согласие на сайте и обновите страницу.</td>
+<td>Consent is required: if the app window opened, read the text and confirm; otherwise give consent on the website and refresh the page.</td>
+<td>Razılıq kerek: qosımsha aynası ashılg'an bolsa tekstti oqıp tastıyıqlan', bolmasa saytta razılıq berip bettı jan'alan'.</td>
 </tr>
 <tr>
 <td><code>DK-APP-1</code></td>

@@ -2,6 +2,18 @@
 
 Har normativ o'zgarish: sana, band, fayl, mijozlar (Windows C#, Linux Rust, macOS Swift) uchun nima o'zgaradi. To'liq tarix README.md "O'zgarishlar" bo'limida.
 
+## 2026-12-02 (3): `settings.consent` doim bor, docs/14 `DK-CFG-2` (wire o'zgarmagan)
+
+Server sessiyasi javobi (macOS SPEC-SAVOL S6-S8):
+
+| Band | Fayl(lar) | Nima |
+|---|---|---|
+| S7 | PROTOCOL.md §2.5; schemas/server-docs.json (`settings.consent` tavsifi) | server imzolangan config'ga `settings.consent {mode, version}` ni **har doim** qo'yadi (ConfigService). Sxemada ixtiyoriy qoladi; mijozda "yo'q = `app_full`" faqat fail-closed zaxira |
+| S8 | docs/14 §2, §3 | `DK-CFG-2`: rozilik qayerda olinishi panelga bog'liq (`site` saytda, oyna yo'q; `app_short`/`app_full` ilova oynasi; `off` so'ralmaydi), 5 tilda yangi matn |
+| S6 | — (spec o'zgarmagan) | ro'yxatdan oldingi xatolar uchun imzosiz diagnostika kanali **yo'q**: server rad etilgan registratsiyani `desktop_events` jurnalida sabab kodi bilan saqlaydi; mijoz menyuda sabab kodi va vaqtni nusxalash imkonini beradi (maxfiy qiymatsiz) |
+
+Mijozlar: Windows/Linux — `DK-CFG-2` matnini docs/14 §3 bilan almashtirish. macOS — amalga oshirildi (menyu "Sabab kodini nusxalash").
+
 ## 2026-12-02 (2): config `seq` qoidasi (CRYPTO §8.2 va E-CFG-1 ziddiyati tuzatildi)
 
 Server har `GET /config` da `seq` ni o'zgartirmasdan yangi `issued_at`/`expires_at` (+24 soat) bilan qayta imzolaydi (`seq` faqat `settings_hash` o'zgarganda oshadi). Avvalgi CRYPTO §8.2 matni ("teng `seq` faqat bayt-bayt bir xil bo'lsa qabul") bunday hujjatni rad etardi va ilova 24 soatdan keyin muddati o'tgan config bilan qolardi (E-CFG-1 ga zid). Yangi qoida: kichik `seq` rad; teng `seq` + kanonik bir xil `settings` + kattaroq `issued_at` = qabul (faqat `issued_at`/`expires_at` yangilanadi); teng `seq` + farqli `settings` = rad (`seq_conflict`) va jurnal hodisasi; katta `seq` qabul. Vektor `test-vectors/config-seq.json` (V28, `tools/gen_vectors.mjs`, `tools/check_vectors.py`). Wire o'zgarmagan. Mijozlar: Windows va Linux `ConfigRules` ni shu qoidaga moslashi kerak; macOS 2026-12-02 da moslandi.
