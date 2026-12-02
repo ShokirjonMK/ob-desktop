@@ -196,8 +196,38 @@ def check_build_script(root, errs):
             errs.append("build-mac.sh: '%s' yo'q" % name)
 
 
+def check_build_number(root, errs):
+    """CFBundleVersion = $(CURRENT_PROJECT_VERSION), musbat butun son, RELEASED-BUILDS.txt dagi har tarqatilgan builddan katta (MAC-JAVOBLAR-2 §4)."""
+    m = re.search(r'^\s*CURRENT_PROJECT_VERSION:\s*"?([^"\s]*)"?\s*$', read(root, "project.yml"), re.M)
+    cur = m.group(1) if m else ""
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", cur):
+        errs.append("build: CURRENT_PROJECT_VERSION musbat butun son emas")
+        return
+    for pl in ("Resources/Info.plist", "Resources/Info-Dev.plist"):
+        v = plistlib.loads(read(root, pl).encode()).get("CFBundleVersion")
+        if v != "$(CURRENT_PROJECT_VERSION)":
+            errs.append("build: %s CFBundleVersion = $(CURRENT_PROJECT_VERSION) emas" % pl)
+    p = os.path.join(root, "RELEASED-BUILDS.txt")
+    if not os.path.exists(p):
+        errs.append("build: RELEASED-BUILDS.txt yo'q")
+        return
+    prev = 0
+    for line in open(p, encoding="utf-8"):
+        t = line.strip()
+        if not t or t.startswith("#"):
+            continue
+        b = t.split()[0]
+        if not re.fullmatch(r"[1-9][0-9]{0,8}", b) or int(b) <= prev:
+            errs.append("build: RELEASED-BUILDS.txt monoton emas yoki yaroqsiz qator")
+            return
+        prev = int(b)
+    if int(cur) <= prev:
+        errs.append("build: CURRENT_PROJECT_VERSION oxirgi tarqatilgan builddan katta emas (monoton oshirilsin)")
+
+
 def run(root, which="all"):
     errs = []
+    check_build_number(root, errs)
     cfgs = ["Release", "Dev"] if which == "all" else [which]
     for c in cfgs:
         check_config(root, c, errs)

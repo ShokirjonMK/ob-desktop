@@ -1,0 +1,4 @@
+# macOS ObOvoz: TARQATILGAN (notarizatsiyalangan .pkg) har yig'maning CFBundleVersion (project.yml CURRENT_PROJECT_VERSION) raqami.
+# Qoida (MAC-JAVOBLAR-2 §4): CFBundleVersion har relizda monoton oshadi — server `desktop.apple.min_bundle_version` shu raqamni solishtiradi.
+# scripts/check-release.py: CURRENT_PROJECT_VERSION musbat butun son va shu ro'yxatdagi eng kattasidan KATTA bo'lishi shart.
+# Format: <build> <versiya> <sana> (reliz chiqqach qo'lda qo'shiladi; o'chirilmaydi). Hozircha tarqatilgan yig'ma yo'q.

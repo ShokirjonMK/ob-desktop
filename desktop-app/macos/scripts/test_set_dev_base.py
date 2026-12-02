@@ -37,5 +37,28 @@ class SetDevBase(unittest.TestCase):
             self.assertIsNone(s.URL_RE.fullmatch(bad), bad)
 
 
+class RootPins(unittest.TestCase):
+    """MAC-JAVOBLAR-2 §5: yangi CA'ga o'tishda kamida 2 ta turli ildiz pin, kamida bittasi zanjirga bog'langan."""
+    A = ("SSL.com TLS ECC Root CA 2022", "sha256/" + "A" * 43)
+    B = ("GTS Root R4", "sha256/" + "B" * 43)
+    chain = {"example.com", "Cloudflare TLS Issuing ECC CA 3", "SSL.com TLS ECC Root CA 2022"}
+
+    def test_two_roots_one_anchored(self):
+        pins, err = s.choose_root_pins(self.chain, [self.A, self.B])
+        self.assertIsNone(err)
+        self.assertEqual(pins, [self.A[1], self.B[1]])
+
+    def test_single_root_refused(self):
+        self.assertIsNotNone(s.choose_root_pins(self.chain, [self.A])[1])
+        self.assertIsNotNone(s.choose_root_pins(self.chain, [self.A, ("dup", self.A[1])])[1], "bir xil pin ikki marta = bitta")
+
+    def test_unanchored_refused(self):
+        self.assertIsNotNone(s.choose_root_pins(self.chain, [self.B, ("ISRG Root X1", "sha256/" + "C" * 43)])[1])
+
+    def test_cn(self):
+        self.assertEqual(s.cn("subject=C=US, O=Google Trust Services, CN=WE1"), "WE1")
+        self.assertEqual(s.cn("issuer=C=US, O=X, CN=GTS Root R4"), "GTS Root R4")
+
+
 if __name__ == "__main__":
     unittest.main()
