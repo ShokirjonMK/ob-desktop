@@ -4,6 +4,11 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-02, S6–S8 javoblari
+
+- Ro‘yxatdan oldingi xatoda menyuda “Sabab kodini nusxalash” bandi paydo bo‘ladi. U DK kodi, xato kodi, vaqt (UTC) va versiyani nusxalaydi; qurilma identifikatori va kalitlar yo‘q. Foydalanuvchi shuni qo‘llab-quvvatlashga beradi, server o‘z jurnalidan topadi (imzosiz diagnostika kanali yo‘q, S6).
+- Spec: server `settings.consent` ni config’da doim yuboradi; “yo‘q = app_full” faqat zaxira qoida (S7). docs/14 dagi `DK-CFG-2` ta’rifi va 5 tildagi matni rozilik rejimlariga moslandi (S8). Menyudagi rozilik matni ikkala oyna turiga mos qilib qisqartirildi.
+
 ### 1.1.8 (build 10) — 2026-12-02, server javoblari (MAC-JAVOBLAR-2) bo‘yicha
 
 - Server config’ni har kuni o‘sha `seq` bilan qayta imzolaydi. Endi ilova bunday yangilangan config’ni qabul qiladi (avval 24 soatdan keyin eskirgan config bilan qolardi). `seq` bir xil, lekin sozlamalari boshqa bo‘lsa, config rad etiladi va jurnalga yoziladi. Spec (CRYPTO §8.2) va yangi `config-seq.json` vektori ham shunga moslandi.

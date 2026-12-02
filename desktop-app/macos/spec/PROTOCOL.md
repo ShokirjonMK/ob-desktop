@@ -90,7 +90,7 @@ Qarorlar vektori: `test-vectors/base.json` (`config_decisions`, `alt_bases`, `tr
 | `app_full` | ilovaning uzun rozilik oynasi (avvalgi xulq) | uzun oyna | shu |
 | `off` | hech qayerda (yuridik asos boshqa joyda) | oyna yo'q | talab yo'q; yoqish = loosen |
 
-Imzolangan config: `settings.consent {mode, version}` (yo'q = `app_full`). Matn versiyasi oshirilsa: `site` da sayt yangi versiyani yozadi, `app_*` da ilova rozilikni qayta ko'rsatadi. Matnlar (5 til) paneldan; `GET /api/desktop/v1/consent?lang=` (ommaviy; `&html=1` = o'qish sahifasi). `register/begin.consent` endi ixtiyoriy (rejimga qarab). Vektor: `test-vectors/consent.json`.
+Imzolangan config: `settings.consent {mode, version}` — server uni **har doim** yuboradi (ConfigService shartsiz qo'yadi; 2026-12-02, S7). Mijozda "yo'q = `app_full`" faqat fail-closed zaxira qoidasi (eski/buzilgan config), oddiy holat emas. Matn versiyasi oshirilsa: `site` da sayt yangi versiyani yozadi, `app_*` da ilova rozilikni qayta ko'rsatadi. Matnlar (5 til) paneldan; `GET /api/desktop/v1/consent?lang=` (ommaviy; `&html=1` = o'qish sahifasi). `register/begin.consent` endi ixtiyoriy (rejimga qarab). Vektor: `test-vectors/consent.json`.
 
 ### 2.6. Ilovani hisobga ulash va ovoz tasdig'i (soddalashtirilgan, 2026-11-27)
 

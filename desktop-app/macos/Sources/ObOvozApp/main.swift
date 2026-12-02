@@ -117,7 +117,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            protoSunset: { [weak self] in self?.engine?.linkBox.protoSunset },
                            consentPending: { [weak self] in self?.engine?.linkBox.consentRequest != nil },
                            onConsentOpen: { [weak self] in self?.showConsent(force: true) },
-                           onLanguage: { [weak self] l in self?.engine?.linkBox.uiLang = l })
+                           onLanguage: { [weak self] l in self?.engine?.linkBox.uiLang = l },
+                           lastReason: { [weak self] in self?.engine?.linkBox.lastReason })
         menu = m
         LoginItem.ensureEnabled()
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }

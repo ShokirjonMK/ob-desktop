@@ -35,7 +35,7 @@ public enum ConsentPolicy {
     /// common.json `consent_version`: YYYY-MM-DD yoki YYYY-MM-DD.n
     public static func validVersion(_ v: String) -> Bool { regexMatch("^[0-9]{4}-[0-9]{2}-[0-9]{2}(\\.[0-9]{1,3})?\\z", v) != nil }
 
-    /// Imzolangan config `settings.consent {mode, version}`. Spec: YO'Q = `app_full` (versiya noma'lum = nil: matn bilan birga ommaviy endpointdan).
+    /// Imzolangan config `settings.consent {mode, version}`: server DOIM yuboradi (S7). YO'Q = fail-closed zaxira `app_full` (versiya noma'lum = nil: matn bilan birga ommaviy endpointdan).
     /// Yaroqsiz (noma'lum rejim, noto'g'ri versiya) = fail-closed `app_full`.
     public static func fromSettings(_ c: JSON?) -> (mode: ConsentMode, version: String?) {
         guard let c else { return (.appFull, nil) }

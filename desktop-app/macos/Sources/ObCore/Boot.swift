@@ -307,6 +307,41 @@ public struct MenuModel: Equatable, Sendable {
     }
 }
 
+// MARK: sabab kodini nusxalash (S6, MAC-JAVOBLAR-2)
+
+/// Ro'yxatdan oldingi xatoda imzosiz diagnostika kanali YO'Q (S6): foydalanuvchi menyudan sabab kodi va vaqtni nusxalab qo'llab-quvvatlashga beradi,
+/// server o'z jurnalidan (desktop_events) topadi. Matnda faqat DK kodi, xato kodi (tozalangan), UTC vaqt va ilova versiyasi; qurilma identifikatori,
+/// kalit, URL, hisob YO'Q.
+public enum ReasonCopy {
+    /// Xato kodi: faqat [A-Za-z0-9_:.-], 64 belgigacha (server/OS matni kirib qolmaydi)
+    public static func sanitize(_ s: String) -> String {
+        let ok = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_:.-")
+        return String(String(s.filter { ok.contains($0) }).prefix(64))
+    }
+
+    /// Nusxalanadigan sabab: onlayn (DK-OK-*) = nil; terminal holat (`unsupported:..`, `outdated:..`) yoki oxirgi xato, bo'lmasa holat kodi.
+    public static func reason(state: AppState, dk: String, lastError: String?) -> String? {
+        if dk.hasPrefix("DK-OK-") { return nil }
+        let r: String
+        switch state {
+        case .unsupported, .outdated: r = state.code
+        default: r = lastError ?? state.code
+        }
+        let c = sanitize(r)
+        return c.isEmpty ? state.code : c
+    }
+
+    /// "DK-MAC-1 · unsupported:apple_attest_invalid:acl · 2026-12-02T10:15:00Z · macOS 1.1.8 (10)"
+    public static func text(dk: String, reason: String, atMs: Int64, version: String, build: String?) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        f.timeZone = TimeZone(identifier: "UTC")
+        let t = f.string(from: Date(timeIntervalSince1970: Double(atMs) / 1000))
+        let v = sanitize(version) + (build.map { " (\(sanitize($0)))" } ?? "")
+        return "\(sanitize(dk)) · \(sanitize(reason)) · \(t) · macOS \(v)"
+    }
+}
+
 // MARK: protokol v1 tugashi (hb_ack.proto_warn)
 
 public enum ProtoWarn {

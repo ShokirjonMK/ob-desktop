@@ -80,6 +80,8 @@ public final class LinkBox: @unchecked Sendable {
     var protoSunsetMs: Int64?
     /// PROTOCOL §2.5: kutilayotgan rozilik so'rovi (app_short/app_full) va foydalanuvchi qarori; menyu/oyna tili
     var consentInfo: ConsentInfo?
+    /// S6 (MAC-JAVOBLAR-2): oxirgi sabab (DK kodi + xato kodi + mahalliy vaqt) menyudan nusxalash uchun; onlayn = nil. Identifikator/kalit YO'Q.
+    var reasonInfo: (dk: String, reason: String, atMs: Int64)?
     var consentDecision: Bool?
     var uiLangCode = "uz"
     var appConfirmFlag = false
@@ -145,6 +147,15 @@ public final class LinkBox: @unchecked Sendable {
     /// 1.1.2: server ovoz bloki (signal ro'yxati + mahalliy tugash vaqti); nil = blok yo'q. Menyu ko'rsatadi (signal nomisiz).
     public var voteBlock: VoteBlockInfo? { lock.lock(); defer { lock.unlock() }; return voteBlockInfo }
     public var protoSunset: Int64? { lock.lock(); defer { lock.unlock() }; return protoSunsetMs }
+    /// Menyu "Sabab kodini nusxalash": (dk, sabab, mahalliy ms) yoki nil (onlayn)
+    public var lastReason: (dk: String, reason: String, atMs: Int64)? { lock.lock(); defer { lock.unlock() }; return reasonInfo }
+    /// Sabab o'zgarmasa vaqt saqlanadi (birinchi paydo bo'lgan vaqt)
+    func setReason(dk: String, reason: String?, atMs: Int64) {
+        lock.lock(); defer { lock.unlock() }
+        guard let r = reason else { reasonInfo = nil; return }
+        if reasonInfo?.dk == dk && reasonInfo?.reason == r { return }
+        reasonInfo = (dk, r, atMs)
+    }
     /// Ko'rsatilishi kerak bo'lgan rozilik (nil = yo'q)
     public var consentRequest: ConsentInfo? { lock.lock(); defer { lock.unlock() }; return consentInfo }
     func setConsentRequest(_ i: ConsentInfo?) { lock.lock(); consentInfo = i; consentDecision = nil; lock.unlock() }
@@ -366,6 +377,7 @@ public actor Engine {
         linkBox.lock.lock()
         linkBox.status = LocalStatus(state: ReasonCode.localState(state), dk: dk)
         linkBox.lock.unlock()
+        linkBox.setReason(dk: dk, reason: ReasonCopy.reason(state: state, dk: dk, lastError: lastError), atMs: localNow())
         if force || dk != lastDK { lastDK = dk; onStatus(state, dk) }
     }
 

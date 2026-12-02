@@ -1,5 +1,5 @@
-// Menyu satri (egasi qarori): belgi (rangi = holat) va menyu: Holat, Versiya, Til, Ilova haqida, Qayta ulash, Chiqish (paritet 1.0.7/1.0.8). Oyna, rozilik, tasdiq,
-// bildirishnoma YO'Q — holat saytda ko'rsatiladi. Dock'da yo'q (LSUIElement = YES).
+// Menyu satri (egasi qarori): belgi (rangi = holat) va menyu: Holat, Versiya, Til, Ilova haqida, Qayta ulash, Chiqish (paritet 1.0.7/1.0.8). Oyna, tasdiq,
+// bildirishnoma YO'Q — holat saytda ko'rsatiladi (istisno: rozilik oynasi faqat panel `app_short`/`app_full` rejimida, ConsentWindow). Dock'da yo'q (LSUIElement = YES).
 // Matnlar 5 tilda (uz/oz/ru/en/kp, OS tili bo'yicha; ObCore.StatusText), holat qatorida barqaror sabab kodi (docs/14: "Holat: ... (DK-NET-2)").
 // Manbalar: https://developer.apple.com/documentation/appkit/nsstatusitem ; https://developer.apple.com/documentation/servicemanagement/smappservice
 #if os(macOS)
@@ -23,6 +23,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     /// 1.1.0: bosqich qatorlari (✓ 1/3 Qurilma tekshiruvi ...) va "keyingi qadam" matni: oyna emas, o'chirilgan menyu qatorlari
     let bootItems: [NSMenuItem] = (0..<3).map { _ in NSMenuItem(title: "", action: nil, keyEquivalent: "") }
     let nextItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// S6 (MAC-JAVOBLAR-2): "Sabab kodini nusxalash" — DK kodi, xato kodi, UTC vaqt, versiya (ObCore.ReasonCopy; identifikator/kalit YO'Q). Onlayn = yashirin.
+    let reasonItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let lastReason: () -> (dk: String, reason: String, atMs: Int64)?
+    var reasonCopiedUntil = Date.distantPast
     /// 0-bosqich (2026-12-02): macOS < 27 yoki server `apple_os_too_old`: "macOS'ni yangilash" -> System Settings > Software Update (oyna yo'q, tizim sozlamasi ochiladi)
     let osUpdateItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// hb_ack.proto_warn: "Ilovani yangilang: ... sanadan keyin ishlamaydi" (bosilsa rasmiy yangilash sahifasi, bo'lsa)
@@ -66,7 +70,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
                 voteBlock: @escaping () -> VoteBlockInfo? = { nil }, retryRemainingMs: @escaping () -> Int64 = { 0 },
                 linkReject: @escaping () -> String? = { nil }, linkRequest: @escaping () -> LinkRequestView? = { nil },
                 onLinkApprove: @escaping () -> Void = {}, onLinkReject: @escaping () -> Void = {}, protoSunset: @escaping () -> Int64? = { nil },
-                consentPending: @escaping () -> Bool = { false }, onConsentOpen: @escaping () -> Void = {}, onLanguage: @escaping (String) -> Void = { _ in }) {
+                consentPending: @escaping () -> Bool = { false }, onConsentOpen: @escaping () -> Void = {}, onLanguage: @escaping (String) -> Void = { _ in },
+                lastReason: @escaping () -> (dk: String, reason: String, atMs: Int64)? = { nil }) {
+        self.lastReason = lastReason
         self.protoSunset = protoSunset
         self.consentPending = consentPending
         self.onConsentOpen = onConsentOpen
@@ -96,6 +102,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         nextItem.isEnabled = false
         nextItem.isHidden = true
         menu.addItem(nextItem)
+        reasonItem.target = self
+        reasonItem.action = #selector(copyReason)
+        reasonItem.isHidden = true
+        menu.addItem(reasonItem)
         osUpdateItem.target = self
         osUpdateItem.action = #selector(openSoftwareUpdate)
         osUpdateItem.isHidden = true
@@ -158,6 +168,14 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc func reconnect() { onReconnect() }
     @objc func openConsent() { onConsentOpen() }
+    @objc func copyReason() {
+        guard let r = lastReason() else { return }
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(ReasonCopy.text(dk: r.dk, reason: r.reason, atMs: r.atMs, version: appVersion, build: build), forType: .string)
+        reasonCopiedUntil = Date().addingTimeInterval(5)
+    }
     public var language: String { lang }
     @objc func approveLinkRequest() { onLinkApprove() }
     @objc func rejectLinkRequest() { onLinkReject() }
@@ -182,6 +200,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
             if i < m.bootLines.count { it.title = m.bootLines[i]; it.isHidden = false } else { it.isHidden = true }
         }
         if let n = m.nextStep { nextItem.title = "→ " + n; nextItem.isHidden = false } else { nextItem.isHidden = true }
+        reasonItem.title = StatusText.text(Date() < reasonCopiedUntil ? "reason_copied" : "reason_copy", lang: lang)
+        reasonItem.isHidden = lastReason() == nil
         osUpdateItem.title = StatusText.text("os_update", lang: lang)
         osUpdateItem.isHidden = !m.osUpdate
         if let p = m.protoWarnLine {

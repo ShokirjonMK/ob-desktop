@@ -217,6 +217,10 @@ final class Stage0E2ETests: XCTestCase {
             XCTAssertNil(key, "\(reason): kalit tashlandi")
             XCTAssertEqual(gw.registerBeginCalls, 1, "\(reason): qayta urinish yo'q")
             XCTAssertEqual(gw.registerFinishCalls, 1, reason)
+            // S6: imzosiz diagnostika yo'q — menyudan nusxalanadigan sabab (DK + xato kodi + vaqt)
+            let lr = e.linkBox.lastReason
+            XCTAssertEqual(lr?.dk, dk, reason)
+            XCTAssertEqual(lr?.reason, want.code, reason)
             await e.shutdown()
             gw.stop()
         }
@@ -281,5 +285,28 @@ final class SelfCheckBasesTests: XCTestCase {
     func testNon200IsNotReachable() {
         XCTAssertFalse(BaseProbe(name: "base_url", host: "h", tcp: true, http: 502, error: nil).ok)
         XCTAssertEqual(SelfCheckBases.evaluate([BaseProbe(name: "base_url", host: "h", tcp: true, http: 200, error: nil)]).reachableVia, "base_url")
+    }
+}
+
+/// S6 (MAC-JAVOBLAR-2): nusxalanadigan sabab matni — faqat DK, tozalangan xato kodi, UTC vaqt, versiya.
+final class ReasonCopyTests: XCTestCase {
+    func testReasonSelection() {
+        XCTAssertNil(ReasonCopy.reason(state: .online, dk: "DK-OK-0", lastError: "network"))
+        XCTAssertEqual(ReasonCopy.reason(state: .unsupported("apple_attest_invalid:acl"), dk: "DK-MAC-2", lastError: "x"), "unsupported:apple_attest_invalid:acl")
+        XCTAssertEqual(ReasonCopy.reason(state: .outdated("bundle_version"), dk: "DK-VER-1", lastError: nil), "outdated:bundle_version")
+        XCTAssertEqual(ReasonCopy.reason(state: .registering, dk: "DK-SRV-2", lastError: "rate_limited"), "rate_limited")
+        XCTAssertEqual(ReasonCopy.reason(state: .offline, dk: "DK-NET-1", lastError: nil), "offline")
+        XCTAssertEqual(ReasonCopy.reason(state: .registering, dk: "DK-APP-1", lastError: "internal:a b/c?d=1\n"), "internal:abcd1")
+    }
+
+    func testTextFormatAndSanitize() {
+        let t = ReasonCopy.text(dk: "DK-MAC-1", reason: "unsupported:apple_attest_invalid:key_reused", atMs: 1_764_670_500_000, version: "1.1.8", build: "10")
+        XCTAssertEqual(t, "DK-MAC-1 · unsupported:apple_attest_invalid:key_reused · 2025-12-02T10:15:00Z · macOS 1.1.8 (10)")
+        let bad = ReasonCopy.text(dk: "DK-APP-1", reason: "x\u{202E}y https://h/p?token=s", atMs: 0, version: "1.1.8", build: nil)
+        XCTAssertFalse(bad.contains("/") || bad.contains("?") || bad.contains("=") || bad.contains("\u{202E}"), bad)
+        XCTAssertEqual(ReasonCopy.sanitize(String(repeating: "a", count: 100)).count, 64)
+        for l in StatusText.languages {
+            for k in ["reason_copy", "reason_copied"] { XCTAssertNotEqual(StatusText.text(k, lang: l), k, "\(l) \(k)") }
+        }
     }
 }
