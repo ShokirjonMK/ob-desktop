@@ -1,6 +1,6 @@
 # APPLE: macOS ilovasi uchun protokol qo'shimchasi (App Attest, `apple_se`), v1
 
-Sana: 2026-11-27. Holat: **v1 qoralama, normativ** (PROTOCOL.md / CRYPTO.md ga qo'shimcha; ular bilan zid kelgan joyda macOS uchun shu hujjat ustun). Server implementatsiyasi: `src/Modules/Desktop/Apple/` (hali RegistrationService'ga ulanmagan, ulash: `src/Modules/Desktop/Apple/INTEGRATION.md`). Vektorlar: `test-vectors/apple.json` (`tools/gen_apple_vectors.mjs`, deterministik). Tahlil asosi: `desktop-app/docs/09-MACOS-TAHLIL.md`.
+Sana: 2026-11-27. Holat: **v1 qoralama, normativ** (PROTOCOL.md / CRYPTO.md ga qo'shimcha; ular bilan zid kelgan joyda macOS uchun shu hujjat ustun). Server implementatsiyasi: `src/Modules/Desktop/Apple/`, `RegistrationService` ga ulangan (2026-12-02 holati: `begin`/`finish` ichida `apple_se` tarmog'i — `beginApple`/`finishApple`, `AppleAttestationVerifier`, bitta App Attest kaliti = bitta kompyuter (`key_reused`), `desktop_keys` es256 counter 0, jurnal `register.apple_se`; ulash tartibi: `src/Modules/Desktop/Apple/INTEGRATION.md`). Vektorlar: `test-vectors/apple.json` (`tools/gen_apple_vectors.mjs`, deterministik). Tahlil asosi: `desktop-app/docs/09-MACOS-TAHLIL.md`.
 
 Belgilar: **SHART** / **TAQIQ** / **TAVSIYA** (CRYPTO.md bilan bir xil). **[F]** = Apple rasmiy hujjati shu seansda o'qilgan; **[F-2]** = forum/ikkilamchi; **[T]** = taxmin, PoC'da tekshiriladi.
 
@@ -84,6 +84,8 @@ So'rov PROTOCOL §4 dagidek (`proto`, `install_id`, `app` (`platform = "macos"`,
 | `posture.security` | Startup Security (LocalPolicy) [T] | `full` / `reduced` / `permissive` |
 | `posture.vmm` | `sysctl kern.hv_vmm_present` | `false` |
 | `posture.translated` | `sysctl sysctl.proc_translated` | `false` |
+
+Transport xatolari (tana kanonik JSON emas = `bad_canonical`, tana hajmi chegarasi, PROTOCOL §2.3) so'rov tanasini o'qish bosqichida, har qanday endpoint tekshiruvidan **oldin** qaytadi; quyidagi tartib ulardan keyingi tekshiruvlarga tegishli.
 
 Server tekshiruvi (birinchi rad bilan to'xtaydi): `desktop.attestation.apple_se = allow` va `desktop.apple.*` sozlangan (aks holda `attestation_kind_unsupported`); sxema; versiya siyosati (`macos/arm64`); rate limit; **posture** (`AppleDeviceIdentity::checkPosture`): VM -> `apple_vm`; `arch != arm64` / Rosetta / ma'lum Intel model -> `apple_unsupported_hw`; SIP yoki xavfsizlik rejimi -> `apple_sip_off`; `os < desktop.apple.min_os` -> `apple_os_too_old` (`details.min_os`); `dsk_spki` kanonik P-256 SPKI (aks holda `apple_attest_invalid`/`dsk`); inventar + `fp` (mavjud qoidalar). Posture o'z-o'zidan isbot emas: soxta mijoz yolg'on yozishi mumkin, **isbot = attestatsiya** (aclBlob, RP ID, Apple zanjiri).
 

@@ -2,6 +2,10 @@
 
 Har normativ o'zgarish: sana, band, fayl, mijozlar (Windows C#, Linux Rust, macOS Swift) uchun nima o'zgaradi. To'liq tarix README.md "O'zgarishlar" bo'limida.
 
+## 2026-12-02: APPLE.md aniqlashtirish (wire o'zgarmagan)
+
+`APPLE.md` 3-qator: Apple moduli `RegistrationService` ga ulangan (server sessiyasi javobi, MAC-JAVOBLAR 2026-12-02). §4.2: transport xatolari (`bad_canonical`, tana hajmi) har qanday endpoint tekshiruvidan oldin qaytadi; spec'dagi tekshiruv tartibi ulardan keyingisiga tegishli. Normativ xulq o'zgarmagan. Mijozlar: o'zgarish yo'q. `APPLE.html` keyingi HTML yig'ishda yangilanadi.
+
 ## 2026-11-30 (2): hello freymiga ixtiyoriy `tamper`
 
 `schemas/ws-frames.json` -> `hello.properties.tamper` (`common.json#/$defs/tamper`, imzo ichida, ixtiyoriy; hb dagi kabi). Maqsad: server `integrity_fail`/`debugger` ni ulanish paytidayoq hukm qilsin. Orqaga mos (ixtiyoriy maydon). Mijozlar: macOS 1.1.0 yuboradi; Windows/Linux xohlasa yuborishi mumkin. Nusxalar: `windows/spec`, `linux/spec-vectors`, `macos/spec`, server `src/Modules/Desktop` sxema nusxasi sinxronlanishi shart (testSchemasAreTheSpecCopy).
