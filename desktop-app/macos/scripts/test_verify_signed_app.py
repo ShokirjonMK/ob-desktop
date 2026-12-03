@@ -153,6 +153,14 @@ class Wiring(unittest.TestCase):
         self.assertNotIn('grep -q "$TEAM.$BUNDLE"', s)
         self.assertNotIn("checkout -- Package.resolved", s)
 
+    def test_release_script_uses_structured_check(self):
+        s = self.read("build-mac.sh")
+        self.assertIn("verify_signed_app.py", s)
+        self.assertIn("--preflight-release", s)
+        self.assertIn("--identity developer-id", s)
+        self.assertIn("build_diag.py explain", s)
+        self.assertIn("build_diag.py toolchain", self.read("build-dev-signed.sh"))
+
     def test_local_script_keeps_user_package_resolved(self):
         self.assertNotIn("checkout -- Package.resolved", self.read("build-local.sh"))
 

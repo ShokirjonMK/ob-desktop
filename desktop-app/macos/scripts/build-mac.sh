@@ -60,6 +60,11 @@ fi
 [ -n "${OB_NOTARY_PROFILE:-}" ] || [ "${OB_ALLOW_UNNOTARIZED:-0}" = "1" ] || {
   echo "OB_NOTARY_PROFILE shart: notarizatsiya majburiy (faqat lokal sinov: OB_ALLOW_UNNOTARIZED=1)"; exit 1; }
 
+# yig'ishdan OLDIN (aniq sabab bilan): Xcode/SDK >= 27, Developer ID sertifikatlari keychain'da, OB_PROFILE o'rnatilgan va mos
+# (Developer ID turi, App ID uz.openbudget.desktop, Team, muddat, App Attest $EXPECT_ENV). Tafsilot: build_diag.py, verify_signed_app.py
+/usr/bin/python3 -I scripts/build_diag.py toolchain
+/usr/bin/python3 -I scripts/verify_signed_app.py --preflight-release --profile "$OB_PROFILE" --env "$EXPECT_ENV" --app-cert "$OB_APP_CERT" --pkg-cert "$OB_PKG_CERT"
+
 BUILD="$ROOT/build"; DIST="$ROOT/dist"
 rm -rf "$BUILD" "$DIST"; mkdir -p "$BUILD" "$DIST"
 
@@ -70,9 +75,11 @@ echo "== 1) Xcode loyihasi"
 xcodegen generate --spec project.yml
 
 echo "== 2) Archive ($OB_CONFIG, arm64, hardened runtime)"
-xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz -configuration "$OB_CONFIG" -destination 'generic/platform=macOS' \
+if ! xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz -configuration "$OB_CONFIG" -destination 'generic/platform=macOS' \
   -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT" \
-  PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE" archive
+  PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
+  /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-archive.log"; exit 1
+fi
 
 cat > "$BUILD/export.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -86,7 +93,10 @@ cat > "$BUILD/export.plist" <<EOF
 </dict></plist>
 EOF
 echo "== 3) Export (Developer ID)"
-xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist"
+if ! xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist" \
+  2>&1 | tee "$BUILD/xcodebuild-export.log"; then
+  /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-export.log"; exit 1
+fi
 APP="$BUILD/export/ObOvoz.app"
 
 echo "== 4) Imzo tekshiruvi"
@@ -107,6 +117,8 @@ printf '%s\n' "$SIGINFO" | grep -E "flags=.*runtime" >/dev/null || { echo "harde
 printf '%s\n' "$SIGINFO" | grep -E "^Authority=Developer ID Application" >/dev/null || { echo "imzo Developer ID Application emas"; exit 1; }
 printf '%s\n' "$SIGINFO" | grep -E "^TeamIdentifier=$OB_TEAM_ID$" >/dev/null || { echo "TeamIdentifier OB_TEAM_ID ga mos emas"; exit 1; }
 [ "$(lipo -archs "$APP/Contents/MacOS/ObOvoz")" = "arm64" ] || { echo "faqat arm64 bo'lishi kerak"; exit 1; }
+# strukturaviy (plistlib): keychain-access-groups AYNAN [TEAM.BUNDLE], application/team identifier, runtime biti, Developer ID profili mosligi
+/usr/bin/python3 -I scripts/verify_signed_app.py "$APP" --identity developer-id --env "$EXPECT_ENV"
 # 1.1.0 anti-reverse: .app ichida dSYM/debug artefakt YO'Q; binar strip qilingan (simvollar kam); dSYM alohida artefakt
 DBGLEFT="$(find "$APP" \( -name "*.dSYM" -o -name "*.swiftmodule" -o -name "*.swiftdoc" -o -name "*.swiftinterface" \))"
 [ -z "$DBGLEFT" ] || { echo "bundle ichida debug artefakt bor (dSYM/swiftmodule): tarqatib bo'lmaydi"; exit 1; }

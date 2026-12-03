@@ -14,6 +14,8 @@ ob_resolved_guard "$ROOT"   # Package.resolved: yig'ishdan oldingi holat chiqish
 TEAM="V845339WXU"; BUNDLE="uz.openbudget.desktop"
 [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] || { echo "Apple Silicon Mac kerak"; exit 1; }
 command -v xcodegen >/dev/null || { echo "xcodegen kerak: brew install xcodegen"; exit 1; }
+# Xcode tanlangan va macOS SDK >= 27 (aks holda aniq sabab va yechim bilan to'xtaydi)
+/usr/bin/python3 -I scripts/build_diag.py toolchain
 DD="${OB_DERIVED:-$ROOT/build/dev-dd}"
 ARGS=(-project ObOvoz.xcodeproj -scheme ObOvoz -configuration Dev -destination 'platform=macOS,arch=arm64' -derivedDataPath "$DD"
       CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_IDENTITY="Apple Development" PROVISIONING_PROFILE_SPECIFIER=
@@ -25,7 +27,11 @@ if [ "${OB_CHECK_ONLY:-0}" = "1" ]; then
   xcodebuild "${ARGS[@]}" -showBuildSettings 2>/dev/null | grep -E '^ *(PRODUCT_BUNDLE_IDENTIFIER|DEVELOPMENT_TEAM|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|CODE_SIGN_ENTITLEMENTS|ENABLE_HARDENED_RUNTIME|SWIFT_ACTIVE_COMPILATION_CONDITIONS|OB_BOOTSTRAP_FILE) ='
   exit 0
 fi
-xcodebuild "${ARGS[@]}" -allowProvisioningUpdates build -quiet
+mkdir -p "$DD"; LOG="$DD/xcodebuild-dev.log"
+# xato bo'lsa jurnaldan ma'lum sabab (hisob yo'q, App Attest capability, profil, sertifikat, qurilma, keychain qulfi) va yechim chop etiladi
+if ! xcodebuild "${ARGS[@]}" -allowProvisioningUpdates build -quiet 2>&1 | tee "$LOG"; then
+  /usr/bin/python3 -I scripts/build_diag.py explain "$LOG"; exit 1
+fi
 APP="$DD/Build/Products/Dev/ObOvoz.app"
 # fail-closed, STRUKTURAVIY (plistlib): identifikator, jamoa, Apple Development, hardened runtime biti, App Attest `development`,
 # keychain-access-groups AYNAN [TEAM.BUNDLE], embedded.provisionprofile mosligi (App ID, muddat, sertifikat, shu Mac). Tafsilot: scripts/verify_signed_app.py
