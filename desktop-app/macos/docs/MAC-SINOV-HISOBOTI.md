@@ -1,7 +1,21 @@
 # Open Budjet macOS sinov hisoboti
 
-Qurilma: Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. Versiya 1.1.8 (build 10).
+Qurilma (1–5-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6-sinov: Apple M4, macOS 27.0.1, CLT (Swift 6.4), Xcode yo‘q. Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
+
+## 6-sinov — 2026-12-03, macOS 27 Mac (Apple M4, macOS 27.0.1), Xcode hali o‘rnatilmagan
+
+Bu Mac’da faqat Command Line Tools (Swift 6.4, macOS 27.0 SDK) bor; Xcode 27 yo‘q. Shuning uchun Mac’da `swift test` (XCTest), xcodegen, imzolangan yig‘ma va `--selfcheck` hali bajarilmadi.
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| Python | 31/31 | check_bootstrap 9, check_release 11, verify_gzip_vectors 4, set_dev_base 7. |
+| `swift test` (Mac, CLT) | Bajarilmadi | `unable to resolve module dependency: 'XCTest'` — XCTest faqat Xcode bilan keladi. Kutubxonalar (ObCore, ObTestKit, mock-gw) CLT bilan kompilyatsiya qilindi. |
+| Linux Docker (`test-core-linux.sh`, swift:6.1-jammy) | 268/268 (tuzatishdan keyin, ketma-ket 2 marta) | Birinchi ishga tushirishda 1 ta, ikkinchisida boshqa 1 ta test yiqildi — ikkalasi test ichidagi poyga (kod xatosi emas), pastga qarang. |
+| `ParityE2ETests.testRegistrationRefusalWaitsFloorAndNudgeDoesNotBypass` | Tuzatildi (faqat test) | `reconnectAttempt >= 1` da to‘liq-jitter backoff 2–4 s gacha, test poli 1.8 s: backoff poldan katta chiqsa pol “qo‘llanmaydi” va `registration_refusal_floor` stat yozilmaydi. Test backoff’ni 1 s bilan chekladi. Tuzatishdan oldin 3/3 yiqildi, keyin 5/5 o‘tdi. |
+| `ConsentE2ETests.testVersionBumpReasksWhileOnline` | Tuzatildi (faqat test) | Engine rozilikni avval saqlaydi, so‘rovni `defer` da keyin tozalaydi; test saqlanganini ko‘rib darhol `consentRequest == nil` ni tekshirardi. Endi ikkalasini kutadi. 6/6 o‘tdi. |
+| Dev tunnel (`alt_bases[0]`) | Ishlamaydi | `usa-buzz-reaction-because.trycloudflare.com` DNS’da topilmadi (quick tunnel muddati tugagan). Yangi manzil server sessiyasidan kerak, keyin `set_dev_base.py`. LAN `base_url` bu Mac’dan ochilmaydi (kutilgan). |
+| Imzolash identifikatorlari | Yo‘q | `security find-identity -p codesigning`: 0 ta. Xcode’da Team V845339WXU hisobi ulangach avtomatik imzolash yaratadi. |
 
 ## 5-sinov — 2026-12-02, MAC-JAVOBLAR-2 (5 javob)
 

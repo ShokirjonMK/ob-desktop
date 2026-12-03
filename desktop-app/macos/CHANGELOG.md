@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-03, macOS 27 Mac’da 6-sinov (versiya oshirilmadi)
+
+- Yangi Mac (Apple M4, macOS 27.0.1) da Python testlari 31/31, Linux Docker’da Swift yadro testlari 268/268 o‘tdi. Mac’da `swift test` va imzolangan yig‘ma Xcode 27 o‘rnatilgach bajariladi (hozir faqat Command Line Tools).
+- Ikkita test ba’zan tasodifan yiqilardi (backoff jitter va rozilik so‘rovini tozalash tartibi). Testlar tuzatildi, ilova kodi o‘zgarmadi.
+- Dev tunnel manzili endi ishlamaydi (DNS yo‘q): yangisi server sessiyasidan kerak. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
+
 ### 1.1.8 (build 10) — 2026-12-02, S6–S8 javoblari
 
 - Ro‘yxatdan oldingi xatoda menyuda “Sabab kodini nusxalash” bandi paydo bo‘ladi. U DK kodi, xato kodi, vaqt (UTC) va versiyani nusxalaydi; qurilma identifikatori va kalitlar yo‘q. Foydalanuvchi shuni qo‘llab-quvvatlashga beradi, server o‘z jurnalidan topadi (imzosiz diagnostika kanali yo‘q, S6).
