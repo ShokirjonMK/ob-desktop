@@ -160,9 +160,12 @@ def main(argv):
         print("xato: check-bootstrap.py dev rad etdi:", chk.stdout + chk.stderr)
         return 1
     try:
-        code = urllib.request.urlopen(url + "/api/desktop/v1/time", timeout=10).status
+        with urllib.request.urlopen(url + "/api/desktop/v1/time", timeout=10) as r:
+            code = r.status
     except Exception as e:
         code = getattr(e, "code", 0)
+        if hasattr(e, "close"):
+            e.close()
     print(f"GET /api/desktop/v1/time -> {code}")
     if "--dry-run" in flags:
         tmp.unlink()

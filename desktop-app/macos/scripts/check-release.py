@@ -212,7 +212,9 @@ def check_build_number(root, errs):
         errs.append("build: RELEASED-BUILDS.txt yo'q")
         return
     prev = 0
-    for line in open(p, encoding="utf-8"):
+    with open(p, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for line in lines:
         t = line.strip()
         if not t or t.startswith("#"):
             continue
