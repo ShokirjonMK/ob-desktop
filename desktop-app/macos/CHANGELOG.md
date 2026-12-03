@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-03, Xcode 27.2 bilan 7-sinov (versiya oshirilmadi)
+
+- Mac’da `swift test` 268/268 o‘tdi. Swift 6.4 dagi bitta ogohlantirish (`self` ni ushlash) tuzatildi.
+- Imzosiz mahalliy yig‘mada `--selfcheck`: App Attest qo‘llab-quvvatlanadi va kalit yaratiladi, Secure Enclave imzosi ishlaydi, SIP yoqilgan. Keychain faqat imzolangan yig‘mada (kutilgan).
+- Imzolangan Dev yig‘ma Xcode’ga jamoa hisobi kiritilishini kutmoqda. Dev server LAN orqali javob beradi. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
+
 ### 1.1.8 (build 10) — 2026-12-03, macOS 27 Mac’da 6-sinov (versiya oshirilmadi)
 
 - Yangi Mac (Apple M4, macOS 27.0.1) da Python testlari 31/31, Linux Docker’da Swift yadro testlari 268/268 o‘tdi. Mac’da `swift test` va imzolangan yig‘ma Xcode 27 o‘rnatilgach bajariladi (hozir faqat Command Line Tools).

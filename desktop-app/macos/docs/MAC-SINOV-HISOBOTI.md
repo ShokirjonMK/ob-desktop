@@ -1,7 +1,21 @@
 # Open Budjet macOS sinov hisoboti
 
-Qurilma (1–5-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6-sinov: Apple M4, macOS 27.0.1, CLT (Swift 6.4), Xcode yo‘q. Versiya 1.1.8 (build 10).
+Qurilma (1–5-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6–7-sinov: Apple M4, macOS 27.0.1; 7-sinovda Xcode 27.2 (macOS 27.2 SDK). Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
+
+## 7-sinov — 2026-12-03, shu Mac, Xcode 27.2 (27B52) o‘rnatilgach
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| `swift test` (Mac) | 268/268, skip yo‘q | `Executed 268 tests, with 0 failures`, ~107 s. |
+| Kompilyator ogohlantirishi | Tuzatildi | Swift 6.4: `main.swift` `onStatus` yopilmasi `self` ni kuchli ushlardi, ichki `[weak self]` ta’sirsiz edi. Tashqi yopilmaga `[weak self]` qo‘shildi; Dev yig‘ma ogohlantirishsiz. |
+| XcodeGen | 2.49.0 | Homebrew’siz, rasmiy manbadan (`yonaskolb/XcodeGen` 2.49.0 tegi) `make install PREFIX=~/.local`. |
+| `OB_CHECK_ONLY=1 build-dev-signed.sh` | O‘tdi | `uz.openbudget.desktop`, `V845339WXU`, Automatic, Apple Development, `ObOvoz-Dev.entitlements`, hardened runtime YES, `OB_DEV`. |
+| `build-dev-signed.sh` | Bloklangan | `No Accounts`: Xcode’ga Team V845339WXU hisobi hali kiritilmagan (egasi kiritadi). |
+| `build-local.sh` (ad-hoc, imzosiz) | O‘tdi | `BUILD SUCCEEDED`, ogohlantirishsiz. TARQATILMAYDI. |
+| `--selfcheck=attest` (imzosiz yig‘ma) | `verdict: fail`, to‘siq faqat `keychain` (kutilgan) | macOS 27.0.1 arm64; `app_attest_supported` true, `app_attest_generate_key` true; `secure_enclave` true, `secure_enclave_sign` true; `sip` enabled; VM/Rosetta yo‘q; `keychain_rw` false (profilsiz entitlement yo‘q). Ogohlantirish: `team_id_unset`. |
+| Dev server | LAN ishlaydi, tunnel yo‘q | `base_url` (LAN): tcp, `/time` 200 (Mac shu tarmoqda); `alt_bases[0]` tunnel: DNS yo‘q. `server_reachable_via = base_url`. |
+| Ro‘yxat / ovoz / bog‘lash | Bajarilmadi | Imzolangan yig‘ma kerak (App Attest entitlement + Keychain). Imzosiz yig‘ma serverga yuborilmadi. |
 
 ## 6-sinov — 2026-12-03, macOS 27 Mac (Apple M4, macOS 27.0.1), Xcode hali o‘rnatilmagan
 
