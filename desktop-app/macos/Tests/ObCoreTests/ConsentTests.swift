@@ -162,7 +162,8 @@ final class ConsentE2ETests: XCTestCase {
         let s1 = await e.state
         XCTAssertEqual(s1, .online, "qayta so'rash sessiyani uzmaydi")
         e.linkBox.answerConsent(true)
-        await waitUntil(10, "stored") { store.load()?.consent?.version == "2026-12-02" }
+        // engine avval saqlaydi, so'rovni esa defer'da (keyinroq) tozalaydi: ikkalasini kutamiz (poyga)
+        await waitUntil(10, "stored") { store.load()?.consent?.version == "2026-12-02" && e.linkBox.consentRequest == nil }
         XCTAssertNil(e.linkBox.consentRequest)
         await e.shutdown()
     }

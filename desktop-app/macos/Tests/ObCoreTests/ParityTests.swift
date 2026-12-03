@@ -329,7 +329,10 @@ final class ParityE2ETests: XCTestCase {
         gw.registerRefusals = 1
         gw.registerRefuseStatus = 409
         let floor: Int64 = 1800
-        let engine = Engine(config: cfg(gw, refusalMs: floor), http: PosixHTTP(), ws: PosixWSConnector(), attester: FakeAttester(), probe: FakeProbe(),
+        // backoff (to'liq jitter, attempt>=1 da 2-4 s gacha) poldan oshsa pol "qo'llanmaydi" va stat yozilmaydi: testni deterministik qilish uchun backoff < pol
+        var c = cfg(gw, refusalMs: floor)
+        c.backoffCapMs = 1000
+        let engine = Engine(config: c, http: PosixHTTP(), ws: PosixWSConnector(), attester: FakeAttester(), probe: FakeProbe(),
                             store: MemoryStore(), signer: SoftwareSigner())
         await engine.start()
         await waitUntil(10, "first refused begin") { gw.registerBeginCalls >= 1 }
