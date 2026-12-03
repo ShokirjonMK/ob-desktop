@@ -170,7 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let pw = power
         let e = Engine(config: bc.engine, http: MacHTTP(policy: policy), ws: MacWSConnector(policy: policy), attester: AppAttestService(),
                        probe: probe, store: store, signer: signer, log: { Log.write($0) },
-                       onStatus: { s, dk in
+                       onStatus: { [weak self] s, dk in
                            pw.update(s)
                            let reg = store.load()?.regNumber
                            // P-09: versiya qatori uchun imzolangan release_doc.latest va rasmiy sahifa (LinkBox'dan)
