@@ -145,7 +145,10 @@ cat > "$BUILD/component.plist" <<EOF
   <key>BundleOverwriteAction</key><string>upgrade</string>
 </dict></array></plist>
 EOF
-pkgbuild --root "$ROOTDIR" --identifier uz.openbudget.desktop --version "$VER" --install-location /   --scripts installer/scripts --component-plist "$BUILD/component.plist" "$BUILD/ObOvoz-component.pkg"
+# postinstall bajariladigan bo'lishi SHART (aks holda Installer "postinstall: Permission denied" bilan o'rnatishni to'xtatadi): checkout fayl
+# rejimidan qat'i nazar 0755 nusxa ishlatiladi
+mkdir -p "$BUILD/pkgscripts"; install -m 0755 installer/scripts/postinstall "$BUILD/pkgscripts/postinstall"
+pkgbuild --root "$ROOTDIR" --identifier uz.openbudget.desktop --version "$VER" --install-location /   --scripts "$BUILD/pkgscripts" --component-plist "$BUILD/component.plist" "$BUILD/ObOvoz-component.pkg"
 sed "s/version=\"0\"/version=\"$VER\"/" installer/distribution.xml > "$BUILD/distribution.xml"
 productbuild --distribution "$BUILD/distribution.xml" --package-path "$BUILD" "$BUILD/ObOvoz-unsigned.pkg"
 productsign --sign "$OB_PKG_CERT" --timestamp "$BUILD/ObOvoz-unsigned.pkg" "$DIST/ObOvoz-$VER.pkg"
