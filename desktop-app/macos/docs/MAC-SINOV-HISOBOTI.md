@@ -1,7 +1,24 @@
 # Open Budjet macOS sinov hisoboti
 
-Qurilma (1–5 va 8-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6–7-sinov: Apple M4, macOS 27.0.1; 7-sinovda Xcode 27.2 (macOS 27.2 SDK). Versiya 1.1.8 (build 10).
+Qurilma (1–5 va 8-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6–7 va 9-sinov: Apple M4, macOS 27.0.1; 7 va 9-sinovda Xcode 27.2 (macOS 27.2 SDK). Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
+
+## 9-sinov — 2026-12-03, ikkinchi Mac (Apple M4, macOS 27.0.1, Xcode 27.2), 8-sinovdan keyin
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| Git | Sinxron | `git pull --ff-only`: 68c631b → 438483e (birinchi Mac’ning 6 ta commiti). `MAC27-KEYINGI-QADAMLAR.md` o‘qildi. |
+| Xcode Team V845339WXU | Yo‘q | Xcode’da Apple hisobi kiritilmagan (`IDE.Identifiers.Prod` bo‘sh), kod imzolash sertifikati 0 ta, provisioning profile yo‘q. |
+| `swift test` (Mac) | 268/268, skip yo‘q | `Executed 268 tests, with 0 failures`, ~104 s. |
+| Python testlari | 63/63 | `scripts/test_*.py`, 8 ta fayl, `-X dev -W error::ResourceWarning` bilan ham o‘tdi. |
+| `check-release.py` ResourceWarning | Tuzatildi | `RELEASED-BUILDS.txt` `open()` bilan ochilib yopilmasdi (215-qator). Endi `with open(...)`. `-X dev -W error` bilan `check-release: OK (Dev)`. Xuddi shunday: `set_dev_base.py` `urlopen` javobi (va HTTPError) endi yopiladi. |
+| `build_diag.py toolchain` | O‘tdi | `toolchain OK`, macOS SDK 27.2 (XcodeGen `~/.local/bin` PATH’da bo‘lsa). |
+| `build-dev-signed.sh` | Bloklangan | `build_diag` sababni aniq ko‘rsatdi: Xcode’da Apple hisobi yo‘q va `uz.openbudget.desktop` uchun profil yo‘q. Ikkalasi ham egasi hisob kiritgach hal bo‘ladi (`-allowProvisioningUpdates`). Imzo va profil tekshiruvi (`verify_signed_app.py`) shuning uchun haqiqiy yig‘mada hali sinalmadi. |
+| `build-local.sh` (ad-hoc, imzosiz) | O‘tdi | TARQATILMAYDI. Package.resolved yangi himoya bilan tiklandi (git holati toza). |
+| `--selfcheck=attest` (imzosiz yig‘ma) | `verdict: fail`, to‘siq `keychain` (kutilgan) | Secure Enclave va imzo true, SIP enabled, VM/Rosetta yo‘q, `keychain_rw` false (profilsiz). Yangi yig‘madan keyingi **birinchi** ishga tushishda `app_attest_supported` false chiqdi; keyingi 3 ta ishga tushishda true va `app_attest_generate_key` true. Bir martalik holat (ehtimol yangi ad-hoc binar uchun tizim xizmati tayyorlanishi), imzolangan yig‘mada qayta kuzatiladi. |
+| Dev server | LAN ishlaydi, tunnel yo‘q | `base_url` (LAN): tcp, `/time` 200; `alt_bases[0]` tunnel: tcp yo‘q (DNS). `server_reachable_via = base_url`. |
+| Ilova menyusi | Bajarilmadi | Imzosiz yig‘ma Keychain’siz ishlaydi, menyuni ko‘z bilan tekshirish uchun Claude’da Screen Recording ruxsati yo‘q. Imzolangan yig‘mada bajariladi. |
+| Ro‘yxat / Safari va Chrome bog‘lash | Bajarilmadi | Imzolangan yig‘ma va serverda `macos/arm64/stable` 1.1.8 qatori kerak. Imzosiz yig‘ma serverga yuborilmadi. |
 
 ## 8-sinov — 2026-12-03, birinchi Mac (macOS 15.7.4, Xcode 26.2): yig‘ma skriptlari, Apple hisobisiz lokal ishlar
 

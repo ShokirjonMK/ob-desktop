@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.8 (build 10) — 2026-12-03, macOS 27 Mac’da 9-sinov (versiya oshirilmadi)
+
+- Mac’da `swift test` 268/268, Python testlari 63/63 o‘tdi.
+- `check-release.py` va `set_dev_base.py` da yopilmay qolgan fayl/tarmoq ulanishi (ResourceWarning) tuzatildi. Ilova kodi o‘zgarmadi.
+- Imzolangan Dev yig‘ma hali ham Xcode’ga jamoa hisobi kiritilishini kutmoqda. Dev server LAN orqali javob beradi. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
+
 ### 1.1.8 (build 10) — 2026-12-03, Xcode 27.2 bilan 7-sinov (versiya oshirilmadi)
 
 - Mac’da `swift test` 268/268 o‘tdi. Swift 6.4 dagi bitta ogohlantirish (`self` ni ushlash) tuzatildi.
