@@ -61,13 +61,19 @@ OB_CHECK_ONLY=1 bash scripts/build-dev-signed.sh   # sozlamalar: identifikator, 
 bash scripts/build-dev-signed.sh                   # Apple Development, avtomatik imzolash -> dist/dev/ObOvoz.app
 ```
 
-Skript quyidagilar aynan bo'lmasa xato bilan to'xtaydi:
+Yig'ishdan oldin `build_diag.py toolchain` tekshiradi: Xcode tanlanganmi va macOS SDK ≥ 27. xcodebuild xatosida skript jurnaldan sababni va yechimni chop etadi (hisob yo'q, App Attest capability, profil, sertifikat, qurilma, keychain qulfi).
+
+Yig'madan keyin `verify_signed_app.py` plistlib bilan, matn qidiruvisiz tekshiradi. Quyidagilar aynan bo'lmasa xato bilan to'xtaydi:
 
 - `Identifier=uz.openbudget.desktop`;
 - `TeamIdentifier=V845339WXU`;
-- hardened runtime;
+- birinchi Authority = Apple Development;
+- hardened runtime (CodeDirectory runtime biti);
 - `com.apple.developer.devicecheck.appattest-environment = development`;
-- `keychain-access-groups` = `V845339WXU.uz.openbudget.desktop`.
+- `keychain-access-groups` aynan `["V845339WXU.uz.openbudget.desktop"]`;
+- `embedded.provisionprofile`: jamoa, aniq App ID, muddat, App Attest, imzolovchi sertifikat, shu Mac qurilmalar ro'yxatida.
+
+Package.resolved yig'ishdan oldingi holatiga qaytariladi, foydalanuvchi o'zgarishi saqlanadi. Qolgan ishlar: `MAC27-KEYINGI-QADAMLAR.md`.
 
 ## 5. `--selfcheck`
 

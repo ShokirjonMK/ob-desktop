@@ -16,6 +16,13 @@ Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta
 - Ikkita test ba’zan tasodifan yiqilardi (backoff jitter va rozilik so‘rovini tozalash tartibi). Testlar tuzatildi, ilova kodi o‘zgarmadi.
 - Dev tunnel manzili endi ishlamaydi (DNS yo‘q): yangisi server sessiyasidan kerak. [Sinov hisoboti](docs/MAC-SINOV-HISOBOTI.md)
 
+### 1.1.8 (build 10) — 2026-12-03, yig‘ma skriptlari (ilova kodi o‘zgarmagan)
+
+- `build-dev-signed.sh`: imzo va entitlement’lar endi matn qidiruvi bilan emas, tuzilma bo‘yicha (plistlib) tekshiriladi: keychain guruhi aynan bitta kutilgan qiymat, hardened runtime biti, Apple Development sertifikati, App Attest `development`, provisioning profile mosligi. Eski tekshiruv noto‘g‘ri qiymatni ham o‘tkazishi mumkin edi.
+- Yig‘ma skriptlari foydalanuvchining Package.resolved o‘zgarishini endi o‘chirmaydi: yig‘ishdan oldingi holat tiklanadi, xato bo‘lsa ham.
+- Dev va Release yig‘masi sozlama xatosida aniq sabab va yechim bilan to‘xtaydi (eski Xcode/SDK, Apple hisobi yo‘q, App Attest yoqilmagan, profil yoki sertifikat yo‘q). Release yig‘ishdan oldin sertifikat va profilni tekshiradi.
+- Installer: postinstall bajariladigan qilindi (avval o‘rnatish xato bilan to‘xtashi mumkin edi); installer statik tekshiruvlari qo‘shildi. Testlar: Swift 268/268, Python 63/63.
+
 ### 1.1.8 (build 10) — 2026-12-02, S6–S8 javoblari
 
 - Ro‘yxatdan oldingi xatoda menyuda “Sabab kodini nusxalash” bandi paydo bo‘ladi. U DK kodi, xato kodi, vaqt (UTC) va versiyani nusxalaydi; qurilma identifikatori va kalitlar yo‘q. Foydalanuvchi shuni qo‘llab-quvvatlashga beradi, server o‘z jurnalidan topadi (imzosiz diagnostika kanali yo‘q, S6).

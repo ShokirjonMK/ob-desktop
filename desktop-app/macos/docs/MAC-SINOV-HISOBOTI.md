@@ -1,7 +1,22 @@
 # Open Budjet macOS sinov hisoboti
 
-Qurilma (1–5-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6–7-sinov: Apple M4, macOS 27.0.1; 7-sinovda Xcode 27.2 (macOS 27.2 SDK). Versiya 1.1.8 (build 10).
+Qurilma (1–5 va 8-sinov): Apple Silicon (Mac16,12), macOS 15.7.4, Xcode 26.2 (SDK 26.2), Swift 6.2.3. 6–7-sinov: Apple M4, macOS 27.0.1; 7-sinovda Xcode 27.2 (macOS 27.2 SDK). Versiya 1.1.8 (build 10).
 Qurilma identifikatorlari va xom diagnostika hisobotga kiritilmadi.
+
+## 8-sinov — 2026-12-03, birinchi Mac (macOS 15.7.4, Xcode 26.2): yig‘ma skriptlari, Apple hisobisiz lokal ishlar
+
+| Tekshiruv | Natija | Dalil / izoh |
+|---|---|---|
+| Git | Sinxron | `origin/main` 68c631b gacha fast-forward (ikkinchi Mac’ning 6–7-sinov commitlari). |
+| `build-dev-signed.sh` entitlement tekshiruvi | Tuzatildi | Eski `grep -q "$TEAM.$BUNDLE"` keychain guruhini matn sifatida qidirardi: `…desktop.evil`, qo‘shimcha guruh yoki boshqa kalitdagi shu satr ham o‘tardi. Endi `scripts/verify_signed_app.py` (plistlib): Identifier, TeamIdentifier, birinchi Authority = Apple Development, CodeDirectory runtime biti (0x10000), `appattest-environment` aynan `development`, `keychain-access-groups` aynan `["V845339WXU.uz.openbudget.desktop"]`, application/team identifier, ruxsat etilgan kalitlar, `embedded.provisionprofile` (jamoa, aniq App ID, muddat, OSX, App Attest muhiti, keychain ruxsati, imzolovchi sertifikat profilda, development turi va shu Mac qurilmalar ro‘yxatida). 14 ta test, eski grep o‘tkazgan holatlar rad etiladi. Haqiqiy imzolangan yig‘mada hali sinalmagan (Apple hisobi yo‘q); ad-hoc yig‘mada 8 ta aniq xato chiqardi. |
+| Package.resolved | Tuzatildi | `git checkout -- Package.resolved` foydalanuvchining commit qilinmagan o‘zgarishini o‘chirardi va yig‘ma xato bilan to‘xtasa ishlamasdi. Endi `scripts/lib-resolved.sh`: yig‘ishdan oldingi holat nusxalanadi, chiqishda (`trap EXIT`, xatoda ham) tiklanadi. `build-local.sh` da sinaldi: Package.resolved ga qo‘lda qo‘shilgan qator yig‘madan keyin saqlandi. 4 ta test. |
+| Dev/Release konfiguratsiya xatolari | Tuzatildi | `scripts/build_diag.py`: yig‘ishdan oldin Xcode tanlangani va macOS SDK ≥ 27; xcodebuild xatosida jurnaldan sabab va yechim (hisob yo‘q, Team yo‘q, App Attest capability, profil, App ID band, qurilma, sertifikat, keychain qulfi, muddat, Apple ID sessiyasi). Release (`build-mac.sh`): yig‘ishdan oldin Developer ID Application/Installer sertifikatlari va `OB_PROFILE` (Developer ID turi, App ID, muddat, App Attest muhiti) tekshiriladi; export’dan keyin strukturaviy imzo tekshiruvi (mavjud tekshiruvlar saqlandi). Shu Mac’da: `OB_CHECK_ONLY=1 build-dev-signed.sh` va `build-mac.sh` “macOS SDK 26.2 (< 27)” deb aniq to‘xtadi; preflight 3 ta aniq xato (sertifikatlar va profil yo‘q). 5 ta test. |
+| Installer | Tuzatildi | `installer/scripts/postinstall` va `uninstall.sh` git’da 100644 edi: Installer bajarilmaydigan postinstall’da o‘rnatishni xato bilan to‘xtatadi. Endi 100755, `build-mac.sh` pkgbuild’ga 0755 nusxa beradi (`pkgbuild --nopayload` sinovida skript `-rwxr-xr-x`). Statik testlar (9): `bash -n` barcha skriptlar, shebang, postinstall `set -e`siz va `exit 0` bilan, tarmoqsiz, absolute yo‘llar; uninstall root talabi; distribution.xml tuzilmasi; plist/entitlement fayllari; Python kompilyatsiyasi. `shellcheck` o‘rnatilmagan. |
+| `swift test` | 268/268, skip yo‘q | `Executed 268 tests, with 0 failures`, ~111 s. Mock gateway E2E (ro‘yxat, ovoz, bog‘lash, rozilik, config seq), menyu va 5 til matnlari, diagnostika, qayta ulanish (`testReconnectAfterServerClose`, `testFailedProbeIsRetriedInLiveSessionThenReconnects`) shu to‘plamda. |
+| Python | 63/63 | build_diag 5, check_bootstrap 9, check_release 11, installer_static 9, resolved_guard 4, set_dev_base 7, verify_gzip_vectors 4, verify_signed_app 14. |
+| Spec | Mos | `gen_vectors --check`, `check_vectors.py` (mustaqil Python). `check-release.py` OK (Dev, Release). |
+| `build-local.sh` + `--selfcheck` | O‘tdi / `fail` kutilgan | Yig‘ma OK. To‘siqlar: `app_attest_unsupported` (macOS 15), `keychain` (profilsiz), `server_unreachable` (tunnel DNS’da yo‘q, LAN bu Mac’dan ochilmaydi). |
+| Menyu (ko‘z bilan) | Bajarilmadi | Bu Mac’da ilovani ishga tushirish login item yoqadi; menyu matnlari testlarda tekshirilgan. |
 
 ## 7-sinov — 2026-12-03, shu Mac, Xcode 27.2 (27B52) o‘rnatilgach
 
