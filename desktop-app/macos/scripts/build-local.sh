@@ -6,6 +6,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib-resolved.sh
+. "$ROOT/scripts/lib-resolved.sh"
+ob_resolved_guard "$ROOT"
 [ "$(uname -s)" = "Darwin" ] || { echo "Bu skript faqat macOS'da ishlaydi"; exit 1; }
 command -v xcodegen >/dev/null || { echo "xcodegen kerak: brew install xcodegen"; exit 1; }
 DD="${OB_DERIVED:-$ROOT/build/local-dd}"
@@ -21,7 +24,5 @@ mkdir -p "$OUT"; rm -rf "$OUT/ObOvoz.app" "$OUT"/*-UNSIGNED.zip
 cp -R "$APP" "$OUT/"
 ZIP="$OUT/ObOvoz-$VER-macOS-dev-local-UNSIGNED.zip"
 ditto -c -k --keepParent "$OUT/ObOvoz.app" "$ZIP"
-# Package.resolved: macOS'da SwiftPM uni o'chiradi (Linux bog'liqligi) — qaytariladi
-git -C "$ROOT" checkout -- Package.resolved 2>/dev/null || true
 echo "MAHALLIY (tarqatilmaydi): $OUT/ObOvoz.app"
 echo "zip: $ZIP  sha256=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)  $(du -h "$ZIP" | cut -f1)"

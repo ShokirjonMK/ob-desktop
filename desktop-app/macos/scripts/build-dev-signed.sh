@@ -8,6 +8,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib-resolved.sh
+. "$ROOT/scripts/lib-resolved.sh"
+ob_resolved_guard "$ROOT"   # Package.resolved: yig'ishdan oldingi holat chiqishda tiklanadi (foydalanuvchi o'zgarishi saqlanadi)
 TEAM="V845339WXU"; BUNDLE="uz.openbudget.desktop"
 [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] || { echo "Apple Silicon Mac kerak"; exit 1; }
 command -v xcodegen >/dev/null || { echo "xcodegen kerak: brew install xcodegen"; exit 1; }
@@ -20,12 +23,10 @@ OB_TEAM_ID="$TEAM" xcodegen generate --spec project.yml >/dev/null
 /usr/bin/python3 -I scripts/check-bootstrap.py Resources/bootstrap.dev.json dev
 if [ "${OB_CHECK_ONLY:-0}" = "1" ]; then
   xcodebuild "${ARGS[@]}" -showBuildSettings 2>/dev/null | grep -E '^ *(PRODUCT_BUNDLE_IDENTIFIER|DEVELOPMENT_TEAM|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|CODE_SIGN_ENTITLEMENTS|ENABLE_HARDENED_RUNTIME|SWIFT_ACTIVE_COMPILATION_CONDITIONS|OB_BOOTSTRAP_FILE) ='
-  git -C "$ROOT" checkout -- Package.resolved 2>/dev/null || true
   exit 0
 fi
 xcodebuild "${ARGS[@]}" -allowProvisioningUpdates build -quiet
 APP="$DD/Build/Products/Dev/ObOvoz.app"
-git -C "$ROOT" checkout -- Package.resolved 2>/dev/null || true
 # fail-closed: identifikator, jamoa, hardened runtime va ikkala entitlement aynan kutilgandek bo'lmasa — xato
 codesign --verify --strict "$APP"
 INFO="$(codesign -dv "$APP" 2>&1)"

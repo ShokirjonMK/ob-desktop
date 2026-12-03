@@ -18,6 +18,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib-resolved.sh
+. "$ROOT/scripts/lib-resolved.sh"
+ob_resolved_guard "$ROOT"   # swift test / xcodebuild Package.resolved ni o'chiradi: oldingi holat chiqishda tiklanadi
 [ "$(uname -s)" = "Darwin" ] || { echo "Bu skript faqat macOS'da ishlaydi"; exit 1; }
 [ "$(uname -m)" = "arm64" ] || echo "OGOHLANTIRISH: Apple Silicon emas (yig'ish mumkin, sinov faqat Apple Silicon'da)"
 : "${OB_TEAM_ID:=V845339WXU}"   # Apple Developer Team ID (egasi bergan; ochiq identifikator, maxfiy emas)
