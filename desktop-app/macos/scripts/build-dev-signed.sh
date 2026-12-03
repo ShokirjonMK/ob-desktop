@@ -27,15 +27,9 @@ if [ "${OB_CHECK_ONLY:-0}" = "1" ]; then
 fi
 xcodebuild "${ARGS[@]}" -allowProvisioningUpdates build -quiet
 APP="$DD/Build/Products/Dev/ObOvoz.app"
-# fail-closed: identifikator, jamoa, hardened runtime va ikkala entitlement aynan kutilgandek bo'lmasa — xato
-codesign --verify --strict "$APP"
-INFO="$(codesign -dv "$APP" 2>&1)"
-ENT="$(codesign -d --entitlements :- "$APP" 2>/dev/null)"
-echo "$INFO" | grep -q "^Identifier=$BUNDLE\$" || { echo "imzo identifikatori $BUNDLE emas"; exit 1; }
-echo "$INFO" | grep -q "^TeamIdentifier=$TEAM\$" || { echo "TeamIdentifier $TEAM emas"; exit 1; }
-echo "$INFO" | grep -q "flags=.*runtime" || { echo "hardened runtime yo'q"; exit 1; }
-echo "$ENT" | grep -A1 "appattest-environment" | grep -q "<string>development</string>" || { echo "App Attest entitlement development emas"; exit 1; }
-echo "$ENT" | grep -q "$TEAM.$BUNDLE" || { echo "keychain-access-groups yo'q"; exit 1; }
+# fail-closed, STRUKTURAVIY (plistlib): identifikator, jamoa, Apple Development, hardened runtime biti, App Attest `development`,
+# keychain-access-groups AYNAN [TEAM.BUNDLE], embedded.provisionprofile mosligi (App ID, muddat, sertifikat, shu Mac). Tafsilot: scripts/verify_signed_app.py
+/usr/bin/python3 -I scripts/verify_signed_app.py "$APP" --identity apple-development --env development
 mkdir -p "$ROOT/dist/dev"; rm -rf "$ROOT/dist/dev/ObOvoz.app"; cp -R "$APP" "$ROOT/dist/dev/"
 echo "OK (faqat sinov, tarqatilmaydi): $ROOT/dist/dev/ObOvoz.app"
 echo "keyingi qadam: dist/dev/ObOvoz.app/Contents/MacOS/ObOvoz --selfcheck=attest"
