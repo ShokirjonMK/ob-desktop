@@ -18,11 +18,14 @@ done
 say() { [ "$JSON_ONLY" = 1 ] || printf '%-36s %s\n' "$1" "$2"; }
 je() { local v="$1" b='\'; v="${v//$b/$b$b}"; v="${v//\"/$b\"}"; printf '%s' "$v"; }
 BIN="$APP/Contents/MacOS/ObOvoz"
+# 1.1.10: /time = status 200 VA v1 konverti data.server_time (scripts/time_probe.py); proksining 200 HTML sahifasi OK emas
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+time_probe() { curl -s -m "$2" -H 'Accept: application/json' -H 'X-DK-Proto: 1' -w '\n%{http_code}' "${1%/}/api/desktop/v1/time" 2>/dev/null | /usr/bin/python3 -I "$SCRIPTS/time_probe.py"; }
 if [ -z "$BASE" ]; then
   for b in $(/usr/bin/python3 -I -c 'import json,sys
 d=json.load(open(sys.argv[1]))
 print(" ".join([d.get("base_url","")]+[a.get("base_url","") for a in d.get("alt_bases") or []]))' "$APP/Contents/Resources/bootstrap.json" 2>/dev/null); do
-    [ "$(curl -s -o /dev/null -m 6 -w '%{http_code}' "${b%/}/api/desktop/v1/time" 2>/dev/null)" = "200" ] && { BASE="$b"; break; }
+    time_probe "$b" 6 >/dev/null && { BASE="$b"; break; }
     [ -z "$BASE" ] && BASE="$b"
   done
 fi
@@ -95,12 +98,10 @@ if [ "$installed" = yes ]; then
 fi
 
 # 6) server aloqasi (/api/desktop/v1/time: HTTP kodi va soat farqi)
-code="$(curl -s -o /dev/null -m 8 -w '%{http_code}' "${BASE%/}/api/desktop/v1/time" 2>/dev/null || echo 0)"
-skew="na"
-body="$(curl -s -m 8 "${BASE%/}/api/desktop/v1/time" 2>/dev/null || true)"
-ts="$(printf '%s' "$body" | sed -n 's/.*"\(server_time\|now\|time\)"[[:space:]]*:[[:space:]]*\([0-9]\{10,13\}\).*/\2/p' | head -1)"
-if [ -n "$ts" ]; then [ ${#ts} -ge 13 ] && ts=$((ts/1000)); skew=$((ts-$(date +%s))); fi
-say "Server /api/desktop/v1/time (HTTP)" "$code  (200 = yetib boradi)"
+tp="$(time_probe "$BASE" 8)"; tp="${tp:-bad http_0}"
+skew="na"; code="${tp#* }"
+if [ "${tp%% *}" = ok ]; then ts=$((${tp#ok }/1000)); skew=$((ts-$(date +%s))); code=200; fi
+say "Server /api/desktop/v1/time" "$tp  (ok = 200 + data.server_time)"
 say "Soat farqi (s)" "$skew  (|farq| <= 60)"
 
 # xulosa

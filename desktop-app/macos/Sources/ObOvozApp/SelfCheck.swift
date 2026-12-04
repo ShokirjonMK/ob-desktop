@@ -164,14 +164,16 @@ enum SelfCheck {
         return r == .success && ok
     }
 
-    /// `GET /api/desktop/v1/time` ilova transporti orqali (https: SPKI pinlar). Natija: (HTTP kodi, transport xato kodi).
+    /// `GET /api/desktop/v1/time` ilova transporti orqali (https: SPKI pinlar, zaxira bazalar alohida). Natija: (HTTP kodi, xato kodi).
+    /// 1.1.10: 200 ham tana v1 konverti (`data.server_time`, ObCore.TimeBody) bo'lmasa `bad_time_body` (proksi HTML sahifasi OK emas).
     static func timeProbe(_ http: MacHTTP, base: BaseTarget, timeout: TimeInterval) -> (Int, String?) {
         let sem = DispatchSemaphore(value: 0)
         let box = ResultBox()
         Task {
             do {
-                let r = try await http.send(HTTPRequest(method: "GET", path: "/api/desktop/v1/time", headers: ["X-DK-Proto": "1"]), base: base)
-                box.set(r.status, nil)
+                let r = try await http.send(HTTPRequest(method: "GET", path: "/api/desktop/v1/time",
+                                                        headers: ["X-DK-Proto": "1", "Accept": "application/json"]), base: base)
+                box.set(r.status, r.status == 200 && TimeBody.serverTime(status: r.status, body: r.body) == nil ? "bad_time_body" : nil)
             } catch {
                 box.set(0, (error as? TransportError)?.code ?? "network")
             }
