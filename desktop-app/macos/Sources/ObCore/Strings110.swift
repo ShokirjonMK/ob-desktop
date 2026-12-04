@@ -46,6 +46,9 @@ extension StatusText {
             "link_checking": "Ulash so'rovi tekshirilmoqda...", "link_req_hint": "Bu kompyuterni hisob …{0} ga ulaysizmi?",
             "login_item": "Kompyuter yoqilganda ishga tushirish", "login_item_approve": "Tizim sozlamalarida ruxsat bering (Kirish elementlari)",
             "login_item_failed": "Kirishda ishga tushirish sozlanmadi, qayta urinib ko'ring",
+            "next_channel_off": "Server bu Mac uchun ilova kanalini hozircha qo'llamaydi. Saytdagi yordamga shu kod bilan murojaat qiling.",
+            "next_store_pending": "App Store versiyasi orqali ulash hali mavjud emas. Yangilanishni App Store'da kuting.",
+            "next_store_reinstall": "Ilovani App Store orqali qayta o'rnating.",
         ],
         "oz": [
             "net_unreachable": "Серверга уланиб бўлмади", "net_retry_at": "Кейинги уриниш: {0}",
@@ -89,6 +92,9 @@ extension StatusText {
             "link_checking": "Улаш сўрови текширилмоқда...", "link_req_hint": "Бу компьютерни ҳисоб …{0} га улайсизми?",
             "login_item": "Компьютер ёқилганда ишга тушириш", "login_item_approve": "Тизим созламаларида рухсат беринг (Кириш элементлари)",
             "login_item_failed": "Киришда ишга тушириш созланмади, қайта уриниб кўринг",
+            "next_channel_off": "Сервер бу Mac учун илова каналини ҳозирча қўлламайди. Сайтдаги ёрдамга шу код билан мурожаат қилинг.",
+            "next_store_pending": "App Store версияси орқали улаш ҳали мавжуд эмас. Янгиланишни App Store'да кутинг.",
+            "next_store_reinstall": "Иловани App Store орқали қайта ўрнатинг.",
         ],
         "ru": [
             "net_unreachable": "Не удалось подключиться к серверу", "net_retry_at": "Следующая попытка: {0}",
@@ -132,6 +138,9 @@ extension StatusText {
             "link_checking": "Запрос на подключение проверяется...", "link_req_hint": "Подключить этот компьютер к аккаунту …{0}?",
             "login_item": "Запускать при входе в систему", "login_item_approve": "Разрешите в Системных настройках (Объекты входа)",
             "login_item_failed": "Не удалось изменить запуск при входе, попробуйте ещё раз",
+            "next_channel_off": "Сервер пока не поддерживает канал приложения для этого Mac. Обратитесь в поддержку на сайте, указав этот код.",
+            "next_store_pending": "Подключение через версию из App Store пока недоступно. Дождитесь обновления в App Store.",
+            "next_store_reinstall": "Переустановите приложение из App Store.",
         ],
         "en": [
             "net_unreachable": "Cannot reach the server", "net_retry_at": "Next attempt: {0}",
@@ -175,6 +184,9 @@ extension StatusText {
             "link_checking": "Checking the link request...", "link_req_hint": "Connect this computer to account …{0}?",
             "login_item": "Open at login", "login_item_approve": "Allow it in System Settings (Login Items)",
             "login_item_failed": "Couldn't change Open at login, please try again",
+            "next_channel_off": "The server doesn't support the app channel for this Mac yet. Contact support on the site with this code.",
+            "next_store_pending": "Connecting through the App Store version isn't available yet. Wait for an update in the App Store.",
+            "next_store_reinstall": "Reinstall the app from the App Store.",
         ],
         "kp": [
             "net_unreachable": "Serverge jalg'anıp bolmadı", "net_retry_at": "Keyingi urınıs: {0}",
@@ -218,6 +230,9 @@ extension StatusText {
             "link_checking": "Jalg'aw sorawı tekserilmekte...", "link_req_hint": "Usı kompyuterdi …{0} akkauntına jalg'aysızba?",
             "login_item": "Kompyuter qosılg'anda iske tu'siriw", "login_item_approve": "Sistema sazlawlarında ruqsat berin' (Kiriw elementleri)",
             "login_item_failed": "Kiriwde iske tu'siriw sazlanbadı, qayta urınıp ko'rin'",
+            "next_channel_off": "Server bul Mac ushın qosımsha kanalın ha'zirshe qollamaydı. Saytdag'ı ja'rdemge usı kod penen murajaat etin'.",
+            "next_store_pending": "App Store versiyası arqalı jalg'aw ele joq. Jan'alanıwdı App Store'da kútin'.",
+            "next_store_reinstall": "Qosımshanı App Store arqalı qayta ornatın'.",
         ],
     ]
 }

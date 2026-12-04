@@ -14,6 +14,7 @@ Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta
   - `check-release.py AppStore`.
 
   Store yig‘masi server bilan fingerprintsiz kontrakt kelishilmaguncha yopiq. U serverga hech narsa yubormaydi va apparat seriyalarini o‘qimaydi (holat `Mos emas`, `DK-CFG-1`). "Yangilash" faqat App Store sahifasiga (id6842790469) olib boradi. `--uninstall` va pkg yangilash kuzatuvi Store'da yo‘q.
+- Menyu tavsiyalari tuzatildi (DK kodlari o‘zgarmadi). Server `os_unsupported` qaytarsa, "macOS'ni yangilang" o‘rniga "server bu Mac kanalini hozircha qo‘llamaydi, yordamga murojaat qiling" chiqadi (DK-OS-1). Store'da `store_identity_pending` uchun "App Store orqali ulash hali mavjud emas" chiqadi. Store yig‘masi hech qaysi holatda saytdan o‘rnatishni taklif qilmaydi, o‘rniga "App Store orqali qayta o‘rnating". `macos_old`, `os_too_old` va bootstrap tavsiyalari o‘zgarmadi.
 - Ilova ikonkasi qo‘shildi: Windows va Linux belgisi asosida, `scripts/make-app-icon.swift`. Privacy manifest `PrivacyInfo.xcprivacy` haqiqiy ma'lumot oqimiga mos yozildi.
 - `--selfcheck` va `field-test.sh` dagi `/time` tekshiruvi endi `data.server_time` JSON'ini ham tekshiradi: proksining 200 HTML sahifasi OK emas (alohida commit `e99fd24`).
 - Hujjatlar:

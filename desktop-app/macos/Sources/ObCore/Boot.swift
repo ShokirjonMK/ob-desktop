@@ -283,7 +283,7 @@ public struct MenuModel: Equatable, Sendable {
     /// - nextStep: onlayn bo'lmagan yoki ovoz bloki bor holatlarda DK kodiga mos qisqa matn.
     public static func build(state: AppState, dk: String, reg: String?, lang: String, boot: BootProgress, holdRemainingMs: Int64, nowMs: Int64,
                              tz: TimeZone = .current, voteBlock: VoteBlockInfo? = nil, retryRemainingMs: Int64 = 0,
-                             linkReject: String? = nil, protoSunsetMs: Int64? = nil) -> MenuModel {
+                             linkReject: String? = nil, protoSunsetMs: Int64? = nil, storeChannel: Bool = false) -> MenuModel {
         var status = StatusText.statusLine(state, dk: dk, reg: reg, lang: lang)
         var holdLine: String?
         if holdRemainingMs > 0 && dk == "DK-SRV-2" {
@@ -306,6 +306,15 @@ public struct MenuModel: Equatable, Sendable {
         var showBoot = false
         switch state { case .starting, .registering, .offline, .unsupported: showBoot = !boot.isComplete; default: break }
         var next = NextStep.text(dk: dk, lang: lang)
+        // 1.1.10: App Store yig'masi saytdan (.pkg) qayta o'rnatishni hech qachon taklif qilmaydi (DK kodi o'zgarmaydi)
+        if storeChannel, NextStep.key(dk: dk) == "next_reinstall" { next = StatusText.text("next_store_reinstall", lang: lang) }
+        // 1.1.10: sababga xos matn (DK kodi o'zgarmaydi): server `os_unsupported` (DK-OS-1) = bu Mac kanali serverda hozir yo'q, macOS
+        // yangilash emas; `store_identity_pending` (DK-CFG-1) = Store orqali ulash hali yo'q (AppStoreChannel). Boshqa `store_*` (masalan
+        // `store_bundle_id`) o'z DK tavsiyasida qoladi: Store yig'masida "App Store orqali qayta o'rnating" (yuqorida)
+        if case .unsupported(let r) = state {
+            if r == "os_unsupported" { next = StatusText.text("next_channel_off", lang: lang) }
+            if r == "store_identity_pending" { next = StatusText.text("next_store_pending", lang: lang) }
+        }
         let osReq = Preflight.requiredOS(state)
         if let v = osReq {
             next = StatusText.text("voting_os", lang: lang).replacingOccurrences(of: "{0}", with: v)

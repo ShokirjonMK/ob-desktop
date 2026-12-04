@@ -212,7 +212,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     func render() {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let m = MenuModel.build(state: last.state, dk: last.dk, reg: last.reg, lang: lang, boot: bootProvider(), holdRemainingMs: holdRemainingMs(), nowMs: nowMs,
-                                voteBlock: voteBlock(), retryRemainingMs: retryRemainingMs(), linkReject: linkReject(), protoSunsetMs: protoSunset())
+                                voteBlock: voteBlock(), retryRemainingMs: retryRemainingMs(), linkReject: linkReject(), protoSunsetMs: protoSunset(),
+                                storeChannel: storeChannel)
         stateItem.title = m.statusLine
         if let t = m.holdLine { holdItem.title = t; holdItem.isHidden = false } else { holdItem.isHidden = true }
         for (i, it) in bootItems.enumerated() {
