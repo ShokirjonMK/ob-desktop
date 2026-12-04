@@ -1,4 +1,4 @@
-// ObOvoz.app kirish nuqtasi: menyu satri ilovasi (LSUIElement), login item, URL sxemasi obvote://, dvigatel.
+// ObOvoz.app kirish nuqtasi: menyu satri ilovasi (LSUIElement), login item (rozilik bilan), URL sxemasi obvote://, dvigatel.
 // Oyna, rozilik, ovoz tasdig'i, bildirishnoma YO'Q (egasi qarori). Bitta nusxa (LSMultipleInstancesProhibited + tekshiruv).
 #if os(macOS)
 import AppKit
@@ -11,6 +11,11 @@ import UniformTypeIdentifiers
 let obDevBuild = true
 #else
 let obDevBuild = false
+#endif
+#if OB_MAS
+let obMasBuild = true // 1.1.10: Mac App Store yig'masi (sandbox, Store yangilaydi, Apple qayta imzolaydi); protokol Release bilan bir xil
+#else
+let obMasBuild = false
 #endif
 #if DEBUG
 let obDebugBuild = true // faqat Debug (Apple Development imzosi): code_sig talabi Developer ID'siz
@@ -118,11 +123,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            consentPending: { [weak self] in self?.engine?.linkBox.consentRequest != nil },
                            onConsentOpen: { [weak self] in self?.showConsent(force: true) },
                            onLanguage: { [weak self] l in self?.engine?.linkBox.uiLang = l },
-                           lastReason: { [weak self] in self?.engine?.linkBox.lastReason })
+                           lastReason: { [weak self] in self?.engine?.linkBox.lastReason }, storeChannel: obMasBuild)
         menu = m
-        LoginItem.ensureEnabled()
+        LoginItem.applyOnLaunch() // 1.1.10: faqat rozilik bilan (menyu bandi); rozilik yo'q = o'chiriladi
+        // 1.1.10: App Store yig'masi fail-closed (ObCore.AppStoreChannel): fingerprintsiz kontrakt server bilan kelishilmaguncha dvigatel,
+        // Secure Enclave kaliti, App Attest, inventar va ro'yxat YO'Q, serverga hech narsa yuborilmaydi.
+        if obMasBuild, let r = AppStoreChannel.gate(bundleID: Bundle.main.bundleIdentifier) {
+            let st = AppState.unsupported(r)
+            m.update(st, dk: ReasonCode.dk(st), reg: nil)
+            return
+        }
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
-        startStaleWatch(version: bc.engine.app.version)
+        if !obMasBuild { startStaleWatch(version: bc.engine.app.version) } // App Store: yangilashni Store qiladi, /bin/sh + open sandbox'da yo'q
         // macOS < 27 yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
         // 1.1.9: isSupported vaqtincha false bo'lsa qisqa qayta urinish (Preflight.gateWithRetry), keyin ham false = unsupported.
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
@@ -169,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let policy = BuildPolicy(allowHTTP: bc.dev)
         let boxRef = LinkBoxRef()
-        let tp = TamperProbe(teamID: bc.teamID, developerIDOnly: !obDebugBuild)
+        let tp = TamperProbe(teamID: bc.teamID, developerIDOnly: !obDebugBuild, appStore: obMasBuild)
         tamperProbe = tp
         DispatchQueue.global(qos: .utility).async { tp.warmUp() } // binar xeshi + imzo tekshiruvi oldindan (tez birinchi hb)
         let probe = MacPlatform(tamperProbe: tp)
@@ -268,6 +280,9 @@ if CommandLine.arguments.contains(where: { $0 == "--selfcheck" || $0 == "--selfc
 }
 #endif
 
+// 1.1.10: App Store yig'masida YO'Q: Store'da installer/uninstall.sh yo'q va dvigatel ishlamaydi; umumiy Keychain wipe, revoke va
+// login item o'chirish Store kanalidan chaqirilmasin (ilovani o'chirishni macOS o'zi qiladi).
+#if !OB_MAS
 // `ObOvoz --uninstall` (installer/uninstall.sh, konsol foydalanuvchisi nomidan, asosiy nusxa to'xtatilgach): serverga revoke,
 // login item va Keychain tozalanadi. Yangi SE kaliti YARATILMAYDI (avval loadOrCreate edi).
 if CommandLine.arguments.contains("--uninstall") {
@@ -284,6 +299,7 @@ if CommandLine.arguments.contains("--uninstall") {
     store.wipe()
     exit(0)
 }
+#endif
 
 MainActor.assumeIsolated {
     let app = NSApplication.shared

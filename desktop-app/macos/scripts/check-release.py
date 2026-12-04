@@ -3,7 +3,7 @@
 (codesign/spctl/stapler); bu skript esa manba fayllardagi sozlama xatolari (masalan Release'ga development entitlement yoki OB_DEV tushib qolishi)
 Mac'da build bo'lishidan OLDIN to'xtatadi.
 
-  python3 -I scripts/check-release.py [--root <macos papkasi>] [Release|Dev|all]     (standart: all)
+  python3 -I scripts/check-release.py [--root <macos papkasi>] [Release|Dev|AppStore|all]     (standart: all)
 
 Chiqish 0 = hammasi joyida, 1 = xato(lar) (stderr: faqat qoida nomi; maxfiy qiymat yo'q), 2 = foydalanish xatosi.
 
@@ -17,6 +17,10 @@ Release qoidalari (server preflight: App Attest `development` muhiti prodda rad 
   5. build-mac.sh: Release'da notarizatsiya MAJBURIY (OB_ALLOW_UNNOTARIZED Release'da ishlamaydi), hardened runtime/Developer ID/Team/entitlement muhiti tekshiruvi,
      bu skriptni chaqirishi.
 Dev: appattest-environment = development (server dev muhiti), Developer ID + hardened runtime + notarizatsiya (Dev ham notarizatsiyalanadi).
+AppStore (1.1.10, docs/APP-STORE.md): Apple Distribution, ObOvoz-AppStore.entitlements (AYNAN sandbox + network.client/server + production
+  App Attest + keychain), ENABLE_APP_SANDBOX YES, OB_MAS (OB_DEV/DEBUG yo'q), bundle ID uz.openbudget.desktop, macOS 27.0, arm64, alohida
+  scheme ObOvoz-AppStore (archive = AppStore), Store kanali fail-closed (AppStoreChannel), build-appstore.sh yuklamaydi.
+Hamma konfiguratsiya: login item faqat rozilik bilan (register faqat LoginItem.toggle ichida, xato yutilmaydi), AppIcon, PrivacyInfo.xcprivacy.
 """
 import os, plistlib, re, sys
 
@@ -142,6 +146,102 @@ def check_config(root, cfg, errs):
         check_entitlements(root, "Resources/ObOvoz-Dev.entitlements", "development", tag, errs)
 
 
+MAS_ENT = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True, "com.apple.security.network.server": True,
+           APPATTEST: "production", "keychain-access-groups": ["TEAMID.uz.openbudget.desktop"]}
+
+
+def check_appstore(root, errs):
+    yml = read(root, "project.yml")
+    base = yaml_block(yml, ["targets", "ObOvoz", "settings", "base"]) or {}
+    blk = yaml_block(yml, ["targets", "ObOvoz", "settings", "configs", "AppStore"])
+    if blk is None:
+        errs.append("AppStore: project.yml da AppStore bloki yo'q"); return
+    if (yaml_block(yml, ["configs"]) or {}).get("AppStore") != "release":
+        errs.append("AppStore: project.yml `configs: AppStore` 'release' turida bo'lishi shart")
+    eff = dict(base); eff.update(blk)
+    want = {"CODE_SIGN_IDENTITY": "Apple Distribution", "CODE_SIGN_ENTITLEMENTS": "Resources/ObOvoz-AppStore.entitlements",
+            "INFOPLIST_FILE": "Resources/Info.plist", "OB_BOOTSTRAP_FILE": "bootstrap.prod.json", "ENABLE_APP_SANDBOX": "YES",
+            "PRODUCT_BUNDLE_IDENTIFIER": "uz.openbudget.desktop", "MACOSX_DEPLOYMENT_TARGET": "27.0", "ARCHS": "arm64",
+            "CODE_SIGN_STYLE": "Manual", "CODE_SIGN_INJECT_BASE_ENTITLEMENTS": "NO", "ENABLE_HARDENED_RUNTIME": "YES"}
+    for k, v in want.items():
+        if eff.get(k) != v:
+            errs.append("AppStore: %s = %s shart" % (k, v))
+    conds = eff.get("SWIFT_ACTIVE_COMPILATION_CONDITIONS", "").split()
+    if conds != ["OB_MAS"]:
+        errs.append("AppStore: SWIFT_ACTIVE_COMPILATION_CONDITIONS aynan OB_MAS (OB_DEV/DEBUG yo'q)")
+    if not eff.get("PROVISIONING_PROFILE_SPECIFIER"):
+        errs.append("AppStore: PROVISIONING_PROFILE_SPECIFIER yo'q")
+    if eff.get("SWIFT_OPTIMIZATION_LEVEL") in (None, "-Onone"):
+        errs.append("AppStore: SWIFT_OPTIMIZATION_LEVEL optimallashtirilgan bo'lishi shart")
+    sch = yaml_block(yml, ["schemes", "ObOvoz-AppStore", "archive"]) or {}
+    if sch.get("config") != "AppStore":
+        errs.append("AppStore: scheme ObOvoz-AppStore archive config = AppStore shart (Organizer Release'ni tanlamasin)")
+    if (yaml_block(yml, ["schemes", "ObOvoz", "archive"]) or {}).get("config") != "Release":
+        errs.append("AppStore: asosiy ObOvoz scheme archive = Release qolishi shart (Developer ID yo'li)")
+    d = ents(root, "Resources/ObOvoz-AppStore.entitlements")
+    if d != MAS_ENT:
+        errs.append("AppStore: ObOvoz-AppStore.entitlements aynan minimal to'plam bo'lishi shart (sandbox, network.client/server, production App Attest, keychain)")
+    ch = read(root, "Sources/ObCore/AppStoreChannel.swift")
+    for needle in ('bundleID = "uz.openbudget.desktop"', 'appID = "6842790469"', 'identityContractConfirmed = false',
+                   'updateURL = "macappstore://apps.apple.com/app/id6842790469"'):
+        if needle not in ch:
+            errs.append("AppStore: AppStoreChannel.swift da '%s' yo'q (Store kanali fail-closed / qat'iy identifikator)" % needle)
+    mm = read(root, "Sources/ObOvozApp/main.swift")
+    if not re.search(r"#if OB_MAS\s*\nlet obMasBuild = true", mm):
+        errs.append("AppStore: main.swift: obMasBuild faqat #if OB_MAS da true")
+    gate = mm.find("AppStoreChannel.gate(")
+    if gate < 0 or gate > mm.find("self.bootEngine(") or gate > mm.find("Preflight.gateWithRetry"):
+        errs.append("AppStore: main.swift: AppStoreChannel.gate dvigatel/App Attest'dan OLDIN bo'lishi shart")
+    un = mm.find('CommandLine.arguments.contains("--uninstall")')
+    if un < 0 or mm.rfind("#if !OB_MAS", 0, un) < 0 or mm.find("#endif", un) < 0 or mm.rfind("#endif", 0, un) > mm.rfind("#if !OB_MAS", 0, un):
+        errs.append("AppStore: main.swift: --uninstall bloki #if !OB_MAS ichida bo'lishi shart (Store'da Keychain wipe/revoke yo'q)")
+    if "storeChannel: obMasBuild" not in mm or "if !obMasBuild { startStaleWatch" not in mm:
+        errs.append("AppStore: main.swift: Store kanalida updatePage = Store, tashqi pkg kuzatuvi yo'q")
+    b = read(root, "scripts/build-appstore.sh")
+    flat = b.replace("\n", " ")
+    for name, rx in [("scheme ObOvoz-AppStore", r"-scheme ObOvoz-AppStore -configuration AppStore"), ("destination export", r"<string>export</string>"),
+                     ("imzo/entitlement tekshiruvi (verify_signed_app app-store)", r"verify_signed_app\.py \"\$APP\" --identity app-store --env production"),
+                     ("check-release AppStore", r"check-release\.py AppStore")]:
+        if not re.search(rx, flat):
+            errs.append("build-appstore.sh: '%s' yo'q" % name)
+    code = "\n".join(l for l in b.splitlines() if not l.lstrip().startswith("#") and not l.lstrip().startswith("echo"))
+    if re.search(r"altool|notarytool|--upload|<string>upload</string>|iTMSTransporter|xcrun\s+transporter", code):
+        errs.append("build-appstore.sh: App Store'ga yuklash/topshirish buyrug'i bo'lmasligi shart")
+
+
+def check_common(root, errs):
+    """Hamma konfiguratsiya (1.1.10): login item rozilik bilan, AppIcon, privacy manifest."""
+    mm = read(root, "Sources/ObOvozApp/main.swift")
+    sm = read(root, "Sources/ObMac/StatusMenu.swift")
+    if "ensureEnabled" in mm + sm or "LoginItem.applyOnLaunch()" not in mm:
+        errs.append("login item: ishga tushishda faqat LoginItem.applyOnLaunch (o'zi yoqish YO'Q)")
+    allsrc = "".join(read(root, os.path.join(d, f)) for d in ("Sources/ObMac", "Sources/ObOvozApp", "Sources/ObCore")
+                     for f in sorted(os.listdir(os.path.join(root, d))) if f.endswith(".swift"))
+    if allsrc.count("SMAppService.mainApp.register()") != 1 or "try? SMAppService" in allsrc:
+        errs.append("login item: register faqat LoginItem.toggle ichida bitta joyda, xato jim yutilmaydi (try? yo'q)")
+    yml = read(root, "project.yml")
+    if "ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon" not in yml or "Resources/Assets.xcassets" not in yml:
+        errs.append("ikonka: project.yml AppIcon va Resources/Assets.xcassets shart")
+    try:
+        c = __import__("json").loads(read(root, "Resources/Assets.xcassets/AppIcon.appiconset/Contents.json"))
+        have = {(i["size"], i["scale"]) for i in c.get("images", []) if i.get("filename")}
+        need = {("%dx%d" % (p, p), "%dx" % s) for p in (16, 32, 128, 256, 512) for s in (1, 2)}
+        if not need <= have:
+            errs.append("ikonka: AppIcon.appiconset to'liq emas (16..512 @1x/@2x)")
+    except Exception:
+        errs.append("ikonka: AppIcon.appiconset/Contents.json o'qilmadi")
+    try:
+        pm = plistlib.loads(read(root, "Resources/PrivacyInfo.xcprivacy").encode("utf-8"))
+        if pm.get("NSPrivacyTracking") is not False or pm.get("NSPrivacyTrackingDomains") != []:
+            errs.append("privacy: NSPrivacyTracking = false va TrackingDomains bo'sh shart")
+        if not pm.get("NSPrivacyAccessedAPITypes") or not pm.get("NSPrivacyCollectedDataTypes"):
+            errs.append("privacy: AccessedAPITypes va CollectedDataTypes to'ldirilgan bo'lishi shart")
+        if "PrivacyInfo.xcprivacy" not in yml:
+            errs.append("privacy: project.yml PrivacyInfo.xcprivacy resurs sifatida")
+    except Exception:
+        errs.append("privacy: Resources/PrivacyInfo.xcprivacy o'qilmadi")
+
+
 def check_plist_and_sources(root, errs):
     try:
         info = plistlib.loads(read(root, "Resources/Info.plist").encode("utf-8"))
@@ -230,11 +330,15 @@ def check_build_number(root, errs):
 def run(root, which="all"):
     errs = []
     check_build_number(root, errs)
-    cfgs = ["Release", "Dev"] if which == "all" else [which]
+    cfgs = ["Release", "Dev", "AppStore"] if which == "all" else [which]
     for c in cfgs:
-        check_config(root, c, errs)
+        if c == "AppStore":
+            check_appstore(root, errs)
+        else:
+            check_config(root, c, errs)
     if "Release" in cfgs:
         check_plist_and_sources(root, errs)
+    check_common(root, errs)
     check_build_script(root, errs)
     return errs
 
@@ -245,8 +349,8 @@ def main(argv):
     if args[:1] == ["--root"] and len(args) >= 2:
         root = args[1]; args = args[2:]
     which = args[0] if args else "all"
-    if which not in ("Release", "Dev", "all") or len(args) > 1:
-        print("foydalanish: check-release.py [--root <dir>] [Release|Dev|all]", file=sys.stderr); return 2
+    if which not in ("Release", "Dev", "AppStore", "all") or len(args) > 1:
+        print("foydalanish: check-release.py [--root <dir>] [Release|Dev|AppStore|all]", file=sys.stderr); return 2
     errs = run(root, which)
     for e in errs:
         print("XATO: " + e, file=sys.stderr)

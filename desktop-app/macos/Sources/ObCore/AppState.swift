@@ -63,7 +63,7 @@ public enum ReasonCode {
         case .disabled: return "DK-SRV-1"
         case .unsupported(let r):
             if r.contains("vm") { return "DK-VM-1" }
-            if r == "bootstrap" { return "DK-CFG-1" }
+            if r == "bootstrap" || r.hasPrefix("store_") { return "DK-CFG-1" } // 1.1.10: store_* = App Store kanali yopiq (AppStoreChannel)
             if r == "macos_old" || r == "os_too_old" || r.hasPrefix("os_too_old:") || r == "os_unsupported" { return "DK-OS-1" }
             if r == "inventory" || r == "no_serial" { return "DK-APP-1" }
             // docs/14 (2026-11-28): macOS kodlari

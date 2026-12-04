@@ -99,6 +99,59 @@ class Entitlements(unittest.TestCase):
         self.assertTrue(v.check_entitlements(None, "apple-development", "development"))
 
 
+
+class AppStore(unittest.TestCase):
+    """1.1.10: build-appstore.sh arxivi (--identity app-store). keychain/application-identifier/team-identifier MAJBURIY va aynan."""
+    SB = {k: True for k in v.MAS_SANDBOX}
+
+    def mas(self, **over):
+        e = {v.APPATTEST: "production", v.KEYCHAIN: [GROUP], v.APP_ID: GROUP, v.TEAM_ID: v.TEAM, **self.SB}
+        e.update(over)
+        return {k: x for k, x in e.items() if x is not None}
+
+    def test_good(self):
+        self.assertEqual(v.check_entitlements(self.mas(), "app-store", "production"), [])
+        info = v.parse_codesign_info(SIGINFO.replace("Authority=Apple Development: Dev Person (ABCDE12345)", "Authority=Apple Distribution: Org (V845339WXU)"))
+        self.assertEqual(v.check_signature(info, "app-store"), [])
+        self.assertTrue(v.check_signature(v.parse_codesign_info(SIGINFO), "app-store"), "Apple Development imzosi Store arxivida emas")
+
+    def test_required_identity_keys_missing_or_wrong(self):
+        cases = [
+            {v.KEYCHAIN: None}, {v.KEYCHAIN: []}, {v.KEYCHAIN: [GROUP, f"{v.TEAM}.other"]}, {v.KEYCHAIN: [f"{v.TEAM}.other"]}, {v.KEYCHAIN: GROUP},
+            {v.KEYCHAIN: [GROUP + ".x"]},
+            {v.APP_ID: None}, {v.APP_ID: f"{v.TEAM}.*"}, {v.APP_ID: f"AAAAAAAAAA.{v.BUNDLE}"}, {v.APP_ID: f"{v.TEAM}.uz.openbudget.desktop.dev"},
+            {v.TEAM_ID: None}, {v.TEAM_ID: "AAAAAAAAAA"}, {v.TEAM_ID: [v.TEAM]},
+        ]
+        for over in cases:
+            self.assertTrue(v.check_entitlements(self.mas(**over), "app-store", "production"), over)
+
+    def test_sandbox_exact(self):
+        for k in v.MAS_SANDBOX:
+            self.assertTrue(v.check_entitlements(self.mas(**{k: None}), "app-store", "production"), "yo'q: " + k)
+            self.assertTrue(v.check_entitlements(self.mas(**{k: False}), "app-store", "production"), "false: " + k)
+            self.assertTrue(v.check_entitlements(self.mas(**{k: "true"}), "app-store", "production"), "satr: " + k)
+        for k in ["com.apple.security.files.user-selected.read-write", "com.apple.security.temporary-exception.mach-lookup.global-name",
+                  v.GET_TASK, "com.apple.security.cs.allow-jit"]:
+            self.assertTrue(v.check_entitlements(self.mas(**{k: True}), "app-store", "production"), k)
+        self.assertTrue(v.check_entitlements(self.mas(**{v.APPATTEST: "development"}), "app-store", "production"))
+        # Developer ID yo'lida sandbox kalitlari hamon taqiq
+        rel = {v.APPATTEST: "production", v.KEYCHAIN: [GROUP], v.APP_ID: GROUP, v.TEAM_ID: v.TEAM, **self.SB}
+        self.assertTrue(v.check_entitlements(rel, "developer-id", "production"))
+
+    def test_profile_kind(self):
+        pe = {**profile()["Entitlements"], v.APPATTEST: "production"}
+        pe.pop(v.GET_TASK)
+        good = profile(ProvisionedDevices=None, Entitlements=pe)
+        self.assertEqual(v.check_profile(good, "app-store", "production", now=NOW), [])
+        self.assertTrue(v.check_profile(profile(ProvisionedDevices=None, ProvisionsAllDevices=True, Entitlements=pe), "app-store", "production", now=NOW),
+                        "Developer ID profili Store'da emas")
+        self.assertTrue(v.check_profile(profile(Entitlements=pe), "app-store", "production", now=NOW), "development profili Store'da emas")
+
+    def test_build_appstore_reuses_verifier(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build-appstore.sh"), encoding="utf-8") as f:
+            s = f.read()
+        self.assertIn('verify_signed_app.py "$APP" --identity app-store --env production', s)
+
 class Profile(unittest.TestCase):
     def check(self, p, **kw):
         return v.check_profile(p, kw.pop("identity", "apple-development"), kw.pop("env", "development"), ent=ent(), leaf_der=LEAF,

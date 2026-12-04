@@ -30,15 +30,26 @@ public final class TamperProbe: @unchecked Sendable {
     /// Avval "anchor apple generic" edi: u Apple Development / Mac App Store / boshqa jamoaning Apple sertifikatlarini ham qabul qiladi.
     /// false faqat Debug (Apple Development imzosi) uchun.
     let developerIDOnly: Bool
+    /// 1.1.10: Mac App Store yig'masi (OB_MAS). Store'dagi ilovani Apple qayta imzolaydi: Developer ID talabi o'rniga Apple Mac App Store
+    /// leaf OID'i (1.2.840.113635.100.6.1.9) + imzo identifikatori. Developer ID / Dev yo'llarida false (o'zgarmagan).
+    let appStore: Bool
 
-    public init(teamID: String?, developerIDOnly: Bool = true) {
+    public init(teamID: String?, developerIDOnly: Bool = true, appStore: Bool = false) {
         self.teamID = teamID?.isEmpty == true ? nil : teamID
         self.developerIDOnly = developerIDOnly
+        self.appStore = appStore
     }
 
     /// Code signing requirement (csreq). Developer ID: oraliq sertifikatda 1.2.840.113635.100.6.2.6, leaf'da 1.2.840.113635.100.6.1.13
     /// (Apple TN3125 / `codesign -d -r-` Developer ID ilovasining designated requirement'i).
-    static func requirement(teamID: String?, developerIDOnly: Bool) -> String {
+    /// App Store: leaf'da Mac App Store OID (Apple qayta imzolagan) va `identifier` (signing identifier = bundle ID). Leaf Apple'niki bo'lgani uchun
+    /// `subject.OU = Team ID` qo'shilmaydi [T: Store'dan o'rnatilgan nusxada `codesign -d -r-` bilan M4'da tasdiqlanadi, docs/APP-STORE.md].
+    static func requirement(teamID: String?, developerIDOnly: Bool, appStore: Bool = false, identifier: String? = nil) -> String {
+        if appStore {
+            var r = "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists"
+            if let id = identifier, id.range(of: "^[A-Za-z0-9.-]{1,155}$", options: .regularExpression) != nil { r += " and identifier \"\(id)\"" }
+            return r
+        }
         var r = "anchor apple generic"
         if developerIDOnly { r += " and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists" }
         if let teamID, teamID.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil { r += " and certificate leaf[subject.OU] = \"\(teamID)\"" }
@@ -178,7 +189,7 @@ public final class TamperProbe: @unchecked Sendable {
         var code: SecStaticCode?
         if SecStaticCodeCreateWithPath(Bundle.main.bundleURL as CFURL, [], &code) == errSecSuccess, let code {
             var req: SecRequirement?
-            let reqText = Self.requirement(teamID: teamID, developerIDOnly: developerIDOnly)
+            let reqText = Self.requirement(teamID: teamID, developerIDOnly: developerIDOnly, appStore: appStore, identifier: AppStoreChannel.bundleID)
             // talab yaratilmasa (nil) tekshiruv faqat imzo butunligini ko'rardi va "valid" berardi: fail-closed = "error"
             let st: OSStatus = SecRequirementCreateWithString(reqText as CFString, [], &req) == errSecSuccess && req != nil
                 ? SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: UInt32(kSecCSCheckAllArchitectures) | UInt32(kSecCSStrictValidate)), req)

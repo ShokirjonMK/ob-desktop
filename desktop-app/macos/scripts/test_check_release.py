@@ -23,6 +23,11 @@ class T(unittest.TestCase):
         for f in FILES:
             os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
             shutil.copy(os.path.join(ROOT, f), os.path.join(d, f))
+        # 1.1.10: AppStore va umumiy qoidalar (login item, ikonka, privacy manifest) butun manba va resurslarni o'qiydi
+        for sub in ("Sources", "Resources"):
+            shutil.copytree(os.path.join(ROOT, sub), os.path.join(d, sub), dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("bootstrap.prod.json"))
+        shutil.copy(os.path.join(ROOT, "scripts/build-appstore.sh"), os.path.join(d, "scripts/build-appstore.sh"))
         return d
 
     def edit(self, d, rel, old, new, count=1):
@@ -55,6 +60,51 @@ class T(unittest.TestCase):
 
     def test_real_tree_ok(self):
         self.assertEqual(cr.run(ROOT, "all"), [])
+        self.assertEqual(cr.run(ROOT, "AppStore"), [])
+        self.assertEqual(cr.run(self.tree(), "all"), [], "vaqtinchalik nusxa ham toza bo'lishi shart")
+
+    # 1.1.10: Mac App Store konfiguratsiyasi
+    def test_appstore_config_rules(self):
+        cases = [
+            ("project.yml", 'CODE_SIGN_IDENTITY: "Apple Distribution"', 'CODE_SIGN_IDENTITY: "Developer ID Application"', "CODE_SIGN_IDENTITY = Apple Distribution"),
+            ("project.yml", "          ENABLE_APP_SANDBOX: YES\n", "          ENABLE_APP_SANDBOX: NO\n", "ENABLE_APP_SANDBOX = YES"),
+            ("project.yml", 'SWIFT_ACTIVE_COMPILATION_CONDITIONS: "OB_MAS"', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS: "OB_MAS OB_DEV"', "aynan OB_MAS"),
+            ("project.yml", "PRODUCT_BUNDLE_IDENTIFIER: uz.openbudget.desktop   # qat'iy", "PRODUCT_BUNDLE_IDENTIFIER: uz.openbudget.desktop.mas   # qat'iy", "PRODUCT_BUNDLE_IDENTIFIER"),
+            ("project.yml", 'MACOSX_DEPLOYMENT_TARGET: "27.0"', 'MACOSX_DEPLOYMENT_TARGET: "14.0"', "MACOSX_DEPLOYMENT_TARGET = 27.0"),
+            ("project.yml", "    archive:\n      config: AppStore", "    archive:\n      config: Release", "Organizer Release'ni tanlamasin"),
+            ("Resources/ObOvoz-AppStore.entitlements", "<key>com.apple.security.network.server</key><true/>",
+             "<key>com.apple.security.network.server</key><true/>\n\t<key>com.apple.security.files.user-selected.read-write</key><true/>", "minimal to'plam"),
+            ("Resources/ObOvoz-AppStore.entitlements", "<string>production</string>", "<string>development</string>", "minimal to'plam"),
+            ("Sources/ObCore/AppStoreChannel.swift", "identityContractConfirmed = false", "identityContractConfirmed = true", "fail-closed"),
+            ("Sources/ObCore/AppStoreChannel.swift", 'appID = "6842790469"', 'appID = "1"', "6842790469"),
+            ("Sources/ObOvozApp/main.swift", "storeChannel: obMasBuild", "storeChannel: false", "updatePage = Store"),
+            ("scripts/build-appstore.sh", "<key>destination</key><string>export</string>", "<key>destination</key><string>upload</string>", "yuklash"),
+            ("Sources/ObOvozApp/main.swift", "#if !OB_MAS\n// `ObOvoz --uninstall`", "// `ObOvoz --uninstall`", "#if !OB_MAS"),
+            ("scripts/build-appstore.sh", '--identity app-store --env production', '--identity developer-id --env production', "verify_signed_app app-store"),
+        ]
+        for rel, old, new, frag in cases:
+            d = self.tree()
+            self.edit(d, rel, old, new)
+            self.bad(d, frag, "AppStore")
+
+    def test_appstore_does_not_touch_release_dev(self):
+        d = self.tree()
+        self.edit(d, "project.yml", 'CODE_SIGN_IDENTITY: "Apple Distribution"', 'CODE_SIGN_IDENTITY: "Developer ID Application"')
+        self.assertEqual([e for e in cr.run(d, "Release") + cr.run(d, "Dev") if not e.startswith("AppStore")], [])
+
+    def test_common_login_item_icon_privacy(self):
+        d = self.tree()
+        self.edit(d, "Sources/ObOvozApp/main.swift", "LoginItem.applyOnLaunch()", "LoginItem.ensureEnabled()")
+        self.bad(d, "applyOnLaunch", "Dev")
+        d = self.tree()
+        self.edit(d, "Sources/ObMac/StatusMenu.swift", "case .register: try SMAppService.mainApp.register()", "case .register: try? SMAppService.mainApp.register()")
+        self.bad(d, "xato jim yutilmaydi", "Release")
+        d = self.tree()
+        self.edit(d, "Resources/PrivacyInfo.xcprivacy", "<key>NSPrivacyTracking</key><false/>", "<key>NSPrivacyTracking</key><true/>")
+        self.bad(d, "NSPrivacyTracking", "Release")
+        d = self.tree()
+        os.remove(os.path.join(d, "Resources/Assets.xcassets/AppIcon.appiconset/Contents.json"))
+        self.bad(d, "AppIcon", "Release")
 
     def test_release_must_be_production_appattest(self):
         d = self.tree()

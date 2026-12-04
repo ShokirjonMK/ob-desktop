@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- FAQAT Mac App Store yig'masi (project.yml `AppStore` konfiguratsiyasi, scripts/build-appstore.sh). Developer ID va Dev yo'llari o'zgarmaydi.
+	     Minimal to'plam: sandbox + serverga ulanish + 127.0.0.1 tinglovchi (LOCAL-PORT) + App Attest + data-protection Keychain.
+	     Fayl, kamera, mikrofon, joylashuv, USB, Apple Events, temporary-exception YO'Q. Hardened runtime istisnolari YO'Q. -->
+	<key>com.apple.security.app-sandbox</key><true/>
+	<!-- serverga https/wss (URLSession, URLSessionWebSocketTask) -->
+	<key>com.apple.security.network.client</key><true/>
+	<!-- mahalliy port: NWListener faqat 127.0.0.1 (sayt -> ilova, LOCAL-PORT §2) -->
+	<key>com.apple.security.network.server</key><true/>
+	<!-- App Attest (DeviceCheck): App Store yig'masi doim production -->
+	<key>com.apple.developer.devicecheck.appattest-environment</key><string>production</string>
+	<!-- data-protection Keychain (holat + Secure Enclave kalit blobi) -->
+	<key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)uz.openbudget.desktop</string></array>
+</dict>
+</plist>

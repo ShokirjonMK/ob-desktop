@@ -3,6 +3,7 @@
 
   python3 -I scripts/verify_signed_app.py <ObOvoz.app> --identity apple-development --env development     (build-dev-signed.sh)
   python3 -I scripts/verify_signed_app.py <ObOvoz.app> --identity developer-id --env production           (build-mac.sh Release)
+  python3 -I scripts/verify_signed_app.py <ObOvoz.app> --identity app-store --env production              (build-appstore.sh, 1.1.10)
   python3 -I scripts/verify_signed_app.py --preflight-release --profile "<profil nomi>" --env production   (build-mac.sh, yig'ishdan oldin)
 
 Tekshiruvlar (har biri aniq sabab bilan; bittasi o'tmasa chiqish 1):
@@ -11,6 +12,7 @@ Tekshiruvlar (har biri aniq sabab bilan; bittasi o'tmasa chiqish 1):
   entitlement: appattest-environment AYNAN kutilgan satr; keychain-access-groups AYNAN ["V845339WXU.uz.openbudget.desktop"] (bitta element,
                qo'shimcha guruh yoki shu satrni o'z ichiga olgan boshqa qiymat O'TMAYDI); application-identifier = TEAM.BUNDLE;
                team-identifier = TEAM; faqat ruxsat etilgan kalitlar (get-task-allow faqat Apple Development'da, bool).
+               app-store: yuqoridagilar MAJBURIY + app-sandbox, network.client, network.server AYNAN true (boshqa sandbox kaliti yo'q).
   profil:      Contents/embedded.provisionprofile (CMS) — jamoa, aniq App ID (wildcard emas), muddati, macOS platformasi, App Attest muhiti,
                keychain guruhi profil ruxsatiga mos, imzolovchi sertifikat profil sertifikatlari ichida, turi (development: qurilmalar ro'yxati
                va shu Mac ichida; Developer ID: ProvisionsAllDevices).
@@ -34,7 +36,9 @@ APP_ID = "com.apple.application-identifier"
 TEAM_ID = "com.apple.developer.team-identifier"
 GET_TASK = "com.apple.security.get-task-allow"
 ALLOWED = {APPATTEST, KEYCHAIN, APP_ID, TEAM_ID}
-AUTHORITY = {"apple-development": "Apple Development: ", "developer-id": "Developer ID Application: "}
+AUTHORITY = {"apple-development": "Apple Development: ", "developer-id": "Developer ID Application: ", "app-store": "Apple Distribution: "}
+# 1.1.10: Mac App Store yig'masi (ObOvoz-AppStore.entitlements bilan bir xil minimal sandbox to'plami)
+MAS_SANDBOX = ("com.apple.security.app-sandbox", "com.apple.security.network.client", "com.apple.security.network.server")
 RUNTIME_FLAG = 0x10000
 PROFILE_DIRS = ("~/Library/Developer/Xcode/UserData/Provisioning Profiles", "~/Library/MobileDevice/Provisioning Profiles")
 
@@ -86,7 +90,11 @@ def check_entitlements(ent, identity, env):
         errs.append(f"{APP_ID} = {ent.get(APP_ID)!r}, kutilgan '{want_group}'")
     if ent.get(TEAM_ID) != TEAM:
         errs.append(f"{TEAM_ID} = {ent.get(TEAM_ID)!r}, kutilgan '{TEAM}'")
-    allowed = ALLOWED | ({GET_TASK} if identity == "apple-development" else set())
+    if identity == "app-store":
+        for k in MAS_SANDBOX:
+            if ent.get(k) is not True:
+                errs.append(f"{k} = {ent.get(k)!r}, kutilgan true (App Store sandbox)")
+    allowed = ALLOWED | ({GET_TASK} if identity == "apple-development" else set()) | (set(MAS_SANDBOX) if identity == "app-store" else set())
     extra = sorted(set(ent) - allowed)
     if extra:
         errs.append("kutilmagan entitlement(lar): " + ", ".join(extra))
@@ -136,6 +144,9 @@ def check_profile(profile, identity, env, ent=None, leaf_der=None, device_udid=N
             errs.append(f"profil '{name}': qurilmalar ro'yxati bo'sh (development profili emas)")
         elif device_udid and device_udid not in devs:
             errs.append(f"profil '{name}': shu Mac profil qurilmalari ro'yxatida yo'q (Xcode -allowProvisioningUpdates bilan qayta yig'ing)")
+    elif identity == "app-store":
+        if profile.get("ProvisionsAllDevices") or profile.get("ProvisionedDevices"):
+            errs.append(f"profil '{name}': Mac App Store (distribution) profili emas (ProvisionsAllDevices/ProvisionedDevices bor)")
     else:
         if not profile.get("ProvisionsAllDevices"):
             errs.append(f"profil '{name}': Developer ID profili emas (ProvisionsAllDevices yo'q)")

@@ -1,4 +1,4 @@
-// Menyu satri (egasi qarori): belgi (rangi = holat) va menyu: Holat, Versiya, Til, Ilova haqida, Qayta ulash, Chiqish (paritet 1.0.7/1.0.8). Oyna, tasdiq,
+// Menyu satri (egasi qarori): belgi (rangi = holat) va menyu: Holat, Versiya, Til, Ilova haqida, Kirishda ishga tushirish (1.1.10), Qayta ulash, Chiqish (paritet 1.0.7/1.0.8). Oyna, tasdiq,
 // bildirishnoma YO'Q — holat saytda ko'rsatiladi (istisno: rozilik oynasi faqat panel `app_short`/`app_full` rejimida, ConsentWindow). Dock'da yo'q (LSUIElement = YES).
 // Matnlar 5 tilda (uz/oz/ru/en/kp, OS tili bo'yicha; ObCore.StatusText), holat qatorida barqaror sabab kodi (docs/14: "Holat: ... (DK-NET-2)").
 // Manbalar: https://developer.apple.com/documentation/appkit/nsstatusitem ; https://developer.apple.com/documentation/servicemanagement/smappservice
@@ -16,6 +16,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     let versionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let languageItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let aboutItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// 1.1.10: "Kompyuter yoqilganda ishga tushirish" (belgi = tizimda yoqilgan) va macOS ruxsat kutayotgan bo'lsa Login Items'ga olib boruvchi qator
+    let loginItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let loginApproveItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    var loginFailedUntil = Date.distantPast
     /// audit2 M3: server 4xx dan keyingi kutish ("Keyingi urinish: 4:32"); blok bo'lmasa yashirin. Menyu ochilganda yangilanadi.
     let holdItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// 1.1.0: "Diagnostikani yuborish" (shifrlangan, serverga). Mahalliy fayl YO'Q. Server sxemasi/endpoint tayyor bo'lmaguncha YASHIRIN.
@@ -63,6 +67,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     var last: (state: AppState, dk: String, reg: String?) = (.starting, ReasonCode.dk(.starting), nil)
     var latest: String?
     var updatePage: String?
+    /// 1.1.10: App Store kanali: "yangilash" faqat Store sahifasiga (AppStoreChannel.updateURL), server bergan tashqi .pkg sahifasiga emas
+    let storeChannel: Bool
 
     public init(appVersion: String, siteHost: String?, onReconnect: @escaping () -> Void, onQuit: @escaping () -> Void,
                 holdRemainingMs: @escaping () -> Int64 = { 0 }, onDiagnostics: @escaping () -> Void = {},
@@ -71,7 +77,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
                 linkReject: @escaping () -> String? = { nil }, linkRequest: @escaping () -> LinkRequestView? = { nil },
                 onLinkApprove: @escaping () -> Void = {}, onLinkReject: @escaping () -> Void = {}, protoSunset: @escaping () -> Int64? = { nil },
                 consentPending: @escaping () -> Bool = { false }, onConsentOpen: @escaping () -> Void = {}, onLanguage: @escaping (String) -> Void = { _ in },
-                lastReason: @escaping () -> (dk: String, reason: String, atMs: Int64)? = { nil }) {
+                lastReason: @escaping () -> (dk: String, reason: String, atMs: Int64)? = { nil }, storeChannel: Bool = false) {
+        self.storeChannel = storeChannel
         self.lastReason = lastReason
         self.protoSunset = protoSunset
         self.consentPending = consentPending
@@ -148,6 +155,13 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(languageItem)
         aboutItem.submenu = NSMenu()
         menu.addItem(aboutItem)
+        loginItem.target = self
+        loginItem.action = #selector(toggleLoginItem)
+        menu.addItem(loginItem)
+        loginApproveItem.target = self
+        loginApproveItem.action = #selector(openLoginItems)
+        loginApproveItem.isHidden = true
+        menu.addItem(loginApproveItem)
         menu.addItem(.separator())
         diagItem.target = self
         diagItem.action = #selector(sendDiagnostics)
@@ -167,6 +181,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc func reconnect() { onReconnect() }
+    @objc func toggleLoginItem() {
+        loginFailedUntil = LoginItem.toggle() ? .distantPast : Date().addingTimeInterval(8)
+        render()
+    }
+    @objc func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
     @objc func openConsent() { onConsentOpen() }
     @objc func copyReason() {
         guard let r = lastReason() else { return }
@@ -228,6 +247,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         item.button?.title = pending ? "!" : ""
         item.button?.imagePosition = pending ? .imageLeft : .imageOnly
         if let view { item.button?.toolTip = LinkRequestText.header(lang: lang, view: view) }
+        let li = LoginItemPolicy.menu(choice: LoginItem.choice, status: LoginItem.status)
+        loginItem.state = li.mark == .on ? .on : (li.mark == .mixed ? .mixed : .off)
+        loginItem.title = StatusText.text(Date() < loginFailedUntil ? "login_item_failed" : "login_item", lang: lang)
+        loginApproveItem.title = "⚠ " + StatusText.text("login_item_approve", lang: lang)
+        loginApproveItem.isHidden = !li.needsApproval
         diagItem.isHidden = !diagAvailable()
         if Date() >= diagFeedbackUntil { diagItem.title = StatusText.text("diag_send", lang: lang) }
         item.button?.setAccessibilityLabel("Open Budget: " + m.statusLine)
@@ -249,7 +273,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     @objc func openSoftwareUpdate() { NSWorkspace.shared.open(Self.softwareUpdateURL) }
 
     @objc func openUpdatePage() {
-        // faqat https/http va ilova bergan rasmiy sahifa (ObCore.UpdatePage host tekshiruvi); boshqa ilovaga (brauzerdan boshqa) uzatilmaydi
+        // App Store kanali: faqat qat'iy Store havolasi. Boshqa kanal: faqat https/http va ilova bergan rasmiy sahifa (ObCore.UpdatePage host
+        // tekshiruvi); boshqa ilovaga (brauzerdan boshqa) uzatilmaydi
+        if storeChannel {
+            if let url = URL(string: AppStoreChannel.updateURL) { NSWorkspace.shared.open(url) }
+            return
+        }
         guard let u = updatePage, let url = URL(string: u), url.scheme == "https" || url.scheme == "http" else { return }
         NSWorkspace.shared.open(url)
     }
@@ -258,6 +287,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     func retitle() {
         languageItem.title = StatusText.text("language", lang: lang)
         aboutItem.title = StatusText.text("about", lang: lang)
+        loginItem.title = StatusText.text("login_item", lang: lang)
         reconnectItem.title = StatusText.text("reconnect", lang: lang)
         diagItem.title = StatusText.text("diag_send", lang: lang)
         quitItem.title = StatusText.text("quit", lang: lang)
@@ -276,13 +306,13 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     public func update(_ s: AppState, dk: String, reg: String?, latest: String? = nil, updatePage: String? = nil) {
         last = (s, dk, reg)
         self.latest = latest
-        self.updatePage = updatePage
+        self.updatePage = AppStoreChannel.updatePage(store: storeChannel, serverPage: updatePage)
         render()
         var required = false
         if case .outdated = s { required = true }
         versionItem.title = VersionText.line(lang: lang, current: appVersion, latest: latest, updateRequired: required)
         let newer = required || (latest.flatMap { try? Version.compare($0, appVersion) }.map { $0 > 0 } ?? false)
-        let canOpen = newer && updatePage != nil
+        let canOpen = newer && self.updatePage != nil
         versionItem.action = canOpen ? #selector(openUpdatePage) : nil
         versionItem.isEnabled = canOpen
         item.button?.image = Self.dot(s.color)
@@ -312,16 +342,48 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 }
 
 public enum LoginItem {
-    /// O'rnatilgach har kirishda avtomatik ishga tushish (alohida LaunchAgent YO'Q: App Attest faqat to'liq ilova jarayonida, 09 §3 M8).
-    /// `.requiresApproval` (foydalanuvchi System Settings'da o'chirgan) holatida qayta register qilinmaydi: oyna/so'rov yo'q (egasi qarori);
-    /// natija faqat qaytariladi (dev jurnali), ilova baribir shu sessiyada ishlaydi.
-    @discardableResult
-    public static func ensureEnabled() -> SMAppService.Status {
-        let svc = SMAppService.mainApp
-        if svc.status == .notRegistered || svc.status == .notFound { try? svc.register() }
-        return svc.status
+    /// Kirishda ishga tushish (alohida LaunchAgent YO'Q: App Attest faqat to'liq ilova jarayonida, 09 §3 M8).
+    /// 1.1.10: FAQAT foydalanuvchi roziligi bilan (menyu bandi, ObCore.LoginItemPolicy). Ishga tushishda rozilik yo'q bo'lsa o'chiriladi.
+    public static var status: LoginItemPolicy.Status {
+        switch SMAppService.mainApp.status {
+        case .enabled: return .enabled
+        case .requiresApproval: return .requiresApproval
+        case .notFound: return .notFound
+        default: return .notRegistered
+        }
     }
 
-    public static func disable() { try? SMAppService.mainApp.unregister() }
+    public static var choice: Bool? { UserDefaults.standard.object(forKey: LoginItemPolicy.defaultsKey) as? Bool }
+
+    public static func applyOnLaunch() {
+        if LoginItemPolicy.onLaunch(choice: choice, status: status) == .unregister { disable() }
+    }
+
+    /// Menyudan: yoqish/o'chirish (ObCore.LoginItemPolicy). Xato jim yutilmaydi: qaytariladi (menyuda `login_item_failed`) va dev jurnaliga.
+    /// Yoqilgach macOS ruxsat so'rasa Login Items sozlamasi ochiladi (oyna emas, tizim sozlamasi).
+    @discardableResult
+    public static func toggle() -> Bool {
+        let t = LoginItemPolicy.toggle(choice: choice, status: status)
+        var failed = false
+        do {
+            switch t.action {
+            case .register: try SMAppService.mainApp.register()
+            case .unregister: try SMAppService.mainApp.unregister()
+            case .none: break
+            }
+        } catch {
+            failed = true
+            Log.write("login_item \(t.action) xato: \((error as NSError).domain) \((error as NSError).code)")
+        }
+        if let c = LoginItemPolicy.savedChoice(after: t.action, failed: failed) { UserDefaults.standard.set(c, forKey: LoginItemPolicy.defaultsKey) }
+        if t.action == .register, !failed, status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        return !failed
+    }
+
+    /// Ishga tushishda yoki `--uninstall` da. Xato faqat jurnalga (keyingi ishga tushishda `onLaunch` qayta urinadi).
+    public static func disable() {
+        do { try SMAppService.mainApp.unregister() } catch { Log.write("login_item unregister xato: \((error as NSError).code)") }
+    }
 }
+
 #endif

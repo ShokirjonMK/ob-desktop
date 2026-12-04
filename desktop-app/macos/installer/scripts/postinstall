@@ -1,6 +1,6 @@
 #!/bin/bash
 # .pkg postinstall (root): ilovani konsol foydalanuvchisi nomidan ishga tushiradi. IDEMPOTENT (qayta o'rnatish/yangilash xavfsiz).
-# Login item'ni ilovaning o'zi yoqadi (SMAppService.mainApp.register(); alohida LaunchAgent YO'Q — App Attest faqat to'liq ilova
+# Login item'ni faqat foydalanuvchi menyudan yoqadi (1.1.10, SMAppService.mainApp; alohida LaunchAgent YO'Q — App Attest faqat to'liq ilova
 # jarayonida, 09 §3 M8). Upgrade-in-place: Keychain'ga (device_id, Secure Enclave kalit blobi, App Attest keyId) TEGILMAYDI:
 # yangi nusxa o'sha holatni o'qiydi, qayta ro'yxat shart emas. Hech qachon o'rnatishni muvaffaqiyatsiz qilmaydi (exit 0).
 set -u

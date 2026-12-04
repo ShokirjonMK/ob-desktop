@@ -44,6 +44,8 @@ extension StatusText {
             "dk_link_2": "Ulanish havolasi yaroqsiz yoki eskirgan: saytda ulanishni qayta boshlang",
             "link_req": "Ulash so'rovi: saytdagi hisobni shu kompyuterga ulash", "link_approve": "Tasdiqlash", "link_reject": "Rad etish",
             "link_checking": "Ulash so'rovi tekshirilmoqda...", "link_req_hint": "Bu kompyuterni hisob …{0} ga ulaysizmi?",
+            "login_item": "Kompyuter yoqilganda ishga tushirish", "login_item_approve": "Tizim sozlamalarida ruxsat bering (Kirish elementlari)",
+            "login_item_failed": "Kirishda ishga tushirish sozlanmadi, qayta urinib ko'ring",
         ],
         "oz": [
             "net_unreachable": "Серверга уланиб бўлмади", "net_retry_at": "Кейинги уриниш: {0}",
@@ -85,6 +87,8 @@ extension StatusText {
             "dk_link_2": "Уланиш ҳаволаси яроқсиз ёки эскирган: сайтда уланишни қайта бошланг",
             "link_req": "Улаш сўрови: сайтдаги ҳисобни шу компьютерга улаш", "link_approve": "Тасдиқлаш", "link_reject": "Рад этиш",
             "link_checking": "Улаш сўрови текширилмоқда...", "link_req_hint": "Бу компьютерни ҳисоб …{0} га улайсизми?",
+            "login_item": "Компьютер ёқилганда ишга тушириш", "login_item_approve": "Тизим созламаларида рухсат беринг (Кириш элементлари)",
+            "login_item_failed": "Киришда ишга тушириш созланмади, қайта уриниб кўринг",
         ],
         "ru": [
             "net_unreachable": "Не удалось подключиться к серверу", "net_retry_at": "Следующая попытка: {0}",
@@ -126,6 +130,8 @@ extension StatusText {
             "dk_link_2": "Ссылка подключения недействительна или устарела: начните подключение на сайте заново",
             "link_req": "Запрос на подключение: связать аккаунт на сайте с этим компьютером", "link_approve": "Подтвердить", "link_reject": "Отклонить",
             "link_checking": "Запрос на подключение проверяется...", "link_req_hint": "Подключить этот компьютер к аккаунту …{0}?",
+            "login_item": "Запускать при входе в систему", "login_item_approve": "Разрешите в Системных настройках (Объекты входа)",
+            "login_item_failed": "Не удалось изменить запуск при входе, попробуйте ещё раз",
         ],
         "en": [
             "net_unreachable": "Cannot reach the server", "net_retry_at": "Next attempt: {0}",
@@ -167,6 +173,8 @@ extension StatusText {
             "dk_link_2": "Connection link is invalid or expired: start the connection on the site again",
             "link_req": "Link request: connect the account on the site to this computer", "link_approve": "Approve", "link_reject": "Reject",
             "link_checking": "Checking the link request...", "link_req_hint": "Connect this computer to account …{0}?",
+            "login_item": "Open at login", "login_item_approve": "Allow it in System Settings (Login Items)",
+            "login_item_failed": "Couldn't change Open at login, please try again",
         ],
         "kp": [
             "net_unreachable": "Serverge jalg'anıp bolmadı", "net_retry_at": "Keyingi urınıs: {0}",
@@ -208,6 +216,8 @@ extension StatusText {
             "dk_link_2": "Jalg'anıw siltemesi jaramsız yamasa eskirgen: saytta jalg'anıwdı qaytadan baslan'",
             "link_req": "Jalg'aw sorawı: saytdag'ı akkauntti usı kompyuterge jalg'aw", "link_approve": "Tastıyıqlaw", "link_reject": "Biykarlaw",
             "link_checking": "Jalg'aw sorawı tekserilmekte...", "link_req_hint": "Usı kompyuterdi …{0} akkauntına jalg'aysızba?",
+            "login_item": "Kompyuter qosılg'anda iske tu'siriw", "login_item_approve": "Sistema sazlawlarında ruqsat berin' (Kiriw elementleri)",
+            "login_item_failed": "Kiriwde iske tu'siriw sazlanbadı, qayta urınıp ko'rin'",
         ],
     ]
 }
