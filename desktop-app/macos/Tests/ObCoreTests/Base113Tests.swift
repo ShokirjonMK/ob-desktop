@@ -13,7 +13,11 @@ final class RoutedNet: HTTPTransport, WSConnector, @unchecked Sendable {
     var up: Set<String> = []
     /// 1.1.4: bu base'lar HTTP javob beradi, lekin Cloudflare status bilan (520..530); WS upgrade ham shu status bilan rad etiladi
     var edgeStatus: [String: Int] = [:]
+    /// S9: edge javobi sarlavhalari (masalan `retry-after`)
+    var edgeHeaders: [String: [String: String]] = [:]
     var attempts: [String: Int] = [:]
+    /// 1.1.9: yuborilgan so'rovlar (method, path, Content-Type, tana bo'shmi) — WAF Content-Type'siz tanani 405 bilan kesadi
+    var sent: [(method: String, path: String, contentType: String?, empty: Bool)] = []
     init(_ gw: MockGateway, up: Set<String>) { self.gw = gw; self.up = up }
     func setUp(_ s: Set<String>) { lock.withLock { up = s } }
     func tried(_ url: String) -> Int { lock.withLock { attempts[url] ?? 0 } }
@@ -21,8 +25,9 @@ final class RoutedNet: HTTPTransport, WSConnector, @unchecked Sendable {
         lock.withLock { attempts[b.url, default: 0] += 1; return up.contains(b.url) }
     }
     func send(_ request: HTTPRequest, base: BaseTarget) async throws -> HTTPResponse {
-        if let st = lock.withLock({ edgeStatus[base.url] }) { _ = reachable(base); return HTTPResponse(status: st, headers: [:], body: Data("<html>edge</html>".utf8)) }
+        if let st = lock.withLock({ edgeStatus[base.url] }) { _ = reachable(base); return HTTPResponse(status: st, headers: lock.withLock { edgeHeaders[base.url] ?? [:] }, body: Data("<html>edge</html>".utf8)) }
         guard reachable(base) else { throw TransportError("network") }
+        lock.withLock { sent.append((request.method, request.path, request.headers["Content-Type"], request.body.isEmpty)) }
         return try await PosixHTTP().send(request, base: gw.base)
     }
     func connect(base: BaseTarget, headers: [String: String]) async throws -> WSConnection {
@@ -33,6 +38,26 @@ final class RoutedNet: HTTPTransport, WSConnector, @unchecked Sendable {
 
 final class Base113UnitTests: XCTestCase {
     let a = testPin("A"), b = testPin("B"), c = testPin("C"), d = testPin("D")
+
+    func testEdgeUnavailableRule() {
+        let html = Data("<html>502 Bad Gateway</html>".utf8)
+        XCTAssertTrue(BaseRotation.isEdgeUnavailable(status: 502, headers: [:], body: html))
+        XCTAssertTrue(BaseRotation.isEdgeUnavailable(status: 504, headers: ["content-type": "text/html"], body: Data()))
+        XCTAssertFalse(BaseRotation.isEdgeUnavailable(status: 502, headers: ["retry-after": "30"], body: html))
+        XCTAssertFalse(BaseRotation.isEdgeUnavailable(status: 502, headers: ["retry-after": "1"], body: html))
+        // tana error.retry_after > 0 ham Retry-After (birinchi manba)
+        XCTAssertFalse(BaseRotation.isEdgeUnavailable(status: 504, headers: [:], body: Data(#"{"error":{"code":"maintenance","retry_after":5}}"#.utf8)))
+        XCTAssertTrue(BaseRotation.isEdgeUnavailable(status: 502, headers: [:], body: Data(#"{"error":{"code":"x","retry_after":0}}"#.utf8)))
+        // HTTP-sana / noto'g'ri qiymat = berilmagan (§2.7)
+        XCTAssertTrue(BaseRotation.isEdgeUnavailable(status: 504, headers: ["retry-after": "Fri, 04 Dec 2026 07:00:00 GMT"], body: Data()))
+        XCTAssertTrue(BaseRotation.isEdgeUnavailable(status: 502, headers: ["retry-after": "0"], body: Data()))
+        for st in [0, 200, 404, 429, 500, 503, 520, 530] { XCTAssertFalse(BaseRotation.isEdgeUnavailable(status: st, headers: [:], body: Data()), "\(st)") }
+        // vektor holatlari (base.json transport_failure, retry_after_s)
+        for (st, ra, exp) in [(502, 0, true), (504, 0, true), (502, 30, false), (504, 5, false), (503, 30, false), (502, 1, false), (520, 30, true), (503, 0, false)] {
+            XCTAssertEqual(BaseRotation.isTransportFailure(status: st, retryAfterS: ra), exp, "\(st)/\(ra)")
+        }
+        XCTAssertEqual(ReasonCode.dk(.offline, lastError: "edge_unavailable"), "DK-SRV-2")
+    }
 
     func testRotationOrderDedupAndNext() {
         let boot = BaseTarget(url: "https://ob.test", pins: [a, b])
@@ -278,6 +303,53 @@ final class Base113E2ETests: XCTestCase {
         XCTAssertEqual(f, 0)
         XCTAssertEqual(h.url, lan.url)
         await e.shutdown()
+    }
+
+    // 1.1.9: demo perimetri WAF Content-Type'siz tanani 405 bilan kesadi: har POST JSON tanasi va aniq Content-Type bilan ketadi
+    func testEveryPostHasJSONContentType() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        let net = RoutedNet(gw, up: [lan.url])
+        let e = engine(gw, net: net, store: MemoryStore())
+        await e.start()
+        await waitUntil(20, "online") { await e.state == .online }
+        await e.shutdown()
+        let posts = net.lock.withLock { net.sent.filter { $0.method == "POST" } }
+        XCTAssertTrue(posts.contains { $0.path.hasSuffix("/register/begin") } && posts.contains { $0.path.hasSuffix("/register/finish") }, "\(posts.map(\.path))")
+        for p in posts {
+            XCTAssertEqual(p.contentType, "application/json; charset=utf-8", p.path)
+            XCTAssertFalse(p.empty, "\(p.path): bo'sh tana")
+        }
+        // tanasiz so'rov Content-Type olmaydi (GET)
+        XCTAssertTrue(net.lock.withLock { net.sent.filter { $0.method == "GET" }.allSatisfy { $0.empty } })
+    }
+
+    // S9 (2026-12-04): o'z edge'imiz upstream'siz 502/504 (Retry-After'siz) = transport xatosi -> halqa aylanadi; Retry-After bilan = server javobi
+    func testEdge502And504WithoutRetryAfterRotate() async throws {
+        for code in [502, 504] {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            let net = RoutedNet(gw, up: [pub.url])
+            net.lock.withLock { net.edgeStatus[lan.url] = code }
+            let e = engine(gw, net: net, store: seeded(held: lan), alt: [pub])
+            await e.start()
+            await waitUntil(20, "rotated from \(code)") { let h = await e.held; return await e.state == .online && h.url == self.pub.url }
+            XCTAssertEqual(net.tried(lan.url), 2, "\(code): 2 ta transport xatosi")
+            await e.shutdown()
+        }
+        for (code, headers) in [(502, ["retry-after": "30"]), (504, ["retry-after": "5"])] {
+            let gw = try MockGateway()
+            defer { gw.stop() }
+            let net = RoutedNet(gw, up: [pub.url])
+            net.lock.withLock { net.edgeStatus[lan.url] = code; net.edgeHeaders[lan.url] = headers }
+            let e = engine(gw, net: net, store: seeded(held: lan), alt: [pub])
+            await e.start()
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            let f = await e.failures, h = await e.held
+            XCTAssertEqual(f, 0, "\(code) + Retry-After = server javobi")
+            XCTAssertEqual(h.url, lan.url)
+            await e.shutdown()
+        }
     }
 
     // §2.4 band 6: config seq qulfi halqani to'xtatmaydi: bootstrap va ko'chirilgan base o'lik, alt ishlaydi -> alt'ga yetib boradi

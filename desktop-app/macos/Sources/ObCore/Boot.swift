@@ -152,6 +152,21 @@ public enum Preflight {
         return nil
     }
 
+    /// 1.1.9: yangi binar birinchi ishga tushishda `isSupported` vaqtincha false bo'lishi kuzatildi (MAC-SINOV-HISOBOTI 9-sinov).
+    /// macOS >= 27 da false bo'lsa shu kutishlar bilan qayta so'raladi (jami 15 s). Kutish paytida Secure Enclave kaliti yaratilmaydi va
+    /// serverga hech narsa yuborilmaydi; oxirida ham false = `app_attest` (fail-closed o'zgarmaydi).
+    public static let attestRetryDelaysMs = [1000, 2000, 4000, 8000]
+
+    public static func gateWithRetry(osMajor: Int, attestSupported: @Sendable () -> Bool, delaysMs: [Int] = attestRetryDelaysMs,
+                                     sleep: @Sendable (Int) async -> Void, minOSMajor: Int = minimumVotingOSMajor) async -> String? {
+        var reason = gate(osMajor: osMajor, attestSupported: attestSupported(), minOSMajor: minOSMajor)
+        for d in delaysMs where reason == "app_attest" {
+            await sleep(d)
+            reason = gate(osMajor: osMajor, attestSupported: attestSupported(), minOSMajor: minOSMajor)
+        }
+        return reason
+    }
+
     /// macOS yangilash kerak bo'lgan holatlar: mahalliy `macos_old` va server `apple_os_too_old` (`os_too_old[:<min_os>]`).
     /// Natija = ko'rsatiladigan eng kichik versiya (hech qachon 27 dan past emas: server qiymati faqat oshira oladi), aks holda nil.
     public static func requiredOS(_ s: AppState) -> String? {

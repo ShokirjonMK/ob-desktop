@@ -15,6 +15,37 @@ final class UnsupportedGateTests: XCTestCase {
         XCTAssertNil(Preflight.gate(osMajor: 28, attestSupported: true))
     }
 
+    /// 1.1.9: isSupported vaqtincha false (9-sinov) -> qisqa qayta urinish; doim false = app_attest; eski OS = kutishsiz rad.
+    func testGateRetriesTransientAppAttest() async {
+        final class Probe: @unchecked Sendable {
+            let lock = NSLock(); var answers: [Bool]; var calls = 0; var slept: [Int] = []
+            init(_ a: [Bool]) { answers = a }
+            func next() -> Bool { lock.withLock { calls += 1; return answers.isEmpty ? false : answers.removeFirst() } }
+            func sleep(_ ms: Int) { lock.withLock { slept.append(ms) } }
+        }
+        let flaky = Probe([false, true])
+        let r1 = await Preflight.gateWithRetry(osMajor: 27, attestSupported: { flaky.next() }, sleep: { flaky.sleep($0) })
+        XCTAssertNil(r1)
+        XCTAssertEqual(flaky.calls, 2)
+        XCTAssertEqual(flaky.slept, [1000])
+
+        let never = Probe([])
+        let r2 = await Preflight.gateWithRetry(osMajor: 27, attestSupported: { never.next() }, sleep: { never.sleep($0) })
+        XCTAssertEqual(r2, "app_attest")
+        XCTAssertEqual(never.calls, 1 + Preflight.attestRetryDelaysMs.count)
+        XCTAssertEqual(never.slept.reduce(0, +), 15000, "jami kutish 15 s dan oshmaydi")
+
+        let old = Probe([true])
+        let r3 = await Preflight.gateWithRetry(osMajor: 26, attestSupported: { old.next() }, sleep: { old.sleep($0) })
+        XCTAssertEqual(r3, "macos_old")
+        XCTAssertTrue(old.slept.isEmpty, "eski macOS'da kutish yo'q")
+
+        let ok = Probe([true])
+        let r4 = await Preflight.gateWithRetry(osMajor: 27, attestSupported: { ok.next() }, sleep: { ok.sleep($0) })
+        XCTAssertNil(r4)
+        XCTAssertTrue(ok.slept.isEmpty)
+    }
+
     func testRequiredOSNeverBelow27() {
         XCTAssertEqual(Preflight.requiredOS(.unsupported("macos_old")), "27")
         XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old")), "27")

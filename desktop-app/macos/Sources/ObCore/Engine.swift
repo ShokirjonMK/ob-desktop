@@ -925,6 +925,7 @@ public actor Engine {
         if base == nil, let s = r.headers["x-dk-server-time"], let srv = Int64(s) { clock.update(serverTime: srv, tSend: t0, tRecv: t1) }
         // PROTOCOL §2.4 band 6: Cloudflare 520..530 (origin/tunnel yo'q) bizning server javobi emas = transport xatosi
         if r.status > 0, BaseRotation.isTransportFailure(status: r.status) { throw TransportError("cf_edge") }
+        if BaseRotation.isEdgeUnavailable(status: r.status, headers: r.headers, body: r.body) { throw TransportError("edge_unavailable") } // S9
         let j = try? OBCJ1.parse(r.body)
         if (200...299).contains(r.status), let d = j?["data"] { return d }
         // 1.1.1: /diag serveri 202 ni `data` o'ramisiz qaytaradi: {"stored":true} (DesktopApiController::diag -> api->json)
@@ -1033,6 +1034,7 @@ public actor Engine {
         let r = try await http.send(HTTPRequest(method: "GET", path: "/api/desktop/v1/consent?lang=" + lang,
                                                 headers: ["X-DK-Proto": "1", "X-DK-App": cfg.app.header, "Accept": "application/json"]), base: transportBase(held))
         if r.status > 0, BaseRotation.isTransportFailure(status: r.status) { throw TransportError("cf_edge") }
+        if BaseRotation.isEdgeUnavailable(status: r.status, headers: r.headers, body: r.body) { throw TransportError("edge_unavailable") } // S9
         let j = try? OBCJ1.parse(r.body)
         guard (200...299).contains(r.status), let body = j, let info = ConsentPolicy.parsePublic(body["data"] ?? body, requestedLang: lang) else {
             let e = j?["error"]

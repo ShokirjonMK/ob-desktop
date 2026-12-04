@@ -295,9 +295,14 @@ final class VectorTests: XCTestCase {
             XCTAssertEqual(r != nil, exp["valid"]!.bool!, name)
             if exp["valid"]!.bool! { XCTAssertEqual(r?.alt.map(\.url), arr(exp["alternates"]).compactMap { $0.string }, name) }
         }
-        XCTAssertEqual(arr(v["transport_failure"]).count, 20)
-        for c in arr(v["transport_failure"]) {
-            XCTAssertEqual(BaseRotation.isTransportFailure(status: Int(c["status"]!.int!)), c["expect"]!.bool!, "status \(c["status"]!.int!)")
+        // S9: yangi vektorda `retry_after_s` maydoni (yo'q = 0) bor; eski (sinxrondan oldingi) vektor faqat status bo'yicha
+        let tf = arr(v["transport_failure"])
+        let s9 = tf.contains { $0["retry_after_s"] != nil }
+        if !s9 { XCTAssertEqual(tf.count, 20) }
+        for c in tf {
+            let st = Int(c["status"]!.int!), ra = Int(c["retry_after_s"]?.int ?? 0)
+            let got = s9 ? BaseRotation.isTransportFailure(status: st, retryAfterS: ra) : BaseRotation.isTransportFailure(status: st)
+            XCTAssertEqual(got, c["expect"]!.bool!, "status \(st) retry_after_s \(ra)")
         }
         func ringTargets(_ j: JSON?) -> [BaseTarget] { arr(j).compactMap { $0.string }.map { BaseTarget(url: $0, pins: []) } }
         for c in arr(v["ring_rotation"]) {

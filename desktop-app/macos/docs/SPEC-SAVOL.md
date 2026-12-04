@@ -7,10 +7,11 @@ Format: kontekst, aniq savol, tavsiya. Javob kelgan savollar pastda "Hal qilinga
 Hozircha yo'q.
 
 ## Server tomoniga eslatma (savol emas)
-- `desktop_versions` ga `macos/arm64/stable` (1.1.8) qatori 1-bosqichdan oldin kerak (usiz `os_unsupported`). Mac 1-bosqichga yetganda alohida xabar beriladi.
+- `desktop_versions` ga `macos/arm64/stable` qatori 1-bosqichdan oldin kerak (usiz `os_unsupported`). 1.1.9 (build 11): imzolangan yig'ma tayyor bo'lganda sha256 bilan alohida xabar beriladi.
 
 ## Hal qilingan
 
+- **S9 edge 502/504 (2026-12-04, koordinator qarori):** spec'ga kirdi (PROTOCOL §2.4 band 6): 502/504 `Retry-After`'siz (sarlavha yoki tana `error.retry_after` > 0 yo'q; HTTP-sana = yo'q) = transport xatosi (`edge_unavailable`, DK-SRV-2): ketma-ket 2 ta = halqadagi keyingi pinlangan base. 503 va `Retry-After` bilan kelgan 502/504 o'zgarmaydi. Vektor `base.json` `transport_failure.retry_after_s` sinxron bilan keladi: `VectorTests` ikkala formatni qo'llaydi. macOS: `BaseRotation.isTransportFailure(status:retryAfterS:)`, `isEdgeUnavailable`, `Base113Tests`. WS upgrade'dagi 502 hozircha `ws_unavailable` (REST `/time` oldin keladi va halqani aylantiradi).
 - **S6 ro'yxatdan oldingi diagnostika (2026-12-02):** imzosiz kanal YO'Q (hujum yuzasi). Server rad etilgan registratsiyani `desktop_events` jurnalida sabab kodi bilan saqlaydi. Ilova menyusida "Sabab kodini nusxalash": DK kodi, xato kodi, UTC vaqt, versiya (maxfiy qiymatsiz; `ObCore.ReasonCopy`, `ReasonCopyTests`).
 - **S7 `settings.consent`:** server imzolangan config'ga doim qo'yadi (ConfigService). "Yo'q = `app_full`" faqat fail-closed zaxira; PROTOCOL §2.5 va server-docs.json tavsifi yangilandi.
 - **S8 docs/14 `DK-CFG-2`:** rozilik qayerda olinishi panelga bog'liq (site / app_short, app_full / off); ta'rif va 5 tildagi matn yangilandi.

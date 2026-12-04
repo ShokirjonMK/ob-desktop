@@ -123,16 +123,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LoginItem.ensureEnabled()
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
         startStaleWatch(version: bc.engine.app.version)
-        // macOS < 27 yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1)
-        if let reason = Preflight.gate(osMajor: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
-                                       attestSupported: AppAttestService().isSupported) {
-            let state = AppState.unsupported(reason)
-            let dk = ReasonCode.dk(state)
-            bootTracker.fail(.check, dk: dk)
-            m.update(state, dk: dk, reg: nil)
-            return
+        // macOS < 27 yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
+        // 1.1.9: isSupported vaqtincha false bo'lsa qisqa qayta urinish (Preflight.gateWithRetry), keyin ham false = unsupported.
+        let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        Task { @MainActor [weak self] in
+            let reason = await Preflight.gateWithRetry(osMajor: osMajor, attestSupported: { AppAttestService().isSupported },
+                                                       sleep: { try? await Task.sleep(nanoseconds: UInt64($0) * 1_000_000) })
+            guard let self else { return }
+            if let reason {
+                let state = AppState.unsupported(reason)
+                let dk = ReasonCode.dk(state)
+                self.bootTracker.fail(.check, dk: dk)
+                m.update(state, dk: dk, reg: nil)
+                return
+            }
+            self.bootEngine(bc: bc, menu: m)
         }
-        bootEngine(bc: bc, menu: m)
     }
 
     /// Dvigatelni ishga tushiradi. Keychain vaqtincha yopiq bo'lsa (yangilashdan/qayta yuklashdan keyin) 15 s da qayta uriniladi (8 marta):

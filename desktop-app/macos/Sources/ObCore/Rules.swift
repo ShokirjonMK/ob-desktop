@@ -215,6 +215,26 @@ public enum BaseRotation {
     /// base.json `transport_failure`: HTTP status 0 (tarmoq/TLS/pin, javob yo'q) va Cloudflare 520..530 = transport xatosi; boshqa status (500/502/503/504/519/531, 4xx) = server javobi.
     public static func isTransportFailure(status: Int) -> Bool { status == 0 || (520...530).contains(status) }
 
+    /// S9 (2026-12-04, PROTOCOL §2.4 band 6): 502/504 `Retry-After`'siz = transport xatosi (`edge_unavailable`, upstream'siz edge):
+    /// ketma-ket 2 ta = halqadagi keyingi pinlangan base. Retry-After = tana `error.retry_after` > 0 yoki sarlavha > 0 (butun soniya).
+    /// 503 va Retry-After'li 502/504 = server javobi. base.json `transport_failure` (`retry_after_s`; yo'q = 0).
+    public static func isTransportFailure(status: Int, retryAfterS: Int) -> Bool {
+        isTransportFailure(status: status) || ((status == 502 || status == 504) && retryAfterS <= 0)
+    }
+
+    /// Faqat 502/504 uchun (Cloudflare 520..530 alohida `cf_edge`). `headers` nomlari kichik harfda (HTTPResponse).
+    public static func isEdgeUnavailable(status: Int, headers: [String: String], body: Data) -> Bool {
+        guard status == 502 || status == 504 else { return false }
+        return isTransportFailure(status: status, retryAfterS: retryAfterS(headers: headers, body: body))
+    }
+
+    /// Retry-After manbasi (PROTOCOL §2.7, birinchisi qo'llanadi): tana `error.retry_after` (soniya) -> `Retry-After` sarlavhasi
+    /// (faqat butun soniya; HTTP-sana va noto'g'ri qiymat = 0, ya'ni berilmagan).
+    public static func retryAfterS(headers: [String: String], body: Data) -> Int {
+        if let n = (try? OBCJ1.parse(body))?["error"]?["retry_after"]?.int, n > 0 { return Int(n) }
+        return ClientRules.retryAfterSeconds(headers["retry-after"])
+    }
+
     /// base.json `ring_rotation`: `failures` ketma-ket transport xatosidan keyin qaror ("keep" yoki "rotate" + keyingi manzil).
     public static func decide(ring: [BaseTarget], held: BaseTarget, failures: Int) -> (action: String, next: BaseTarget?) {
         guard failures >= rotateAfter, let nx = next(after: held, in: ring), nx.url != held.url else { return ("keep", nil) }

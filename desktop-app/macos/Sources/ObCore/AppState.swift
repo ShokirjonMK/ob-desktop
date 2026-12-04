@@ -89,6 +89,8 @@ public enum ReasonCode {
             case "ws_rejected": return "DK-SRV-2"
             // WS upgrade'ga 5xx (server qayta yig'ilmoqda) = server band, firewall bloki emas (P-19, docs/14 DK-SRV-2)
             case "ws_unavailable": return "DK-SRV-2"
+            // S9: o'z edge'imiz upstream'siz 502/504 (Retry-After'siz) = server ishlamayapti; halqa keyingi manzilga o'tadi
+            case "edge_unavailable": return "DK-SRV-2"
             // proksi 407 / CONNECT rad (P-02, docs/14 DK-NET-3)
             case "proxy_auth", "proxy_refused", "proxy_connect", "proxy_dns": return "DK-NET-3"
             case "network", "hb_timeout", "cf_edge": return "DK-NET-1"
