@@ -4,10 +4,19 @@ Format: kontekst, aniq savol, tavsiya. Javob kelgan savollar pastda "Hal qilinga
 
 ## Ochiq savollar
 
-Hozircha yo'q.
+- **S10 Mac App Store: fingerprintsiz qurilma identifikatsiyasi (2026-12-04).**
+  - Kontekst: joriy APPLE.md §4 identifikatsiyasi `serial_hash`/`uuid_hash`/`reg_input` ga tayanadi. Inventarda apparat seriyalari va MAC xeshlari bor. Bu App Store qoidalari (5.1.1, 5.1.2) va privacy talablariga zid bo'lishi xavfi yuqori. Store yig'masi (1.1.10) shu sababli fail-closed: serverga hech narsa yubormaydi.
+  - Savol: Store kanali uchun quyidagilar qabul qilinadimi?
+    - seriya, UUID va MAC xeshlarisiz ro'yxat shakli;
+    - identifikatsiya App Attest kaliti va Secure Enclave DSK orqali;
+    - qayta o'rnatishga chidamlilik Apple DeviceCheck 2-bit orqali;
+    - `desktop.apple.validation_categories` ga 4 (va TestFlight uchun 2);
+    - Store imzo siyosati;
+    - `/version` Store qatori.
+  - Tavsiya: [docs/APP-STORE.md](APP-STORE.md) §3 dagi (a)–(f). Spec va vektorlar server tomonidan yozilsin. Macos `AppStoreChannel.identityContractConfirmed` faqat shundan keyin `true` bo'ladi.
 
 ## Server tomoniga eslatma (savol emas)
-- `desktop_versions` ga `macos/arm64/stable` qatori 1-bosqichdan oldin kerak (usiz `os_unsupported`). 1.1.9 (build 11): imzolangan yig'ma tayyor bo'lganda sha256 bilan alohida xabar beriladi.
+- `desktop_versions` ga `macos/arm64/stable` qatori kerak. Demo 2026-12-04: `GET /version?platform=macos&arch=arm64&channel=stable&v=1.1.9|1.1.10` = **403 `os_unsupported`**, `/time` = 200. Qator: `min_version` <= 1.1.9, `latest` 1.1.10 (build 12), `force_update` false, `release_doc` `dk-rel-1-dev` bilan. sha256 imzolangan yig'madan keyin alohida beriladi.
 
 ## Hal qilingan
 

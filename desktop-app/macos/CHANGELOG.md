@@ -4,6 +4,25 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.10 (build 12) — 2026-12-04, Mac App Store tayyorgarligi, login item rozilik bilan
+
+- Login item endi faqat foydalanuvchi roziligi bilan yoqiladi. Menyuga 5 tilda "Kompyuter yoqilganda ishga tushirish" bandi qo‘shildi. 1.1.9 va undan oldingi versiyalar login item'ni so‘ramasdan yoqqan edi, yangilanishdan keyin u o‘chadi va menyudan qayta yoqiladi. macOS ruxsat kutayotganda menyuda izoh qatori chiqadi va rozilikni bekor qilish mumkin. Xato jim yutilmaydi.
+- Mac App Store uchun alohida yig‘ma tayyorlandi:
+  - `AppStore` konfiguratsiyasi va `ObOvoz-AppStore` scheme;
+  - minimal sandbox entitlements, macOS 27+, arm64, `uz.openbudget.desktop`;
+  - `scripts/build-appstore.sh`: arxiv va imzo tekshiruvi, hech narsa yuklamaydi;
+  - `check-release.py AppStore`.
+
+  Store yig‘masi server bilan fingerprintsiz kontrakt kelishilmaguncha yopiq. U serverga hech narsa yubormaydi va apparat seriyalarini o‘qimaydi (holat `Mos emas`, `DK-CFG-1`). "Yangilash" faqat App Store sahifasiga (id6842790469) olib boradi. `--uninstall` va pkg yangilash kuzatuvi Store'da yo‘q.
+- Ilova ikonkasi qo‘shildi: Windows va Linux belgisi asosida, `scripts/make-app-icon.swift`. Privacy manifest `PrivacyInfo.xcprivacy` haqiqiy ma'lumot oqimiga mos yozildi.
+- `--selfcheck` va `field-test.sh` dagi `/time` tekshiruvi endi `data.server_time` JSON'ini ham tekshiradi: proksining 200 HTML sahifasi OK emas (alohida commit `e99fd24`).
+- Hujjatlar:
+  - `docs/APP-STORE.md`: App Store mosligi, ma'lumot oqimi, backend talablari, M4 bosqichlari;
+  - `docs/app-store/` da Support va Privacy Policy qoralamalari, o‘zbek va ingliz tilida. Ochiq savollar belgilangan, matnlar internetga joylanmagan.
+- Demo: `/time` 200. `/version` 1.1.9 va 1.1.10 uchun 403 `os_unsupported`, chunki backend'da `macos/arm64/stable` versiya qatori yo‘q.
+
+  Holat: Swift va Python testlari, `check-release` (Release, Dev, AppStore) va lokal Dev yig‘ma bu Mac'da o‘tdi. Imzolangan yig‘malar Apple profillarini kutmoqda.
+
 ### 1.1.9 (build 11) — 2026-12-04, demo domen (tayyorgarlik; imzolangan reliz Developer ID kelgach)
 
 - Ilova endi asosan `https://demo.openbudget.uz` orqali ishlaydi. Zaxira: Cloudflare tunnel (yangi manzil), dev yig‘mada LAN ham. TLS pinlari Let’s Encrypt zanjiriga qo‘yildi: YE2, Root YE, ISRG Root X1/X2, Root YR. Server sertifikati yangilansa ham ulanish uzilmaydi; leaf pin qilinmagan.

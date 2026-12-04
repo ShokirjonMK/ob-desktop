@@ -85,7 +85,7 @@ Talablar: **Apple Silicon Mac**, **macOS 27+**, **Xcode 27+** (macOS 27 SDK), `b
    ```
    Natija: `dist/ObOvoz-<ver>.pkg` (imzolangan, notarizatsiyalangan, staple), `SHA256SUMS`, `SIZES.txt` (maqsad: .app va .pkg < 3 MB), `release-bins.txt`.
 
-O'rnatish: `.pkg` ni ikki marta bosing -> `/Applications/ObOvoz.app`, postinstall ilovani ishga tushiradi, ilova o'zini login item qiladi (System Settings -> General -> Login Items'da ko'rinadi). O'chirish: `sudo bash installer/uninstall.sh` (serverga revoke `reason=uninstall`, login item va Keychain tozalanadi). Qayta o'rnatishda **reg (device_id) o'sha** (seriya/UUID xeshi).
+O'rnatish: `.pkg` ni ikki marta bosing -> `/Applications/ObOvoz.app`, postinstall ilovani ishga tushiradi. Login item (1.1.10) faqat foydalanuvchi menyuda "Kompyuter yoqilganda ishga tushirish" ni yoqsa qo'shiladi (System Settings -> General -> Login Items'da ko'rinadi). Mac App Store yig'masi: [`docs/APP-STORE.md`](docs/APP-STORE.md) (`scripts/build-appstore.sh`, hozircha fail-closed). O'chirish: `sudo bash installer/uninstall.sh` (serverga revoke `reason=uninstall`, login item va Keychain tozalanadi). Qayta o'rnatishda **reg (device_id) o'sha** (seriya/UUID xeshi).
 
 ## O'z-o'zini tekshirish va maydon sinovi
 
