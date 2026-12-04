@@ -4,6 +4,15 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+### 1.1.9 (build 11) — 2026-12-04, demo domen (tayyorgarlik; imzolangan reliz Developer ID kelgach)
+
+- Ilova endi asosan `https://demo.openbudget.uz` orqali ishlaydi. Zaxira: Cloudflare tunnel (yangi manzil), dev yig‘mada LAN ham. TLS pinlari Let’s Encrypt zanjiriga qo‘yildi: YE2, Root YE, ISRG Root X1/X2, Root YR. Server sertifikati yangilansa ham ulanish uzilmaydi; leaf pin qilinmagan.
+- Pin tekshiruvi butun zanjirni (ildizgacha) ko‘rishi ilovaning o‘z kodi bilan tasdiqlandi. Pinlarni jonli server bilan solishtiradigan `scripts/check_pins_live.py` qo‘shildi.
+- Yangi o‘rnatish yoki yangilanishdan keyin App Attest bir lahza "qo‘llab-quvvatlanmaydi" deb javob bersa, ilova endi darhol "mos emas" demaydi: 15 soniya ichida qayta tekshiradi. Bu vaqtda serverga hech narsa yuborilmaydi.
+- Server ortidagi tizim ishlamay 502 yoki 504 qaytarsa (`Retry-After`'siz: na sarlavhada, na javob tanasida), ilova endi shu manzilda qolib ketmaydi: ketma-ket 2 ta shunday javobdan keyin zaxira manzilga o‘tadi (S9). 503 o‘zgarmadi.
+- Tekshirildi: ilovaning har bir POST so‘rovi (ro‘yxat, inventar, ovoz, bekor qilish, diagnostika) JSON tanasi va aniq `Content-Type` bilan ketadi. Demo perimetridagi WAF bunday so‘rovni kesmaydi. Regressiya testi qo‘shildi.
+- Release uchun demo namunasi `Resources/bootstrap.prod-demo.json` (dev kalitlar to‘plami, faqat https). Testlar: Swift 272/272, Python 9 fayl o‘tdi. Holat: lokal dev yig‘ma va `--selfcheck` bu Mac’da (macOS 15); demo backend hali 502, imzolangan yig‘ma Apple hisobi va Developer ID kutmoqda.
+
 ### 1.1.8 (build 10) — 2026-12-03, macOS 27 Mac’da 9-sinov (versiya oshirilmadi)
 
 - Mac’da `swift test` 268/268, Python testlari 63/63 o‘tdi.

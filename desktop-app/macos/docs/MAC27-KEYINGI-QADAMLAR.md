@@ -81,7 +81,7 @@ Kutilgan:
 - `keychain_rw` true (imzosiz yig'mada false edi);
 - `secure_enclave_sign` true;
 - `sip` enabled;
-- `server_reachable_via` = `base_url` (LAN) yoki yangi tunnel;
+- `server_reachable_via` = `base_url` (1.1.9: demo domen, backend ishga tushgach) yoki `alt_bases[0]` (tunnel) / `alt_bases[1]` (LAN);
 - `verdict` = `ok` yoki `warn`.
 
 ### 3.4. Server sessiyasiga xabar
@@ -116,7 +116,7 @@ Batafsil: `MAC27-SOZLASH.md` §7.
 | Developer ID Application va Developer ID Installer sertifikatlari (Mac keychain'ida) | egasi | `verify_signed_app.py --preflight-release` |
 | Developer ID provisioning profile, App Attest **production**, `uz.openbudget.desktop` | egasi | xuddi shu preflight (turi, App ID, muddat, App Attest muhiti) |
 | Notary profili (`xcrun notarytool store-credentials`) | egasi o'zi saqlaydi, nomini aytadi | `OB_NOTARY_PROFILE` |
-| `Resources/bootstrap.prod.json` (https, ≥ 2 SPKI pin, dk-srv/dk-rel kalitlari) | server sessiyasi | `check-bootstrap.py prod` |
+| `Resources/bootstrap.prod.json` (https, ≥ 2 SPKI pin, dk-srv/dk-rel kalitlari). 1.1.9 demo: `cp Resources/bootstrap.prod-demo.json Resources/bootstrap.prod.json` (koordinator: demo uchun dev kalitlar to'plami) | server sessiyasi / Claude Code | `check-bootstrap.py prod`, `check_pins_live.py` |
 | Har relizda `CURRENT_PROJECT_VERSION` oshirish, `RELEASED-BUILDS.txt` | Claude Code | `check-release.py` |
 
 Buyruq: `OB_PROFILE="<nom>" OB_NOTARY_PROFILE="<nom>" OB_CONFIG=Release bash scripts/build-mac.sh`.

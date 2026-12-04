@@ -39,7 +39,7 @@ for t in test_check_bootstrap test_check_release test_verify_gzip_vectors test_s
 
 ## 3. Tunnel bazasi (bitta joy)
 
-Dev server manzili **faqat** `Resources/bootstrap.dev.json` da (`base_url` = LAN, bu Mac'dan ochilmaydi; `alt_bases[0]` = Cloudflare tunnel). Ilova, `--selfcheck`, testlar va `field-test.sh` uni shu fayldan oladi.
+Dev server manzili **faqat** `Resources/bootstrap.dev.json` da (1.1.9: `base_url` = `https://demo.openbudget.uz`, Let's Encrypt zanjiri pinlari; `alt_bases[0]` = Cloudflare tunnel; `alt_bases[1]` = LAN http). Ilova, `--selfcheck`, testlar va `field-test.sh` uni shu fayldan oladi.
 
 Tunnel manzili o'zgarsa (server sessiyasi yangisini beradi; nomli tunnelga o'tilganda ham):
 

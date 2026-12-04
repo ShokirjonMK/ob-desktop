@@ -46,7 +46,7 @@ macos/
   tools/mock-gw/                FAQAT TEST: POSIX transport, soxta App Attest, mock gateway (windows/linux mock'lari g'oyasi), ob-mock-gw
   project.yml                   XcodeGen: ObOvoz.app (arm64, hardened runtime, Debug/Dev/Release)
   Resources/                    Info.plist (+ Info-Dev.plist: LAN http uchun ATS), entitlements (appattest production/development),
-                                bootstrap.dev.json (http://172.28.83.82:8090), bootstrap.prod.json.example
+                                bootstrap.dev.json (1.1.9: https://demo.openbudget.uz; zaxira: tunnel, LAN http), bootstrap.prod.json.example
   installer/                    distribution.xml, scripts/postinstall (ilovani ishga tushiradi), uninstall.sh
   scripts/                      test-core-linux.sh, parse-mac-sources.sh, sync-spec.sh, build-mac.sh (Mac: archive, imzo, pkg, notarize)
 ```
@@ -72,7 +72,7 @@ Talablar: **Apple Silicon Mac**, **macOS 27+**, **Xcode 27+** (macOS 27 SDK), `b
    - Provisioning profile: **Developer ID**, App ID `uz.openbudget.desktop` (App Attest entitlement shu profil bilan keladi). Debug uchun ixtiyoriy "Mac Development" profili.
    - Notarizatsiya: `xcrun notarytool store-credentials ob-notary --apple-id <id> --team-id <TEAM> --password <app-specific>`.
 2. **Server** (dev): panelda `desktop.attestation.apple_se = allow`, `desktop.apple.team_id = <TEAM>`, `desktop.apple.bundle_id = uz.openbudget.desktop`, `desktop.apple.environment = development` (Dev yig'ma) yoki `production` (Release), `desktop.apple.root_pem` (Apple App Attestation Root CA), versiya siyosati qatori `macos/arm64/stable/*`, `desktop.link.url_scheme = true` (Safari). Release'dan keyin `dist/release-bins.txt` dagi `bin_sha256` -> panel "Ruxsat etilgan binar xeshlari" (`os=macos`).
-3. **Dev (LAN) yig'ma** — `http://172.28.83.82:8090`, development App Attest:
+3. **Dev yig'ma** — 1.1.9 dan asosiy manzil `https://demo.openbudget.uz` (zaxira: tunnel, LAN `http://172.28.83.82:8090`), development App Attest:
    ```
    cd desktop-app/macos
    OB_TEAM_ID=V845339WXU OB_PROFILE="ObOvoz Developer ID" OB_CONFIG=Dev bash scripts/build-mac.sh   # notarizatsiyasiz lokal sinov
@@ -219,7 +219,8 @@ App Nap faqat faol ulanishda o'chiriladi (`PowerActivity`, tizim uyqusi ruxsat),
 
 ## 0-bosqich (2026-12-02): dev manzil bitta joyda, 1-bosqich yo'riqnomasi
 
-- **Dev server manzili faqat `Resources/bootstrap.dev.json` da** (`base_url` = LAN, `alt_bases[0]` = Cloudflare tunnel). Ilova, `--selfcheck` (har bazani alohida tekshiradi), testlar (`Bootstrap115Tests` endi qiymatni emas, qoidani tekshiradi) va `field-test.sh` (`--base` berilmasa bootstrap'dan oladi) shu fayldan o'qiydi.
-- Tunnel almashsa: `python3 -I scripts/set_dev_base.py https://<host> [--dry-run]`. CA pinlarini (oraliq+ildiz) zanjirdan tekshiradi; boshqa CA bo'lsa to'xtaydi (`--accept-new-pins`); `check-bootstrap.py dev` dan o'tmasa yozmaydi.
+- **Dev server manzili faqat `Resources/bootstrap.dev.json` da** (1.1.9: `base_url` = `https://demo.openbudget.uz`, `alt_bases[0]` = Cloudflare tunnel, `alt_bases[1]` = LAN http). Ilova, `--selfcheck` (har bazani alohida tekshiradi), testlar (`Bootstrap115Tests` endi qiymatni emas, qoidani tekshiradi) va `field-test.sh` (`--base` berilmasa bootstrap'dan oladi) shu fayldan o'qiydi.
+- Pinlarni jonli zanjir bilan tekshirish: `python3 -I scripts/check_pins_live.py Resources/bootstrap.dev.json` (domen yoki sertifikat beruvchi almashganda, reliz oldidan).
+- Tunnel almashsa: `python3 -I scripts/set_dev_base.py https://<host> [--dry-run]` (faqat `alt_bases[0]`; LAN yozuvi saqlanadi). CA pinlarini (oraliq+ildiz) zanjirdan tekshiradi; boshqa CA bo'lsa to'xtaydi (`--accept-new-pins`); `check-bootstrap.py dev` dan o'tmasa yozmaydi.
 - Mahalliy (profilsiz) yig'ma: `scripts/build-local.sh` (`Resources/ObOvoz-Local.entitlements`, tarqatilmaydi). macOS 27 Mac'da Apple Development imzosi: `scripts/build-dev-signed.sh` (avtomatik imzolash, `ObOvoz-Dev.entitlements`, imzo va entitlement'lar fail-closed tekshiriladi).
 - Yo'riqnoma: [`docs/MAC27-SOZLASH.md`](docs/MAC27-SOZLASH.md). Gigiyena: `scripts/install-hooks.sh` (Package.resolved), `scripts/cleanup-local.sh` (login item).

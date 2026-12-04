@@ -2,7 +2,7 @@
 """scripts/check-release.py testi (Linux/istalgan python3 >= 3.8):  python3 -I scripts/test_check_release.py
 Haqiqiy daraxt o'tadi; so'ng vaqtinchalik nusxada har xil buzilish (development entitlement Release'da, OB_DEV, ATS, hardened runtime yo'q, notarizatsiyani
 chetlab o'tish...) aniq qoida bilan rad etiladi."""
-import importlib.util, os, shutil, subprocess, sys, tempfile, unittest
+import importlib.util, os, re, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -11,6 +11,9 @@ cr = importlib.util.module_from_spec(spec); spec.loader.exec_module(cr)
 FILES = ["project.yml", "Resources/Info.plist", "Resources/Info-Dev.plist", "Resources/ObOvoz.entitlements", "Resources/ObOvoz-Dev.entitlements",
          "Resources/bootstrap.prod.json.example", "Sources/ObMac/BuildConfig.swift", "Sources/ObMac/MacNetwork.swift", "Sources/ObOvozApp/main.swift",
          "scripts/build-mac.sh", "RELEASED-BUILDS.txt"]
+with open(os.path.join(ROOT, "project.yml"), encoding="utf-8") as _f:
+    BUILD = int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', _f.read()).group(1))  # joriy build (har relizda oshadi)
+CUR = 'CURRENT_PROJECT_VERSION: "%d"' % BUILD
 
 
 class T(unittest.TestCase):
@@ -34,14 +37,14 @@ class T(unittest.TestCase):
 
     def test_build_number_must_grow(self):
         d = self.tree()
-        with open(os.path.join(d, "RELEASED-BUILDS.txt"), "a", encoding="utf-8") as f: f.write("10 1.1.8 2026-12-10\n")
+        with open(os.path.join(d, "RELEASED-BUILDS.txt"), "a", encoding="utf-8") as f: f.write("%d 1.x 2026-12-10\n" % BUILD)
         self.bad(d, "oxirgi tarqatilgan builddan katta emas")
-        self.edit(d, "project.yml", 'CURRENT_PROJECT_VERSION: "10"', 'CURRENT_PROJECT_VERSION: "11"')
+        self.edit(d, "project.yml", CUR, 'CURRENT_PROJECT_VERSION: "%d"' % (BUILD + 1))
         self.assertFalse(any(e.startswith("build:") for e in cr.run(d, "all")))
 
     def test_build_number_format_and_ledger(self):
         d = self.tree()
-        self.edit(d, "project.yml", 'CURRENT_PROJECT_VERSION: "10"', 'CURRENT_PROJECT_VERSION: "1.1"')
+        self.edit(d, "project.yml", CUR, 'CURRENT_PROJECT_VERSION: "1.1"')
         self.bad(d, "musbat butun son emas")
         d = self.tree()
         with open(os.path.join(d, "RELEASED-BUILDS.txt"), "a", encoding="utf-8") as f: f.write("9 1.1.7 2026-12-01\n8 1.1.6 2026-11-30\n")
