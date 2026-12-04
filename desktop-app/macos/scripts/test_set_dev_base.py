@@ -15,7 +15,8 @@ class SetDevBase(unittest.TestCase):
         self.cur = json.loads(self.text)
 
     def rewrite(self, url, pins):
-        new, n = s.ALT_BLOCK.subn(lambda m: m.group(1) + s.render_alt(url, pins) + m.group(2), self.text, count=1)
+        rest = self.cur["alt_bases"][1:]
+        new, n = s.ALT_BLOCK.subn(lambda m: m.group(1) + s.render_alt(url, pins, rest) + m.group(2), self.text, count=1)
         self.assertEqual(n, 1)
         return new
 
@@ -25,10 +26,16 @@ class SetDevBase(unittest.TestCase):
 
     def test_only_alt_bases_change(self):
         new = json.loads(self.rewrite("https://ob-dev.example.uz", ["sha256/" + "A" * 43]))
-        self.assertEqual(new["alt_bases"], [{"base_url": "https://ob-dev.example.uz", "tls_pins": ["sha256/" + "A" * 43]}])
+        self.assertEqual(new["alt_bases"][0], {"base_url": "https://ob-dev.example.uz", "tls_pins": ["sha256/" + "A" * 43]})
+        self.assertEqual(new["alt_bases"][1:], self.cur["alt_bases"][1:], "1.1.9: alt_bases[1:] (LAN zaxira) saqlanadi")
         for k in self.cur:
             if k != "alt_bases":
                 self.assertEqual(new[k], self.cur[k], k)
+
+    def test_rest_entries_rendered(self):
+        rest = [{"base_url": "http://10.0.0.5:8090", "tls_pins": []}, {"base_url": "https://b.example.uz", "tls_pins": ["sha256/" + "B" * 43]}]
+        out = json.loads(s.render_alt("https://a.example.uz", ["sha256/" + "A" * 43], rest))
+        self.assertEqual(out, [{"base_url": "https://a.example.uz", "tls_pins": ["sha256/" + "A" * 43]}] + rest)
 
     def test_url_rule(self):
         for ok in ["https://ob-dev.example.uz", "https://a-b.trycloudflare.com"]:

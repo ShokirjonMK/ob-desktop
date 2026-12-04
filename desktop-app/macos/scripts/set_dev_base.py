@@ -4,7 +4,7 @@
   python3 -I scripts/set_dev_base.py https://<yangi-tunnel-host> [--dry-run]
   python3 -I scripts/set_dev_base.py https://<host> --accept-new-pins --root "<ildiz CA nomi>" --root "<zaxira ildiz CA nomi>" [--dry-run]
 
-Bootstrap'dagi boshqa maydonlar (LAN base_url, kalitlar, local_origins) o'zgarmaydi. Ilova (BuildConfig), --selfcheck, testlar
+Bootstrap'dagi boshqa maydonlar (asosiy base_url va pinlar, kalitlar, local_origins, alt_bases[1:] masalan LAN) o'zgarmaydi. Ilova (BuildConfig), --selfcheck, testlar
 va field-test.sh manzilni faqat shu fayldan oladi, boshqa joyni tahrirlash kerak emas.
 
 Pinlar (PROTOCOL §2.4 band 6: https alt_bases uchun >= 1 SPKI pin SHART): leaf EMAS, zanjirdagi CA kalitlari (oraliq + ildiz) —
@@ -27,6 +27,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOOT = ROOT / "Resources" / "bootstrap.dev.json"
 CHECK = ROOT / "scripts" / "check-bootstrap.py"
+DEMO = ROOT / "Resources" / "bootstrap.prod-demo.json"  # 1.1.9: Release (demo domen) namunasi; alt_bases[0] shu bilan birga yangilanadi
 URL_RE = re.compile(r"https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+)")
 ROOTS_KEYCHAIN = "/System/Library/Keychains/SystemRootCertificates.keychain"
 ALT_BLOCK = re.compile(r'(\n  "alt_bases": )\[.*?\n  \](,?\n)', re.S)
@@ -81,11 +82,21 @@ def chain_pins(host):
     return res
 
 
-def render_alt(url, pins):
-    lines = ['[', '    {', f'      "base_url": {json.dumps(url)},', '      "tls_pins": [']
+def render_entry(url, pins):
+    if not pins:
+        return ['    {', f'      "base_url": {json.dumps(url)},', '      "tls_pins": []', '    }']
+    lines = ['    {', f'      "base_url": {json.dumps(url)},', '      "tls_pins": [']
     lines += [f'        {json.dumps(p)}' + ("," if i < len(pins) - 1 else "") for i, p in enumerate(pins)]
-    lines += ['      ]', '    }', '  ]']
-    return "\n".join(lines)
+    return lines + ['      ]', '    }']
+
+
+def render_alt(url, pins, rest=()):
+    """alt_bases[0] = (url, pins); qolgan yozuvlar (`rest`, masalan LAN http zaxira) o'zgarmasdan qayta yoziladi."""
+    entries = [render_entry(url, pins)] + [render_entry(o["base_url"], o.get("tls_pins") or []) for o in rest]
+    lines = ['[']
+    for i, e in enumerate(entries):
+        lines += e[:-1] + [e[-1] + ("," if i < len(entries) - 1 else "")]
+    return "\n".join(lines + ['  ]'])
 
 
 def main(argv):
@@ -142,7 +153,7 @@ def main(argv):
             print("  ", s, "|", i)
         return 1
 
-    new_text, n = ALT_BLOCK.subn(lambda mm: mm.group(1) + render_alt(url, pins) + mm.group(2), text, count=1)
+    new_text, n = ALT_BLOCK.subn(lambda mm: mm.group(1) + render_alt(url, pins, (cur.get("alt_bases") or [])[1:]) + mm.group(2), text, count=1)
     if n != 1:
         print("xato: bootstrap.dev.json da alt_bases bloki topilmadi (format o'zgargan)")
         return 1
@@ -173,6 +184,16 @@ def main(argv):
         return 0 if code == 200 else 3
     tmp.replace(BOOT)
     print(f"yangilandi: {BOOT.relative_to(ROOT)} alt_bases[0] = {url}")
+    if DEMO.exists():
+        dtext = DEMO.read_text()
+        drest = (json.loads(dtext).get("alt_bases") or [])[1:]
+        dnew, n = ALT_BLOCK.subn(lambda mm: mm.group(1) + render_alt(url, pins, drest) + mm.group(2), dtext, count=1)
+        chk = subprocess.run([sys.executable, "-I", str(CHECK), "/dev/stdin", "prod"], input=dnew, capture_output=True, text=True)
+        if n != 1 or chk.returncode != 0:
+            print(f"xato: {DEMO.name} yangilanmadi (alt_bases bloki yoki prod qoidasi); qo'lda tekshiring")
+            return 1
+        DEMO.write_text(dnew)
+        print(f"yangilandi: {DEMO.relative_to(ROOT)} alt_bases[0] = {url}")
     print("keyingi qadam: bash scripts/build-local.sh && dist/local/ObOvoz.app/Contents/MacOS/ObOvoz --selfcheck")
     return 0 if code == 200 else 3
 
