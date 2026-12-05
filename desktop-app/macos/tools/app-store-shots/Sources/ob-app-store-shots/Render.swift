@@ -16,7 +16,13 @@ enum Render {
     }
 
     /// `about` faqat build/raw ga (03 kadrda About o'rniga "Open at login": About submenyusi keng va o'chirilgan qatorlar, kadrda juda mayda chiqadi)
-    static func all(main: MenuShot, language: (MenuShot, CGRect), dark: MenuShot, about: MenuShot, outDir: URL, buildDir: URL) throws {
+    /// Kadr matnlari (til -> 01 sarlavha, 01 banner, 02, 03); menyuning o'zi shu tilda haqiqiy StatusMenu'dan olinadi
+    static let titles: [String: [String]] = [
+        "en": ["Check your connection", "Menu bar app for Mac", "Choose your language", "Open at login, your choice"],
+        "uz": ["Ulanishni tekshiring", "Mac uchun menyu satri ilovasi", "Tilni tanlang", "Avtomatik ishga tushish, tanlov sizda"],
+    ]
+
+    static func all(main: MenuShot, language: (MenuShot, CGRect), dark: MenuShot, about: MenuShot, titles t: [String], outDir: URL, buildDir: URL) throws {
         guard let icon = NSImage(contentsOf: iconPath) else { throw NSError(domain: "icon", code: 1, userInfo: [NSLocalizedDescriptionKey: iconPath.path]) }
         let fm = FileManager.default
         try fm.createDirectory(at: outDir, withIntermediateDirectories: true)
@@ -26,9 +32,9 @@ enum Render {
             try writePNG(s.image, to: buildDir.appendingPathComponent("raw/\(n).png"), opaque: false)
         }
         let frames = [
-            Frame(name: "01-status", title: "Check your connection", banner: "Menu bar app for Mac", main: main, sub: nil),
-            Frame(name: "02-language", title: "Choose your language", banner: nil, main: main, sub: language),
-            Frame(name: "03-about", title: "Open at login, your choice", banner: nil, main: dark, sub: nil),
+            Frame(name: "01-status", title: t[0], banner: t[1], main: main, sub: nil),
+            Frame(name: "02-language", title: t[2], banner: nil, main: main, sub: language),
+            Frame(name: "03-about", title: t[3], banner: nil, main: dark, sub: nil),
         ]
         for f in frames {
             let img = try draw(f, icon: icon)

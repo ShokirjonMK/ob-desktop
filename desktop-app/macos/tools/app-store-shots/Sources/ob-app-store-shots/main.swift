@@ -3,16 +3,19 @@
 // (NSPopupMenuWindow.contentView) cacheDisplay bilan 6x piksel zichlikda olinadi. Ekran yozish ruxsati, boshqa oynalar, tarmoq, Engine,
 // ro'yxat/ovoz YO'Q. Foydalanuvchi sozlamalari o'zgarmaydi: til faqat xotiradagi registration domain orqali ("en"), saqlanmaydi.
 //
-//   swift run -c release ob-app-store-shots <docs/app-store/screenshots/en-GB> <build/app-store-shots>
+//   swift run -c release ob-app-store-shots <docs/app-store/screenshots/en-GB> <build/app-store-shots> [en|uz]
 import AppKit
 import ObCore
 import ObMac
 
-UserDefaults.standard.register(defaults: [LanguageChoice.defaultsKey: "en"])
+let args = CommandLine.arguments
+guard args.count == 3 || args.count == 4, let titles = Render.titles[args.count == 4 ? args[3] : "en"] else {
+    print("foydalanish: ob-app-store-shots <png papka> <build papka> [\(Render.titles.keys.sorted().joined(separator: "|"))]"); exit(2)
+}
+let lang = args.count == 4 ? args[3] : "en"
+UserDefaults.standard.register(defaults: [LanguageChoice.defaultsKey: lang])
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let args = CommandLine.arguments
-guard args.count == 3 else { print("foydalanish: ob-app-store-shots <png papka> <build papka>"); exit(2) }
 let outDir = URL(fileURLWithPath: args[1]), buildDir = URL(fileURLWithPath: args[2])
 let captureScale: CGFloat = 6
 var keep: [AnyObject] = []
@@ -112,7 +115,7 @@ MainActor.assumeIsolated {
         menu.appearance = NSAppearance(named: .darkAqua)
         guard let dark = captureStatus(b) else { print("dark menyu capture bo'lmadi"); exit(1) }
         do {
-            try Render.all(main: main, language: subs[0], dark: dark, about: subs[1].0, outDir: outDir, buildDir: buildDir)
+            try Render.all(main: main, language: subs[0], dark: dark, about: subs[1].0, titles: titles, outDir: outDir, buildDir: buildDir)
         } catch { print("render xato: \(error)"); exit(1) }
         exit(0)
     }

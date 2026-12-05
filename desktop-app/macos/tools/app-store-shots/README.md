@@ -5,6 +5,7 @@ Ilovaga va Xcode loyihasiga kirmaydi. Production kod o'zgarmaydi, ObMac/ObCore'g
 ```
 cd tools/app-store-shots && swift build -c release
 cd ../.. && tools/app-store-shots/.build/release/ob-app-store-shots docs/app-store/screenshots/en-GB build/app-store-shots
+tools/app-store-shots/.build/release/ob-app-store-shots docs/app-store/screenshots/uz-UZ build/app-store-shots/uz-UZ uz
 ```
 
 **Capture usuli**
