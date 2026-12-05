@@ -15,19 +15,20 @@ enum Render {
         let sub: (MenuShot, CGRect)?
     }
 
-    static func all(main: MenuShot, language: (MenuShot, CGRect), about: (MenuShot, CGRect), outDir: URL, buildDir: URL) throws {
+    /// `about` faqat build/raw ga (03 kadrda About o'rniga "Open at login": About submenyusi keng va o'chirilgan qatorlar, kadrda juda mayda chiqadi)
+    static func all(main: MenuShot, language: (MenuShot, CGRect), dark: MenuShot, about: MenuShot, outDir: URL, buildDir: URL) throws {
         guard let icon = NSImage(contentsOf: iconPath) else { throw NSError(domain: "icon", code: 1, userInfo: [NSLocalizedDescriptionKey: iconPath.path]) }
         let fm = FileManager.default
         try fm.createDirectory(at: outDir, withIntermediateDirectories: true)
         try fm.createDirectory(at: buildDir.appendingPathComponent("preview"), withIntermediateDirectories: true)
         try fm.createDirectory(at: buildDir.appendingPathComponent("raw"), withIntermediateDirectories: true)
-        for (n, s) in [("main", main), ("language", language.0), ("about", about.0)] {
+        for (n, s) in [("main", main), ("language", language.0), ("main-dark", dark), ("about", about)] {
             try writePNG(s.image, to: buildDir.appendingPathComponent("raw/\(n).png"), opaque: false)
         }
         let frames = [
             Frame(name: "01-status", title: "Check your connection", banner: "Menu bar app for Mac", main: main, sub: nil),
             Frame(name: "02-language", title: "Choose your language", banner: nil, main: main, sub: language),
-            Frame(name: "03-about", title: "See app details", banner: nil, main: main, sub: about),
+            Frame(name: "03-about", title: "Open at login, your choice", banner: nil, main: dark, sub: nil),
         ]
         for f in frames {
             let img = try draw(f, icon: icon)
@@ -58,7 +59,7 @@ enum Render {
         NSGradient(colors: [color(0x061A45), color(0x0B3B8F), color(0x2A86F0), color(0xBFE2FF)], atLocations: [0, 0.38, 0.72, 1],
                    colorSpace: .sRGB)!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -28)
         // to'lqinlar: bir nechta yarim shaffof sinus tasma, pastki qismda
-        for (i, a) in [(0, 0.10), (1, 0.08), (2, 0.06), (3, 0.05)] {
+        for (i, (hex, a)) in [(0x2F8BFF, 0.24), (0x4FA3FF, 0.20), (0x7CBEFF, 0.18), (0xA9D6FF, 0.18)].enumerated() {
             let p = NSBezierPath()
             let base = H * (0.70 + CGFloat(i) * 0.065), amp = 70 - CGFloat(i) * 10, phase = CGFloat(i) * 1.3
             p.move(to: NSPoint(x: 0, y: H))
@@ -66,7 +67,7 @@ enum Render {
                 p.line(to: NSPoint(x: x, y: base + amp * sin(x / W * 2 * .pi * 1.15 + phase)))
             }
             p.line(to: NSPoint(x: W, y: H)); p.close()
-            color(0xFFFFFF, a).setFill(); p.fill()
+            color(UInt32(hex), a).setFill(); p.fill()
         }
         let line = NSBezierPath()
         for x in stride(from: CGFloat(0), through: W, by: 8) {

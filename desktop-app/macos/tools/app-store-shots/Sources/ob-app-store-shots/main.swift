@@ -1,5 +1,5 @@
 // App Store skrinshotlari (FAQAT LOKAL VOSITA, ilovaga kirmaydi). Haqiqiy ObMac.StatusMenu (Store kanali, inglizcha, .starting + bo'sh BootTracker)
-// ishga tushiriladi; uning NSMenu'si va item.submenu'lari native NSMenu.popUp bilan ochiladi va FAQAT shu jarayonning menyu oynasi
+// ishga tushiriladi; asosiy NSMenu haqiqiy status tugmasi orqali, item.submenu'lari native NSMenu.popUp bilan ochiladi va FAQAT shu jarayonning menyu oynasi
 // (NSPopupMenuWindow.contentView) cacheDisplay bilan 6x piksel zichlikda olinadi. Ekran yozish ruxsati, boshqa oynalar, tarmoq, Engine,
 // ro'yxat/ovoz YO'Q. Foydalanuvchi sozlamalari o'zgarmaydi: til faqat xotiradagi registration domain orqali ("en"), saqlanmaydi.
 //
@@ -108,8 +108,11 @@ MainActor.assumeIsolated {
             print("submenyu:", p.title, s.size, p.submenu!.items.map { "\($0.state == .on ? "✓ " : "")\($0.title)" })
         }
         print("asosiy:", main.size, visible.map(\.title))
+        // 03: o'sha menyu macOS Dark ko'rinishida (NSMenu.appearance, faqat shu jarayonda; tizim sozlamasi o'zgarmaydi)
+        menu.appearance = NSAppearance(named: .darkAqua)
+        guard let dark = captureStatus(b) else { print("dark menyu capture bo'lmadi"); exit(1) }
         do {
-            try Render.all(main: main, language: subs[0], about: subs[1], outDir: outDir, buildDir: buildDir)
+            try Render.all(main: main, language: subs[0], dark: dark, about: subs[1].0, outDir: outDir, buildDir: buildDir)
         } catch { print("render xato: \(error)"); exit(1) }
         exit(0)
     }
