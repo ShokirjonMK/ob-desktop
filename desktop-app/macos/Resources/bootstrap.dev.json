@@ -10,20 +10,7 @@
   ],
   "srv_keys": { "dk-srv-1-dev": "j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw" },
   "rel_keys": { "dk-rel-1-dev": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY" },
-  "local_origins": ["https://demo.openbudget.uz", "http://172.28.83.82:8090"],
-  "alt_bases": [
-    {
-      "base_url": "https://assumes-the-testing-albuquerque.trycloudflare.com",
-      "tls_pins": [
-        "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa_A4",
-        "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c"
-      ]
-    },
-    {
-      "base_url": "http://172.28.83.82:8090",
-      "tls_pins": []
-    }
-  ],
+  "local_origins": ["https://demo.openbudget.uz"],
   "channel": "stable",
   "extended_tamper_flags": false
 }

@@ -10,8 +10,29 @@ import set_dev_base as s  # noqa: E402
 
 
 class SetDevBase(unittest.TestCase):
+    # 1.1.10: haqiqiy bootstrap.dev.json da alt_bases yo'q (demo bosqichi), shuning uchun blok formati sintetik faylda tekshiriladi
+    TEXT = """{
+  "profile": "dev",
+  "base_url": "https://demo.example.uz",
+  "pins": ["sha256/%s", "sha256/%s"],
+  "alt_bases": [
+    {
+      "base_url": "https://t.example.uz",
+      "tls_pins": [
+        "sha256/%s"
+      ]
+    },
+    {
+      "base_url": "http://10.0.0.5:8090",
+      "tls_pins": []
+    }
+  ],
+  "channel": "stable"
+}
+""" % ("C" * 43, "D" * 43, "E" * 43)
+
     def setUp(self):
-        self.text = s.BOOT.read_text()
+        self.text = self.TEXT
         self.cur = json.loads(self.text)
 
     def rewrite(self, url, pins):
@@ -36,6 +57,10 @@ class SetDevBase(unittest.TestCase):
         rest = [{"base_url": "http://10.0.0.5:8090", "tls_pins": []}, {"base_url": "https://b.example.uz", "tls_pins": ["sha256/" + "B" * 43]}]
         out = json.loads(s.render_alt("https://a.example.uz", ["sha256/" + "A" * 43], rest))
         self.assertEqual(out, [{"base_url": "https://a.example.uz", "tls_pins": ["sha256/" + "A" * 43]}] + rest)
+
+    def test_refuses_when_demo_only(self):
+        self.assertNotIn("alt_bases", json.loads(s.BOOT.read_text()), "demo bosqichi: haqiqiy dev bootstrap'da alt_bases yo'q")
+        self.assertEqual(s.main(["set_dev_base.py", "https://ob-dev.example.uz", "--dry-run"]), 1, "tunnel qo'shilmaydi")
 
     def test_url_rule(self):
         for ok in ["https://ob-dev.example.uz", "https://a-b.trycloudflare.com"]:

@@ -12,6 +12,9 @@ public enum AppStoreChannel {
     public static let appID = "6842790469"
     /// "Yangilash" Store sahifasiga (tashqi .pkg yuklash sahifasiga emas)
     public static let updateURL = "macappstore://apps.apple.com/app/id6842790469"
+    /// Mac App Store "Updates" sahifasi (Apple'ning qat'iy URL sxemasi). Yangilashni faqat App Store qiladi: ilovada yuklovchi/updater YO'Q.
+    /// Mahsulot sahifasi (updateURL) "Versiya" qatorida, yangi versiya ma'lum bo'lganda; bu band esa doim Store'ning o'z yangilanishlar ro'yxatini ochadi.
+    public static let updatesURL = "macappstore://showUpdatesPage"
     /// Store yig'masi minimal macOS: App Attest faqat 27+ da (Preflight.minimumVotingOSMajor); project.yml AppStore MACOSX_DEPLOYMENT_TARGET bilan bir xil
     public static let minOSMajor = 27
     /// Server bilan fingerprintsiz identifikatsiya kontrakti kelishilmaguncha false. O'zgartirish = server tasdig'i + spec + bu yerda + test.
@@ -25,4 +28,9 @@ public enum AppStoreChannel {
 
     /// Menyu "yangilash" havolasi: Store kanalida faqat Store sahifasi; boshqa kanalda server bergan rasmiy sahifa (UpdatePage).
     public static func updatePage(store: Bool, serverPage: String?) -> String? { store ? updateURL : serverPage }
+
+    /// Store menyusi: avtomatik yangilash yordami (o'chirilgan qator) va App Store yangilanishlarini ochish bandi. Boshqa kanalda nil.
+    public static func updateHelp(store: Bool, lang: String) -> (help: String, open: String)? {
+        store ? (StatusText.text("store_auto_update", lang: lang), StatusText.text("store_open_updates", lang: lang)) : nil
+    }
 }

@@ -132,4 +132,22 @@ final class AppStoreChannelTests: XCTestCase {
         XCTAssertEqual(AppStoreChannel.updatePage(store: false, serverPage: "https://x.uz/d"), "https://x.uz/d")
         XCTAssertNil(AppStoreChannel.updatePage(store: false, serverPage: nil))
     }
+
+    func testStoreUpdateHelp() {
+        XCTAssertEqual(AppStoreChannel.updatesURL, "macappstore://showUpdatesPage")
+        XCTAssertNotEqual(AppStoreChannel.updatesURL, AppStoreChannel.updateURL, "Version havolasi (mahsulot sahifasi) takrorlanmaydi")
+        XCTAssertNil(AppStoreChannel.updateHelp(store: false, lang: "en"), "Developer ID / Dev kanalida yo'q")
+        var helps = Set<String>(), opens = Set<String>()
+        for l in StatusText.languages {
+            guard let h = AppStoreChannel.updateHelp(store: true, lang: l) else { return XCTFail(l) }
+            XCTAssertNotEqual(h.help, "store_auto_update", l)
+            XCTAssertNotEqual(h.open, "store_open_updates", l)
+            XCTAssertTrue(h.help.contains("App Store"), l)
+            XCTAssertTrue(h.open.contains("App Store"), l)
+            helps.insert(h.help); opens.insert(h.open)
+        }
+        XCTAssertEqual(helps.count, StatusText.languages.count)
+        XCTAssertEqual(opens.count, StatusText.languages.count)
+        XCTAssertEqual(AppStoreChannel.updateHelp(store: true, lang: "en")?.help, "Automatic updates: App Store > Settings > Automatic Updates")
+    }
 }

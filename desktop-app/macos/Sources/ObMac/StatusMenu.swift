@@ -67,6 +67,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     var last: (state: AppState, dk: String, reg: String?) = (.starting, ReasonCode.dk(.starting), nil)
     var latest: String?
     var updatePage: String?
+    /// 1.1.10: faqat Store kanalida: avtomatik yangilash yordami (o'chirilgan qator) va App Store "Updates" sahifasini ochish (AppStoreChannel.updatesURL)
+    let storeUpdateHelpItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let storeUpdatesItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// 1.1.10: App Store kanali: "yangilash" faqat Store sahifasiga (AppStoreChannel.updateURL), server bergan tashqi .pkg sahifasiga emas
     let storeChannel: Bool
 
@@ -141,6 +144,13 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         // P-09: "Versiya: 1.0.6 - oxirgi versiya | yangi versiya bor: X | yangilash majburiy (X)"; yangi/majburiy bo'lsa bosilsa rasmiy sahifa ochiladi
         versionItem.target = self
         menu.addItem(versionItem)
+        storeUpdateHelpItem.isEnabled = false
+        storeUpdateHelpItem.isHidden = !storeChannel
+        menu.addItem(storeUpdateHelpItem)
+        storeUpdatesItem.target = self
+        storeUpdatesItem.action = #selector(openStoreUpdates)
+        storeUpdatesItem.isHidden = !storeChannel
+        menu.addItem(storeUpdatesItem)
         menu.addItem(.separator())
         // P-10: Til submenyusi (5 til, belgi) va "Ilova haqida" (o'chirilgan qatorlar)
         let langMenu = NSMenu()
@@ -273,6 +283,12 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc func openSoftwareUpdate() { NSWorkspace.shared.open(Self.softwareUpdateURL) }
 
+    /// Faqat Store kanali va faqat qat'iy Apple URL'i (tashqi ma'lumotdan yasalmaydi)
+    @objc func openStoreUpdates() {
+        guard storeChannel, let url = URL(string: AppStoreChannel.updatesURL) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     @objc func openUpdatePage() {
         // App Store kanali: faqat qat'iy Store havolasi. Boshqa kanal: faqat https/http va ilova bergan rasmiy sahifa (ObCore.UpdatePage host
         // tekshiruvi); boshqa ilovaga (brauzerdan boshqa) uzatilmaydi
@@ -292,6 +308,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         reconnectItem.title = StatusText.text("reconnect", lang: lang)
         diagItem.title = StatusText.text("diag_send", lang: lang)
         quitItem.title = StatusText.text("quit", lang: lang)
+        if let h = AppStoreChannel.updateHelp(store: storeChannel, lang: lang) { storeUpdateHelpItem.title = h.help; storeUpdatesItem.title = h.open }
         for it in langItems { it.state = (it.representedObject as? String) == lang ? .on : .off }
         if let m = aboutItem.submenu {
             m.removeAllItems()

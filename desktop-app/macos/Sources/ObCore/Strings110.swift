@@ -49,6 +49,8 @@ extension StatusText {
             "next_channel_off": "Server bu Mac uchun ilova kanalini hozircha qo'llamaydi. Saytdagi yordamga shu kod bilan murojaat qiling.",
             "next_store_pending": "App Store versiyasi orqali ulash hali mavjud emas. Yangilanishni App Store'da kuting.",
             "next_store_reinstall": "Ilovani App Store orqali qayta o'rnating.",
+            "store_auto_update": "Avtomatik yangilash: App Store > Settings > Automatic Updates",
+            "store_open_updates": "App Store'da yangilanishlarni ochish",
         ],
         "oz": [
             "net_unreachable": "Серверга уланиб бўлмади", "net_retry_at": "Кейинги уриниш: {0}",
@@ -95,6 +97,8 @@ extension StatusText {
             "next_channel_off": "Сервер бу Mac учун илова каналини ҳозирча қўлламайди. Сайтдаги ёрдамга шу код билан мурожаат қилинг.",
             "next_store_pending": "App Store версияси орқали улаш ҳали мавжуд эмас. Янгиланишни App Store'да кутинг.",
             "next_store_reinstall": "Иловани App Store орқали қайта ўрнатинг.",
+            "store_auto_update": "Автоматик янгилаш: App Store > Settings > Automatic Updates",
+            "store_open_updates": "App Store'да янгиланишларни очиш",
         ],
         "ru": [
             "net_unreachable": "Не удалось подключиться к серверу", "net_retry_at": "Следующая попытка: {0}",
@@ -141,6 +145,8 @@ extension StatusText {
             "next_channel_off": "Сервер пока не поддерживает канал приложения для этого Mac. Обратитесь в поддержку на сайте, указав этот код.",
             "next_store_pending": "Подключение через версию из App Store пока недоступно. Дождитесь обновления в App Store.",
             "next_store_reinstall": "Переустановите приложение из App Store.",
+            "store_auto_update": "Автообновление: App Store > Настройки > Автоматические обновления",
+            "store_open_updates": "Открыть обновления в App Store",
         ],
         "en": [
             "net_unreachable": "Cannot reach the server", "net_retry_at": "Next attempt: {0}",
@@ -187,6 +193,8 @@ extension StatusText {
             "next_channel_off": "The server doesn't support the app channel for this Mac yet. Contact support on the site with this code.",
             "next_store_pending": "Connecting through the App Store version isn't available yet. Wait for an update in the App Store.",
             "next_store_reinstall": "Reinstall the app from the App Store.",
+            "store_auto_update": "Automatic updates: App Store > Settings > Automatic Updates",
+            "store_open_updates": "Open updates in App Store",
         ],
         "kp": [
             "net_unreachable": "Serverge jalg'anıp bolmadı", "net_retry_at": "Keyingi urınıs: {0}",
@@ -233,6 +241,8 @@ extension StatusText {
             "next_channel_off": "Server bul Mac ushın qosımsha kanalın ha'zirshe qollamaydı. Saytdag'ı ja'rdemge usı kod penen murajaat etin'.",
             "next_store_pending": "App Store versiyası arqalı jalg'aw ele joq. Jan'alanıwdı App Store'da kútin'.",
             "next_store_reinstall": "Qosımshanı App Store arqalı qayta ornatın'.",
+            "store_auto_update": "Avtomatik jan'alaw: App Store > Settings > Automatic Updates",
+            "store_open_updates": "App Store'da jan'alanıwlardı ashıw",
         ],
     ]
 }

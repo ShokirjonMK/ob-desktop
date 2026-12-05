@@ -18,8 +18,8 @@ ob_resolved_guard "$ROOT"
 BUNDLE_ID=uz.openbudget.desktop   # qat'iy (ObCore.AppStoreChannel.bundleID)
 echo "== 1) Statik tekshiruv (AppStore konfiguratsiyasi, entitlements, scheme, bootstrap)"
 /usr/bin/python3 -I scripts/check-release.py AppStore || { echo "check-release.py AppStore: yaroqsiz, to'xtatildi"; exit 1; }
-BOOT=Resources/bootstrap.prod.json
-[ -f "$BOOT" ] || { echo "$BOOT yo'q (Release bilan bir xil: cp Resources/bootstrap.prod-demo.json $BOOT yoki egasining prod fayli)"; exit 1; }
+BOOT=Resources/bootstrap.prod-demo.json   # project.yml AppStore OB_BOOTSTRAP_FILE bilan bir xil (repoda, demo domen); bootstrap.prod.json ga tegilmaydi
+[ -f "$BOOT" ] || { echo "$BOOT yo'q"; exit 1; }
 /usr/bin/python3 -I scripts/check-bootstrap.py "$BOOT" prod || { echo "$BOOT yaroqsiz"; exit 1; }
 [ "${1:-}" = "--check" ] && { echo "statik tekshiruv: OK"; exit 0; }
 

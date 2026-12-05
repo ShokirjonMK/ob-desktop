@@ -41,7 +41,7 @@ configs:
   Debug: debug
   Dev: release               # optimallashtirilgan, lekin OB_DEV (LAN http, development App Attest)
   Release: release           # prod: https + pin, production App Attest, log yo'q
-  AppStore: release          # 1.1.10: Mac App Store (sandbox, Apple Distribution, OB_MAS); bootstrap Release bilan bir xil. docs/APP-STORE.md
+  AppStore: release          # 1.1.10: Mac App Store (sandbox, Apple Distribution, OB_MAS); bootstrap = bootstrap.prod-demo.json (demo domen). docs/APP-STORE.md
 targets:
   ObOvoz:
     type: application
@@ -121,7 +121,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Resources/ObOvoz-AppStore.entitlements
           CODE_SIGN_IDENTITY: "Apple Distribution"
           PROVISIONING_PROFILE_SPECIFIER: ${OB_PROFILE_MAS}
-          OB_BOOTSTRAP_FILE: bootstrap.prod.json
+          OB_BOOTSTRAP_FILE: bootstrap.prod-demo.json   # aniq tanlov (repoda, takrorlanadigan): demo domen, https + pin; haqiqiy prod fayli (bootstrap.prod.json) Release uchun
           ENABLE_APP_SANDBOX: YES
           PRODUCT_BUNDLE_IDENTIFIER: uz.openbudget.desktop   # qat'iy: App Store Connect yozuvi (AppStoreChannel.bundleID)
           MACOSX_DEPLOYMENT_TARGET: "27.0"                  # App Attest faqat 27+; Dev/Release 14.0 qoladi (eski Mac'da "mos emas" diagnostikasi)

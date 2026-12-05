@@ -1,40 +1,33 @@
-// macOS 1.1.5: haqiqiy Resources/bootstrap.dev.json yadro parseri (BootstrapList.parse) bilan o'qiladi: `alt_bases` (Cloudflare tunnel, 2 SPKI pin).
-// 1.1.9: asosiy base = https://demo.openbudget.uz (Let's Encrypt zanjiri pinlari), LAN http alt_bases oxirida.
+// macOS 1.1.5: haqiqiy Resources/bootstrap.*.json yadro parseri (BootstrapList.parse) bilan o'qiladi.
+// 1.1.10 (demo bosqichi, egasi qarori): Dev va Store (prod-demo) uchun backend va brauzer Origin FAQAT https://demo.openbudget.uz:
+// LAN (http) va tunnel alt_bases olib tashlandi; ikkala fayl prod qoidasidan o'tadi (https + >= 2 SPKI pin). Prodga keyin almashtiriladi.
 // Hisobot: ob-docs/hisobot/2026-11-30-desktop-macos-115.md
 import Foundation
 import XCTest
 @testable import ObCore
 
 final class Bootstrap115Tests: XCTestCase {
-    static let devFile: URL = {
+    static let demo = "https://demo.openbudget.uz"
+
+    static func file(_ name: String) -> URL {
         var u = URL(fileURLWithPath: #filePath)
         for _ in 0..<3 { u.deleteLastPathComponent() }
-        return u.appendingPathComponent("Resources/bootstrap.dev.json")
-    }()
+        return u.appendingPathComponent("Resources/\(name)")
+    }
 
-    func loadDev() throws -> JSON { try OBCJ1.parse(try Data(contentsOf: Self.devFile)) }
-
-    func testRealDevBootstrapParsesWithAltBases() throws {
-        let j = try loadDev()
-        // BuildConfig.load(dev: true) dagi qadamlar: parse(prod: false, allowHTTP: true), asosiy base `BaseURL.check` dan o'tadi
-        let r = try XCTUnwrap(BootstrapList.parse(j, prod: false, allowHTTP: true), "dev bootstrap yaroqsiz (ilova unsupported:bootstrap bo'lardi)")
-        // Manzillar faqat bootstrap faylida (tunnel almashsa: scripts/set_dev_base.py). Test qiymatni emas, qoidani tekshiradi.
-        // 1.1.9: asosiy base = demo domen (https, CA zanjiri pinlari), alt_bases = [tunnel (https+pin), LAN (http, faqat dev)]
-        XCTAssertTrue(r.primary.url.hasPrefix("https://"), "dev asosiy base = https (demo domen)")
-        XCTAssertEqual(BaseURL.check(r.primary.url, allowed: nil, prod: true, allowHTTP: false), "ok", "asosiy base prod qoidasidan ham o'tadi")
-        XCTAssertGreaterThanOrEqual(BaseURL.validPins(r.primary.pins).count, 2, "https asosiy base >= 2 SPKI pin (BuildConfig.load)")
-        XCTAssertEqual(BaseURL.validPins(r.primary.pins).count, r.primary.pins.count, "har pin yaroqli va noyob")
-        XCTAssertEqual(r.alt.count, 2)
-        XCTAssertTrue(r.alt[0].url.hasPrefix("https://"), "tunnel = https")
-        XCTAssertGreaterThanOrEqual(BaseURL.validPins(r.alt[0].pins).count, 1, "https alt_bases >= 1 SPKI pin (§2.4 band 6)")
-        XCTAssertEqual(BaseURL.validPins(r.alt[0].pins).count, r.alt[0].pins.count, "har pin yaroqli")
-        XCTAssertTrue(r.alt[1].isHTTP, "LAN zaxira = http (faqat dev)")
-        // halqa: [bootstrap(https), tunnel(https, pinli), LAN(http)]
-        let ring = BaseRotation.candidates(bootstrap: r.primary, alt: r.alt, lastGood: nil, prod: false, allowHTTP: true)
-        XCTAssertEqual(ring.map(\.url), [r.primary.url, r.alt[0].url, r.alt[1].url])
-        XCTAssertEqual(BaseRotation.next(after: r.primary, in: ring)?.url, r.alt[0].url)
-        XCTAssertEqual(BaseRotation.next(after: r.alt[1], in: ring)?.url, r.primary.url, "oxiridan keyin yana bootstrap")
-        // dev fayl reliz'ga tushib qolmasin: prod qoidasida http alt yozuvi = butun bootstrap yaroqsiz
-        XCTAssertNil(BootstrapList.parse(j, prod: true, allowHTTP: false))
+    func testRealBootstrapsAreDemoOnlyAndStrict() throws {
+        for name in ["bootstrap.dev.json", "bootstrap.prod-demo.json"] {
+            let j = try OBCJ1.parse(try Data(contentsOf: Self.file(name)))
+            // BuildConfig.load(dev: false) dagi qoida: http yo'q, https + >= 2 pin. Dev fayl ham shunday (prod kabi qat'iy)
+            let r = try XCTUnwrap(BootstrapList.parse(j, prod: true, allowHTTP: false), "\(name): prod qoidasida yaroqsiz")
+            XCTAssertEqual(r.primary.url, Self.demo, name)
+            XCTAssertEqual(BaseURL.check(r.primary.url, allowed: nil, prod: true, allowHTTP: false), "ok", name)
+            XCTAssertGreaterThanOrEqual(BaseURL.validPins(r.primary.pins).count, 2, "\(name): >= 2 SPKI pin")
+            XCTAssertEqual(BaseURL.validPins(r.primary.pins).count, r.primary.pins.count, "\(name): har pin yaroqli va noyob")
+            XCTAssertTrue(r.alt.isEmpty, "\(name): alt_bases yo'q (LAN/tunnel yo'q)")
+            XCTAssertEqual(j["local_origins"]?.array?.compactMap { $0.string }, [Self.demo], "\(name): brauzer Origin faqat demo")
+            let ring = BaseRotation.candidates(bootstrap: r.primary, alt: r.alt, lastGood: nil, prod: true, allowHTTP: false)
+            XCTAssertEqual(ring.map(\.url), [Self.demo], name)
+        }
     }
 }

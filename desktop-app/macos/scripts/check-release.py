@@ -22,7 +22,7 @@ AppStore (1.1.10, docs/APP-STORE.md): Apple Distribution, ObOvoz-AppStore.entitl
   scheme ObOvoz-AppStore (archive = AppStore), Store kanali fail-closed (AppStoreChannel), build-appstore.sh yuklamaydi.
 Hamma konfiguratsiya: login item faqat rozilik bilan (register faqat LoginItem.toggle ichida, xato yutilmaydi), AppIcon, PrivacyInfo.xcprivacy.
 """
-import os, plistlib, re, sys
+import json, os, plistlib, re, sys
 
 ALLOWED_ENT = {"com.apple.developer.devicecheck.appattest-environment", "keychain-access-groups",
                "com.apple.application-identifier", "com.apple.developer.team-identifier"}
@@ -150,6 +150,9 @@ MAS_ENT = {"com.apple.security.app-sandbox": True, "com.apple.security.network.c
            APPATTEST: "production", "keychain-access-groups": ["TEAMID.uz.openbudget.desktop"]}
 
 
+DEMO_BASE = "https://demo.openbudget.uz"
+
+
 def check_appstore(root, errs):
     yml = read(root, "project.yml")
     base = yaml_block(yml, ["targets", "ObOvoz", "settings", "base"]) or {}
@@ -160,7 +163,7 @@ def check_appstore(root, errs):
         errs.append("AppStore: project.yml `configs: AppStore` 'release' turida bo'lishi shart")
     eff = dict(base); eff.update(blk)
     want = {"CODE_SIGN_IDENTITY": "Apple Distribution", "CODE_SIGN_ENTITLEMENTS": "Resources/ObOvoz-AppStore.entitlements",
-            "INFOPLIST_FILE": "Resources/Info.plist", "OB_BOOTSTRAP_FILE": "bootstrap.prod.json", "ENABLE_APP_SANDBOX": "YES",
+            "INFOPLIST_FILE": "Resources/Info.plist", "OB_BOOTSTRAP_FILE": "bootstrap.prod-demo.json", "ENABLE_APP_SANDBOX": "YES",
             "PRODUCT_BUNDLE_IDENTIFIER": "uz.openbudget.desktop", "MACOSX_DEPLOYMENT_TARGET": "27.0", "ARCHS": "arm64",
             "CODE_SIGN_STYLE": "Manual", "CODE_SIGN_INJECT_BASE_ENTITLEMENTS": "NO", "ENABLE_HARDENED_RUNTIME": "YES"}
     for k, v in want.items():
@@ -181,9 +184,16 @@ def check_appstore(root, errs):
     d = ents(root, "Resources/ObOvoz-AppStore.entitlements")
     if d != MAS_ENT:
         errs.append("AppStore: ObOvoz-AppStore.entitlements aynan minimal to'plam bo'lishi shart (sandbox, network.client/server, production App Attest, keychain)")
+    # demo bosqichi: Store bootstrap = repodagi prod-demo (prod qoidasi: https + pin), backend va brauzer Origin faqat demo domen
+    try:
+        pd = json.loads(read(root, "Resources/bootstrap.prod-demo.json"))
+    except ValueError:
+        pd = {}
+    if pd.get("base_url") != DEMO_BASE or pd.get("local_origins") != [DEMO_BASE] or pd.get("alt_bases"):
+        errs.append("AppStore: bootstrap.prod-demo.json: base_url va local_origins faqat %s, alt_bases yo'q" % DEMO_BASE)
     ch = read(root, "Sources/ObCore/AppStoreChannel.swift")
     for needle in ('bundleID = "uz.openbudget.desktop"', 'appID = "6842790469"', 'identityContractConfirmed = false',
-                   'updateURL = "macappstore://apps.apple.com/app/id6842790469"'):
+                   'updateURL = "macappstore://apps.apple.com/app/id6842790469"', 'updatesURL = "macappstore://showUpdatesPage"'):
         if needle not in ch:
             errs.append("AppStore: AppStoreChannel.swift da '%s' yo'q (Store kanali fail-closed / qat'iy identifikator)" % needle)
     mm = read(root, "Sources/ObOvozApp/main.swift")

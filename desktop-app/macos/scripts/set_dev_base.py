@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Dev tunnel bazasini BITTA joyda almashtirish: Resources/bootstrap.dev.json -> alt_bases[0] (Cloudflare tunnel).
 
+1.1.10 demo bosqichi: bootstrap'larda alt_bases YO'Q (backend va Origin faqat https://demo.openbudget.uz). Skript bunda hech narsa yozmaydi (chiqish 1).
+
   python3 -I scripts/set_dev_base.py https://<yangi-tunnel-host> [--dry-run]
   python3 -I scripts/set_dev_base.py https://<host> --accept-new-pins --root "<ildiz CA nomi>" --root "<zaxira ildiz CA nomi>" [--dry-run]
 
@@ -119,6 +121,10 @@ def main(argv):
     host = m.group(1)
     text = BOOT.read_text()
     cur = json.loads(text)
+    if not cur.get("alt_bases"):
+        # 1.1.10 demo bosqichi (egasi qarori): backend faqat https://demo.openbudget.uz, LAN/tunnel alt_bases yo'q. Tunnel qo'shilmaydi.
+        print("to'xtatildi: bootstrap.dev.json da alt_bases yo'q (demo bosqichi: faqat demo domen); tunnel qo'shilmaydi")
+        return 1
     old_alt = (cur.get("alt_bases") or [{}])[0]
     old_pins = set(old_alt.get("tls_pins") or [])
 

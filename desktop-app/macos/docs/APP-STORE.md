@@ -16,7 +16,7 @@ App Store Connect holati (egasi xabari, 2026-12-04): 1.1.10 versiyasi saqlangan.
 | Bundle ID | `uz.openbudget.desktop` (qat'iy, `AppStoreChannel.bundleID`) | shu | shu |
 | Minimal macOS / arch | **27.0** (App Attest faqat 27+), arm64 | 14.0, arm64 (eski Mac'da "Mos emas" diagnostikasi) | 14.0, arm64 |
 | Kompilyatsiya sharti | `OB_MAS` | yo'q | `OB_DEV` |
-| Bootstrap | `bootstrap.prod.json` (Release bilan bir xil) | shu | `bootstrap.dev.json` |
+| Bootstrap | `bootstrap.prod-demo.json` (repoda, aniq tanlov; demo bosqichi) | `bootstrap.prod.json` (egasining fayli, gitignore) | `bootstrap.dev.json` |
 | Notarizatsiya | yo'q (Apple qayta imzolaydi) | majburiy | majburiy |
 
 Tekshiruvlar:
@@ -73,6 +73,18 @@ Darvozani ochish tartibi:
 - Menyudagi "Versiya" va `proto_warn` qatorlari server bergan tashqi `.pkg` sahifasiga emas, faqat `macappstore://apps.apple.com/app/id6842790469` (App Store ID 6842790469) ga olib boradi.
 - Server `release_doc.download_page` Store kanalida e'tiborga olinmaydi.
 - Developer ID kanalida `.pkg` va rasmiy sahifa avvalgidek ishlaydi.
+- Avtomatik yangilashni faqat Mac App Store qiladi (App Store > Settings > Automatic Updates). Ilovada yuklovchi yoki tashqi updater yo'q.
+- Store menyusida, "Versiya" qatoridan keyin, ikkita band bor (5 tilda, faqat `OB_MAS`):
+  - o'chirilgan yordam qatori: "Automatic updates: App Store > Settings > Automatic Updates";
+  - "Open updates in App Store": `macappstore://showUpdatesPage` (`AppStoreChannel.updatesURL`) ochiladi.
+  Mahsulot sahifasi (`updateURL`) "Versiya" qatorida qoladi va takrorlanmaydi.
+- Ochiq savol: Store fonda yangilaganda ishlab turgan nusxa eski kodda qoladi, chunki Store'da `startStaleWatch` yo'q. Yangi kod ilova qayta ochilganda yoki kompyuter qayta yoqilganda ishga tushadi.
+
+**Backend va Origin (demo bosqichi, 2026-12-05).**
+- Dev va Store yig'malarida backend va brauzer Origin faqat `https://demo.openbudget.uz`. LAN (http) va tunnel `alt_bases` olib tashlandi.
+- Ikkala fayl prod qoidasidan o'tadi: https, kamida 2 SPKI pin (`check-bootstrap.py prod`, `Bootstrap115Tests`).
+- TLS pin, server imzosi va App Attest qoidalari o'zgarmagan.
+- Prodga o'tish: alohida o'zgarish (bootstrap + server kalitlari + test).
 
 **Imzo talabi (TamperProbe, `OB_MAS`).**
 - Talab: `anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists and identifier "uz.openbudget.desktop"` (Apple Store qayta imzosi).
@@ -171,7 +183,7 @@ Oldindan kerak: Apple Developer hisobi Xcode'ga kiritilgan. Maxfiy ma'lumot chat
    - `requiresApproval` holatida bandni bosing: rozilik bekor bo'ladi.
 3. Store yo'li:
    - Mac App Store provisioning profile (App Attest bilan);
-   - `cp Resources/bootstrap.prod-demo.json Resources/bootstrap.prod.json`;
+   - bootstrap avtomatik `Resources/bootstrap.prod-demo.json` (project.yml AppStore `OB_BOOTSTRAP_FILE`); `bootstrap.prod.json` kerak emas;
    - `OB_PROFILE_MAS=... bash scripts/build-appstore.sh`: arxiv va tekshiruvlar o'tishi kerak, `.pkg` faqat mahalliy.
 4. Store arxivini ishga tushirish:
    - holat `Mos emas (DK-CFG-1)` bo'lishi kerak;
