@@ -200,4 +200,8 @@ Oldindan kerak: Apple Developer hisobi Xcode'ga kiritilgan. Maxfiy ma'lumot chat
 - Demo `/version` qatori (§5).
 - Apple: Mac App Store va Developer ID profillari, App Attest capability, M4'da imzo.
 - Support va Privacy Policy matnlari: [`app-store/SUPPORT.md`](app-store/SUPPORT.md), [`app-store/PRIVACY-POLICY.md`](app-store/PRIVACY-POLICY.md). Bular qoralama. Yuridik shaxs, kontakt, saqlash muddati va prod domeni ochiq savol, internetga joylanmagan.
+- Ommaviy statik sahifalar (2026-12-05, EN/UZ, tashqi resurssiz): [`app-store/public/privacy/index.html`](app-store/public/privacy/index.html), [`app-store/public/support/index.html`](app-store/public/support/index.html).
+  - Joriy release candidate 1.1.10 (12) va demo konfiguratsiyasini tasvirlaydi; saqlash muddatlari PANEL-SETTINGS §11 bo'yicha.
+  - Kontakt: ochiq portal va telefon. Operator yoki qonun nomi yozilmagan.
+  - Tekshiruv: `scripts/test_app_store_public.py`. Serverga joylashni egasi alohida qiladi.
 - Eksport nazorati (`ITSAppUsesNonExemptEncryption`): standart kriptografiya (TLS, CryptoKit). Qiymat egasi yoki yurist bilan aniqlanadi, Info.plist'ga hali qo'yilmagan.

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Open Budjet Vote for Mac: Privacy Policy</title>
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--text:#14213d;--muted:#5b6782;--line:#dfe5f0;--accent:#1565d8;--soft:#eaf2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--text:#e6ecf7;--muted:#9aa8c2;--line:#24304a;--accent:#6aa8ff;--soft:#16233d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:780px;margin:0 auto;padding:24px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+nav a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
+nav a:hover{background:var(--soft)}
+.brand{font-weight:700;font-size:15px;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 8px;margin:16px 0}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:19px;margin:24px 0 8px}
+p,li{overflow-wrap:anywhere}
+ul{padding-left:20px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 12px}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="brand">Open Budjet Vote for Mac</span>
+  <nav aria-label="Language"><a href="#en" hreflang="en">English</a> <a href="#uz" hreflang="uz">Oʻzbekcha</a></nav>
+</header>
+
+<section id="en" lang="en">
+<h1>Privacy Policy</h1>
+<p class="meta">Open Budjet Vote for Mac · Effective 5 December 2026 · Publisher: Davron Bazarov (App Store Connect)</p>
+
+<div class="note">
+<strong>In short.</strong> The app exists only to confirm that a vote on the Open Budget website was made from a genuine Mac. There is <strong>no tracking</strong>, no advertising, no third-party analytics or advertising SDKs, and data is not sold.
+</div>
+
+<h2>1. Current build and test configuration</h2>
+<p>This policy describes build <strong>1.1.10 (12)</strong>, a release candidate for the Mac App Store that has not been released yet. Its active configuration:</p>
+<ul>
+  <li>server: <code>https://demo.openbudget.uz</code> (testing stage), HTTPS with certificate pinning only;</li>
+  <li>browser origin allowed: <code>https://demo.openbudget.uz</code> only;</li>
+  <li>no other servers, no local network or tunnel addresses.</li>
+</ul>
+<p>In this build, device confirmation is <strong>turned off</strong>:</p>
+<ul>
+  <li>the app sends nothing to the Open Budget server;</li>
+  <li>it does not register the device, does not create keys and does not use Apple App Attest;</li>
+  <li>it does not write to the macOS Keychain and does not accept requests from the browser.</li>
+</ul>
+<p>The menu shows "Not supported (DK-CFG-1)". On your Mac the app keeps only two settings in its own preferences: the language and your "Open at login" choice.</p>
+<p>Device confirmation stays off until the Open Budget server accepts a registration method that is compatible with the App Store. Section 2 explains how it works and what it uses. If the data flow of a build changes, this page is updated with a new date.</p>
+
+<h2>2. How device confirmation works (off in this build)</h2>
+<ul>
+  <li><strong>Device ID.</strong>
+    <ul>
+      <li>A registration identifier for this Mac.</li>
+      <li>The public part of a key created in the Mac's Secure Enclave. The private key never leaves the device.</li>
+      <li>An Apple App Attest attestation, which lets the server check that the request comes from the genuine, unmodified app. Apple services take part in that check.</li>
+    </ul>
+    The App Store version is designed not to send hardware serial numbers, the platform UUID or network adapter (MAC) addresses, nor hashes of them. Device confirmation stays off until the server accepts this.</li>
+  <li><strong>Technical information</strong> needed for compatibility and security: Mac model and chip, macOS and app version, signature state of the app.</li>
+  <li><strong>Vote confirmation.</strong> When you vote on the website, the app confirms it: initiative and season identifiers, your confirmation, and a signature made with the device key.</li>
+  <li><strong>Account linking.</strong> Only when you approve it in the app menu: your website account is linked to this Mac. The menu may show the last digits of the account so that you can recognise it.</li>
+  <li><strong>Diagnostics (optional).</strong> Sent only if you click "Send diagnostics" in the menu; the item appears only when the service supports it. The app log and counters are encrypted before sending and contain no passwords or keys.</li>
+  <li><strong>Connection data.</strong> As with any internet service, the server sees the network address your connection comes from.</li>
+</ul>
+<p>Communication with the browser stays on this Mac: the official Open Budget website asks the app for its status through <code>127.0.0.1</code>.</p>
+<p>On your Mac:</p>
+<ul>
+  <li>the device number and keys are kept in the macOS Keychain (the Secure Enclave key cannot be exported);</li>
+  <li>settings stay in the app's preferences.</li>
+</ul>
+
+<h2>3. What the app never does</h2>
+<p>The app does not access your files, camera, microphone, location, contacts, photos or browsing history. It does not track you across apps or websites and does not build advertising profiles.</p>
+
+<h2>4. Retention on the server</h2>
+<p>The following default periods are set by the Open Budget service. The service operator can adjust them only within fixed ranges, shown in brackets.</p>
+<div class="table"><table>
+<thead><tr><th>Data</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td>Raw internal (local network) address; afterwards only a shortened /24 network and a hash are kept</td><td>30 days (1–365)</td></tr>
+<tr><td>Public IP address, network provider (ASN), connection log</td><td>365 days (30–1095)</td></tr>
+<tr><td>Device information history (voting season plus one year)</td><td>730 days (180–1825)</td></tr>
+<tr><td>Download register</td><td>730 days (90–1825)</td></tr>
+<tr><td>Connection and disconnection log, without vote content</td><td>365 days (30–1095)</td></tr>
+<tr><td>Device registry entry and its audit log</td><td>No time limit</td></tr>
+</tbody></table></div>
+<p>The device registry entry and its audit log are kept without a time limit and are not changed afterwards. They prevent repeated voting from the same device and let every confirmation be checked later.</p>
+
+<h2>5. Removing data</h2>
+<ul>
+  <li><strong>On your Mac:</strong>
+    <ul>
+      <li>Quit the app from its menu and move it to the Trash.</li>
+      <li>Preferences may remain in your Library folder.</li>
+      <li>If a device entry was ever created in the macOS Keychain (build 1.1.10 (12) creates none), it is not removed automatically. You can delete it in Keychain Access.</li>
+      <li>"Open at login" can be turned off in the menu or in System Settings &gt; General &gt; Login Items.</li>
+    </ul>
+  </li>
+  <li><strong>On the server:</strong>
+    <ul>
+      <li>Removing the app does not delete the server record.</li>
+      <li>To ask what is kept about your device, or to request deletion, contact us (below).</li>
+      <li>Data with a retention period is deleted when the period ends.</li>
+      <li>The registry entry and audit log are kept as explained in section 4.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>6. Contact</h2>
+<ul>
+  <li><a href="https://openbudget.uz/portal/connect">openbudget.uz/portal/connect</a></li>
+  <li>Phone: <a href="tel:+998712035050">+998 (71) 203-50-50</a>, extensions 01116 and 01117</li>
+</ul>
+
+<h2>7. Changes</h2>
+<p>Any change to this policy will be published on this page with a new effective date.</p>
+</section>
+
+<section id="uz" lang="uz">
+<h1>Maxfiylik siyosati</h1>
+<p class="meta">Open Budjet Vote (Mac) · Kuchga kirish sanasi: 2026-yil 5-dekabr · Nashriyotchi: Davron Bazarov (App Store Connect)</p>
+
+<div class="note">
+<strong>Qisqacha.</strong> Ilova faqat bitta vazifa uchun bor: Open Budget saytida berilgan ovoz haqiqiy Mac kompyuterdan berilganini tasdiqlash. <strong>Kuzatuv (tracking) yoʻq</strong>, reklama yoʻq, uchinchi tomon analitika yoki reklama SDKʼlari yoʻq, maʼlumot sotilmaydi.
+</div>
+
+<h2>1. Joriy yigʻma va sinov konfiguratsiyasi</h2>
+<p>Bu siyosat <strong>1.1.10 (12)</strong> yigʻmasini tasvirlaydi. Bu Mac App Store uchun release candidate, doʻkonga hali chiqmagan. Uning faol konfiguratsiyasi:</p>
+<ul>
+  <li>server: <code>https://demo.openbudget.uz</code> (sinov bosqichi), faqat sertifikat pinlari bilan HTTPS;</li>
+  <li>ruxsat etilgan brauzer manbasi (origin): faqat <code>https://demo.openbudget.uz</code>;</li>
+  <li>boshqa server, mahalliy tarmoq yoki tunnel manzili yoʻq.</li>
+</ul>
+<p>Bu yigʻmada qurilmani tasdiqlash <strong>oʻchiq</strong>:</p>
+<ul>
+  <li>ilova Open Budget serveriga hech narsa yubormaydi;</li>
+  <li>qurilmani roʻyxatdan oʻtkazmaydi, kalit yaratmaydi va Apple App Attestʼdan foydalanmaydi;</li>
+  <li>macOS Keychainʼga yozmaydi va brauzerdan soʻrov qabul qilmaydi.</li>
+</ul>
+<p>Menyuda "Not supported (DK-CFG-1)" yozuvi chiqadi. Kompyuterda ilova oʻz sozlamalarida faqat ikki narsani saqlaydi: tilni va "Kompyuter yoqilganda ishga tushirish" tanlovingizni.</p>
+<p>Open Budget serveri App Store bilan mos roʻyxat usulini qabul qilmaguncha qurilmani tasdiqlash oʻchiq qoladi. U qanday ishlashi va nimadan foydalanishi 2-boʻlimda yozilgan. Yigʻmaning maʼlumot oqimi oʻzgarsa, bu sahifa yangi sana bilan yangilanadi.</p>
+
+<h2>2. Qurilmani tasdiqlash qanday ishlaydi (bu yigʻmada oʻchiq)</h2>
+<ul>
+  <li><strong>Qurilma identifikatori.</strong>
+    <ul>
+      <li>Shu Mac uchun roʻyxat identifikatori.</li>
+      <li>Macʼning himoyalangan chipida (Secure Enclave) yaratilgan kalitning ochiq qismi. Maxfiy kalit qurilmadan chiqmaydi.</li>
+      <li>Apple App Attest tasdigʻi: u server soʻrov haqiqiy, oʻzgartirilmagan ilovadan kelganini tekshirishiga imkon beradi. Bu tekshiruvda Apple xizmatlari qatnashadi.</li>
+    </ul>
+    App Store versiyasi apparat seriya raqamlari, platforma UUID va tarmoq adapteri (MAC) manzillarini ham, ularning xeshlarini ham yubormaydigan qilib ishlab chiqilgan. Server buni qabul qilmaguncha qurilmani tasdiqlash oʻchiq turadi.</li>
+  <li><strong>Texnik maʼlumot</strong> (moslik va xavfsizlik uchun): Mac modeli va chipi, macOS va ilova versiyasi, ilova imzosi holati.</li>
+  <li><strong>Ovoz tasdigʻi.</strong> Saytda ovoz berganingizda ilova uni tasdiqlaydi: tashabbus va mavsum identifikatorlari, tasdigʻingiz va qurilma kaliti bilan qoʻyilgan imzo.</li>
+  <li><strong>Hisobni ulash.</strong> Faqat ilova menyusida tasdiqlasangiz: saytdagi hisobingiz shu Macʼga ulanadi. Hisobni tanib olishingiz uchun menyuda uning oxirgi raqamlari koʻrsatilishi mumkin.</li>
+  <li><strong>Diagnostika (ixtiyoriy).</strong> Faqat menyuda "Diagnostikani yuborish"ni bossangiz yuboriladi; bu band xizmat uni qoʻllaganda chiqadi. Ilova jurnali va hisoblagichlar yuborishdan oldin shifrlanadi, ularda parol yoki kalit yoʻq.</li>
+  <li><strong>Ulanish maʼlumoti.</strong> Har qanday internet xizmatidagidek, server ulanish kelgan tarmoq manzilini koʻradi.</li>
+</ul>
+<p>Brauzer bilan aloqa shu Mac ichida qoladi: rasmiy Open Budget sayti ilova holatini <code>127.0.0.1</code> orqali soʻraydi.</p>
+<p>Kompyuterda:</p>
+<ul>
+  <li>qurilma raqami va kalitlar macOS Keychainʼda saqlanadi (Secure Enclave kalitini chiqarib boʻlmaydi);</li>
+  <li>sozlamalar ilova sozlamalarida qoladi.</li>
+</ul>
+
+<h2>3. Ilova hech qachon qilmaydigan ishlar</h2>
+<p>Ilova fayllaringiz, kamera, mikrofon, joylashuv, kontaktlar, rasmlar yoki brauzer tarixiga kirmaydi. U sizni boshqa ilova va saytlarda kuzatmaydi, reklama profili yaratmaydi.</p>
+
+<h2>4. Serverda saqlash muddatlari</h2>
+<p>Quyidagi standart muddatlarni Open Budget xizmati belgilaydi. Xizmat operatori ularni faqat qavs ichidagi qatʼiy oraliqda oʻzgartira oladi.</p>
+<div class="table"><table>
+<thead><tr><th>Maʼlumot</th><th>Standart</th></tr></thead>
+<tbody>
+<tr><td>Ichki (mahalliy tarmoq) manzilning xom koʻrinishi; keyin faqat qisqartirilgan /24 tarmoq va xesh qoladi</td><td>30 kun (1–365)</td></tr>
+<tr><td>Ommaviy IP manzil, tarmoq provayderi (ASN), ulanish jurnali</td><td>365 kun (30–1095)</td></tr>
+<tr><td>Qurilma maʼlumotlari tarixi (ovoz berish mavsumi va yana bir yil)</td><td>730 kun (180–1825)</td></tr>
+<tr><td>Yuklab olishlar reyestri</td><td>730 kun (90–1825)</td></tr>
+<tr><td>Ulanish va uzilish jurnali, ovoz mazmunisiz</td><td>365 kun (30–1095)</td></tr>
+<tr><td>Qurilma reyestri yozuvi va uning audit jurnali</td><td>Muddatsiz</td></tr>
+</tbody></table></div>
+<p>Qurilma reyestri yozuvi va audit jurnali muddatsiz saqlanadi va keyin oʻzgartirilmaydi. Ular bitta qurilmadan takroriy ovoz berishning oldini oladi va har bir tasdiqni keyinchalik tekshirishga imkon beradi.</p>
+
+<h2>5. Maʼlumotni oʻchirish</h2>
+<ul>
+  <li><strong>Kompyuterda:</strong>
+    <ul>
+      <li>Ilovani menyudan yoping va Savatga oʻtkazing.</li>
+      <li>Sozlamalar Library papkasida qolishi mumkin.</li>
+      <li>macOS Keychainʼda qurilma yozuvi yaratilgan boʻlsa (1.1.10 (12) yigʻmasi yaratmaydi), u oʻzi oʻchmaydi. Uni Keychain Access ilovasida oʻchirish mumkin.</li>
+      <li>"Kompyuter yoqilganda ishga tushirish"ni menyuda yoki System Settings &gt; General &gt; Login Items boʻlimida oʻchirasiz.</li>
+    </ul>
+  </li>
+  <li><strong>Serverda:</strong>
+    <ul>
+      <li>Ilovani oʻchirish serverdagi yozuvni oʻchirmaydi.</li>
+      <li>Qurilmangiz haqida nima saqlanayotganini bilish yoki oʻchirishni soʻrash uchun quyidagi kontaktlarga murojaat qiling.</li>
+      <li>Muddati belgilangan maʼlumot muddat tugaganda oʻchiriladi.</li>
+      <li>Reyestr yozuvi va audit jurnali 4-boʻlimda yozilganidek saqlanadi.</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>6. Aloqa</h2>
+<ul>
+  <li><a href="https://openbudget.uz/portal/connect">openbudget.uz/portal/connect</a></li>
+  <li>Telefon: <a href="tel:+998712035050">+998 (71) 203-50-50</a>, ichki raqamlar 01116 va 01117</li>
+</ul>
+
+<h2>7. Oʻzgarishlar</h2>
+<p>Siyosatdagi har qanday oʻzgarish shu sahifada yangi sana bilan eʼlon qilinadi.</p>
+</section>
+
+<footer>Open Budjet Vote for Mac · 2026-12-05</footer>
+</main>
+</body>
+</html>

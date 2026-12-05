@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Open Budjet Vote for Mac: Support</title>
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--text:#14213d;--muted:#5b6782;--line:#dfe5f0;--accent:#1565d8;--soft:#eaf2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121b2e;--text:#e6ecf7;--muted:#9aa8c2;--line:#24304a;--accent:#6aa8ff;--soft:#16233d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:780px;margin:0 auto;padding:24px 16px 56px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+nav a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--accent);text-decoration:none;font-weight:600;font-size:14px}
+nav a:hover{background:var(--soft)}
+.brand{font-weight:700;font-size:15px;color:var(--muted)}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 8px;margin:16px 0}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:19px;margin:24px 0 8px}
+p,li,td{overflow-wrap:anywhere}
+ul{padding-left:20px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 12px}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0}
+.table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="brand">Open Budjet Vote for Mac</span>
+  <nav aria-label="Language"><a href="#en" hreflang="en">English</a> <a href="#uz" hreflang="uz">Oʻzbekcha</a></nav>
+</header>
+
+<section id="en" lang="en">
+<h1>Support</h1>
+<p class="meta">Open Budjet Vote for Mac · Updated 5 December 2026 · Publisher: Davron Bazarov (App Store Connect)</p>
+
+<p>Open Budjet Vote is a companion app for the Open Budget website. You vote on the website, and the app confirms that the vote was made from this Mac. The app lives in the menu bar and has no Dock icon. During the current testing stage it works with <strong>https://demo.openbudget.uz</strong>.</p>
+
+<div class="note">
+<strong>Current build: 1.1.10 (12)</strong>, a Mac App Store release candidate that has not been released yet.
+<ul>
+  <li>Active configuration: server <code>https://demo.openbudget.uz</code> (testing stage), HTTPS with certificate pinning; browser origin is limited to the same address.</li>
+  <li>In this build, connecting through the App Store version is turned off. The menu shows "Not supported (DK-CFG-1)" and the app sends nothing to the server.</li>
+</ul>
+</div>
+
+<h2>Requirements</h2>
+<ul>
+  <li>A Mac with Apple silicon (M1 or later).</li>
+  <li>macOS 27 or later.</li>
+  <li>The app does not run in a virtual machine.</li>
+</ul>
+
+<h2>Automatic updates</h2>
+<ul>
+  <li>Updates come only from the Mac App Store.</li>
+  <li>To install them automatically, open App Store &gt; Settings and turn on <strong>Automatic Updates</strong>.</li>
+  <li>The menu shows this path as well. "Open updates in App Store" opens the App Store Updates page.</li>
+  <li>If the app was running during an update, choose Quit in its menu and open it again from Applications.</li>
+</ul>
+
+<h2>The menu</h2>
+<ul>
+  <li><strong>Status</strong>: current state with a reason code, for example "Starting (DK-RUN-1)". While starting, steps 1/3–3/3 are shown.</li>
+  <li><strong>Version</strong>: installed version. If a newer one is known, clicking it opens the app's App Store page.</li>
+  <li><strong>Automatic updates</strong> and <strong>Open updates in App Store</strong>: see above.</li>
+  <li><strong>Language</strong>: Oʻzbekcha, Ўзбекча, Русский, English, Qaraqalpaqsha.</li>
+  <li><strong>About</strong>: app name, version and description.</li>
+  <li><strong>Open at login</strong>: off until you turn it on. If macOS asks, allow it in System Settings &gt; General &gt; Login Items.</li>
+  <li><strong>Reconnect</strong> (<kbd>⌘R</kbd>) and <strong>Quit</strong> (<kbd>⌘Q</kbd>).</li>
+  <li><strong>Copy reason code</strong>: appears when there is a problem. It copies the code, time and version, without personal data or keys.</li>
+</ul>
+<p>Menu bar dot colours:</p>
+<ul>
+  <li>green: connected;</li>
+  <li>yellow: starting, connecting or waiting;</li>
+  <li>red: not working (the reason is in the menu);</li>
+  <li>grey: the service is paused.</li>
+</ul>
+
+<h2>Reason codes</h2>
+<div class="table"><table>
+<thead><tr><th>Code</th><th>Meaning and what to do</th></tr></thead>
+<tbody>
+<tr><td><code>DK-RUN-1</code></td><td>Starting. Wait a moment.</td></tr>
+<tr><td><code>DK-CFG-1</code></td><td>Not available in this build or configuration. In build 1.1.10 (12) this is expected: connecting is turned off.</td></tr>
+<tr><td><code>DK-NET-…</code></td><td>The server cannot be reached. Check the internet connection and try without a VPN or proxy; the app retries by itself.</td></tr>
+<tr><td><code>DK-TIME-1</code></td><td>The Mac clock is wrong. Turn on "Set time and date automatically" in System Settings &gt; General &gt; Date &amp; Time.</td></tr>
+<tr><td><code>DK-OS-1</code></td><td>This macOS version or app channel is not supported. Update macOS or contact support with the code.</td></tr>
+<tr><td><code>DK-VER-1</code></td><td>Update required. Install the update from the App Store.</td></tr>
+<tr><td><code>DK-SRV-1</code></td><td>The service is paused. Try again later.</td></tr>
+<tr><td><code>DK-SRV-2</code></td><td>Too many attempts. The app waits and tries again by itself.</td></tr>
+<tr><td><code>DK-MAC-1</code> / <code>DK-MAC-2</code></td><td>This Mac is not supported (Apple silicon and App Attest are required) / System Integrity Protection must be on.</td></tr>
+<tr><td><code>DK-VM-1</code></td><td>Running in a virtual machine. Use a real Mac.</td></tr>
+<tr><td><code>DK-LIM-1</code></td><td>Device limit reached. Contact support with the code.</td></tr>
+</tbody></table></div>
+<p>For any other code, click Reconnect. If the code repeats, use "Copy reason code" and send it to support.</p>
+
+<h2>Removing the app</h2>
+<ul>
+  <li>Choose Quit in the menu and move the app from Applications to the Trash.</li>
+  <li>This does not delete the device record on the server. To have it deleted, contact support.</li>
+  <li>See the <a href="../privacy/">Privacy Policy</a> for details.</li>
+</ul>
+
+<h2>Contact</h2>
+<ul>
+  <li><a href="https://openbudget.uz/portal/connect">openbudget.uz/portal/connect</a></li>
+  <li>Phone: <a href="tel:+998712035050">+998 (71) 203-50-50</a>, extensions 01116 and 01117</li>
+</ul>
+</section>
+
+<section id="uz" lang="uz">
+<h1>Yordam</h1>
+<p class="meta">Open Budjet Vote (Mac) · Yangilangan: 2026-yil 5-dekabr · Nashriyotchi: Davron Bazarov (App Store Connect)</p>
+
+<p>Open Budjet Vote — Open Budget sayti uchun yordamchi ilova. Ovoz saytda beriladi, ilova esa u shu Macʼdan berilganini tasdiqlaydi. Ilova menyu satrida ishlaydi va Dockʼda koʻrinmaydi. Hozirgi sinov bosqichida u <strong>https://demo.openbudget.uz</strong> bilan ishlaydi.</p>
+
+<div class="note">
+<strong>Joriy yigʻma: 1.1.10 (12)</strong>. Bu Mac App Store uchun release candidate, doʻkonga hali chiqmagan.
+<ul>
+  <li>Faol konfiguratsiya: server <code>https://demo.openbudget.uz</code> (sinov bosqichi), sertifikat pinlari bilan HTTPS; brauzer manbasi ham faqat shu manzil.</li>
+  <li>Bu yigʻmada App Store versiyasi orqali ulanish oʻchiq. Menyuda "Not supported (DK-CFG-1)" chiqadi va ilova serverga hech narsa yubormaydi.</li>
+</ul>
+</div>
+
+<h2>Talablar</h2>
+<ul>
+  <li>Apple silicon (M1 yoki yangiroq) Mac.</li>
+  <li>macOS 27 yoki yangiroq.</li>
+  <li>Virtual mashinada ishlamaydi.</li>
+</ul>
+
+<h2>Avtomatik yangilash</h2>
+<ul>
+  <li>Yangilanishlar faqat Mac App Store orqali keladi.</li>
+  <li>Ular avtomatik oʻrnatilishi uchun App Store &gt; Settings boʻlimini ochib, <strong>Automatic Updates</strong>ni yoqing.</li>
+  <li>Bu yoʻl menyuda ham koʻrsatilgan. "App Storeʼda yangilanishlarni ochish" bandi App Store Updates sahifasini ochadi.</li>
+  <li>Yangilanish paytida ilova ishlab turgan boʻlsa, menyudan "Chiqish"ni tanlang va ilovani Applications papkasidan qayta oching.</li>
+</ul>
+
+<h2>Menyu</h2>
+<ul>
+  <li><strong>Holat</strong>: joriy holat va sabab kodi, masalan "Ishga tushmoqda (DK-RUN-1)". Ishga tushish paytida 1/3–3/3 bosqichlar koʻrinadi.</li>
+  <li><strong>Versiya</strong>: oʻrnatilgan versiya. Yangisi maʼlum boʻlsa, bosilganda ilovaning App Store sahifasi ochiladi.</li>
+  <li><strong>Avtomatik yangilash</strong> va <strong>App Storeʼda yangilanishlarni ochish</strong>: yuqoriga qarang.</li>
+  <li><strong>Til</strong>: Oʻzbekcha, Ўзбекча, Русский, English, Qaraqalpaqsha.</li>
+  <li><strong>Ilova haqida</strong>: nomi, versiyasi va tavsifi.</li>
+  <li><strong>Kompyuter yoqilganda ishga tushirish</strong>: oʻzingiz yoqmaguningizcha oʻchiq. macOS ruxsat soʻrasa, System Settings &gt; General &gt; Login Items boʻlimida ruxsat bering.</li>
+  <li><strong>Qayta ulash</strong> (<kbd>⌘R</kbd>) va <strong>Chiqish</strong> (<kbd>⌘Q</kbd>).</li>
+  <li><strong>Sabab kodini nusxalash</strong>: muammo boʻlganda chiqadi. Kod, vaqt va versiya nusxalanadi; shaxsiy maʼlumot yoki kalit yoʻq.</li>
+</ul>
+<p>Menyu satridagi nuqta rangi:</p>
+<ul>
+  <li>yashil — ulangan;</li>
+  <li>sariq — ishga tushmoqda, ulanmoqda yoki kutyapti;</li>
+  <li>qizil — ishlamayapti (sababi menyuda);</li>
+  <li>kulrang — xizmat vaqtincha toʻxtatilgan.</li>
+</ul>
+
+<h2>Sabab kodlari</h2>
+<div class="table"><table>
+<thead><tr><th>Kod</th><th>Maʼnosi va nima qilish kerak</th></tr></thead>
+<tbody>
+<tr><td><code>DK-RUN-1</code></td><td>Ishga tushmoqda. Biroz kuting.</td></tr>
+<tr><td><code>DK-CFG-1</code></td><td>Bu yigʻma yoki sozlamada mavjud emas. 1.1.10 (12) yigʻmasida bu kutilgan holat: ulanish oʻchiq.</td></tr>
+<tr><td><code>DK-NET-…</code></td><td>Serverga ulanib boʻlmadi. Internetni tekshiring, VPN yoki proksisiz urinib koʻring; ilova oʻzi qayta urinadi.</td></tr>
+<tr><td><code>DK-TIME-1</code></td><td>Mac soati notoʻgʻri. System Settings &gt; General &gt; Date &amp; Time boʻlimida vaqtni avtomatik sozlashni yoqing.</td></tr>
+<tr><td><code>DK-OS-1</code></td><td>Bu macOS versiyasi yoki ilova kanali qoʻllanmaydi. macOSʼni yangilang yoki kod bilan yordamga murojaat qiling.</td></tr>
+<tr><td><code>DK-VER-1</code></td><td>Yangilash kerak. Yangilanishni App Storeʼdan oʻrnating.</td></tr>
+<tr><td><code>DK-SRV-1</code></td><td>Xizmat vaqtincha toʻxtatilgan. Keyinroq urinib koʻring.</td></tr>
+<tr><td><code>DK-SRV-2</code></td><td>Juda koʻp urinish boʻldi. Ilova kutib, oʻzi qayta urinadi.</td></tr>
+<tr><td><code>DK-MAC-1</code> / <code>DK-MAC-2</code></td><td>Bu Mac qoʻllanmaydi (Apple silicon va App Attest kerak) / tizim himoyasi (SIP) yoqilgan boʻlishi kerak.</td></tr>
+<tr><td><code>DK-VM-1</code></td><td>Virtual mashinada ishga tushirilgan. Haqiqiy Macʼdan foydalaning.</td></tr>
+<tr><td><code>DK-LIM-1</code></td><td>Qurilmalar chegarasiga yetildi. Kod bilan yordamga murojaat qiling.</td></tr>
+</tbody></table></div>
+<p>Boshqa kodda "Qayta ulash"ni bosing. Kod takrorlansa, "Sabab kodini nusxalash" orqali nusxalab, yordamga yuboring.</p>
+
+<h2>Ilovani oʻchirish</h2>
+<ul>
+  <li>Menyudan "Chiqish"ni tanlang va ilovani Applications papkasidan Savatga oʻtkazing.</li>
+  <li>Bu serverdagi qurilma yozuvini oʻchirmaydi. Uni oʻchirish uchun yordamga murojaat qiling.</li>
+  <li>Batafsil: <a href="../privacy/#uz">Maxfiylik siyosati</a>.</li>
+</ul>
+
+<h2>Aloqa</h2>
+<ul>
+  <li><a href="https://openbudget.uz/portal/connect">openbudget.uz/portal/connect</a></li>
+  <li>Telefon: <a href="tel:+998712035050">+998 (71) 203-50-50</a>, ichki raqamlar 01116 va 01117</li>
+</ul>
+</section>
+
+<footer>Open Budjet Vote for Mac · 2026-12-05</footer>
+</main>
+</body>
+</html>
