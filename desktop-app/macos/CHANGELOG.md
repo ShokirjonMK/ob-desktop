@@ -1,3 +1,6 @@
+## 2026-12-07 (1.1.10)
+- Egasi qarori: ilova macOS 15.7.4 da ham ishlaydi. `Preflight.minimumVotingOSMajor` 27 -> 15 (Dev/Release); server `desktop.apple.min_os` faqat oshira oladi; App Attest mavjudligi (`isSupported`) fail-closed qoladi. Store yig'masi o'zgarmadi (min 27). Dev SDK talabi 27 -> 26 (Xcode 26.x). Selfcheck ogohlantirishi `macos_below_floor`.
+
 # macOS ilova (ObOvoz) — o'zgarishlar tarixi
 
 Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows ilovasining `desktop-app/windows/CHANGELOG.md` shakli bilan bir xil.

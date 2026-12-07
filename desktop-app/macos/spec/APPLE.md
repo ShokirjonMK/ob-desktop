@@ -8,7 +8,7 @@ Belgilar: **SHART** / **TAQIQ** / **TAVSIYA** (CRYPTO.md bilan bir xil). **[F]**
 
 | # | Qaror |
 |---|---|
-| Q1 | `apple_se` ishonch darajasi = **Apple Silicon + macOS 27 yoki yangi + App Attest + seriya/UUID xeshi** |
+| Q1 | `apple_se` ishonch darajasi = **Apple Silicon + macOS 15 yoki yangi (egasi qarori 2026-12-07; ilgari 27; App Store yig'masi alohida 27) + App Attest + seriya/UUID xeshi** |
 | Q2 | **Rad**: Intel Mac (T2 ham), virtual mashina, SIP o'chiq, Reduced/Permissive Security, Rosetta ostida ishlash |
 | Q3 | Telefon tasdig'i **yo'q** (PROTOCOL §2.6 bilan bir xil) |
 | Q4 | Safari: `ws://127.0.0.1` ishlamaydi, shuning uchun macOS'da ulash **server orqali** `obvote://` havolasi bilan (alohida spec, §11) |

@@ -40,7 +40,7 @@ enum SelfCheck {
         if rosetta { blockers.append("rosetta") }
         if vm { blockers.append("vm") }
         if sip == false { warns.append("sip_disabled") }
-        if v.majorVersion < 27 { warns.append("macos_lt_27") }
+        if v.majorVersion < Preflight.minimumVotingOSMajor { warns.append("macos_below_floor") }
 
         // 2) serial / UUID: faqat bor-yo'q va qisqa xesh (xom qiymat chop etilmaydi)
         func short(_ s: String?) -> String? {

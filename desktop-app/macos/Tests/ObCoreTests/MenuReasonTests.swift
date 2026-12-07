@@ -22,7 +22,7 @@ final class MenuReasonTests: XCTestCase {
 
     func testMacOSOldAndTooOldUnchanged() {
         for l in StatusText.languages {
-            for (r, v) in [("macos_old", "27"), ("os_too_old", "27"), ("os_too_old:27.2", "27.2")] {
+            for (r, v) in [("macos_old", "15"), ("os_too_old", "15"), ("os_too_old:27.2", "27.2")] {
                 let m = model(.unsupported(r), lang: l)
                 XCTAssertEqual(ReasonCode.dk(.unsupported(r)), "DK-OS-1")
                 XCTAssertEqual(m.nextStep, StatusText.text("voting_os", lang: l).replacingOccurrences(of: "{0}", with: v))

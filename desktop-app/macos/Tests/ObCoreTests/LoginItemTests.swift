@@ -123,7 +123,7 @@ final class AppStoreChannelTests: XCTestCase {
         XCTAssertEqual(AppStoreChannel.bundleID, "uz.openbudget.desktop")
         XCTAssertEqual(AppStoreChannel.appID, "6842790469")
         XCTAssertEqual(AppStoreChannel.updateURL, "macappstore://apps.apple.com/app/id6842790469")
-        XCTAssertEqual(AppStoreChannel.minOSMajor, Preflight.minimumVotingOSMajor)
+        XCTAssertEqual(AppStoreChannel.minOSMajor, 27, "Store yig'masi alohida: LSMinimumSystemVersion 27")
     }
 
     func testStoreUpdateNeverUsesServerPage() {

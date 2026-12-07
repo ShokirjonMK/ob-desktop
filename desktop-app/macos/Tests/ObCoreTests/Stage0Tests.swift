@@ -7,10 +7,10 @@ import XCTest
 
 final class UnsupportedGateTests: XCTestCase {
     func testGateBlocksOldOSAndMissingAppAttest() {
-        XCTAssertEqual(Preflight.gate(osMajor: 15, attestSupported: false), "macos_old")
-        XCTAssertEqual(Preflight.gate(osMajor: 15, attestSupported: true), "macos_old", "isSupported yolg'on true bo'lsa ham OS chegarasi")
-        XCTAssertEqual(Preflight.gate(osMajor: 26, attestSupported: true), "macos_old")
-        XCTAssertEqual(Preflight.gate(osMajor: 27, attestSupported: false), "app_attest")
+        XCTAssertEqual(Preflight.gate(osMajor: 14, attestSupported: false), "macos_old")
+        XCTAssertEqual(Preflight.gate(osMajor: 14, attestSupported: true), "macos_old", "isSupported yolg'on true bo'lsa ham OS chegarasi")
+        XCTAssertEqual(Preflight.gate(osMajor: 15, attestSupported: false), "app_attest", "macOS 15 qonuniy, App Attest yo'q = fail-closed")
+        XCTAssertNil(Preflight.gate(osMajor: 15, attestSupported: true), "egasi qarori: macOS 15.7.4 ishlaydi")
         XCTAssertNil(Preflight.gate(osMajor: 27, attestSupported: true))
         XCTAssertNil(Preflight.gate(osMajor: 28, attestSupported: true))
     }
@@ -36,7 +36,7 @@ final class UnsupportedGateTests: XCTestCase {
         XCTAssertEqual(never.slept.reduce(0, +), 15000, "jami kutish 15 s dan oshmaydi")
 
         let old = Probe([true])
-        let r3 = await Preflight.gateWithRetry(osMajor: 26, attestSupported: { old.next() }, sleep: { old.sleep($0) })
+        let r3 = await Preflight.gateWithRetry(osMajor: 14, attestSupported: { old.next() }, sleep: { old.sleep($0) })
         XCTAssertEqual(r3, "macos_old")
         XCTAssertTrue(old.slept.isEmpty, "eski macOS'da kutish yo'q")
 
@@ -47,12 +47,12 @@ final class UnsupportedGateTests: XCTestCase {
     }
 
     func testRequiredOSNeverBelow27() {
-        XCTAssertEqual(Preflight.requiredOS(.unsupported("macos_old")), "27")
-        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old")), "27")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("macos_old")), "15")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old")), "15")
         XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:27.0")), "27.0")
         XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:28.1")), "28.1")
-        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:15.0")), "27", "server qiymati faqat oshira oladi")
-        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:abc")), "27")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:14.0")), "15", "server qiymati faqat oshira oladi")
+        XCTAssertEqual(Preflight.requiredOS(.unsupported("os_too_old:abc")), "15")
         XCTAssertNil(Preflight.requiredOS(.unsupported("app_attest")))
         XCTAssertNil(Preflight.requiredOS(.online))
     }
@@ -71,7 +71,7 @@ final class UnsupportedGateTests: XCTestCase {
 
     /// Menyu: 5 tilda "macOS N kerak" matni + "macOS'ni yangilash" bandi; mahalliy (macos_old) va server (os_too_old) holati bir xil ko'rinadi.
     func testMenuShowsUpdateLinkInAllLanguages() {
-        for state in [AppState.unsupported("macos_old"), .unsupported("os_too_old:27.0"), .unsupported("os_too_old")] {
+        for (state, ver) in [(AppState.unsupported("macos_old"), "15"), (.unsupported("os_too_old:27.0"), "27.0"), (.unsupported("os_too_old"), "15")] {
             let dk = ReasonCode.dk(state)
             XCTAssertEqual(dk, "DK-OS-1", state.code)
             var texts = Set<String>(), buttons = Set<String>()
@@ -79,7 +79,7 @@ final class UnsupportedGateTests: XCTestCase {
                 let m = MenuModel.build(state: state, dk: dk, reg: nil, lang: l, boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
                 XCTAssertTrue(m.osUpdate, "\(state.code) \(l)")
                 let t = m.nextStep ?? ""
-                XCTAssertTrue(t.contains("macOS 27"), "\(l): \(t)")
+                XCTAssertTrue(t.contains("macOS \(ver)"), "\(l): \(t)")
                 XCTAssertFalse(t.contains("{0}"))
                 texts.insert(t)
                 let b = StatusText.text("os_update", lang: l)
@@ -179,11 +179,11 @@ final class Stage0E2ETests: XCTestCase {
     }
 
     /// macOS 15 (isSupported true bo'lsa ham) va macOS 27 + isSupported false: serverga HECH qanday so'rov ketmaydi.
-    func testNoRegistrationRequestBelow27OrWithoutAppAttest() async throws {
+    func testNoRegistrationRequestBelowFloorOrWithoutAppAttest() async throws {
         let gw = try MockGateway()
         defer { gw.stop() }
         let old = FakeProbe()
-        old.post = Posture(appleSilicon: true, osMajor: 15, vm: false, rosetta: false, sipEnabled: true, security: "full", hwModel: "Mac16,12", osVersion: "15.7.4")
+        old.post = Posture(appleSilicon: true, osMajor: 14, vm: false, rosetta: false, sipEnabled: true, security: "full", hwModel: "Mac16,12", osVersion: "14.7")
         let e1 = makeEngine(gw, attester: FakeAttester(supported: true), probe: old)
         await e1.start()
         await waitUntil(5, "macos_old") { await e1.state == .unsupported("macos_old") }

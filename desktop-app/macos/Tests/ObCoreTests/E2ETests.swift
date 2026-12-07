@@ -135,7 +135,7 @@ final class E2ETests: XCTestCase {
         await waitUntil(5, "unsupported") { if case .unsupported = await engine.state { return true }; return false }
         let lo = await engine.localLink(SecureRandom.nonce32())
         XCTAssertEqual(lo.isNoAttestation, true)
-        // Intel / macOS < 27
+        // Intel
         probe.post = Posture(appleSilicon: false, osMajor: 26, vm: false, rosetta: false, sipEnabled: true)
         let e2 = makeEngine(gw, probe: probe)
         await e2.start()

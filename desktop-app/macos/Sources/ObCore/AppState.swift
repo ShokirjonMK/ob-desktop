@@ -4,7 +4,7 @@ import Foundation
 
 public enum AppState: Equatable, Sendable {
     case starting
-    /// App Attest yo'q (Intel, macOS < 27, VM, sandbox) yoki server doimiy rad etdi. Mahalliy port `no_tpm` javob beradi.
+    /// App Attest yo'q (Intel, macOS < 15, VM, sandbox) yoki server doimiy rad etdi. Mahalliy port `no_tpm` javob beradi.
     case unsupported(String)
     case registering
     case offline

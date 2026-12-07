@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_diag.py oflayn testlari: xcodebuild xatolari aniq sababga bog'lanadi, toolchain (Xcode/SDK >= 27) tekshiruvi."""
+"""build_diag.py oflayn testlari: xcodebuild xatolari aniq sababga bog'lanadi, toolchain (Xcode/SDK >= 26) tekshiruvi."""
 import os
 import sys
 import unittest
@@ -42,10 +42,11 @@ class Explain(unittest.TestCase):
 class Toolchain(unittest.TestCase):
     def test_ok(self):
         self.assertEqual(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "27.2", True), [])
+        self.assertEqual(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "26.2", True), [], "Xcode 26.2 yetarli")
 
     def test_errors(self):
         self.assertTrue(b.toolchain_errors("/Library/Developer/CommandLineTools", "27.2", True))
-        self.assertTrue(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "26.2", True), "macOS 26 SDK")
+        self.assertTrue(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "25.4", True), "macOS 25 SDK juda eski")
         self.assertTrue(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "", True))
         self.assertTrue(b.toolchain_errors("/Applications/Xcode.app/Contents/Developer", "27.0", False))
 

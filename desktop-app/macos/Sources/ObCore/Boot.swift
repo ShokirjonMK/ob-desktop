@@ -131,7 +131,9 @@ public struct PreflightResult: Equatable, Sendable {
 }
 
 public enum Preflight {
-    public static let minimumVotingOSMajor = 27
+    /// Egasi qarori (2026-12-07): ilova macOS 15.7.4 da ham ishlaydi (App Attest mavjudligi `isSupported` bilan tekshiriladi, fail-closed).
+    /// Pol 15; server `desktop.apple.min_os` faqat oshira oladi. Store yig'masi alohida: `AppStoreChannel.minOSMajor` = 27 (LSMinimumSystemVersion).
+    public static let minimumVotingOSMajor = 15
 
     /// Mahalliy tekshiruv (serverga hech narsa yuborilmaydi; ro'yxat kvotasi yemaydi). Tartib: Apple Silicon -> macOS -> Secure Enclave -> App Attest.
     /// SIP/VM bu yerda RAD EMAS (qaror serverda, aclBlob; bu qonuniy o'rnatishni buzmasligi uchun): ular faqat signal.
@@ -144,7 +146,7 @@ public enum Preflight {
         return PreflightResult(ok: true, reason: "", dk: "DK-OK-0")
     }
 
-    /// Ilova darvozasi (main.swift, Secure Enclave kaliti va dvigateldan OLDIN): macOS < 27 yoki App Attest yo'q = `unsupported` sababi,
+    /// Ilova darvozasi (main.swift, Secure Enclave kaliti va dvigateldan OLDIN): macOS < `minimumVotingOSMajor` yoki App Attest yo'q = `unsupported` sababi,
     /// ro'yxat oqimi umuman boshlanmaydi. nil = davom etish. OS va isSupported tashqaridan beriladi (unit test).
     public static func gate(osMajor: Int, attestSupported: Bool, minOSMajor: Int = minimumVotingOSMajor) -> String? {
         if osMajor < minOSMajor { return "macos_old" }
@@ -153,7 +155,7 @@ public enum Preflight {
     }
 
     /// 1.1.9: yangi binar birinchi ishga tushishda `isSupported` vaqtincha false bo'lishi kuzatildi (MAC-SINOV-HISOBOTI 9-sinov).
-    /// macOS >= 27 da false bo'lsa shu kutishlar bilan qayta so'raladi (jami 15 s). Kutish paytida Secure Enclave kaliti yaratilmaydi va
+    /// macOS >= pol da false bo'lsa shu kutishlar bilan qayta so'raladi (jami 15 s). Kutish paytida Secure Enclave kaliti yaratilmaydi va
     /// serverga hech narsa yuborilmaydi; oxirida ham false = `app_attest` (fail-closed o'zgarmaydi).
     public static let attestRetryDelaysMs = [1000, 2000, 4000, 8000]
 
@@ -168,7 +170,7 @@ public enum Preflight {
     }
 
     /// macOS yangilash kerak bo'lgan holatlar: mahalliy `macos_old` va server `apple_os_too_old` (`os_too_old[:<min_os>]`).
-    /// Natija = ko'rsatiladigan eng kichik versiya (hech qachon 27 dan past emas: server qiymati faqat oshira oladi), aks holda nil.
+    /// Natija = ko'rsatiladigan eng kichik versiya (hech qachon polden past emas: server qiymati faqat oshira oladi), aks holda nil.
     public static func requiredOS(_ s: AppState) -> String? {
         guard case .unsupported(let r) = s else { return nil }
         let floor = String(minimumVotingOSMajor)
@@ -199,7 +201,7 @@ public enum ServerRefusal {
             let reason = details?["reason"]?.string.flatMap(ServerReject.sanitizeCode) ?? "unknown"
             return reason == "bundle_version" ? .outdated("bundle_version") : .unsupported("apple_attest_invalid:" + reason)
         case "apple_os_too_old":
-            // details.min_os menyuda ko'rsatiladi (tozalangan); yo'q/yaroqsiz = 27
+            // details.min_os menyuda ko'rsatiladi (tozalangan); yo'q/yaroqsiz = pol
             let v = details?["min_os"]?.string.flatMap(Preflight.sanitizeOSVersion)
             return .unsupported(v.map { "os_too_old:" + $0 } ?? "os_too_old")
         case "device_revoked", "device_blocked": return .revoked
@@ -273,7 +275,7 @@ public struct MenuModel: Equatable, Sendable {
     public var nextStep: String?
     /// 1.1.6: rad etilgan obvote havolasi (DK-LINK-1/2) bildirishnoma qatori; yo'q = nil. Faqat matn + kod (URL/qiymat/manzil yo'q).
     public var linkLine: String?
-    /// 0-bosqich (2026-12-02): "macOS'ni yangilash" bandi (System Settings > Software Update) ko'rinsinmi: macOS < 27 yoki server `apple_os_too_old`.
+    /// 0-bosqich (2026-12-02): "macOS'ni yangilash" bandi (System Settings > Software Update) ko'rinsinmi: macOS < pol yoki server `apple_os_too_old`.
     public var osUpdate: Bool = false
     /// `hb_ack.proto_warn`: "Ilovani yangilang: ... {sana} da tugaydi" (sana mahalliy YYYY-MM-DD); yo'q = nil
     public var protoWarnLine: String?

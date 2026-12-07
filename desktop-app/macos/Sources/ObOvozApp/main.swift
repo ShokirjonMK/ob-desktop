@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
         if !obMasBuild { startStaleWatch(version: bc.engine.app.version) } // App Store: yangilashni Store qiladi, /bin/sh + open sandbox'da yo'q
-        // macOS < 27 yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
+        // macOS < Preflight.minimumVotingOSMajor (15) yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
         // 1.1.9: isSupported vaqtincha false bo'lsa qisqa qayta urinish (Preflight.gateWithRetry), keyin ham false = unsupported.
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         Task { @MainActor [weak self] in

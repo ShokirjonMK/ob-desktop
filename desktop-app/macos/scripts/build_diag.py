@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Imzolangan yig'ma (build-dev-signed.sh, build-mac.sh) konfiguratsiya xatolarini ANIQ SABAB bilan tushuntiradi.
 
-  python3 -I scripts/build_diag.py toolchain            # yig'ishdan oldin: Xcode tanlangan, macOS SDK >= 27, xcodegen
+  python3 -I scripts/build_diag.py toolchain            # yig'ishdan oldin: Xcode tanlangan, macOS SDK >= 26, xcodegen
   python3 -I scripts/build_diag.py explain <xcodebuild.log>   # xcodebuild xatosidan keyin: ma'lum sabablar va yechim
 
 Chiqish: toolchain 0 = joyida, 1 = xato. explain doim 0 (faqat izoh chop etadi; asosiy skript xato kodi bilan to'xtaydi).
@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import sys
 
-MIN_SDK = 27
+MIN_SDK = 26  # 2026-12-07: ilova macOS 15 da ham ishlaydi (egasi qarori), Xcode 26.x SDK yetarli
 
 # (regex, sabab, yechim) — birinchi mosi emas, HAMMA moslari ko'rsatiladi (bir nechta sabab bo'lishi mumkin)
 RULES = [
@@ -72,7 +72,7 @@ def toolchain_errors(developer_dir, sdk_version, have_xcodegen):
     if major is None:
         errs.append(("macOS SDK versiyasi o'qilmadi", "Xcode 27+ o'rnating, bir marta oching: xcodebuild -runFirstLaunch"))
     elif major < MIN_SDK:
-        errs.append((f"macOS SDK {sdk_version} (< {MIN_SDK}): App Attest yig'masi macOS 27 SDK talab qiladi",
+        errs.append((f"macOS SDK {sdk_version} (< {MIN_SDK}): Dev yig'ma macOS 26 SDK talab qiladi",
                      "Xcode 27+ o'rnating va tanlang (MAC27-SOZLASH.md §1)"))
     if not have_xcodegen:
         errs.append(("xcodegen yo'q", "brew install xcodegen (yoki rasmiy manbadan, MAC-SINOV-HISOBOTI 7-sinov)"))

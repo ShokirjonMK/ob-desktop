@@ -88,8 +88,8 @@ final class PreflightTests: XCTestCase {
         XCTAssertEqual(Preflight.evaluate(post(), attestSupported: true), PreflightResult(ok: true, reason: "", dk: "DK-OK-0"))
         XCTAssertEqual(Preflight.evaluate(post(arm: false), attestSupported: true).reason, "intel")
         XCTAssertEqual(Preflight.evaluate(post(arm: false), attestSupported: true).dk, "DK-MAC-1")
-        XCTAssertEqual(Preflight.evaluate(post(os: 26), attestSupported: true).reason, "macos_old")
-        XCTAssertEqual(Preflight.evaluate(post(os: 26), attestSupported: true).dk, "DK-OS-1")
+        XCTAssertEqual(Preflight.evaluate(post(os: 14), attestSupported: true).reason, "macos_old")
+        XCTAssertEqual(Preflight.evaluate(post(os: 14), attestSupported: true).dk, "DK-OS-1")
         XCTAssertEqual(Preflight.evaluate(post(se: false), attestSupported: true).reason, "secure_enclave")
         XCTAssertEqual(Preflight.evaluate(post(se: false), attestSupported: true).dk, "DK-MAC-1")
         XCTAssertEqual(Preflight.evaluate(post(), attestSupported: false).reason, "app_attest")
@@ -148,8 +148,8 @@ final class MenuModelTests: XCTestCase {
         XCTAssertTrue(MenuModel.build(state: .offline, dk: "DK-NET-1", reg: nil, lang: "uz", boot: p, holdRemainingMs: 0, nowMs: 0).bootLines.isEmpty)
     }
 
-    func testMacOS15ExplainsVotingRequirementInEveryMenuLanguage() {
-        let device = Posture(appleSilicon: true, osMajor: 15, vm: false, rosetta: false,
+    func testMacOS14ExplainsVotingRequirementInEveryMenuLanguage() {
+        let device = Posture(appleSilicon: true, osMajor: 14, vm: false, rosetta: false,
                              sipEnabled: true, secureEnclave: true)
         let result = Preflight.evaluate(device, attestSupported: false)
         XCTAssertEqual(result.dk, "DK-OS-1")
@@ -158,7 +158,7 @@ final class MenuModelTests: XCTestCase {
             let menu = MenuModel.build(state: .unsupported(result.reason), dk: result.dk, reg: nil, lang: language,
                                        boot: BootProgress(), holdRemainingMs: 0, nowMs: 0)
             let text = menu.nextStep ?? ""
-            XCTAssertTrue(text.contains("macOS 27"), language)
+            XCTAssertTrue(text.contains("macOS 15"), language)
             translations.insert(text)
         }
         XCTAssertEqual(translations.count, StatusText.languages.count)
