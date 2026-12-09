@@ -462,6 +462,78 @@ final class VectorTests: XCTestCase {
         }
     }
 
+    /// APPLE.md §4.7: Mac App Store yig'masi (test-vectors/apple.json `registration_store`).
+    func testAppleStoreRegistration() throws {
+        let r = try Vectors.load("apple.json")["registration_store"]!
+        let begin = r["begin_apple_se"]!
+        let dskSPKI = B64U.decode(begin["dsk_spki"]!.string!)!
+        let post = Posture(appleSilicon: true, osMajor: 27, vm: begin["posture"]!["vmm"]!.bool!, rosetta: begin["posture"]!["translated"]!.bool!,
+                           sipEnabled: begin["posture"]!["sip"]!.bool!, security: begin["posture"]!["security"]!.string!,
+                           hwModel: begin["hw_model"]!.string!, osVersion: begin["os"]!.string!)
+        XCTAssertEqual(try AppleBinding.beginBlock(dskSPKI: dskSPKI, hwModel: post.hwModel, os: post.osVersion, posture: post, channel: AppleStore.channel).canonical(),
+                       try begin.canonical())
+        // Developer ID yig'masida `channel` maydoni yo'q
+        XCTAssertNil(AppleBinding.beginBlock(dskSPKI: dskSPKI, hwModel: post.hwModel, os: post.osVersion, posture: post)["channel"])
+        // finish: DeviceCheck tokeni va xesh
+        let fin = r["finish_apple_se"]!
+        let token = B64U.decode(fin["devicecheck_token"]!.string!)!
+        let e = r["expect"]!
+        XCTAssertEqual(Hash.sha256Hex(token), e["devicecheck_token_sha256"]?.string)
+        // clientData: hujjat (dc) -> M(store label) baytlari -> hash; serial_hash/uuid_hash YO'Q
+        let cd = r["client_data_doc"]!
+        XCTAssertEqual(Set(cd.object!.keys), ["dc", "dsk", "hw_model", "inv", "key_id", "nonce", "os", "reg_session"])
+        XCTAssertEqual(cd["dc"]?.string, Hash.sha256Hex(token))
+        XCTAssertEqual(cd["dsk"]?.string, Hash.sha256Hex(dskSPKI))
+        XCTAssertEqual(Labels.appleAttestStore, "ob.dk.apple.attest.store.v1")
+        let msg = try domainMessage(Labels.appleAttestStore, cd)
+        XCTAssertEqual(Hex.encode(msg), r["client_data_hex"]?.string)
+        XCTAssertEqual(Hex.encode(Hash.sha256(msg)), r["client_data_hash_hex"]?.string)
+        // quruvchi bir xil hujjat beradi (inventar xeshidan tashqari: vektor inventarini bermaydi, `inv` qiymati tekshiriladi)
+        let wire: JSON = ["schema": "dk-inv-1"]
+        let built = try AppleStore.clientDoc(dskSPKI: dskSPKI, hwModel: cd["hw_model"]!.string!, wire: wire, keyIdB64U: cd["key_id"]!.string!, nonce: cd["nonce"]!.string!,
+                                             os: cd["os"]!.string!, regSession: cd["reg_session"]!.string!, deviceCheckToken: token)
+        XCTAssertEqual(Set(built.object!.keys), Set(cd.object!.keys))
+        for k in ["dc", "dsk", "hw_model", "key_id", "nonce", "os", "reg_session"] { XCTAssertEqual(built[k], cd[k], k) }
+        // dsk bog'lash o'zgarmagan
+        let dd = AppleBinding.dskDoc(keyIdB64U: r["dsk_doc"]!["key_id"]!.string!, nonce: r["dsk_doc"]!["nonce"]!.string!, regSession: r["dsk_doc"]!["reg_session"]!.string!)
+        XCTAssertEqual(try dd.canonical(), try r["dsk_doc"]!.canonical())
+        XCTAssertTrue(ES256.verify(spkiDER: dskSPKI, message: try domainMessage(Labels.appleDSK, dd), signature: B64U.decode(fin["dsk_sig"]!.string!)!))
+        // finish bloki: aynan vektordagi maydonlar (serial_hash/uuid_hash yo'q)
+        let att = B64U.decode(fin["attestation_b64"]!.string!)!
+        let fb = AppleStore.finishBlock(attestation: att, keyIdB64U: fin["key_id_b64"]!.string!, hwModel: fin["hw_model"]!.string!, os: fin["os"]!.string!,
+                                        dskSig: fin["dsk_sig"]!.string!, deviceCheckToken: token)
+        XCTAssertEqual(try fb.canonical(), try fin.canonical())
+        XCTAssertNil(fb["serial_hash"]); XCTAssertNil(fb["uuid_hash"])
+        // attestatsiya: kategoriya 4, key_id, o'z-tekshiruv; reg_source
+        let parsed = try AppAttest.parseAttestation(att)
+        XCTAssertEqual(parsed.keyId.map(Hex.encode), e["key_id_hex"]?.string)
+        XCTAssertEqual(parsed.authData.validationCategory.map { Int64($0) }, e["validation_category"]?.int)
+        XCTAssertEqual(AppAttest.selfCheck(parsed, keyId: B64U.decode(fin["key_id_b64"]!.string!)!, clientDataHash: Hash.sha256(msg)), [])
+        XCTAssertEqual(AppleStore.regSource(keyId: parsed.keyId!), e["reg_source"]?.string)
+        // salbiy: Developer ID toifasi (6) Store yo'lida server rad etadi; ilova tomonida tahlil o'tadi, lekin kategoriya 4 emas
+        for n in arr(r["negative"]) {
+            let a = try AppAttest.parseAttestation(B64U.decode(n["attestation_b64"]!.string!)!)
+            XCTAssertNotEqual(a.authData.validationCategory, 4, n["name"]!.string!)
+        }
+    }
+
+    /// APPLE.md §4.7 band 5: inventardan har bir `*_h` olib tashlanadi, qolgan matnli maydonlar o'zgarmaydi; fp shundan hisoblanadi.
+    func testAppleStoreStripsIdentifiers() throws {
+        let raw: JSON = ["collected_at": 1795651200000, "system": ["manufacturer": "Apple Inc.", "product": "Mac15,12", "serial": "C02XXXXXXXXX", "chassis": "laptop"],
+                         "firmware": ["vendor": "Apple Inc.", "smbios_uuid": "11111111-2222-3333-4444-555555555555"],
+                         "storage": [["system": true, "type": "nvme", "size_gb": 512, "serial": "SN123", "wwn": nil]]]
+        let full = try Inventory.toWire(raw)
+        XCTAssertNotNil(AppleStore.firstIdentifierPath(full))
+        let stripped = AppleStore.stripIdentifiers(full)
+        XCTAssertNil(AppleStore.firstIdentifierPath(stripped))
+        XCTAssertNil(stripped["system"]?["serial_h"])
+        XCTAssertNil(stripped["firmware"]?["smbios_uuid_h"])
+        XCTAssertNil(stripped["storage"]?.array?.first?["serial_h"])
+        XCTAssertEqual(stripped["system"]?["product"]?.string, "Mac15,12")
+        XCTAssertEqual(stripped["storage"]?.array?.first?["size_gb"]?.int, 512)
+        XCTAssertNoThrow(try Inventory.fingerprint(stripped))
+    }
+
     func testAppleAssertions() throws {
         let v = try Vectors.load("apple.json")
         let a = v["assertions"]!

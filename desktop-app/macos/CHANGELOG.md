@@ -1,3 +1,9 @@
+## 2026-12-09 (Mac App Store yig'masi, APPLE.md §4.7)
+- Store yig'masi apparat identifikatorini o'qimaydi va yubormaydi: seriya/UUID o'qilmaydi, inventardan barcha `*_h` maydon olib tashlanadi (fp shundan hisoblanadi). begin: `apple_se.channel = "store"`.
+- Har ro'yxatda yangi `DCDevice.generateToken()`; clientData `ob.dk.apple.attest.store.v1` (`dc` = SHA-256(token)); finish: `channel`, `devicecheck_token`, `serial_hash`/`uuid_hash` yo'q.
+- `apple_attest_invalid/devicecheck` terminal emas (yangi token bilan qayta uriniladi); `registry_unavailable` retry_after dan keyin; `device_blocked` = Bloklangan; `attestation_kind_unsupported/store_not_configured` = Mos emas.
+- `AppStoreChannel.identityContractConfirmed = true` (vektor `registration_store` testi o'tdi, 308/308). Server `desktop.apple.store` hozircha reject: jonli Store ro'yxati DeviceCheck kaliti (.p8) qo'yilguncha "Mos emas" oladi. Haqiqiy Store build/TestFlight'da sinalmagan.
+
 ## 2026-12-09 (1.1.11, Store'dan tashqari kanal)
 - Ilova ichidan yangilash, 1-bosqich: menyuda "Yangilanishni tekshirish" (5 til; Store'da yo'q). GET /version (dk-rel imzosi) -> yangi versiya taklifi (https, FAQAT bootstrap hosti, .pkg, sha256, hajm) -> yuklash -> hajm + sha256 + `pkgutil --check-signature` (Developer ID Installer, Team V845339WXU) -> macOS Installer ochiladi (admin so'rovini macOS o'zi chiqaradi). Hech biri o'tmasa o'rnatilmaydi (E-UP-2/3/4). Privileged helper YO'Q.
 - Fon rejimida tekshirish (Store'dan tashqari): ishga tushgandan 60 s keyin va har 1 soatda; FAQAT menyu qatori "Yangi versiya bor (X) — Yangilash", o'rnatish foydalanuvchi tasdig'i bilan. Yuklangan paket rad etilsa menyuda o'chirilgan qator `E-UP-*`.

@@ -75,7 +75,7 @@ class T(unittest.TestCase):
             ("Resources/ObOvoz-AppStore.entitlements", "<key>com.apple.security.network.server</key><true/>",
              "<key>com.apple.security.network.server</key><true/>\n\t<key>com.apple.security.files.user-selected.read-write</key><true/>", "minimal to'plam"),
             ("Resources/ObOvoz-AppStore.entitlements", "<string>production</string>", "<string>development</string>", "minimal to'plam"),
-            ("Sources/ObCore/AppStoreChannel.swift", "identityContractConfirmed = false", "identityContractConfirmed = true", "fail-closed"),
+            ("Sources/ObCore/AppStoreChannel.swift", "identityContractConfirmed = true", "identityContractConfirmed = false", "§4.7"),
             ("Sources/ObCore/AppStoreChannel.swift", 'appID = "6842790469"', 'appID = "1"', "6842790469"),
             ("Sources/ObOvozApp/main.swift", "storeChannel: obMasBuild", "storeChannel: false", "updatePage = Store"),
             ("scripts/build-appstore.sh", "<key>destination</key><string>export</string>", "<key>destination</key><string>upload</string>", "yuklash"),

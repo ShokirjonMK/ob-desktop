@@ -107,9 +107,10 @@ final class LoginItemTests: XCTestCase {
 
 /// 1.1.10: App Store kanali fail-closed va qat'iy identifikatorlar (AppStoreChannel).
 final class AppStoreChannelTests: XCTestCase {
-    func testGateClosedUntilServerContract() {
-        XCTAssertFalse(AppStoreChannel.identityContractConfirmed, "fingerprintsiz kontrakt server bilan kelishilmagan: Store kanali yopiq")
-        XCTAssertEqual(AppStoreChannel.gate(bundleID: "uz.openbudget.desktop"), "store_identity_pending")
+    func testGateOpenAfterServerContract() {
+        // APPLE.md §4.7 (2026-12-09): identifikatorsiz kontrakt + DeviceCheck server tomonidan tasdiqlangan, registration_store vektori o'tadi
+        XCTAssertTrue(AppStoreChannel.identityContractConfirmed)
+        XCTAssertNil(AppStoreChannel.gate(bundleID: "uz.openbudget.desktop"))
         XCTAssertEqual(AppStoreChannel.gate(bundleID: "uz.openbudget.desktop.dev"), "store_bundle_id")
         XCTAssertEqual(AppStoreChannel.gate(bundleID: nil), "store_bundle_id")
         for r in ["store_identity_pending", "store_bundle_id"] {

@@ -13,6 +13,8 @@ public enum Labels {
     public static let linkClaim = "ob.dk.link.claim.v1"
     /// APPLE.md / apple.json: App Attest clientData (ro'yxat) va Secure Enclave DSK bog'lash imzosi
     public static let appleAttest = "ob.dk.apple.attest.v1"
+    /// APPLE.md §4.7 (Mac App Store yig'masi): serial_hash/uuid_hash o'rnida DeviceCheck tokeni xeshi (`dc`)
+    public static let appleAttestStore = "ob.dk.apple.attest.store.v1"
     public static let appleDSK = "ob.dk.apple.dsk.v1"
 }
 
@@ -190,11 +192,13 @@ public enum AppleBinding {
     }
 
     /// begin `attestation.apple_se` bloki.
-    public static func beginBlock(dskSPKI: Data, hwModel: String, os: String, posture: Posture) -> JSON {
+    public static func beginBlock(dskSPKI: Data, hwModel: String, os: String, posture: Posture, channel: String? = nil) -> JSON {
         // APPLE.md §4.2: sip bool, security full|reduced|permissive (ilova o'qiy olmasa "full": isbot = aclBlob, server tekshiradi)
         let sec = ["full", "reduced", "permissive"].contains(posture.security) ? posture.security : "full"
-        return ["dsk_spki": .string(B64U.encode(dskSPKI)), "hw_model": .string(hwModel), "os": .string(os), "arch": "arm64",
+        var b: [String: JSON] = ["dsk_spki": .string(B64U.encode(dskSPKI)), "hw_model": .string(hwModel), "os": .string(os), "arch": "arm64",
                 "posture": ["sip": .bool(posture.sipEnabled ?? true), "security": .string(sec), "vmm": .bool(posture.vm), "translated": .bool(posture.rosetta)]]
+        if let channel { b["channel"] = .string(channel) } // APPLE.md §4.7: "store"; Developer ID yig'masida maydon yo'q
+        return .object(b)
     }
 
     /// App Attest clientData hujjati: M("ob.dk.apple.attest.v1", doc) -> clientDataHash = SHA-256(...)
@@ -218,6 +222,53 @@ public enum AppleBinding {
     public static func appAttestBlock(keyIdB64U: String, assertion: Data) -> JSON {
         ["key_id": .string(keyIdB64U), "assertion": .string(B64U.encode(assertion))]
     }
+}
+
+/// APPLE.md §4.7: Mac App Store yig'masi. Apparat identifikatori YO'Q (serial/UUID/`*_h` yo'q); qayta o'rnatishni faqat Apple DeviceCheck biladi.
+public enum AppleStore {
+    public static let channel = "store"
+
+    /// Inventardan har bir `*_h` maydon (identifikator xeshi) olib tashlanadi (§4.7 band 5; "yo'q yoki null"). Qolgan matnli maydonlar o'zgarmaydi.
+    public static func stripIdentifiers(_ j: JSON) -> JSON {
+        switch j {
+        case .object(let o): return .object(o.filter { !$0.key.hasSuffix("_h") }.mapValues(stripIdentifiers))
+        case .array(let a): return .array(a.map(stripIdentifiers))
+        default: return j
+        }
+    }
+
+    /// `*_h` maydon qolganmi (sinov/xavfsizlik tekshiruvi): birinchi topilgan yo'l yoki nil.
+    public static func firstIdentifierPath(_ j: JSON, path: String = "$") -> String? {
+        switch j {
+        case .object(let o):
+            for k in o.keys.sorted() {
+                if k.hasSuffix("_h"), o[k] != .null { return path + "." + k }
+                if let p = firstIdentifierPath(o[k]!, path: path + "." + k) { return p }
+            }
+            return nil
+        case .array(let a):
+            for (i, v) in a.enumerated() { if let p = firstIdentifierPath(v, path: path + "[\(i)]") { return p } }
+            return nil
+        default: return nil
+        }
+    }
+
+    /// clientData hujjati: {dc: hex(SHA-256(token)), dsk, hw_model, inv, key_id, nonce, os, reg_session}; serial_hash/uuid_hash YO'Q.
+    public static func clientDoc(dskSPKI: Data, hwModel: String, wire: JSON, keyIdB64U: String, nonce: String, os: String, regSession: String,
+                                 deviceCheckToken: Data) throws -> JSON {
+        ["dc": .string(Hash.sha256Hex(deviceCheckToken)), "dsk": .string(Hash.sha256Hex(dskSPKI)), "hw_model": .string(hwModel),
+         "inv": .string(Hash.sha256Hex(try OBCJ1.bytes(wire))), "key_id": .string(keyIdB64U), "nonce": .string(nonce), "os": .string(os),
+         "reg_session": .string(regSession)]
+    }
+
+    /// register/finish `apple_se` bloki (serial_hash/uuid_hash yuborilmaydi).
+    public static func finishBlock(attestation: Data, keyIdB64U: String, hwModel: String, os: String, dskSig: String, deviceCheckToken: Data) -> JSON {
+        ["channel": .string(channel), "attestation_b64": .string(B64U.encode(attestation)), "key_id_b64": .string(keyIdB64U), "hw_model": .string(hwModel),
+         "os": .string(os), "dsk_sig": .string(dskSig), "devicecheck_token": .string(B64U.encode(deviceCheckToken))]
+    }
+
+    /// Server tomoni (va test): reg_source = hex(SHA-256("reg1|desktop|mac-store|" + hex(key_id)))
+    public static func regSource(keyId: Data) -> String { Hash.sha256Hex(Data(("reg1|desktop|mac-store|" + Hex.encode(keyId)).utf8)) }
 }
 
 // MARK: vaqt, backoff, heartbeat jitter

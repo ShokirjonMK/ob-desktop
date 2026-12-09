@@ -13,7 +13,9 @@ import SystemConfiguration
 
 public final class MacPlatform: PlatformProbe, @unchecked Sendable {
     let tamperProbe: TamperProbe
-    public init(tamperProbe: TamperProbe) { self.tamperProbe = tamperProbe }
+    /// APPLE.md §4.7 (Store yig'masi): IOPlatformSerialNumber/IOPlatformUUID o'qilmaydi.
+    let readsHardwareIds: Bool
+    public init(tamperProbe: TamperProbe, readsHardwareIds: Bool = true) { self.tamperProbe = tamperProbe; self.readsHardwareIds = readsHardwareIds }
 
     public func posture() -> Posture { MacPosture.current() }
     public func tamper() -> TamperReport { tamperProbe.report() }
@@ -26,9 +28,9 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
         // TPM yo'q: Secure Enclave + App Attest (attestation.kind = apple_se). Barqaror qiymat (tpm_mfr komponenti o'zgarmaydi).
         o["tpm"] = ["present": false, "manufacturer": nil, "kind": "unknown"]
         o["firmware"] = ["vendor": "Apple Inc.", "version": .str(IOReg.deviceTreeProperty("/chosen", "system-firmware-version")), "date": nil,
-                         "uefi": false, "secure_boot": nil, "smbios_uuid": .str(IOReg.platformProperty("IOPlatformUUID"))]
+                         "uefi": false, "secure_boot": nil, "smbios_uuid": readsHardwareIds ? .str(IOReg.platformProperty("IOPlatformUUID")) : nil]
         let model = p.hwModel
-        o["system"] = ["manufacturer": "Apple Inc.", "product": .str(model), "family": nil, "serial": .str(IOReg.platformProperty("IOPlatformSerialNumber")),
+        o["system"] = ["manufacturer": "Apple Inc.", "product": .str(model), "family": nil, "serial": readsHardwareIds ? .str(IOReg.platformProperty("IOPlatformSerialNumber")) : nil,
                        "chassis": .string(chassis(model))]
         o["board"] = ["vendor": "Apple Inc.", "product": .str(IOReg.deviceTreeProperty("/", "target-type")), "version": nil, "serial": nil]
         o["cpu"] = [["vendor": "Apple", "model": .str(Sysctl.string("machdep.cpu.brand_string")), "family": nil, "model_id": nil, "stepping": nil,

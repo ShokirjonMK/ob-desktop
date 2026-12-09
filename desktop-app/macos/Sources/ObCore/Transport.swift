@@ -77,6 +77,12 @@ public protocol AppAttester: Sendable {
     func generateAssertion(_ keyId: String, clientDataHash: Data) async throws -> Data
 }
 
+/// Apple DeviceCheck (APPLE.md §4.7): qurilma tokeni. Faqat Store yig'masi; har ro'yxatda YANGI token.
+public protocol DeviceCheckTokens: Sendable {
+    var isSupported: Bool { get }
+    func generateToken() async throws -> Data
+}
+
 /// Ilova signal yuboradi, qarorni server qiladi (aclBlob, inventar, tamper). Lokal rad faqat App Attest umuman yo'q bo'lsa.
 public struct Posture: Sendable, Equatable {
     public var appleSilicon: Bool

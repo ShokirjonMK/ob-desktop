@@ -8,7 +8,7 @@ Belgilar: **SHART** / **TAQIQ** / **TAVSIYA** (CRYPTO.md bilan bir xil). **[F]**
 
 | # | Qaror |
 |---|---|
-| Q1 | `apple_se` ishonch darajasi = **Apple Silicon + macOS 15 yoki yangi (egasi qarori 2026-12-07; ilgari 27; App Store yig'masi alohida 27) + App Attest + seriya/UUID xeshi** |
+| Q1 | `apple_se` ishonch darajasi = **Apple Silicon + macOS 27 yoki yangi + App Attest + seriya/UUID xeshi** |
 | Q2 | **Rad**: Intel Mac (T2 ham), virtual mashina, SIP o'chiq, Reduced/Permissive Security, Rosetta ostida ishlash |
 | Q3 | Telefon tasdig'i **yo'q** (PROTOCOL §2.6 bilan bir xil) |
 | Q4 | Safari: `ws://127.0.0.1` ishlamaydi, shuning uchun macOS'da ulash **server orqali** `obvote://` havolasi bilan (alohida spec, §11) |
@@ -128,6 +128,177 @@ Server (`AppleRegistration::finish`, birinchi rad bilan to'xtaydi):
 7. Registr: kanal `desktop`, ishonch `apple_se` (kvota `desktop.apple.device_quota`, standart 2); `desktop_keys` ga App Attest ochiq kaliti (PEM), `key_id`, `counter = 0`, receipt, DSK SPKI (`alg = es256`); javob `finish_response` (`trust_level = "apple_se"`).
 
 Bir `key_id` boshqa qurilmaga allaqachon bog'langan bo'lsa rad (Apple: "public key boshqa foydalanuvchiga bog'lanmaganini tekshiring") [F] - INTEGRATION 4-qadam.
+
+### 4.7. Mac App Store yig'masi (`apple_se.channel = "store"`, egasi qarori 2026-12-09)
+
+**Nima uchun.** App Store qoidalari (5.1.1, 5.1.2) va privacy talablari doimiy apparat identifikatorini (seriya, platforma UUID, disk/MAC/USB/displey seriyasi xeshi) yig'ishni taqiqlashi mumkin. Shuning uchun Store yig'masi **hech qanday apparat identifikatorini o'qimaydi va yubormaydi**. Developer ID (`.pkg`) yig'masi o'zgarmaydi (§4.1-4.4, §5).
+
+**Identifikatsiya:**
+- Kompyuter = attestatsiyadan o'tgan App Attest kaliti:
+  ```
+  reg_source = hex(SHA-256("reg1|desktop|mac-store|" + hex(key_id)))
+  ```
+- Qayta o'rnatish yangi kalit beradi, ya'ni yangi reg. Qayta o'rnatishdan keyin saqlanadigan yagona narsa Apple **DeviceCheck**: qurilma va jamoa (Team) uchun 2 bit, Apple serverida saqlanadi.
+  - `bit0` = bu Mac ilova bilan avval ro'yxatdan o'tgan. Har Store ro'yxatida server uni `true` qiladi.
+  - `bit1` = bu Mac xodim tomonidan bekor qilingan yoki bloklangan. Panelda revoke/block qilinganda `true`, "release" qilinganda `false` bo'ladi.
+- Server DeviceCheck tokenidan apparat identifikatorini **bilmaydi**: token shaffof emas, faqat Apple uni ochadi.
+
+**Ilova tomonida (4.1 o'rniga).**
+1. `DCAppAttestService.isSupported`, App Attest kaliti, Secure Enclave DSK: §4.1 dagidek.
+2. IOKit seriya/UUID **o'qilmaydi**. `serial_hash`/`uuid_hash` yo'q.
+3. `DCDevice.current.isSupported` tekshiriladi.
+4. Har ro'yxatdan o'tishda **yangi** `DCDevice.current.generateToken()` olinadi. Bu `token` baytlari.
+5. Inventar (INVENTORY.md) shu yig'mada **identifikatorsiz** yuboriladi. Har bir `*_h` maydon (`system.serial_h`, `firmware.smbios_uuid_h`, `storage[].serial_h`/`wwn_h`, `network.adapters[].mac_h`/`perm_mac_h`, `usb[].serial_h`, `displays[].serial_h`, `*.machine_id_h` va h.k.) **yo'q yoki `null`**.
+   - Qolgan ochiq matnli maydonlar avvalgidek yuboriladi: model, chip, yadrolar, RAM, OS, displey o'lchami, `virt`.
+   - `fp` shu inventardan odatdagidek hisoblanadi: `null` komponentlar `null`.
+
+**`POST /api/desktop/v1/register/begin`** (so'rov PROTOCOL §4 dagidek):
+
+```json
+{
+  "proto": 2,
+  "install_id": "q83vEjRWeJq83vEjRWeJqw",
+  "app": { "version": "1.1.12", "platform": "macos", "arch": "arm64", "channel": "stable" },
+  "attestation": {
+    "kind": "apple_se",
+    "apple_se": {
+      "channel": "store",
+      "dsk_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE...",
+      "hw_model": "Mac15,12",
+      "os": "27.1",
+      "arch": "arm64",
+      "posture": { "sip": true, "security": "full", "vmm": false, "translated": false }
+    }
+  },
+  "inventory": { "schema": "dk-inv-1", "platform": { "os": "macos", "arch": "arm64", "os_version": "27.1" },
+                 "system": { "manufacturer": "Apple Inc.", "product": "Mac15,12", "serial_h": null, "chassis": "laptop" },
+                 "firmware": { "smbios_uuid_h": null }, "storage": [{ "system": true, "type": "nvme", "size_gb": 512, "serial_h": null }], "...": "..." },
+  "fp": { "...": "..." },
+  "consent": { "...": "..." }
+}
+```
+
+Server tekshiruvi. §4.2 dagi tartib saqlanadi, posture'dan keyin quyidagilar qo'shiladi:
+- `desktop.apple.store = allow` **va** DeviceCheck sozlangan bo'lishi kerak:
+  - `desktop.apple.devicecheck_key_id` (10 belgi);
+  - `desktop.apple.team_id`;
+  - server maxfiy qiymati `DESKTOP_DEVICECHECK_KEY` yoki `DESKTOP_DEVICECHECK_KEY_FILE` (.p8).
+
+  Biri yetmasa: `403 attestation_kind_unsupported`, `details.reason = "store_not_configured"`.
+- Inventarda biror `*_h` qiymat bo'lsa: `422 inventory_invalid`, `details.reason = "store_identifiers"`, `details.path` = birinchi topilgan maydon.
+
+Javob §4.2 dagidek: `{ "data": { "reg_session", "nonce", "expires_in", "server_time", "kind": "apple_se" } }`.
+
+**Ilova: attestatsiya** (4.3 o'rniga; label boshqa, `serial_hash`/`uuid_hash` o'rnida `dc`):
+
+```
+clientData     = M("ob.dk.apple.attest.store.v1", {
+                   "dc": hex(SHA-256(token)), "dsk": hex(SHA-256(dsk_spki DER)), "hw_model", "inv": hex(SHA-256(OB-CJ1(inventory))),
+                   "key_id": base64url(keyId), "nonce": <begin nonce>, "os", "reg_session" })
+clientDataHash = SHA-256(clientData)
+attestation    = DCAppAttestService.attestKey(keyId, clientDataHash)
+dsk_sig        = ES256_DSK( M("ob.dk.apple.dsk.v1", {"key_id": base64url(keyId), "nonce", "reg_session"}) )     ; §4.3 bilan bir xil
+```
+
+**`POST /api/desktop/v1/register/finish`:**
+
+```json
+{ "reg_session": "Rz3xU0dXz2m3o2hYkq8x1A",
+  "apple_se": {
+    "channel": "store",
+    "attestation_b64": "<base64url CBOR>",
+    "key_id_b64": "<base64url 32 B>",
+    "hw_model": "Mac15,12",
+    "os": "27.1",
+    "dsk_sig": "<base64url 64 B>",
+    "devicecheck_token": "<base64url DCDevice token>" } }
+```
+
+`serial_hash`/`uuid_hash` maydoni **bo'lmasligi kerak**. Bo'lsa sxema rad etadi, kod ichida esa `apple_attest_invalid`/`identity`.
+
+Server (`AppleRegistration::finishStore` + `RegistrationService`), birinchi rad bilan to'xtaydi:
+1. Sessiya bir martalik (`reg_session_gone`).
+2. begin va finish bitta kanalni nomlaydi (`bad_schema`, `$.apple_se.channel`).
+3. `hw_model`, `os` = begin'dagi (`binding`).
+4. `devicecheck_token` 1..8192 bayt (`apple_attest_invalid`/`devicecheck`).
+5. `clientData` ni server o'zi quradi va attestatsiyani §6.1 bo'yicha tekshiradi.
+   - Validation category faqat `desktop.apple.store_categories` dan, standarti `[4]` (App Store). TestFlight = 2, uni panelda qo'shish mumkin.
+   - Developer ID toifasi (6) Store yo'lini, Store toifasi (4) Developer ID yo'lini **ochmaydi**.
+6. `dsk_sig` (`dsk`).
+7. `reg_source = hex(SHA-256("reg1|desktop|mac-store|" + hex(key_id)))`. Registrdagi `revoked`/`blocked` holat saqlanadi (o'sha kalit).
+8. **DeviceCheck** (`query_two_bits`):
+   - Apple javob bermadi, vaqt o'tdi (`desktop.apple.devicecheck_timeout_ms`, 3000) yoki noma'lum javob keldi: `503 registry_unavailable`, `details.reason = "devicecheck"`, `retry_after = 30`. Ro'yxat **qilinmaydi** (fail-closed).
+   - Apple tokenni rad etdi (HTTP 400: boshqa jamoa ilovasi, buzilgan yoki eski token): `403 apple_attest_invalid`/`devicecheck`. Ilova yangi token bilan qayta boshlaydi.
+   - `bit1 = true`: `403 device_blocked`, `details.reason = "devicecheck"`.
+   - `bit0 = true` va bu kalit registrda yo'q, ya'ni qayta o'rnatish: `desktop.apple.store_reinstall` ga qarab:
+     - `reject` = `403 device_blocked`/`store_reinstall`;
+     - `quarantine` = ro'yxatga olinadi va karantinga tushadi;
+     - `flag` (standart) = ro'yxatga olinadi, jurnalga `register.store_reinstall` yoziladi;
+     - `allow` = jim ro'yxatga olinadi.
+
+     Bundan tashqari, bir tarmoqdan (/24, /48) kuniga `desktop.apple.store_reinstall_net_day` (3) tadan ko'p bo'lsa: `429 rate_limited`.
+   - `bit0 = false` bo'lsa server `update_two_bits(bit0 = true, bit1 = false)` qiladi. Yozib bo'lmasa: `registry_unavailable`/`devicecheck`.
+9. Registr: ishonch `apple_se` (kvota `desktop.apple.device_quota`, 2).
+   - `desktop_devices.distribution = "store"`.
+   - DeviceCheck tokeni **shifrlangan** holda `dc_token_enc` ga yoziladi. U faqat xodim block/revoke/release qilganda `bit1` ni o'zgartirish uchun ishlatiladi.
+   - `dc_seen_before` = qayta o'rnatish belgisi.
+   - Klon tekshiruvi (bir xil `fp_hard`) Store'da **qilinmaydi**: seriyasiz inventarda bir modeldagi barcha Mac'lar bir xil `fp_hard` ga ega.
+
+Muvaffaqiyatli javob §4.4 dagidek (`201` yangi / `200` ma'lum):
+
+```json
+{ "data": { "device_id": "3f1c...", "reg_number": "DK-...", "trust_level": "apple_se", "status": "active", "created": true,
+            "drift": { "hard": [], "soft": [], "signal": [] }, "config": { "...": "..." }, "server_time": 1795780800000 } }
+```
+
+`status` qayta o'rnatishda (`quarantine` siyosati) `"quarantined"` bo'ladi.
+
+**Xato namunalari:**
+
+```json
+{ "error": { "code": "attestation_kind_unsupported", "message": "...", "details": { "reason": "store_not_configured" } } }
+{ "error": { "code": "inventory_invalid", "message": "...", "details": { "reason": "store_identifiers", "path": "$.inventory.system.serial_h" } } }
+{ "error": { "code": "registry_unavailable", "message": "...", "retry_after": 30, "details": { "reason": "devicecheck" } } }
+{ "error": { "code": "device_blocked", "message": "...", "details": { "reason": "devicecheck" } } }
+{ "error": { "code": "device_blocked", "message": "...", "details": { "reason": "store_reinstall" } } }
+{ "error": { "code": "apple_attest_invalid", "message": "...", "details": { "reason": "devicecheck" } } }
+```
+
+Yangi xato kodi **yo'q**: mavjud kodlar yangi `details.reason` lar bilan ishlatiladi. Ilova: `store_not_configured` holatida "Mos emas / xizmat yopiq" ko'rsatiladi, `registry_unavailable` holatida `retry_after` dan keyin qayta uriniladi.
+
+**Ro'yxatdan keyin.** Assertion, freymlar, ovoz va ulash §6.2 va §7 dagidek, o'zgarishsiz: DSK + App Attest assertion. Inventar yangilanishi (`POST /inventory`) ham identifikatorsiz yuboriladi.
+
+**Xavfsizlik farqi (ochiq aytilgan).**
+- Developer ID: qayta o'rnatilgan Mac **o'sha** reg bo'ladi (seriya), shuning uchun ovoz limiti nolga qaytmaydi.
+- Store: qayta o'rnatish yangi reg beradi. Server faqat "bu Mac avval bo'lgan" (`bit0`) yoki "bloklangan" (`bit1`) ekanini biladi, eski reg bilan bog'lay olmaydi.
+- Ferma qayta o'rnatish orqali yangi ovoz o'rni olishga urinsa, unga qarshi:
+  - `desktop.apple.store_reinstall` (`quarantine`/`reject` gacha qattiqlashtiriladi);
+  - tarmoq limiti;
+  - hisob limitlari va OneID;
+  - xodim bloklasa, `bit1` qayta o'rnatishdan keyin ham saqlanadi.
+
+**Panel sozlamalari** ("Kompyuter ilovasi: macOS (App Attest)" guruhi):
+
+| Sozlama | Standart | Ma'nosi |
+|---|---|---|
+| `desktop.apple.store` | `reject` | Store yig'masi yopiq yoki ochiq |
+| `desktop.apple.store_categories` | `["4"]` | Store yo'lining validation category ro'yxati |
+| `desktop.apple.store_reinstall` | `flag` | `reject` / `quarantine` / `flag` / `allow` |
+| `desktop.apple.store_reinstall_net_day` | 3 | bir tarmoqdan kuniga qayta o'rnatish ro'yxatlari |
+| `desktop.apple.devicecheck_key_id` | bo'sh | Apple Developer > Keys (DeviceCheck yoqilgan kalit) Key ID |
+| `desktop.apple.devicecheck_environment` | `production` | `development` = Xcode'dan ishga tushirilgan yig'ma (faqat staging) |
+| `desktop.apple.devicecheck_timeout_ms` | 3000 | Apple javobini kutish |
+
+.p8 shaxsiy kalit faqat server maxfiy qiymati: `DESKTOP_DEVICECHECK_KEY` (PEM matni) yoki `DESKTOP_DEVICECHECK_KEY_FILE`. U hech qachon panelda yoki jurnalda bo'lmaydi.
+
+**Test vektorlari.** `test-vectors/apple.json` -> `registration_store`:
+- begin bloki;
+- `client_data_doc`/`client_data_hex`;
+- finish bloki;
+- kutilgan `reg_source`, `key_id`, category 4;
+- salbiy vektor: Developer ID toifasi Store yo'lida.
+
+Generator: `tools/gen_apple_vectors.mjs`.
 
 ## 5. Qurilma identifikatori (reg)
 

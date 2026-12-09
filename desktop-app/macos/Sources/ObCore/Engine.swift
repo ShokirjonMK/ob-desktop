@@ -12,6 +12,8 @@ public struct EngineConfig: Sendable {
     public var relKeys: [String: String]
     public var defaultOrigins: [String]
     public var extendedTamperFlags: Bool // SPEC-QOSHIMCHA §5 nomlari (server katalogi yangilangach true)
+    /// APPLE.md §4.7: Mac App Store yig'masi (identifikatorsiz inventar, DeviceCheck, apple_se.channel = "store")
+    public var storeChannel = false
     public var linkPerMinute = 6
     /// P-17: ro'yxatdan o'tishda server 4xx rad etgach keyingi urinishgacha eng kam kutish (kodda; Windows `RegistrationRefusalMinMs`).
     public var registrationRefusalMinMs: Int64 = RegistrationRefusal.minMs
@@ -193,6 +195,7 @@ public actor Engine {
     let http: HTTPTransport
     let wsc: WSConnector
     let attester: AppAttester
+    let deviceCheck: DeviceCheckTokens?
     let probe: PlatformProbe
     let store: StateStore
     let signer: DeviceSigner
@@ -288,14 +291,14 @@ public actor Engine {
     var signedHb: Int64 = 0
     var consecutive4401 = 0
 
-    public init(config: EngineConfig, http: HTTPTransport, ws: WSConnector, attester: AppAttester, probe: PlatformProbe, store: StateStore,
+    public init(config: EngineConfig, http: HTTPTransport, ws: WSConnector, attester: AppAttester, deviceCheck: DeviceCheckTokens? = nil, probe: PlatformProbe, store: StateStore,
                 signer: DeviceSigner, localNow: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
                 log: @escaping @Sendable (String) -> Void = { _ in }, onState: @escaping @Sendable (AppState) -> Void = { _ in },
                 onStatus: @escaping @Sendable (AppState, String) -> Void = { _, _ in },
                 boot: BootTracker = BootTracker(), guardian: SecurityGuard = SecurityGuard(enforced: false), secureLog: SecureLog? = nil,
                 sealer: DiagSealer = HybridDiagSealer()) {
         self.boot = boot; self.guardian = guardian; self.secureLog = secureLog; self.sealer = sealer
-        cfg = config; self.http = http; wsc = ws; self.attester = attester; self.probe = probe; self.store = store; self.signer = signer
+        cfg = config; self.http = http; wsc = ws; self.attester = attester; self.deviceCheck = deviceCheck; self.probe = probe; self.store = store; self.signer = signer
         self.localNow = localNow; self.log = log; self.onState = onState; self.onStatus = onStatus
         keys = KeyRing(pinned: config.srvKeys)
         linkRate = RateWindow(windowMs: 60_000, limit: config.linkPerMinute)
@@ -1004,7 +1007,8 @@ public actor Engine {
 
     func refreshInventory() throws {
         let raw = probe.inventoryRaw(sections: config?.inventory ?? [:], nowMs: now)
-        let w = try Inventory.toWire(raw)
+        var w = try Inventory.toWire(raw)
+        if cfg.storeChannel { w = AppleStore.stripIdentifiers(w) } // APPLE.md §4.7: Store'da hech bir *_h maydon yuborilmaydi; fp shu inventardan
         wire = w
         fp = try Inventory.fingerprint(w)
         lastInventoryAt = localNow()
@@ -1114,9 +1118,16 @@ public actor Engine {
         try await syncTime()
         try refreshInventory()
         guard let w = wire, let f = fp else { throw Stop.state(.unsupported("inventory")) }
-        guard let ident = AppleBinding.identity(wire: w) else { throw Stop.state(.unsupported("no_serial")) }
+        let isStore = cfg.storeChannel
+        // Developer ID: seriya/UUID xeshi shart. Store (APPLE.md §4.7): identifikator YO'Q, o'rniga DeviceCheck.
+        let identOpt = isStore ? nil : AppleBinding.identity(wire: w)
+        if !isStore, identOpt == nil { throw Stop.state(.unsupported("no_serial")) }
+        if isStore {
+            if AppleStore.firstIdentifierPath(w) != nil { throw Stop.state(.unsupported("store_identifiers")) }
+            guard let dc = deviceCheck, dc.isSupported else { throw Stop.state(.unsupported("devicecheck_unsupported")) }
+        }
         let p = probe.posture()
-        let block = AppleBinding.beginBlock(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, os: p.osVersion, posture: p)
+        let block = AppleBinding.beginBlock(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, os: p.osVersion, posture: p, channel: isStore ? AppleStore.channel : nil)
         let consentBlock = try await ensureConsentForRegistration()
         var regenerated = false
         while true {
@@ -1141,9 +1152,24 @@ public actor Engine {
             }
             guard let rs = b["reg_session"]?.string, let nonce = b["nonce"]?.string else { throw ApiError(status: 0, code: "bad_schema", retryAfter: nil, details: nil) }
             if let s = b["server_time"]?.int { clock.setOffset(s - localNow()) }
-            let doc = try AppleBinding.clientDoc(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, wire: w, keyIdB64U: keyB64U, nonce: nonce, os: p.osVersion,
+            // Store: har ro'yxatda YANGI DeviceCheck tokeni (Apple javob bermasa 30 s dan keyin "vaqtincha mavjud emas", qayta uriniladi)
+            var dcToken: Data?
+            if isStore, let dc = deviceCheck {
+                do { dcToken = try await firstOf(timeoutMs: 30_000) { try await dc.generateToken() } } catch {
+                    throw ApiError(status: 503, code: "app_attest_unavailable", retryAfter: 30, details: nil)
+                }
+            }
+            let doc: JSON
+            let cdh: Data
+            if isStore, let t = dcToken {
+                doc = try AppleStore.clientDoc(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, wire: w, keyIdB64U: keyB64U, nonce: nonce, os: p.osVersion,
+                                               regSession: rs, deviceCheckToken: t)
+                cdh = try AppleBinding.clientDataHash(label: Labels.appleAttestStore, doc: doc)
+            } else if let ident = identOpt {
+                doc = try AppleBinding.clientDoc(dskSPKI: signer.publicKeySPKI, hwModel: p.hwModel, wire: w, keyIdB64U: keyB64U, nonce: nonce, os: p.osVersion,
                                                  regSession: rs, serialHash: ident.serial, uuidHash: ident.uuid)
-            let cdh = try AppleBinding.clientDataHash(label: Labels.appleAttest, doc: doc)
+                cdh = try AppleBinding.clientDataHash(label: Labels.appleAttest, doc: doc)
+            } else { throw Stop.state(.unsupported("no_serial")) }
             let att: Data
             do {
                 let a = attester
@@ -1162,9 +1188,14 @@ public actor Engine {
                 for r in AppAttest.selfCheck(parsed, keyId: kidRaw, clientDataHash: cdh) { bump("attest_selfcheck_" + r) }
             }
             let dskSig = try signer.signDoc(Labels.appleDSK, AppleBinding.dskDoc(keyIdB64U: keyB64U, nonce: nonce, regSession: rs))
-            let finish: JSON = ["reg_session": .string(rs),
-                                "apple_se": ["attestation_b64": .string(B64U.encode(att)), "key_id_b64": .string(keyB64U), "serial_hash": .string(ident.serial),
-                                             "uuid_hash": .string(ident.uuid), "hw_model": .string(p.hwModel), "os": .string(p.osVersion), "dsk_sig": .string(dskSig)]]
+            let finishBlock: JSON
+            if isStore, let t = dcToken {
+                finishBlock = AppleStore.finishBlock(attestation: att, keyIdB64U: keyB64U, hwModel: p.hwModel, os: p.osVersion, dskSig: dskSig, deviceCheckToken: t)
+            } else if let ident = identOpt {
+                finishBlock = ["attestation_b64": .string(B64U.encode(att)), "key_id_b64": .string(keyB64U), "serial_hash": .string(ident.serial),
+                               "uuid_hash": .string(ident.uuid), "hw_model": .string(p.hwModel), "os": .string(p.osVersion), "dsk_sig": .string(dskSig)]
+            } else { throw Stop.state(.unsupported("no_serial")) }
+            let finish: JSON = ["reg_session": .string(rs), "apple_se": finishBlock]
             let r: JSON
             do { r = try await call("POST", "/api/desktop/v1/register/finish", body: finish, signed: false) } catch let e as ApiError {
                 if e.code == "apple_attest_invalid" {

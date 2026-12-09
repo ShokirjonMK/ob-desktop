@@ -1,8 +1,7 @@
 // 1.1.10: Mac App Store kanali (project.yml `AppStore` konfiguratsiyasi, OB_MAS). Developer ID / Dev yo'llari bundan foydalanmaydi.
-// Joriy protokolda qurilma identifikatsiyasi seriya/UUID xeshiga tayanadi (APPLE.md §4: serial_hash, uuid_hash, reg_input) va inventar
-// apparat seriyalari/MAC xeshlarini yuboradi. App Store bilan mosligi va o'rnini bosuvchi kontrakt server bilan KELISHILMAGAN
-// (docs/APP-STORE.md §3). Shu sababli Store yig'masi fail-closed: ishga tushishda ro'yxat, inventar, App Attest, Secure Enclave kaliti
-// YARATILMAYDI va serverga hech narsa yuborilmaydi; holat "Mos emas" (DK-CFG-1). Ochish faqat server tasdig'i + spec yangilanishi bilan.
+// APPLE.md §4.7 (2026-12-09): Store yig'masi apparat identifikatorini o'qimaydi/yubormaydi (serial/UUID/*_h yo'q); qurilma = attestatsiyadan o'tgan
+// App Attest kaliti, qayta o'rnatishni faqat Apple DeviceCheck biladi (apple_se.channel = "store"). Kontrakt server bilan kelishilgan va
+// test-vectors/apple.json `registration_store` bo'yicha tekshiriladi. Bundle ID noto'g'ri bo'lsa yig'ma yopiq (store_bundle_id).
 import Foundation
 
 public enum AppStoreChannel {
@@ -17,8 +16,9 @@ public enum AppStoreChannel {
     public static let updatesURL = "macappstore://showUpdatesPage"
     /// Store yig'masi minimal macOS: App Attest faqat 27+ da (Preflight.minimumVotingOSMajor); project.yml AppStore MACOSX_DEPLOYMENT_TARGET bilan bir xil
     public static let minOSMajor = 27
-    /// Server bilan fingerprintsiz identifikatsiya kontrakti kelishilmaguncha false. O'zgartirish = server tasdig'i + spec + bu yerda + test.
-    public static let identityContractConfirmed = false
+    /// Server bilan identifikatorsiz identifikatsiya kontrakti (APPLE.md §4.7) kelishilgan va vektor testi o'tadi. Server tomonida `desktop.apple.store`
+    /// hozircha reject bo'lishi mumkin: u holda ro'yxat `attestation_kind_unsupported/store_not_configured` = "Mos emas" holatini oladi.
+    public static let identityContractConfirmed = true
 
     /// Store yig'masida dvigateldan OLDIN. nil = davom etish; aks holda `unsupported(<sabab>)`.
     public static func gate(bundleID: String?) -> String? {

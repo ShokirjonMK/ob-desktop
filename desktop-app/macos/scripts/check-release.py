@@ -192,10 +192,10 @@ def check_appstore(root, errs):
     if pd.get("base_url") != DEMO_BASE or pd.get("local_origins") != [DEMO_BASE] or pd.get("alt_bases"):
         errs.append("AppStore: bootstrap.prod-demo.json: base_url va local_origins faqat %s, alt_bases yo'q" % DEMO_BASE)
     ch = read(root, "Sources/ObCore/AppStoreChannel.swift")
-    for needle in ('bundleID = "uz.openbudget.desktop"', 'appID = "6842790469"', 'identityContractConfirmed = false',
+    for needle in ('bundleID = "uz.openbudget.desktop"', 'appID = "6842790469"', 'identityContractConfirmed = true',
                    'updateURL = "macappstore://apps.apple.com/app/id6842790469"', 'updatesURL = "macappstore://showUpdatesPage"'):
         if needle not in ch:
-            errs.append("AppStore: AppStoreChannel.swift da '%s' yo'q (Store kanali fail-closed / qat'iy identifikator)" % needle)
+            errs.append("AppStore: AppStoreChannel.swift da '%s' yo'q (APPLE.md §4.7 kontrakti / qat'iy identifikator)" % needle)
     mm = read(root, "Sources/ObOvozApp/main.swift")
     if not re.search(r"#if OB_MAS\s*\nlet obMasBuild = true", mm):
         errs.append("AppStore: main.swift: obMasBuild faqat #if OB_MAS da true")

@@ -186,10 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let tp = TamperProbe(teamID: bc.teamID, developerIDOnly: !obDebugBuild, appStore: obMasBuild)
         tamperProbe = tp
         DispatchQueue.global(qos: .utility).async { tp.warmUp() } // binar xeshi + imzo tekshiruvi oldindan (tez birinchi hb)
-        let probe = MacPlatform(tamperProbe: tp)
+        let probe = MacPlatform(tamperProbe: tp, readsHardwareIds: !obMasBuild)
         let pw = power
-        let e = Engine(config: bc.engine, http: MacHTTP(policy: policy), ws: MacWSConnector(policy: policy), attester: AppAttestService(),
-                       probe: probe, store: store, signer: signer, log: { Log.write($0) },
+        var ec = bc.engine
+        ec.storeChannel = obMasBuild // APPLE.md §4.7
+        let e = Engine(config: ec, http: MacHTTP(policy: policy), ws: MacWSConnector(policy: policy), attester: AppAttestService(),
+                       deviceCheck: obMasBuild ? DeviceCheckService() : nil, probe: probe, store: store, signer: signer, log: { Log.write($0) },
                        onStatus: { [weak self] s, dk in
                            pw.update(s)
                            let reg = store.load()?.regNumber

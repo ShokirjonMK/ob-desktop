@@ -199,6 +199,7 @@ public enum ServerRefusal {
         case "apple_attest_invalid":
             // MAC-JAVOBLAR-2 §4: bundle_version = "Yangilash kerak" (app_outdated UX); boshqa sabablar = xato holati. Ikkalasida avtomatik qayta urinish YO'Q.
             let reason = details?["reason"]?.string.flatMap(ServerReject.sanitizeCode) ?? "unknown"
+            if reason == "devicecheck" { return nil } // APPLE.md §4.7: Apple tokenni rad etdi: yangi token bilan qayta boshlanadi (terminal emas)
             return reason == "bundle_version" ? .outdated("bundle_version") : .unsupported("apple_attest_invalid:" + reason)
         case "apple_os_too_old":
             // details.min_os menyuda ko'rsatiladi (tozalangan); yo'q/yaroqsiz = pol
