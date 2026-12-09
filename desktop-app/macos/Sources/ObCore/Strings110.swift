@@ -59,6 +59,7 @@ extension StatusText {
             "update_check_failed": "Yangilanishni tekshirib bo'lmadi, keyinroq urinib ko'ring.",
             "update_rejected": "Yangilanish tasdiqlanmadi ({0}). Hech narsa o'rnatilmadi.",
             "update_installer_opened": "O'rnatuvchi ochildi: o'rnatishni tasdiqlang, ilova o'zi qayta ishga tushadi.",
+            "update_available_item": "Yangi versiya bor ({0}) — Yangilash",
         ],
         "oz": [
             "net_unreachable": "Серверга уланиб бўлмади", "net_retry_at": "Кейинги уриниш: {0}",
@@ -115,6 +116,7 @@ extension StatusText {
             "update_check_failed": "Янгиланишни текшириб бўлмади, кейинроқ уриниб кўринг.",
             "update_rejected": "Янгиланиш тасдиқланмади ({0}). Ҳеч нарса ўрнатилмади.",
             "update_installer_opened": "Ўрнатувчи очилди: ўрнатишни тасдиқланг, илова ўзи қайта ишга тушади.",
+            "update_available_item": "Янги версия бор ({0}) — Янгилаш",
         ],
         "ru": [
             "net_unreachable": "Не удалось подключиться к серверу", "net_retry_at": "Следующая попытка: {0}",
@@ -171,6 +173,7 @@ extension StatusText {
             "update_check_failed": "Не удалось проверить обновления, попробуйте позже.",
             "update_rejected": "Обновление не подтверждено ({0}). Ничего не установлено.",
             "update_installer_opened": "Открыт установщик: подтвердите установку, приложение перезапустится само.",
+            "update_available_item": "Доступна новая версия ({0}) — Обновить",
         ],
         "en": [
             "net_unreachable": "Cannot reach the server", "net_retry_at": "Next attempt: {0}",
@@ -227,6 +230,7 @@ extension StatusText {
             "update_check_failed": "Couldn't check for updates, please try again later.",
             "update_rejected": "The update could not be verified ({0}). Nothing was installed.",
             "update_installer_opened": "The installer is open: confirm the installation and the app will restart by itself.",
+            "update_available_item": "New version available ({0}) — Update",
         ],
         "kp": [
             "net_unreachable": "Serverge jalg'anıp bolmadı", "net_retry_at": "Keyingi urınıs: {0}",
@@ -283,6 +287,7 @@ extension StatusText {
             "update_check_failed": "Jan'alanıwdı tekserip bolmadı, keyinirek urınıp ko'rin'.",
             "update_rejected": "Jan'alanıw tastıyıqlanbadı ({0}). Hesh nárse ornatılmadı.",
             "update_installer_opened": "Ornatıwshı ashıldı: ornatıwdı tastıyıqlań, ilova ózi qayta iske túsedi.",
+            "update_available_item": "Jan'a versiya bar ({0}) — Jan'alaw",
         ],
     ]
 }

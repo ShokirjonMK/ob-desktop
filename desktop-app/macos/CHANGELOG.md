@@ -1,5 +1,6 @@
 ## 2026-12-09 (1.1.11, Store'dan tashqari kanal)
-- Ilova ichidan yangilash, 1-bosqich: menyuda "Yangilanishni tekshirish" (5 til; Store'da yo'q). GET /version (dk-rel imzosi) -> yangi versiya taklifi (https, FAQAT bootstrap hosti, .pkg, sha256, hajm) -> yuklash -> hajm + sha256 + `pkgutil --check-signature` (Developer ID Installer, Team V845339WXU) -> macOS Installer ochiladi (admin so'rovini macOS o'zi chiqaradi). Hech biri o'tmasa o'rnatilmaydi (E-UP-2/3/4). Privileged helper va fon rejimi YO'Q (keyingi bosqich).
+- Ilova ichidan yangilash, 1-bosqich: menyuda "Yangilanishni tekshirish" (5 til; Store'da yo'q). GET /version (dk-rel imzosi) -> yangi versiya taklifi (https, FAQAT bootstrap hosti, .pkg, sha256, hajm) -> yuklash -> hajm + sha256 + `pkgutil --check-signature` (Developer ID Installer, Team V845339WXU) -> macOS Installer ochiladi (admin so'rovini macOS o'zi chiqaradi). Hech biri o'tmasa o'rnatilmaydi (E-UP-2/3/4). Privileged helper YO'Q.
+- Fon rejimida tekshirish (Store'dan tashqari): ishga tushgandan 60 s keyin va har 1 soatda; FAQAT menyu qatori "Yangi versiya bor (X) — Yangilash", o'rnatish foydalanuvchi tasdig'i bilan. Yuklangan paket rad etilsa menyuda o'chirilgan qator `E-UP-*`.
 - WS `update_required` min_version <= o'z versiyasi bo'lsa app_outdated qilinmaydi (min_version yo'q/yaroqsiz = eski fail-closed xatti-harakat).
 
 ## 2026-12-07 (1.1.10)

@@ -73,6 +73,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     let storeUpdatesItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// 1.1.11: faqat Store'dan tashqari kanal: "Yangilanishni tekshirish" (Store'da yangilashni App Store qiladi)
     let updateCheckItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// E-UP-* (yuklangan paket tasdiqlanmadi): o'chirilgan qator, faqat kod + matn
+    let updateErrorItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    var updateVersion: String?
+    public private(set) var updateErrorCode: String?
     /// 1.1.10: App Store kanali: "yangilash" faqat Store sahifasiga (AppStoreChannel.updateURL), server bergan tashqi .pkg sahifasiga emas
     let storeChannel: Bool
 
@@ -160,6 +164,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         updateCheckItem.action = #selector(checkForUpdate)
         updateCheckItem.isHidden = storeChannel
         menu.addItem(updateCheckItem)
+        updateErrorItem.isEnabled = false
+        updateErrorItem.isHidden = true
+        menu.addItem(updateErrorItem)
         menu.addItem(.separator())
         // P-10: Til submenyusi (5 til, belgi) va "Ilova haqida" (o'chirilgan qatorlar)
         let langMenu = NSMenu()
@@ -293,6 +300,20 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     @objc func openSoftwareUpdate() { NSWorkspace.shared.open(Self.softwareUpdateURL) }
 
     /// Faqat Store kanali va faqat qat'iy Apple URL'i (tashqi ma'lumotdan yasalmaydi)
+    /// Fon tekshiruv natijasi (bosh oqim): yangi versiya bor (nil = yo'q) va oxirgi E-UP-* xatosi (nil = yo'q). Faqat menyu qatorlari; o'rnatish foydalanuvchi tasdig'i bilan.
+    public func setUpdate(version: String?, errorCode: String?) {
+        updateVersion = version.flatMap { VersionText.sanitizeLatest($0) }
+        updateErrorCode = errorCode.flatMap { $0.hasPrefix("E-UP-") && $0.count <= 8 ? $0 : nil }
+        retitleUpdate()
+    }
+
+    func retitleUpdate() {
+        guard !storeChannel else { return }
+        updateCheckItem.title = updateVersion.map { StatusText.text("update_available_item", lang: lang).replacingOccurrences(of: "{0}", with: $0) } ?? StatusText.text("update_check", lang: lang)
+        updateErrorItem.isHidden = updateErrorCode == nil
+        if let c = updateErrorCode { updateErrorItem.title = StatusText.text("update_rejected", lang: lang).replacingOccurrences(of: "{0}", with: c) }
+    }
+
     @objc func checkForUpdate() {
         guard !storeChannel else { return }
         onCheckUpdate()
@@ -322,7 +343,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         reconnectItem.title = StatusText.text("reconnect", lang: lang)
         diagItem.title = StatusText.text("diag_send", lang: lang)
         quitItem.title = StatusText.text("quit", lang: lang)
-        updateCheckItem.title = StatusText.text("update_check", lang: lang)
+        retitleUpdate()
         if let h = AppStoreChannel.updateHelp(store: storeChannel, lang: lang) { storeUpdateHelpItem.title = h.help; storeUpdatesItem.title = h.open }
         for it in langItems { it.state = (it.representedObject as? String) == lang ? .on : .off }
         if let m = aboutItem.submenu {

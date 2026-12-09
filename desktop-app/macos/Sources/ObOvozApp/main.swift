@@ -135,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
+        startUpdateWatch()
         if !obMasBuild { startStaleWatch(version: bc.engine.app.version) } // App Store: yangilashni Store qiladi, /bin/sh + open sandbox'da yo'q
         // macOS < Preflight.minimumVotingOSMajor (15) yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
         // 1.1.9: isSupported vaqtincha false bo'lsa qisqa qayta urinish (Preflight.gateWithRetry), keyin ham false = unsupported.
@@ -262,6 +263,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: 1.1.11 yangilanishni tekshirish (Store'dan tashqari kanal). Privileged helper YO'Q: o'rnatishni macOS Installer bajaradi.
     var updating = false
+    var updateTimer: Timer?
+    /// Fon rejimida tekshirish: ishga tushgandan 60 s keyin va har 1 soatda. FAQAT menyu qatori ("Yangi versiya bor — Yangilash"); yuklash
+    /// va o'rnatish faqat foydalanuvchi bosganda. Xato = jim (tarmoq); E-UP-* faqat yuklangan paket rad etilganda ko'rsatiladi.
+    func startUpdateWatch() {
+        guard !obMasBuild else { return }
+        func tick() {
+            guard let e = engine, !updating else { return }
+            Task { @MainActor in
+                if let o = try? await e.updateOffer() { self.menu?.setUpdate(version: o.version, errorCode: self.menu?.updateErrorCode) }
+                else { self.menu?.setUpdate(version: nil, errorCode: self.menu?.updateErrorCode) }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
+            tick()
+            let t = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in tick() }
+            t.tolerance = 60
+            self?.updateTimer = t
+        }
+    }
     func checkForUpdate() {
         guard !obMasBuild, !updating, let e = engine else { return }
         updating = true
@@ -281,9 +301,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard alert(t("update_found", offer.version), ok: t("update_download"), cancel: t("update_cancel")) else { return }
             switch await UpdateInstaller.downloadAndVerify(offer) {
             case .success(let file):
+                self.menu?.setUpdate(version: offer.version, errorCode: nil)
                 NSWorkspace.shared.open(file)   // macOS Installer: administrator so'rovini o'zi chiqaradi; postinstall ilovani qayta ochadi
                 _ = alert(t("update_installer_opened"))
-            case .failure(let r): _ = alert(t("update_rejected", r.rawValue))
+            case .failure(let r): self.menu?.setUpdate(version: offer.version, errorCode: r.rawValue); _ = alert(t("update_rejected", r.rawValue))
             }
         }
     }

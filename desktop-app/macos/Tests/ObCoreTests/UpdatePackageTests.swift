@@ -69,7 +69,7 @@ final class UpdatePackageTests: XCTestCase {
 
     func testStringsInAllLanguages() {
         for l in StatusText.languages {
-            for k in ["update_check", "update_none", "update_found", "update_download", "update_cancel", "update_check_failed", "update_rejected", "update_installer_opened"] {
+            for k in ["update_check", "update_none", "update_found", "update_download", "update_cancel", "update_check_failed", "update_rejected", "update_installer_opened", "update_available_item"] {
                 XCTAssertNotEqual(StatusText.text(k, lang: l), k, "\(l) \(k)")
             }
             XCTAssertTrue(StatusText.text("update_found", lang: l).contains("{0}"), l)
