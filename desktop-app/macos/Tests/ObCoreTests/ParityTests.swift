@@ -200,6 +200,8 @@ final class CallerPolicyTests: XCTestCase {
         XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--Remote-Debugging-Pipe"]), ownUID: me).reason, "caller_browser_debug")
         XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--remote-debugging-port", "0"]), ownUID: me).reason, "caller_browser_debug")
         XCTAssertEqual(CallerPolicy.decide(c(["firefox", "-remote-debugging-port=1"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--enable-automation"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertEqual(CallerPolicy.decide(c(["firefox", "--marionette"]), ownUID: me).reason, "caller_browser_debug")
         XCTAssertTrue(CallerPolicy.decide(c(["chrome", "--profile-directory=Default", "https://openbudget.uz"]), ownUID: me).ok)
         XCTAssertTrue(CallerPolicy.decide(c(["chrome", "--remote-debugging-portal"]), ownUID: me).ok, "prefiks emas, to'liq nom")
         XCTAssertTrue(CallerPolicy.decide(c(nil), ownUID: me).ok, "args nil faqat testda; platforma o'qiy olmasa caller nil qaytaradi")

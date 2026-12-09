@@ -84,11 +84,12 @@ public enum CallerPolicy {
         static func deny(_ r: String) -> Decision { Decision(ok: false, reason: r) }
     }
 
-    /// TAMPER §3 `browser_debug`: brauzer `--remote-debugging-port` / `--remote-debugging-pipe` bilan ishga tushgan (sahifa nazorati CDP orqali).
+    /// TAMPER §3 `browser_debug`: brauzer `--remote-debugging-port` / `--remote-debugging-pipe` / `--enable-automation` / `--marionette` bilan ishga tushgan (sahifa nazorati CDP orqali).
     public static func hasRemoteDebugging(_ args: [String]) -> Bool {
         args.contains { a in
             let l = a.lowercased()
-            return ["--remote-debugging-port", "--remote-debugging-pipe", "-remote-debugging-port", "-remote-debugging-pipe", "--remote-debugging-address"]
+            return ["--remote-debugging-port", "--remote-debugging-pipe", "-remote-debugging-port", "-remote-debugging-pipe", "--remote-debugging-address",
+                     "--enable-automation", "--marionette", "-marionette"]
                 .contains { l == $0 || l.hasPrefix($0 + "=") }
         }
     }
