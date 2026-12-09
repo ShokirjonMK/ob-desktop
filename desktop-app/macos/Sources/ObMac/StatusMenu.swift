@@ -41,6 +41,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     let consentPending: () -> Bool
     let onConsentOpen: () -> Void
     let onLanguage: (String) -> Void
+    let onCheckUpdate: () -> Void
     let linkItem = NSMenuItem(title: "", action: nil, keyEquivalent: "") // 1.1.6: rad etilgan obvote havolasi (DK-LINK-1/2)
     /// 1.1.7 (M4): obvote:// ulash so'rovi tasdig'i — FAQAT menyu bandlari (oyna/dialog/bildirishnoma yo'q): sarlavha (o'chirilgan), Tasdiqlash, Rad etish
     let linkReqItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -70,6 +71,8 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     /// 1.1.10: faqat Store kanalida: avtomatik yangilash yordami (o'chirilgan qator) va App Store "Updates" sahifasini ochish (AppStoreChannel.updatesURL)
     let storeUpdateHelpItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let storeUpdatesItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    /// 1.1.11: faqat Store'dan tashqari kanal: "Yangilanishni tekshirish" (Store'da yangilashni App Store qiladi)
+    let updateCheckItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// 1.1.10: App Store kanali: "yangilash" faqat Store sahifasiga (AppStoreChannel.updateURL), server bergan tashqi .pkg sahifasiga emas
     let storeChannel: Bool
 
@@ -80,7 +83,9 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
                 linkReject: @escaping () -> String? = { nil }, linkRequest: @escaping () -> LinkRequestView? = { nil },
                 onLinkApprove: @escaping () -> Void = {}, onLinkReject: @escaping () -> Void = {}, protoSunset: @escaping () -> Int64? = { nil },
                 consentPending: @escaping () -> Bool = { false }, onConsentOpen: @escaping () -> Void = {}, onLanguage: @escaping (String) -> Void = { _ in },
-                lastReason: @escaping () -> (dk: String, reason: String, atMs: Int64)? = { nil }, storeChannel: Bool = false) {
+                lastReason: @escaping () -> (dk: String, reason: String, atMs: Int64)? = { nil }, storeChannel: Bool = false,
+                onCheckUpdate: @escaping () -> Void = {}) {
+        self.onCheckUpdate = onCheckUpdate
         self.storeChannel = storeChannel
         self.lastReason = lastReason
         self.protoSunset = protoSunset
@@ -151,6 +156,10 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         storeUpdatesItem.action = #selector(openStoreUpdates)
         storeUpdatesItem.isHidden = !storeChannel
         menu.addItem(storeUpdatesItem)
+        updateCheckItem.target = self
+        updateCheckItem.action = #selector(checkForUpdate)
+        updateCheckItem.isHidden = storeChannel
+        menu.addItem(updateCheckItem)
         menu.addItem(.separator())
         // P-10: Til submenyusi (5 til, belgi) va "Ilova haqida" (o'chirilgan qatorlar)
         let langMenu = NSMenu()
@@ -284,6 +293,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
     @objc func openSoftwareUpdate() { NSWorkspace.shared.open(Self.softwareUpdateURL) }
 
     /// Faqat Store kanali va faqat qat'iy Apple URL'i (tashqi ma'lumotdan yasalmaydi)
+    @objc func checkForUpdate() {
+        guard !storeChannel else { return }
+        onCheckUpdate()
+    }
+
     @objc func openStoreUpdates() {
         guard storeChannel, let url = URL(string: AppStoreChannel.updatesURL) else { return }
         NSWorkspace.shared.open(url)
@@ -308,6 +322,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         reconnectItem.title = StatusText.text("reconnect", lang: lang)
         diagItem.title = StatusText.text("diag_send", lang: lang)
         quitItem.title = StatusText.text("quit", lang: lang)
+        updateCheckItem.title = StatusText.text("update_check", lang: lang)
         if let h = AppStoreChannel.updateHelp(store: storeChannel, lang: lang) { storeUpdateHelpItem.title = h.help; storeUpdatesItem.title = h.open }
         for it in langItems { it.state = (it.representedObject as? String) == lang ? .on : .off }
         if let m = aboutItem.submenu {

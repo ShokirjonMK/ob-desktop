@@ -123,7 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            consentPending: { [weak self] in self?.engine?.linkBox.consentRequest != nil },
                            onConsentOpen: { [weak self] in self?.showConsent(force: true) },
                            onLanguage: { [weak self] l in self?.engine?.linkBox.uiLang = l },
-                           lastReason: { [weak self] in self?.engine?.linkBox.lastReason }, storeChannel: obMasBuild)
+                           lastReason: { [weak self] in self?.engine?.linkBox.lastReason }, storeChannel: obMasBuild,
+                           onCheckUpdate: { [weak self] in self?.checkForUpdate() })
         menu = m
         LoginItem.applyOnLaunch() // 1.1.10: faqat rozilik bilan (menyu bandi); rozilik yo'q = o'chiriladi
         // 1.1.10: App Store yig'masi fail-closed (ObCore.AppStoreChannel): fingerprintsiz kontrakt server bilan kelishilmaguncha dvigatel,
@@ -257,6 +258,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let info = e.linkBox.consentRequest else { consentWindow?.requestGone(); return }
         if consentWindow == nil { consentWindow = ConsentWindow(answer: { [weak e] a in e?.linkBox.answerConsent(a) }) }
         consentWindow?.show(info, lang: menu?.language ?? "uz", force: force)
+    }
+
+    // MARK: 1.1.11 yangilanishni tekshirish (Store'dan tashqari kanal). Privileged helper YO'Q: o'rnatishni macOS Installer bajaradi.
+    var updating = false
+    func checkForUpdate() {
+        guard !obMasBuild, !updating, let e = engine else { return }
+        updating = true
+        let lang = menu?.language ?? "uz"
+        func t(_ k: String, _ a: String? = nil) -> String { StatusText.text(k, lang: lang).replacingOccurrences(of: "{0}", with: a ?? "") }
+        func alert(_ msg: String, ok: String? = nil, cancel: String? = nil) -> Bool {
+            let a = NSAlert(); a.messageText = "Open Budget Ovoz"; a.informativeText = msg
+            a.addButton(withTitle: ok ?? "OK"); if let cancel { a.addButton(withTitle: cancel) }
+            NSApp.activate(ignoringOtherApps: true)
+            return a.runModal() == .alertFirstButtonReturn
+        }
+        Task { @MainActor in
+            defer { self.updating = false }
+            let offer: UpdateOffer?
+            do { offer = try await e.updateOffer() } catch { _ = alert(t("update_check_failed")); return }
+            guard let offer else { _ = alert(t("update_none")); return }
+            guard alert(t("update_found", offer.version), ok: t("update_download"), cancel: t("update_cancel")) else { return }
+            switch await UpdateInstaller.downloadAndVerify(offer) {
+            case .success(let file):
+                NSWorkspace.shared.open(file)   // macOS Installer: administrator so'rovini o'zi chiqaradi; postinstall ilovani qayta ochadi
+                _ = alert(t("update_installer_opened"))
+            case .failure(let r): _ = alert(t("update_rejected", r.rawValue))
+            }
+        }
     }
 
     func quit() {

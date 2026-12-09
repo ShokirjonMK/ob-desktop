@@ -972,6 +972,18 @@ public actor Engine {
         if (try? ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now)) != nil { noteRelease(doc) }
     }
 
+    /// 1.1.11: foydalanuvchi "Yangilanishni tekshirish" ni bosdi: GET /version, dk-rel imzosi tekshiriladi, yangi versiya va xavfsiz paket
+    /// taklifi (UpdatePackage.offer: https, FAQAT bootstrap hosti, .pkg, sha256, hajm). nil = yangilanish yo'q yoki taklif yaroqsiz.
+    /// Xato (tarmoq, imzo) = throw (menyu "tekshirib bo'lmadi" ko'rsatadi). Holatni (outdated va h.k.) O'ZGARTIRMAYDI.
+    public func updateOffer() async throws -> UpdateOffer? {
+        let doc = try await call("GET", versionPath(), body: nil, signed: false)
+        let rel = KeyRing(pinned: cfg.relKeys)
+        _ = try ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now)
+        noteRelease(doc)
+        let host = URL(string: cfg.bootstrap.url)?.host?.lowercased()
+        return UpdatePackage.offer(from: doc, currentVersion: cfg.app.version, allowedHosts: host.map { [$0] } ?? [])
+    }
+
     /// GET /version: release_doc (dk-rel) bo'yicha o'z versiyasi.
     func checkVersion() async throws {
         let doc: JSON
@@ -1495,6 +1507,9 @@ public actor Engine {
             default: return .stop(.revoked)
             }
         case "update_required":
+            // 1.1.11: server bizdan yangi bo'lmagan min_version yuborsa (siyosat ortga qaytgan/eskirgan kadr) app_outdated QILINMAYDI.
+            // min_version yo'q yoki yaroqsiz = eski xatti-harakat (fail-closed: yangilash talab etiladi).
+            if !UpdatePackage.updateRequiredApplies(minVersion: f["min_version"]?.string, own: cfg.app.version) { break }
             return .stop(.outdated(f["min_version"]?.string ?? "min"))
         case "inventory_request":
             Task { await self.postInventory() }
