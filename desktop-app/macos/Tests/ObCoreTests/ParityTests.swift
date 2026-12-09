@@ -193,6 +193,33 @@ final class CallerPolicyTests: XCTestCase {
         LocalCaller(pid: pid, uid: uid, path: path, code: CodeIdentity(valid: valid, applePlatform: platform, teamID: team, identifier: id))
     }
 
+    func testRemoteDebuggingBrowserRejected() {
+        func c(_ a: [String]?) -> LocalCaller { LocalCaller(pid: 4321, uid: 501, path: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                                                           code: CodeIdentity(valid: true, teamID: "EQHXZ8M8AV", identifier: "com.google.Chrome"), args: a) }
+        XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--remote-debugging-port=9222"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--Remote-Debugging-Pipe"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertEqual(CallerPolicy.decide(c(["chrome", "--remote-debugging-port", "0"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertEqual(CallerPolicy.decide(c(["firefox", "-remote-debugging-port=1"]), ownUID: me).reason, "caller_browser_debug")
+        XCTAssertTrue(CallerPolicy.decide(c(["chrome", "--profile-directory=Default", "https://openbudget.uz"]), ownUID: me).ok)
+        XCTAssertTrue(CallerPolicy.decide(c(["chrome", "--remote-debugging-portal"]), ownUID: me).ok, "prefiks emas, to'liq nom")
+        XCTAssertTrue(CallerPolicy.decide(c(nil), ownUID: me).ok, "args nil faqat testda; platforma o'qiy olmasa caller nil qaytaradi")
+    }
+
+    func testParseProcArgs() {
+        func buf(_ argc: Int32, _ path: String, _ args: [String]) -> [UInt8] {
+            var b = withUnsafeBytes(of: argc.littleEndian) { Array($0) }
+            b += Array(path.utf8) + [0, 0, 0]
+            for a in args { b += Array(a.utf8) + [0] }
+            b += Array("ENV=1".utf8) + [0]
+            return b
+        }
+        XCTAssertEqual(CallerPolicy.parseProcArgs(buf(2, "/x/chrome", ["chrome", "--remote-debugging-port=1"])), ["chrome", "--remote-debugging-port=1"])
+        XCTAssertEqual(CallerPolicy.parseProcArgs(buf(0, "/x", [])), [])
+        XCTAssertNil(CallerPolicy.parseProcArgs(buf(5, "/x", ["a"])), "argc kesilgan buferdan katta")
+        XCTAssertNil(CallerPolicy.parseProcArgs([1, 0]))
+        XCTAssertNil(CallerPolicy.parseProcArgs([255, 255, 255, 127, 0]))
+    }
+
     func testKnownBrowsersAllowed() {
         // asosiy jarayon va yordamchi (network service) identifikatorlari
         let ok: [(String, String)] = [

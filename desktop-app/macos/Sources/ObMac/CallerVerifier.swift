@@ -26,7 +26,24 @@ public struct MacCallerVerifier: LocalCallerVerifier {
         var pathBuf = [CChar](repeating: 0, count: 4096)
         let pl = proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count))
         let path = pl > 0 ? String(cString: pathBuf) : nil
-        return LocalCaller(pid: pid, uid: bsd.pbi_uid, path: path, code: Self.codeIdentity(pid: pid))
+        let code = Self.codeIdentity(pid: pid)
+        // Apple platforma binary'si (Safari) uchun argument shart emas; boshqalarda o'qib bo'lmasa chaqiruvchi rad (fail-closed)
+        var args: [String]?
+        if code?.applePlatform != true {
+            guard let a = Self.processArguments(pid: pid) else { return nil }
+            args = a
+        }
+        return LocalCaller(pid: pid, uid: bsd.pbi_uid, path: path, code: code, args: args)
+    }
+
+    /// KERN_PROCARGS2 orqali jarayon argumentlari (o'z foydalanuvchimizning jarayoni uchun ruxsat bor); xato = nil.
+    static func processArguments(pid: Int32) -> [String]? {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return nil }
+        var buf = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &buf, &size, nil, 0) == 0 else { return nil }
+        return CallerPolicy.parseProcArgs(Array(buf.prefix(size)))
     }
 
     /// TCP soket (127.0.0.1): mahalliy port `localPort`, masofaviy port `remotePort` bo'lgan jarayon (o'zimizniki — `excluding` — emas).

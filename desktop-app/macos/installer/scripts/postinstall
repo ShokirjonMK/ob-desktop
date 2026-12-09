@@ -6,8 +6,7 @@
 set -u
 APP="/Applications/ObOvoz.app"
 [ -d "$APP" ] || exit 0
-# karantin atributi (notarizatsiyalangan pkg'dan o'rnatilganda odatda yo'q)
-/usr/bin/xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+# Karantin atributiga TEGILMAYDI (audit M4): imzolangan va notarizatsiyalangan pkg'da kerak emas, Gatekeeper tekshiruvini aylanib o'tmaslik uchun.
 USER_NAME="$(/usr/bin/stat -f%Su /dev/console)"
 if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ] && [ "$USER_NAME" != "loginwindow" ] && USER_ID="$(/usr/bin/id -u "$USER_NAME" 2>/dev/null)"; then
   # eski nusxa ishlayotgan bo'lsa yopiladi (yangilash), to'liq chiqquncha 5 s gacha kutiladi (aks holda `open` eski jarayonni faollashtiradi)

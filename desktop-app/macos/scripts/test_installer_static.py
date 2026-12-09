@@ -57,8 +57,14 @@ class Shell(unittest.TestCase):
         self.assertEqual(s.rstrip().splitlines()[-1].strip(), "exit 0")
         self.assertNotRegex(s, r"\b(curl|wget|nc)\b", "postinstall tarmoqqa chiqmaydi")
         # tashqi buyruqlar absolute yo'l bilan (PATH almashtirilishiga chidamli; root ostida ishlaydi)
-        for cmd in ["xattr", "stat", "id", "launchctl", "pkill", "pgrep", "sleep", "sudo", "open"]:
+        for cmd in ["stat", "id", "launchctl", "pkill", "pgrep", "sleep", "sudo", "open"]:
             self.assertNotRegex(s, rf"(?<![/\w-]){cmd}\s", f"{cmd} absolute yo'lsiz")
+
+    def test_postinstall_does_not_strip_quarantine(self):
+        """Audit M4: imzolangan va notarizatsiyalangan pkg'da karantin atributi olib tashlanmaydi (Gatekeeper aylanib o'tilmaydi)."""
+        code = "\n".join(l for l in text("installer", "scripts", "postinstall").splitlines() if not l.lstrip().startswith("#"))
+        self.assertNotIn("xattr", code)
+        self.assertNotIn("quarantine", code)
 
     def test_uninstall_requires_root_and_absolute_paths(self):
         s = text("installer", "uninstall.sh")

@@ -34,7 +34,12 @@ public struct LocalCaller: Sendable, Equatable {
     public var uid: UInt32
     public var path: String?
     public var code: CodeIdentity?
-    public init(pid: Int32, uid: UInt32, path: String?, code: CodeIdentity?) { self.pid = pid; self.uid = uid; self.path = path; self.code = code }
+    /// Jarayon buyruq qatori argumentlari (KERN_PROCARGS2, platforma qatlami). nil = tekshirilmagan (faqat unit testlarda); platforma
+    /// qatlami o'qiy olmasa chaqiruvchini umuman qaytarmaydi (fail-closed, `caller_unknown`).
+    public var args: [String]?
+    public init(pid: Int32, uid: UInt32, path: String?, code: CodeIdentity?, args: [String]? = nil) {
+        self.pid = pid; self.uid = uid; self.path = path; self.code = code; self.args = args
+    }
 }
 
 /// Platforma qatlami: TCP ulanishning narigi uchidagi jarayonni aniqlaydi. Aniqlab bo'lmasa nil (= rad).
@@ -73,10 +78,39 @@ public enum CallerPolicy {
     public struct Decision: Sendable, Equatable {
         public let ok: Bool
         /// `ok` yoki rad sababi (jurnal uchun, PII yo'q): caller_unknown, caller_system, caller_uid, caller_image, caller_unsigned,
-        /// caller_signer, caller_not_browser, caller_identifier.
+        /// caller_signer, caller_not_browser, caller_identifier, caller_browser_debug.
         public let reason: String
         public static let allow = Decision(ok: true, reason: "ok")
         static func deny(_ r: String) -> Decision { Decision(ok: false, reason: r) }
+    }
+
+    /// TAMPER §3 `browser_debug`: brauzer `--remote-debugging-port` / `--remote-debugging-pipe` bilan ishga tushgan (sahifa nazorati CDP orqali).
+    public static func hasRemoteDebugging(_ args: [String]) -> Bool {
+        args.contains { a in
+            let l = a.lowercased()
+            return ["--remote-debugging-port", "--remote-debugging-pipe", "-remote-debugging-port", "-remote-debugging-pipe", "--remote-debugging-address"]
+                .contains { l == $0 || l.hasPrefix($0 + "=") }
+        }
+    }
+
+    /// `sysctl KERN_PROCARGS2` buferi: int32 argc, bajarish yo'li (NUL), NUL to'ldirgich, argc ta argument (NUL bilan ajratilgan).
+    /// Noto'g'ri/kesilgan bufer = nil.
+    public static func parseProcArgs(_ b: [UInt8]) -> [String]? {
+        guard b.count > 4 else { return nil }
+        let argc = Int(b[0]) | Int(b[1]) << 8 | Int(b[2]) << 16 | Int(b[3]) << 24
+        guard argc >= 0, argc <= 4096 else { return nil }
+        var i = 4
+        while i < b.count, b[i] != 0 { i += 1 }          // exec_path
+        while i < b.count, b[i] == 0 { i += 1 }          // to'ldirgich
+        var out: [String] = []
+        while out.count < argc {
+            guard i < b.count else { return nil }
+            var j = i
+            while j < b.count, b[j] != 0 { j += 1 }
+            out.append(String(decoding: b[i..<j], as: UTF8.self))
+            i = j + 1
+        }
+        return out
     }
 
     static func idMatches(_ id: String, _ prefix: String) -> Bool { id == prefix || id.hasPrefix(prefix + ".") }
@@ -93,6 +127,7 @@ public enum CallerPolicy {
         let sameTeam = table.filter { $0.teamID == team }
         if sameTeam.isEmpty { return .deny("caller_signer") }
         if id.isEmpty || !sameTeam.contains(where: { b in b.identifierPrefixes.contains { idMatches(id, $0) } }) { return .deny("caller_identifier") }
+        if let args = c.args, hasRemoteDebugging(args) { return .deny("caller_browser_debug") }
         return .allow
     }
 }
