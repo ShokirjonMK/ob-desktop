@@ -16,7 +16,10 @@ pub enum DocError {
     UnknownKid,
     BadSignature,
     Expired,
+    /// CRYPTO 8.2 `stale_seq`: lower seq, or equal seq + same settings without a newer `issued_at`
     Stale,
+    /// CRYPTO 8.2 `seq_conflict`: equal seq with DIFFERENT settings (a tamper sign: rejected, journalled)
+    SeqConflict,
     WrongDevice,
     WrongChannel,
 }
@@ -110,7 +113,10 @@ fn s<'a>(doc: &'a Value, k: &'static str) -> Result<&'a str, DocError> {
 }
 
 /// Accept a config document. `held` = (seq, canonical text) of the config the app already holds.
-/// Returns the canonical text to store. Equal seq is accepted only with identical bytes.
+/// Returns the canonical text to store. CRYPTO 8.2 seq rule (2026-12-02, vectors `config-seq.json` V28): lower seq =
+/// `Stale`; equal seq: identical bytes = accept, same settings (canonical) + newer `issued_at` = accept (the server re-signs
+/// on every `GET /config` with fresh `issued_at` / `expires_at`, E-CFG-1), same settings otherwise = `Stale`, different
+/// settings = `SeqConflict`.
 pub fn accept_config(
     doc: &Value,
     ring: &KeyRing,
@@ -138,8 +144,21 @@ pub fn accept_config(
     }
     let canon = cj::canon(doc).map_err(|_| DocError::Malformed("canonical"))?;
     if let Some((hseq, htext)) = held {
-        if seq < hseq || (seq == hseq && canon != htext) {
+        if seq < hseq {
             return Err(DocError::Stale);
+        }
+        if seq == hseq && canon != htext {
+            let h: Value = serde_json::from_str(htext).map_err(|_| DocError::Stale)?;
+            let same = matches!(
+                (cj::canon(&h["settings"]), cj::canon(&doc["settings"])),
+                (Ok(a), Ok(b)) if a == b
+            );
+            if !same {
+                return Err(DocError::SeqConflict);
+            }
+            if u(doc, "issued_at")? <= h["issued_at"].as_u64().unwrap_or(u64::MAX) {
+                return Err(DocError::Stale);
+            }
         }
     }
     Ok(canon)

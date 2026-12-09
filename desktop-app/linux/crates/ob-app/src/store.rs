@@ -32,6 +32,9 @@ pub struct Store {
     /// base URL moved to by a signed config (PROTOCOL.md 2.4); None = the bootstrap base of the package
     pub base_url: Option<String>,
     pub base_pins: Vec<String>,
+    /// PROTOCOL.md 2.4 band 6: the last config-moved base the ring left (kept in the ring), with its pins
+    pub last_good_url: Option<String>,
+    pub last_good_pins: Vec<String>,
     /// permanent server refusal code (tpm_untrusted, vm_detected, ...) until the person asks to re-check
     pub rejected: Option<String>,
     pub revoked: Option<String>,

@@ -754,6 +754,90 @@
       "code": "bad_signature"
     }
   ],
+  "preview": {
+    "about": "W5 stage 2 (2026-12-01): link_preview (app -> server, unsigned, ONE per link_id) and link_preview_ack. acct_hint XOR error. valid/invalid are schema vectors (ws-frames.json); the app MUST NOT persist acct_hint (PROTOCOL.md 4.4).",
+    "request": {
+      "t": "link_preview",
+      "link_id": "oFTzRTEyHy0Q9eieNZnqnA"
+    },
+    "acks_valid": [
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "acct_hint": "1234",
+        "expires_in": 42
+      },
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "error": "link_gone"
+      },
+      {
+        "t": "link_preview_ack",
+        "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+        "error": "rate_limited"
+      }
+    ],
+    "invalid": [
+      {
+        "name": "hint_and_error",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234",
+          "error": "link_gone"
+        }
+      },
+      {
+        "name": "neither",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA"
+        }
+      },
+      {
+        "name": "hint_too_long",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234567"
+        }
+      },
+      {
+        "name": "hint_not_alnum",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "12 4"
+        }
+      },
+      {
+        "name": "expires_too_big",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct_hint": "1234",
+          "expires_in": 601
+        }
+      },
+      {
+        "name": "unknown_error",
+        "frame": {
+          "t": "link_preview_ack",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "error": "nope"
+        }
+      },
+      {
+        "name": "request_extra_field",
+        "frame": {
+          "t": "link_preview",
+          "link_id": "oFTzRTEyHy0Q9eieNZnqnA",
+          "acct": "x"
+        }
+      }
+    ]
+  },
   "status": [
     {
       "state": "pending",

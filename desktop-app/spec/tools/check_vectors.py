@@ -754,7 +754,8 @@ for c in bv["derive"]:
 for c in bv["config_decisions"]:
     check(base_decide(c["state"], c["config"]) == c["expect"], f"base decision {c['name']}")
 for c in bv["transport_failure"]:
-    check((c["status"] == 0 or 520 <= c["status"] <= 530) == c["expect"], f"base transport {c['status']}")
+    ra = c.get("retry_after_s", 0)
+    check((c["status"] == 0 or 520 <= c["status"] <= 530 or (c["status"] in (502, 504) and ra <= 0)) == c["expect"], f"base transport {c['status']} ra={ra}")
 def _next(ring, held):
     if not ring:
         return None

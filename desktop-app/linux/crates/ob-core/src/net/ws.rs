@@ -48,6 +48,15 @@ pub enum End {
         code: String,
         retry_after_ms: u64,
     },
+    /// the WS upgrade got a 5xx (`ws_unavailable`, DK-SRV-2). A Cloudflare 520..530 edge answer and a 502/504 without
+    /// `Retry-After` (S9: the proxy in front has no backend) count as transport failures for the base ring (PROTOCOL 2.4
+    /// band 6, `base::transport_failure`); 500/503 and a 502/504 with `Retry-After` are our server restarting. The wait
+    /// stays the ordinary backoff (2.7.4).
+    Unavailable {
+        status: u16,
+        /// `Retry-After` header in ms (0 = none)
+        retry_after_ms: u64,
+    },
     /// verified revoke document (reason)
     Revoked(String),
     UpdateRequired(String),
@@ -347,7 +356,18 @@ pub async fn run(
                 retry_after_ms: retry_after_ms.unwrap_or(0),
             }
         }
-        // the cause is kept as a code (`ws_dns`, `ws_unavailable`, ...) for the tray's DK code; no connection was made
+        Err(Error::Server {
+            status,
+            code,
+            retry_after_ms,
+            ..
+        }) if status >= 500 && code == "ws_unavailable" => {
+            return End::Unavailable {
+                status,
+                retry_after_ms: retry_after_ms.unwrap_or(0),
+            }
+        }
+        // the cause is kept as a code (`ws_dns`, ...) for the tray's DK code; no connection was made
         Err(e) => return End::Lost(connect_error_code(&e)),
     };
     // ---- authentication
@@ -518,7 +538,7 @@ pub fn after(end: &End) -> After {
         End::UpdateRequired(_) => After::Update,
         End::Requested(_) => After::Stop("disabled"),
         End::Bye { retry_after_s } => After::Wait(retry_after_s * 1000),
-        End::Lost(_) => After::Reconnect,
+        End::Lost(_) | End::Unavailable { .. } => After::Reconnect,
         End::Refused {
             code,
             retry_after_ms,

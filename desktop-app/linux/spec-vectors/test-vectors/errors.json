@@ -486,6 +486,38 @@
       "retry": false,
       "app_action": "show_limit",
       "uz": "Bu kompyuterdan mavsumda ovoz bera oladigan hisoblar soni to'ldi (link/finish, link_claim_ack, desktop/start)"
+    },
+    {
+      "code": "diag_bad_envelope",
+      "http": 400,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "Diagnostika konverti yaroqsiz (diag; v/kid/epk/nonce/ct, AES-GCM tag, AAD)"
+    },
+    {
+      "code": "diag_kid_unknown",
+      "http": 409,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "retry_later",
+      "uz": "Diagnostika kaliti (diag_kid) serverda noma'lum: configni yangilab, keyin yuboring"
+    },
+    {
+      "code": "diag_unconfigured",
+      "http": 503,
+      "ws_close": null,
+      "retry": true,
+      "app_action": "retry_later",
+      "uz": "Serverda diagnostika kaliti sozlanmagan (diag_pubkey yo'q); keyinroq"
+    },
+    {
+      "code": "payload_too_large",
+      "http": 413,
+      "ws_close": null,
+      "retry": false,
+      "app_action": "fix_client",
+      "uz": "Diagnostika hajmi chegaradan katta (256 KiB gacha)"
     }
   ]
 }

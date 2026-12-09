@@ -1218,7 +1218,8 @@ function baseDecide(st, cfg) {
 }
 // PROTOCOL 2.4 band 6: zaxira manzillar halqasi
 const ROTATE_AFTER = 2, MAX_ALT = 4;
-const isTransportFailure = (status) => status === 0 || (status >= 520 && status <= 530);
+// S9 (2026-12-04): Retry-After'siz 502/504 ham transport xatosi (proksi backend'ga yetolmadi); 503 va Retry-After'li 502/504 emas
+const isTransportFailure = (status, ra = 0) => status === 0 || (status >= 520 && status <= 530) || ((status === 502 || status === 504) && ra <= 0);
 function nextInRing(ring, held) { if (!ring.length) return null; const i = ring.indexOf(held); const n = ring[(i + 1) % ring.length]; return n === held ? null : n; }
 function parseAlt(boot, alts, prod, allowHttp) {   // ro'yxat yaroqsiz bo'lsa { valid:false }; aks holda takrorlarsiz tartiblangan URL ro'yxati
   if (alts.length > MAX_ALT) return { valid: false };
@@ -1286,7 +1287,8 @@ const altCases = [
   ['http entry in a production build: invalid', U.boot, [{ base_url: 'http://pub.openbudget.uz', tls_pins: [] }], true, false],
   ['http entry in a LAN build needs no pin', U.boot, [{ base_url: 'http://172.28.83.83:8090', tls_pins: [] }], false, true],
 ].map(([name, boot, alts, prod, allowHttp]) => ({ name, bootstrap_base: boot, alt_bases: alts, prod, allow_http: allowHttp, expect: parseAlt(boot, alts, prod, allowHttp) }));
-const transportCases = [0, 520, 521, 522, 523, 524, 525, 526, 527, 530, 200, 401, 404, 429, 500, 502, 503, 504, 519, 531].map((status) => ({ status, expect: isTransportFailure(status) }));
+const transportCases = [0, 520, 521, 522, 523, 524, 525, 526, 527, 530, 200, 401, 404, 429, 500, 502, 503, 504, 519, 531].map((status) => ({ status, expect: isTransportFailure(status) }))
+  .concat([[502, 30], [504, 5], [503, 30], [502, 1], [520, 30]].map(([status, ra]) => ({ status, retry_after_s: ra, expect: isTransportFailure(status, ra) })));
 const rotCases = [
   ['one failure: stay', [U.boot, U.pub], U.boot, 1], ['two failures on the bootstrap base: next alternate', [U.boot, U.pub], U.boot, 2],
   ['two failures on the last entry: wrap to the bootstrap base', [U.boot, U.pub], U.pub, 2], ['more failures than needed still rotate once', [U.boot, U.pub], U.boot, 5],

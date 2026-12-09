@@ -72,7 +72,7 @@ namespace ObCompanion.Core.Tests
         {
             var cases = Spec.Cases("base.json", "transport_failure").ToList();
             Assert.NotEmpty(cases);
-            foreach (var c in cases) Assert.Equal(c.BoolOr("expect", false), BaseUrl.IsTransportFailure((int)c.Long("status")));
+            foreach (var c in cases) Assert.Equal(c.BoolOr("expect", false), BaseUrl.IsTransportFailure((int)c.Long("status"), c.LongOr("retry_after_s", 0)));
             Assert.Equal(2, BaseUrl.RotateAfter);
         }
 

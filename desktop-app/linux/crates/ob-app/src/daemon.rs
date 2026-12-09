@@ -60,9 +60,9 @@ pub struct App {
     local: tokio::sync::Mutex<Option<LocalServer>>,
     /// the base URL in use (PROTOCOL.md 2.4): bootstrap from the package config or a signed-config base
     base: Mutex<Base>,
-    /// consecutive connection failures on the current base (E-BASE-5)
+    /// consecutive transport failures on the current base (PROTOCOL 2.4 band 6: 2 = next base of the ring)
     failures: AtomicU32,
-    /// after a fallback the base is not moved again until a NEWER config (seq) announces it
+    /// after the ring left a config-moved base, the config's base is not applied again until a NEWER config (seq)
     fallback_seq: Mutex<Option<u64>>,
     offer_busy: AtomicBool,
     /// app frames of the live WS session (link_claim)
@@ -152,8 +152,18 @@ fn is_code_token(s: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-fn is_net(e: &Error) -> bool {
-    matches!(e, Error::Net(_))
+/// PROTOCOL 2.4 band 6 transport failure of a REST call: no HTTP answer (network / TLS / pin), a Cloudflare 520..530 or
+/// a 502/504 without a wait (`error.retry_after` / `Retry-After`; S9). The wait itself is unchanged (sync_time: 30 s).
+fn is_transport(e: &Error) -> bool {
+    match e {
+        Error::Net(_) => true,
+        Error::Server {
+            status,
+            retry_after_ms,
+            ..
+        } => base::transport_failure(*status, retry_after_ms.map_or(0, |ms| ms.div_ceil(1000))),
+        _ => false,
+    }
 }
 
 /// The official page that offers a new version: the held base (bootstrap or signed-config base), with a trailing slash.
@@ -172,6 +182,8 @@ pub struct RegFail {
     /// HTTP status of a server refusal (None = transport / local error)
     pub status: Option<u16>,
     pub retry_after_ms: Option<u64>,
+    /// a PROTOCOL 2.4 band 6 transport failure (`is_transport`): counts toward the base ring rotation
+    pub transport: bool,
 }
 
 impl RegFail {
@@ -180,6 +192,7 @@ impl RegFail {
             code: code.into(),
             status: None,
             retry_after_ms: None,
+            transport: false,
         }
     }
 }
@@ -196,8 +209,12 @@ impl From<&Error> for RegFail {
                 code: code.clone(),
                 status: Some(*status),
                 retry_after_ms: *retry_after_ms,
+                transport: is_transport(e),
             },
-            other => RegFail::local(&code_of(other)),
+            other => RegFail {
+                transport: is_transport(other),
+                ..RegFail::local(&code_of(other))
+            },
         }
     }
 }
@@ -220,6 +237,10 @@ impl App {
         let st = store.load();
         let boot = cfg.bootstrap();
         let held = match st.base_url.clone() {
+            // a spare base of the bootstrap (band 6 ring): its pins come from the package config
+            Some(u) if u != boot.url && cfg.ring().iter().any(|b| b.url == u) => {
+                cfg.ring().into_iter().find(|b| b.url == u).unwrap_or(boot)
+            }
             Some(u)
                 if u != boot.url
                     && base::accept_pins(None, &u, &st.base_pins, cfg.prod, cfg.http_allowed())
@@ -507,23 +528,59 @@ impl App {
                 .is_ok()
     }
 
-    /// One more connection failure on the current base; 3 in a row on a moved base -> back to the bootstrap (E-BASE-5).
-    fn note_failure(&self) {
+    /// One more transport failure on the current base. PROTOCOL 2.4 band 6: 2 in a row -> the NEXT base of the ring
+    /// [bootstrap, alt_bases.., last config-moved base] (after the last one: the bootstrap again), so one unreachable address
+    /// never leaves the app offline for good. Returns true when the base changed (the caller starts over at once).
+    fn note_failure(&self) -> bool {
         let n = self.failures.fetch_add(1, Ordering::Relaxed) + 1;
-        let boot = self.cfg.bootstrap();
-        if base::fallback(&self.held_base(), &boot, n) {
-            log::warn!("base unreachable {n} times: back to the bootstrap base");
-            *self.base.lock().unwrap() = boot.clone();
-            let _ = self.api.set_base(&boot.url, &self.pins());
-            self.view
-                .send_modify(|v| v.update_url = Some(update_page(&boot.url)));
-            self.store.update(|s| {
-                s.base_url = None;
-                s.base_pins = vec![];
-            });
-            *self.fallback_seq.lock().unwrap() = Some(self.store.load().config_seq);
-            self.failures.store(0, Ordering::Relaxed);
+        if n < base::ROTATE_AFTER {
+            return false;
         }
+        self.failures.store(0, Ordering::Relaxed);
+        let held = self.held_base();
+        let st = self.store.load();
+        let mut ring = self.cfg.ring();
+        if let Some(l) = st.last_good_url.as_ref() {
+            if !ring.iter().any(|b| &b.url == l) {
+                ring.push(Base {
+                    url: l.clone(),
+                    pins: st.last_good_pins.clone(),
+                });
+            }
+        }
+        let urls: Vec<String> = ring.iter().map(|b| b.url.clone()).collect();
+        let moved_away = !urls.contains(&held.url);
+        let mut last = st.last_good_url.clone();
+        let Some(next) = base::ring_step(&urls, &mut last, &held.url) else {
+            return false;
+        };
+        let Some(t) = ring.into_iter().find(|b| b.url == next) else {
+            return false;
+        };
+        log::warn!(
+            "base unreachable {} times: next base of the ring -> {}",
+            base::ROTATE_AFTER,
+            ob_core::config::host_of(&t.url).unwrap_or("?")
+        );
+        *self.base.lock().unwrap() = t.clone();
+        let _ = self.api.set_base(&t.url, &self.pins());
+        self.view
+            .send_modify(|v| v.update_url = Some(update_page(&t.url)));
+        let boot = t.url == self.cfg.base_url;
+        self.store.update(|s| {
+            s.base_url = (!boot).then(|| t.url.clone());
+            s.base_pins = if boot { vec![] } else { t.pins.clone() };
+            if moved_away {
+                // the config-moved base stays in the ring (remembered), the config seq lock keeps the config from
+                // pulling the app straight back to it
+                s.last_good_url = Some(held.url.clone());
+                s.last_good_pins = held.pins.clone();
+            }
+        });
+        if moved_away {
+            *self.fallback_seq.lock().unwrap() = Some(self.store.load().config_seq);
+        }
+        true
     }
 
     // -------------------------------------------------------------------------------------------- version policy
@@ -1088,12 +1145,11 @@ impl App {
         self.view
             .send_modify(|v| v.reg_number = st.reg_number.clone());
         if let Err(e) = self.api.sync_time().await {
-            if is_net(&e) {
-                self.note_failure();
-            }
+            let moved = is_transport(&e) && self.note_failure();
             self.set_error(Some(code_of(&e)));
             self.set_state(UiState::Offline);
-            return Duration::from_secs(30);
+            // a new base of the ring: try it at once (the wait starts over)
+            return Duration::from_secs(if moved { 1 } else { 30 });
         }
         self.failures.store(0, Ordering::Relaxed);
         match self.check_version().await {
@@ -1124,6 +1180,11 @@ impl App {
             if let Err(f) = self.register().await {
                 log::warn!("registration failed: {}", f.code);
                 self.set_error(Some(f.code.clone()));
+                // band 6 (S9): a register/begin|finish that reached no backend counts toward the ring like sync_time
+                if f.transport && self.note_failure() {
+                    self.set_state(UiState::Unregistered);
+                    return Duration::from_secs(1);
+                }
                 if errors::is_permanent_refusal(&f.code) {
                     let c = f.code.clone();
                     self.store.update(|s| s.rejected = Some(c));
@@ -1170,6 +1231,12 @@ impl App {
             }
             Err(e) => {
                 let c = code_of(&e);
+                // band 6 (S9): the signed config request reaching no backend counts toward the ring like sync_time
+                if is_transport(&e) && self.note_failure() {
+                    self.set_error(Some(c));
+                    self.set_state(UiState::Offline);
+                    return Duration::from_secs(1);
+                }
                 if errors::action(&c) == "reregister" {
                     self.store.update(|s| s.device_id = None);
                     return Duration::from_secs(1);
@@ -1282,6 +1349,7 @@ impl App {
                 End::Refused { code, .. } if is_code_token(code) => {
                     self.set_error(Some(code.clone()))
                 }
+                End::Unavailable { .. } => self.set_error(Some("ws_unavailable".into())),
                 _ => {}
             }
             match ws::after(&end) {
@@ -1340,13 +1408,16 @@ impl App {
                 }
                 After::Reconnect => {
                     self.set_state(UiState::Offline);
-                    if matches!(end, End::Lost(_)) {
-                        self.note_failure();
-                        if self.held_base().url == self.cfg.base_url
-                            && self.failures.load(Ordering::Relaxed) == 0
-                        {
-                            return Duration::from_secs(1); // fell back: start over on the bootstrap base
-                        }
+                    let transport = match &end {
+                        End::Lost(_) => true,
+                        End::Unavailable {
+                            status,
+                            retry_after_ms,
+                        } => base::transport_failure(*status, retry_after_ms.div_ceil(1000)),
+                        _ => false,
+                    };
+                    if transport && self.note_failure() {
+                        return Duration::from_secs(1); // next base of the ring: start over on it
                     }
                     if let End::Closed { code: 4401, .. } = end {
                         let _ = self.api.sync_time().await;
@@ -1580,5 +1651,32 @@ mod tests {
         assert!(!intent_retryable(&srv(409)));
         assert!(!intent_retryable(&srv(429)));
         assert!(!intent_retryable(&Error::Protocol("x".into())));
+    }
+
+    /// S9 (2026-12-04): a REST error counts toward the base ring when no backend answered; `Retry-After` (header or
+    /// body `error.retry_after`, both end up in `retry_after_ms`) on a 502/504 means "later" = not counted.
+    #[test]
+    fn rest_transport_failure_s9() {
+        let srv = |status, retry_after_ms| Error::Server {
+            status,
+            code: format!("http_{status}"),
+            message: String::new(),
+            retry_after_ms,
+            details: None,
+        };
+        assert!(is_transport(&Error::Net("refused".into())));
+        assert!(is_transport(&srv(502, None)));
+        assert!(is_transport(&srv(504, None)));
+        assert!(is_transport(&srv(502, Some(0))));
+        assert!(!is_transport(&srv(502, Some(30_000))));
+        assert!(!is_transport(&srv(504, Some(5_000))));
+        assert!(!is_transport(&srv(503, None)));
+        assert!(!is_transport(&srv(500, None)));
+        assert!(is_transport(&srv(520, Some(30_000))));
+        assert!(!is_transport(&Error::Protocol("x".into())));
+        let f = RegFail::from(&srv(502, None));
+        assert!(f.transport && f.status == Some(502));
+        assert!(!RegFail::from(&srv(502, Some(1_000))).transport);
+        assert!(!RegFail::local("bad_response").transport);
     }
 }

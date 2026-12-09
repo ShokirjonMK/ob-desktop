@@ -76,8 +76,16 @@ function cmdInit(o) {
 }
 
 function cmdKcert(o) {
-  if (!o.root || !o.key || !o.out || !['rel', 'upd'].includes(o.role)) die('kcert --root <root.secret.json> --key <key.secret.json> --role rel|upd --out <file>');
-  const root = loadSecretV2(o.root), key = loadSecretV2(o.key);
+  // --pub <43 chars b64u> --kid <MKdev-rel|upd-YYYY> instead of --key: certify a PUBLIC key held elsewhere (e.g. the server derives its dev upd key itself)
+  if (!o.root || !(o.key || (o.pub && o.kid)) || !o.out || !['rel', 'upd'].includes(o.role)) die('kcert --root <root.secret.json> (--key <key.secret.json> | --pub <public_raw_b64u> --kid <MKdev-upd-YYYY>) --role rel|upd --out <file>');
+  const root = loadSecretV2(o.root);
+  let key;
+  if (o.key) key = loadSecretV2(o.key);
+  else {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(String(o.pub)) || unb64u(o.pub).length !== 32) die('--pub: 43-char base64url Ed25519 public key expected');
+    if (!KID_RE.test(String(o.kid))) die('--kid must look like MKdev-upd-2026');
+    key = { kid: o.kid, role: /-(root|rel|upd)-/.exec(o.kid)[1], pub: unb64u(o.pub) };
+  }
   if (root.role !== 'root') die('--root must be an MKdev-root-* key');
   if (key.role !== o.role) die(`--key is a ${key.role} key but --role ${o.role}`);
   const maxDays = o.role === 'rel' ? 400 : 30;

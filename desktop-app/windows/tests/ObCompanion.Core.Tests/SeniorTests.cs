@@ -154,6 +154,52 @@ namespace ObCompanion.Core.Tests
             Assert.StartsWith("MKdev-root-", b.UpdateRoots[0].Kid);
             Assert.All(b.UpdateSigners, s => Assert.True(ObCompanion.Core.Tamper.TamperReport.IsHex64(s)));
         }
+
+        /// <summary>1.0.29 demo: key_channel=dev faqat kalit kanalini o'zgartiradi; TLS/manzil qoidalari prod (http, LAN IP, pinsiz rad).</summary>
+        [Fact]
+        public void Key_channel_dev_keeps_prod_tls_rules()
+        {
+            string b(string extra) => "{\"base_url\":\"https://demo.example.com\",\"tls_pins\":[\"sha256/" + new string('A', 43) + "\"],\"srv_keys\":[{\"kid\":\"k\",\"public_raw\":\"j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw\"}],\"rel_keys\":[{\"kid\":\"r\",\"public_raw\":\"avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY\"}],\"download_host\":\"demo.example.com\"" + extra + "}";
+            string up = ",\"update\":{\"enabled\":true,\"roots\":[{\"kid\":\"MKdev-root-2026\",\"pub\":\"lOC2GIT9q2UAXAHo58hUlKyKmPNY292CemVC4GIpyWg\"}],\"signers\":[\"" + new string('a', 64) + "\"]}";
+            Assert.Equal("prod", Bootstrap.Parse(b("")).KeyChannel);
+            Assert.Throws<FormatException>(() => Bootstrap.Parse(b(up))); // prod build'da dev ROOT rad
+            var d = Bootstrap.Parse(b(",\"key_channel\":\"dev\"" + up));
+            Assert.True(d.Prod);
+            Assert.True(d.DevKeys);
+            Assert.Equal("dev", d.KeyChannel);
+            Assert.True(d.UpdateEnabled);
+            Assert.Equal("prod", Bootstrap.Parse(b(",\"key_channel\":\"prod\"")).KeyChannel);
+            Assert.Throws<FormatException>(() => Bootstrap.Parse(b(",\"key_channel\":\"test\"")));
+            // prod TLS qoidalari saqlanadi
+            Assert.Throws<FormatException>(() => Bootstrap.Parse(b(",\"key_channel\":\"dev\",\"alt_bases\":[{\"base_url\":\"http://172.28.83.82:8090\"}]")));
+            Assert.Throws<FormatException>(() => Bootstrap.Parse(b(",\"key_channel\":\"dev\",\"alt_bases\":[{\"base_url\":\"https://192.168.1.5\",\"tls_pins\":[\"sha256/" + new string('A', 43) + "\"]}]")));
+            Assert.Throws<FormatException>(() => Bootstrap.Parse(b(",\"key_channel\":\"dev\",\"dev_allow_http\":true")));
+        }
+
+        /// <summary>Repodagi demo bootstrap (build/bootstrap.demo.json): prod TLS, ISRG X1+X2 pinlari, dev kalit kanali, yangilanish yoqilgan.</summary>
+        [Fact]
+        public void Demo_bootstrap_file_is_strict()
+        {
+            string? dir = AppContext.BaseDirectory;
+            string? path = null;
+            while (dir != null && path == null)
+            {
+                string p = Path.Combine(dir, "build", "bootstrap.demo.json");
+                if (File.Exists(p)) path = p;
+                else dir = Path.GetDirectoryName(dir);
+            }
+            if (path == null) return;
+            var b = Bootstrap.Parse(File.ReadAllText(path));
+            Assert.Equal("https://demo.openbudget.uz", b.BaseUrl);
+            Assert.True(b.Prod);
+            Assert.False(b.DevAllowSelfSigned);
+            Assert.Equal("dev", b.KeyChannel);
+            Assert.True(b.UpdateEnabled);
+            Assert.Contains("sha256/C5-lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M", b.TlsPins); // ISRG Root X1
+            Assert.Contains("sha256/diGVwiVYbubAI3RW4hB9xU8e_CH2GnkuvVFZE8zmgzI", b.TlsPins); // ISRG Root X2
+            Assert.Empty(b.Alternates); // W3: zaxira tunnel yo'q
+            Assert.DoesNotContain("trycloudflare", File.ReadAllText(path));
+        }
     }
 
     /// <summary>K9: proksi tanlash, CONNECT tunnel, transport xatolarini ajratish.</summary>

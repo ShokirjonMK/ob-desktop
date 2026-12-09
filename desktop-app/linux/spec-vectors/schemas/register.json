@@ -138,7 +138,18 @@
             }
           }
         },
-        "quote": { "description": "qualifyingData = SHA-256(M(\"ob.dk.reg.v1\", {reg_session, nonce, inv, dsk_name, ak_name}))", "$ref": "common.json#/$defs/quote" }
+        "quote": { "description": "qualifyingData = SHA-256(M(\"ob.dk.reg.v1\", {reg_session, nonce, inv, dsk_name, ak_name}))", "$ref": "common.json#/$defs/quote" },
+        "tcg_log": { "$ref": "#/$defs/tcg_log" }
+      }
+    },
+    "tcg_log": {
+      "description": "optional (2026-12-01, W4), Windows: the TCG measured-boot log (TBS Tbsi_Get_TCG_Log, WBCL = TCG_PCR_EVENT2 crypto-agile). Sent at EVERY registration (also re-register). Not signed: trust comes from the server replaying it into the quoted PCRs (desktop.quote.pcrs) and requiring equality with quote.pcr_values; mismatch = tcg_log_mismatch. Absent (no TPM log / read failed) = the field is OMITTED, never null; the server decides by desktop.vm.tcg_log (signal | require). NOT part of the inventory hash or qualifyingData",
+      "type": "object", "additionalProperties": false, "required": ["fmt", "alg", "gz", "size"],
+      "properties": {
+        "fmt": { "const": "wbcl" },
+        "alg": { "description": "the PCR bank the log is replayed into; the same bank as quote", "const": "sha256" },
+        "gz": { "description": "gzip(WBCL bytes), base64url; at most 96 KiB before base64url", "$ref": "common.json#/$defs/b64u", "maxLength": 131072 },
+        "size": { "description": "length of the WBCL bytes BEFORE gzip", "type": "integer", "minimum": 1, "maximum": 262144 }
       }
     },
     "finish_response": {

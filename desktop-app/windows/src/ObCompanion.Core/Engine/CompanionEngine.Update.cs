@@ -42,6 +42,20 @@ namespace ObCompanion.Core.Engine
         /// <summary>Oxirgi natija (diagnostika, E2E): none | wait/&lt;kod&gt; | rejected/&lt;kod&gt; | installing/&lt;versiya&gt; | failed/&lt;kod&gt; | reported/&lt;natija&gt;.</summary>
         public string? LastUpdateResult { get; private set; }
         public bool AutoUpdateEnabled => _o.Update != null && _o.Bootstrap.UpdateEnabled;
+        private volatile bool _updChecking;
+        private long _lastUpdCheckAtMs = long.MinValue / 2;
+        /// <summary>Server cheklovi (desktop.rate.update_check_device_hour=12) ichida qolish uchun tray so'rovlari orasidagi eng kam oraliq.</summary>
+        public const long UpdateManualMinIntervalMs = 300_000;
+
+        /// <summary>Tray: darhol tekshirish. Oxirgi tekshiruvdan 5 daqiqa o'tmagan bo'lsa server so'ralmaydi (saqlangan natija ko'rsatiladi).</summary>
+        public void RequestUpdateCheck()
+        {
+            if (!AutoUpdateEnabled) return;
+            long now = Now();
+            if (now - _lastUpdCheckAtMs < UpdateManualMinIntervalMs) return;
+            _updChecking = true;
+            WakeUpdate();
+        }
 
         private void StartUpdateLoop(CancellationToken ct)
         {
@@ -53,7 +67,7 @@ namespace ObCompanion.Core.Engine
 
         private async Task UpdateLoopAsync(CancellationToken ct)
         {
-            long delay = _o.UpdateFirstDelayMs;
+            long delay = _st.ObjOrNull("upd_pending") != null ? Math.Min(_o.UpdateFirstDelayMs, 5_000) : _o.UpdateFirstDelayMs; // yangi o'rnatilgan versiya natijani tezda hisobot qilsin
             while (!ct.IsCancellationRequested)
             {
                 try { await _updWake.WaitAsync((int)Math.Min(delay, int.MaxValue), ct).ConfigureAwait(false); }
@@ -64,14 +78,20 @@ namespace ObCompanion.Core.Engine
                     delay = Math.Min(60_000L, _o.UpdateRetryMs);
                     continue;
                 }
+                // dublikat so'rovlar (har update_required/versiya javobi uyg'otadi): avtomatik tekshiruvlar orasida kamida 60 s; tray so'rovi (_updChecking) bundan mustasno
+                long since = Now() - _lastUpdCheckAtMs;
+                if (!_updChecking && since >= 0 && since < _o.UpdateMinGapMs) { delay = _o.UpdateMinGapMs - since; continue; }
+                _lastUpdCheckAtMs = Now();
                 try { delay = await UpdateOnceAsync(ct).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                 catch (Exception e) when (!(e is OutOfMemoryException))
                 {
                     Log(LogLevel.Warn, "yangilanish: " + e.GetType().Name + ": " + (e.Message.Length > 120 ? e.Message.Substring(0, 120) : e.Message));
+                    LastUpdateResult = "failed/exception";
                     SetUpdatePhase(_sm.Current == CompanionState.UpdateRequired ? "failed" : "");
                     delay = _o.UpdateRetryMs;
                 }
+                finally { _updChecking = false; }
             }
         }
 
@@ -107,16 +127,28 @@ namespace ObCompanion.Core.Engine
                 Manifest = manifest, Rollout = rollout, RelKcert = d.ObjOrNull("rel_kc"), RolloutKcert = d.ObjOrNull("upd_kc"),
                 Channel = _o.Bootstrap.KeyChannel, Roots = _o.Bootstrap.UpdateRoots, Revoked = KrlRevoked(), BuildPins = _o.Bootstrap.UpdateSigners,
             };
+            Log(LogLevel.Info, "yangilanish: taklif qabul qilindi, joriy " + _o.AppVersion);
             var (action, code) = UpdatePolicy.Decide(input);
             string version = manifest.StrOrNull("version") ?? "0.0.0";
-            if (action == "wait") { LastUpdateResult = "wait/" + code; return _o.UpdateRetryMs; }
+            Log(LogLevel.Info, "yangilanish qarori: " + action + "/" + code + (input.Detail.Length > 0 ? " (" + input.Detail + ")" : "") + " versiya " + version);
+            if (action == "wait")
+            {
+                LastUpdateResult = "wait/" + code;
+                // jim to'xtamaslik uchun: g'ayritabiiy kutish (rollout_invalid) serverga 6 soatda bir marta hisobot qilinadi
+                if (code == "rollout_invalid" && _api.ServerNowMs - _st.LongOr("upd_wait_rep_at", 0) > 6 * 3_600_000L)
+                {
+                    lock (_stLock) { _st.Set("upd_wait_rep_at", _api.ServerNowMs); SaveState(); }
+                    await ReportAsync(dev, version, "rejected", "rollout_invalid", ct).ConfigureAwait(false);
+                }
+                return _o.UpdateRetryMs;
+            }
             var failed = _st.ObjOrNull("upd_failed");
             if (failed != null && failed.StrOrNull("version") == version && _api.ServerNowMs - failed.LongOr("at", 0) < 24 * 3_600_000L)
             {
                 LastUpdateResult = "skip/failed_recently";
                 return _o.UpdateCheckIntervalMs;   // shu versiya yaqinda orqaga qaytgan: qayta urinmaymiz
             }
-            if (action == "reject") return await RejectAsync(dev, version, code!, null, ct).ConfigureAwait(false);
+            if (action == "reject") return await RejectAsync(dev, version, code!, null, ct, input.Detail).ConfigureAwait(false);
 
             var dl = d.ObjOrNull("download");
             string? url = dl?.StrOrNull("url");
@@ -129,6 +161,7 @@ namespace ObCompanion.Core.Engine
             Directory.CreateDirectory(dir);
             foreach (var old in Directory.GetFiles(dir)) { try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             string path = Path.Combine(dir, file!);
+            Log(LogLevel.Info, "yangilanish: yuklanmoqda " + version);
             var (err, sha, size) = await _api.DownloadAsync(url, dev, Signer, path, manifest.Long("size"), ct).ConfigureAwait(false);
             if (err != null)
             {
@@ -139,14 +172,16 @@ namespace ObCompanion.Core.Engine
                 if (err == "too_large") return await RejectAsync(dev, version, "E-UP-2", null, ct).ConfigureAwait(false);
                 return err == "update_token_gone" ? 60_000 : _o.UpdateRetryMs;
             }
+            Log(LogLevel.Info, "yangilanish: yuklandi, " + size + " bayt");
             var (codeSig, signer) = _o.Update.Verify(path);
+            Log(LogLevel.Info, "yangilanish: OS imzosi " + codeSig);
             input.FileSha256 = sha;
             input.FileSize = size;
             // dev/LAN build: o'z-imzoli sertifikat (ildiz ishonchsiz) qabul; imzolovchi pini (E-UP-4) baribir majburiy. Prod: faqat "valid".
-            input.OsSigValid = codeSig == "valid" || (!_o.Bootstrap.Prod && codeSig == "untrusted_root");
+            input.OsSigValid = codeSig == "valid" || (_o.Bootstrap.KeyChannel == "dev" && codeSig == "untrusted_root");
             input.OsSigner = signer;
             (action, code) = UpdatePolicy.Decide(input);
-            if (action != "install") return await RejectAsync(dev, version, code ?? "E-UP-1", path, ct).ConfigureAwait(false);
+            if (action != "install") return await RejectAsync(dev, version, code ?? "E-UP-1", path, ct, "sig:" + codeSig).ConfigureAwait(false);
 
             // O'rnatish: avval kutilayotgan natija saqlanadi (MSI xizmatni to'xtatadi; yangi versiya ishga tushgach hisobot beradi)
             lock (_stLock) { _st.Set("upd_pending", new JsonObject().Set("version", version).Set("at", _api.ServerNowMs).W()); SaveState(); }
@@ -168,11 +203,11 @@ namespace ObCompanion.Core.Engine
             return _o.UpdateRetryMs;
         }
 
-        private async Task<long> RejectAsync(string dev, string version, string code, string? path, CancellationToken ct)
+        private async Task<long> RejectAsync(string dev, string version, string code, string? path, CancellationToken ct, string? detail = null)
         {
             if (path != null) TryDelete(path);
             LastUpdateResult = "rejected/" + code;
-            Log(LogLevel.Warn, "yangilanish rad etildi: " + code);
+            Log(LogLevel.Warn, "yangilanish rad etildi: " + code + (string.IsNullOrEmpty(detail) ? "" : " (" + detail + ")"));
             SetUpdatePhase(_sm.Current == CompanionState.UpdateRequired ? "failed" : "");
             await ReportAsync(dev, version, "rejected", code, ct).ConfigureAwait(false);
             return _o.UpdateCheckIntervalMs;
@@ -183,9 +218,11 @@ namespace ObCompanion.Core.Engine
         {
             var p = _st.ObjOrNull("upd_pending");
             if (p == null || _installedThisRun) return;
+            Log(LogLevel.Info, "yangilanish: kutilayotgan natija bor (" + (p.StrOrNull("version") ?? "?") + "), hisobot yuborilmoqda");
             string v = p.StrOrNull("version") ?? "0.0.0";
             bool ok = Util.AppVersion.TryParse(v, out var pv) && Util.AppVersion.Parse(_o.AppVersion) >= pv;
             var res = await ReportAsync(dev, v, ok ? "installed" : "failed", ok ? null : "msi_rollback", ct).ConfigureAwait(false);
+            Log(LogLevel.Info, "yangilanish hisoboti: " + (ok ? "installed" : "failed") + " -> " + (res.Ok ? "ok" : "http " + res.Status + " " + res.ErrorCode));
             if (res.Ok || (res.Status >= 400 && res.Status < 500))
             {
                 _st = Without(_st, "upd_pending");

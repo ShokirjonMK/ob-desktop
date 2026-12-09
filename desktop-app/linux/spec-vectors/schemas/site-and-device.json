@@ -112,8 +112,10 @@
         "auto": { "description": "only with confirm: true = the page posts the vote at once (the app already confirmed; panel desktop.vote.site_confirm = off), false = the person presses the confirm button", "type": "boolean" },
         "message": { "type": "string", "maxLength": 300 },
         "mobile": { "$ref": "#/$defs/mobile_links" },
-        "consent": { "description": "only in DESKTOP_NOT_INSTALLED: what the site shows next to the download button", "type": "object", "additionalProperties": false, "required": ["mode", "version"],
-          "properties": { "mode": { "enum": ["site", "app_short", "app_full", "off"] }, "version": { "$ref": "common.json#/$defs/consent_version" }, "text": { "type": "string", "maxLength": 400 }, "full_url": { "type": "string", "maxLength": 200 } } }
+        "consent": { "description": "in every state but the vote itself: what the site shows next to the download button (the permanent download section)", "type": "object", "additionalProperties": false, "required": ["mode", "version"],
+          "properties": { "mode": { "enum": ["site", "app_short", "app_full", "off"] }, "version": { "$ref": "common.json#/$defs/consent_version" }, "text": { "type": "string", "maxLength": 400 }, "full_url": { "type": "string", "maxLength": 200 } } },
+        "download": { "description": "optional (2026-12-01): the permanent site download section; done = this browser/device already downloaded, nearby = an installed app was seen near this browser, version = the downloaded app version, at = the download date", "type": "object", "additionalProperties": false,
+          "properties": { "done": { "type": "boolean" }, "nearby": { "type": "boolean" }, "version": { "type": "string", "maxLength": 20 }, "at": { "type": "string", "pattern": "^[0-9]{2}\\.[0-9]{2}\\.[0-9]{4}$" } } }
       }
     },
     "update_check_request": {

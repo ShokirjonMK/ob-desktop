@@ -49,11 +49,18 @@ namespace ObCompanion.App
         public ServiceCore()
         {
             FileLog? fl = null;
+            // Fayl jurnali: OB_DEBUG (local) yoki DEMO build (bootstrap key_channel=dev; test muhiti, SYSTEM/Administrators ACL papkasi, 7 kun). Haqiqiy prod va lan: fayl jurnali YO'Q.
+            bool wantFile = false;
 #if OB_DEBUG
-            try { fl = new FileLog(AppPaths.LogDir); }
-            catch (System.IO.IOException) { }
-            catch (UnauthorizedAccessException) { }
+            wantFile = true;
 #endif
+            if (!wantFile) { try { var bs = EngineFactory.LoadBootstrap(); wantFile = ObCompanion.Core.Ipc.LogPolicy.FileLogWanted(false, bs.Prod, bs.DevKeys); } catch (Exception e) when (!(e is OutOfMemoryException)) { } }
+            if (wantFile)
+            {
+                try { fl = new FileLog(AppPaths.LogDir); }
+                catch (System.IO.IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
             _fileLog = fl;
             _log = new RingLog(512, fl);
         }

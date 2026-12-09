@@ -2,6 +2,38 @@
 
 Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat: allowlist / kanal / jonli sinov). Reliz xabarida "TARIX:" bo'limi ham main sessiyaga yuboriladi (ob-docs/desktop-ilova/VERSIYALAR-TARIXI.md). Allowlist xeshi = MSI ichidagi o'rnatiladigan exe (`dist/RELEASE-<flavor>.json -> installed_exe_sha256`).
 
+### 1.0.34 — 2026-12-09 (demo; commit bilan)
+- **Yangilanish hisoboti:** yangi o'rnatilgan versiya natijani (update/report installed) 5 soniyada yuboradi va jurnalga yozadi (yuborildi / server javobi). Avvalgi versiyada hisobot serverga yetmagan edi.
+- 1.0.31 → 1.0.33 avtomatik yangilanishi egasi kompyuterida UAC'siz muvaffaqiyatli o'tdi (sabab: serverda yangilanish sertifikati yo'q edi, tuzatildi).
+- Holat: allowlist ✅ (demo exe `1e025507…`), kanal ✅, jonli sinov ✅ (1.0.33 → 1.0.34 avtomatik o'rnatildi, UAC'siz; update/report installed → ok).
+
+### 1.0.33 — 2026-12-09 (demo; commit bilan)
+- Versiya faqat avto-yangilash jonli sinovi uchun (1.0.32 → 1.0.33): kod 1.0.32 bilan bir xil; bosqichma-bosqich yangilanish jurnali tekshiriladi.
+- Holat: allowlist ✅ (demo exe `56e63e02…`), kanal ✅, jonli sinov ✅ (1.0.31 → 1.0.33 avtomatik o'rnatildi, UAC'siz).
+
+### 1.0.32 — 2026-12-09 (demo; commit bilan)
+- **Yangilash tugmasi:** tray menyusida "Yangilanishni tekshirish" (5 til). Bosilganda ilova darhol tekshiradi; yangi versiya bo'lsa "Yangilash: 1.0.xx" ko'rinadi va bosilganda xizmat o'zi (UAC'siz) yuklab o'rnatadi. Jarayon va xato kodi (E-UP-...) menyuda ko'rinadi. Tekshiruv: ishga tushganda, so'ng har soatda; tugma 5 daqiqada ko'pi bilan bir marta serverga boradi.
+- **Yangilanish jurnali:** har bosqich (taklif, qaror, yuklash, imzo, o'rnatish) fayl jurnaliga yoziladi; rad/xato serverga E-UP kodi bilan hisobot qilinadi, jim to'xtamaydi. Takroriy tekshiruvlar 60 soniyada bittadan oshmaydi.
+- **Himoya:** server majburiy bo'lmagan "update_required" yuborsa (talab qilinayotgan versiya joriydan past/teng), ilova bloklanmaydi.
+- Holat: allowlist ✅ (demo exe `3989ecb4…`), kanal ✅ (importlangan), jonli sinov: bevosita o'rnatilmadi (1.0.33 ga o'tildi).
+
+### 1.0.31 — 2026-12-09 (demo; commit bilan)
+- **Xavfsizlik (audit 2026-12-09):** xizmat bilan aloqa kanaliga (pipe) faqat shu o'rnatilgan ObOvoz.exe ulana oladi — boshqa dastur tasdiqlarni yubora olmaydi. Brauzer tuzatish (debug) rejimida ishga tushirilgan bo'lsa (buyruq qatori yoki DevToolsActivePort) ovoz ulanishi rad etiladi.
+- **Demo:** zaxira tunnel manzili olib tashlandi (faqat demo.openbudget.uz). Fayl jurnali demo build'da yoqildi (C:\ProgramData\ObOvoz\logs, 7 kun, faqat SYSTEM/Administrators o'qiydi); haqiqiy prod va LAN'da yo'q.
+- **Build:** versiya manbada (windows/VERSION); haqiqiy prod build dev kalit/ildiz, dev o'z-imzo va EV imzolovchi pinsiz yangilanishni rad etadi (prod shabloni: build/bootstrap.prod.example.json).
+- Holat: allowlist ✅ (demo exe `f1a83cda…`), kanal ✅, jonli sinov ✅ (egasi kompyuterida o'rnatildi: DK-OK-0, blok yo'q; avto-yangilash 1.0.30 → 1.0.31 o'zi o'rnatilmadi, sababi 1.0.32 jurnalidan aniqlanadi).
+
+### 1.0.30 — 2026-12-04 (commit egasi ruxsatini kutadi; asos 8687156a)
+- **Demo server tushsa zaxiraga o'tish (S9):** asosiy manzil Retry-After'siz 502/504 qaytarsa (proksi serverga yetolmadi), ilova 2 urinishdan keyin zaxira manzilga (tunnel) o'tadi. 503 ("keyinroq") va Retry-After'li javoblarda shu manzilda kutadi.
+- 1.0.29 dagi demo domen va pinlar o'zgarmagan; 1.0.29 o'rniga shu versiya berilsin.
+- Holat: allowlist ❌ (demo exe `7461b48a…`, LAN exe `0afcaa6f…`), kanal ❌, jonli sinov ❌.
+
+### 1.0.29 — 2026-12-04 (commit egasi ruxsatini kutadi; asos 8687156a)
+- **Demo domen:** yangi `demo` build asosiy manzil sifatida `https://demo.openbudget.uz` ga ulanadi (Let's Encrypt). Pinlar sertifikatning o'ziga emas, ildizlarga (ISRG Root X1 + X2, LE Gen Y: Root YE + YE2): sertifikat avtomatik yangilanganda ilova uzilmaydi.
+- Zaxira manzil: joriy Cloudflare tunneli (vaqtincha; tunnel o'zgarsa config orqali yangilanadi). LAN sinov build'i alohida (`-lan`), tunnel manzili yangilandi.
+- Demo build TLS bo'yicha prod darajasida qat'iy (http va o'z-imzoli sertifikat yo'q, pin majburiy); faqat kalit kanali dev (`key_channel=dev`). Haqiqiy prod build bu bayroqni rad etadi.
+- Holat: 1.0.30 bilan almashtirildi (allowlist'ga qo'shilmasin).
+
 ### 1.0.28 — 2026-12-01 (87cf280d)
 - **Hisob ko'rsatkichi tray tasdig'ida:** `obvote://` havolasi kelganda ilova serverdan `link_preview` so'raydi; tray menyusida "Tasdiqlash: hisob …1234 ga ulash". Javob 2 s ichida kelmasa — ko'rsatkichsiz tasdiq.
 - **TPM boot jurnali:** ro'yxatda o'lchangan yuklanish jurnali (`Tbsi_Get_TCG_Log`) yuboriladi — server VM'ni apparat isboti bilan aniqlaydi.

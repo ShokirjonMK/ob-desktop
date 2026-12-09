@@ -53,9 +53,9 @@ Manifest ixtiyoriy ravishda har yozuv uchun tayyor **`dk-release-2`** hujjatlari
 | `platform` | `windows` \| `linux` \| `macos` | siyosat qatori `os` |
 | `arch` | `x64` \| `arm64` | `arch` |
 | `os_family` | `windows`, `debian` (.deb: Ubuntu/Debian/Kali), `rhel` (.rpm: RHEL/Rocky/Alma), `linux` (yalang binar), `macos` | ma'lumot |
-| `distros` | siyosat qatorlari: Windows/macOS `["*"]`, .deb `["debian","kali","ubuntu"]`, .rpm `["rhel"]` | `distro` (PROTOCOL §4.3) |
+| `distros` | siyosat qatorlari: Windows/macOS `["*"]`, .deb `["*","debian","kali","ubuntu"]` (`*` = distro aniqlanmagan, server qatori distro="*"), .rpm `["rhel"]` | `distro` (PROTOCOL §4.3) |
 | `channel` | `pilot` \| `stable` | `channel` |
-| `flavor` | `prod` \| `lan` \| `local` (LAN/local = http bazali dev build, **faqat `env = dev`**) | prod serverda faqat `prod` |
+| `flavor` | `prod` \| `lan` \| `local` \| `demo` (LAN/local = http bazali dev build; demo = https demo domen, qat'iy TLS, dev kalit kanali; hammasi **faqat `env = dev`**) | prod serverda faqat `prod` |
 | `version` | semver | `latest` |
 | `min_version` | semver yoki `null` | `null` = o'zgartirmaydi; qiymat faqat **oshiradi** (import hech qachon pasaytirmaydi) |
 | `recommended_version` | semver | faqat oshiradi |

@@ -307,6 +307,23 @@ addNeg('leaf_is_ca', { leafCA: true }, {}, 'chain');
 // development environment: accepted with the development config
 const devAtt = attestation({ cred, clientDataHash, aaguid: AAGUID_DEV, category: 3, serial: 2 });
 
+// Mac App Store registration (APPLE.md 4.7): no serial / UUID; identity = the attested key; the DeviceCheck token hash is in the clientData;
+// launch validation category 4 (App Store). Its own credential so its key id / reg source differ from the Developer ID flow.
+const credStore = ecKey('P-256', 'app-attest-credential-store');
+const keyIdStoreB64 = b64u(sha256(credStore.point));
+const dcToken = sha256(utf8('devicecheck-token-1')).toString('hex') + sha256(utf8('devicecheck-token-2')).toString('hex');   // stands for the opaque DCDevice blob
+const dcTokenBytes = utf8(dcToken);
+const beginStore = { ...beginBlock, channel: 'store' };
+const clientDocStore = { dc: hex(sha256(dcTokenBytes)), dsk: hex(sha256(dsk.spki)), hw_model: beginBlock.hw_model, inv: invHash, key_id: keyIdStoreB64, nonce: nonce32, os: beginBlock.os, reg_session: regSession };
+const clientDataStore = M('ob.dk.apple.attest.store.v1', clientDocStore);
+const clientDataStoreHash = sha256(clientDataStore);
+const goodStore = attestation({ cred: credStore, clientDataHash: clientDataStoreHash, category: 4, serial: 3 });
+const dskDocStore = { key_id: keyIdStoreB64, nonce: nonce32, reg_session: regSession };
+const dskSigStore = signRaw(dsk, M('ob.dk.apple.dsk.v1', dskDocStore));
+const finishStore = { channel: 'store', attestation_b64: b64u(goodStore.object), key_id_b64: keyIdStoreB64, hw_model: beginBlock.hw_model, os: beginBlock.os, dsk_sig: b64u(dskSigStore), devicecheck_token: b64u(dcTokenBytes) };
+const storeRegSource = hex(sha256(utf8('reg1|desktop|mac-store|' + hex(goodStore.keyId))));
+const storeDevIdCat = attestation({ cred: credStore, clientDataHash: clientDataStoreHash, category: 6, serial: 4 });
+
 // assertions (heartbeat, intent)
 function assertion(key, counter, cdh, rp) {
   const authData = cat(rp ?? sha256(utf8(APP_ID)), [0x00], Buffer.from([0, 0, 0, counter]));
@@ -410,6 +427,18 @@ const file = {
     expect: { key_id_hex: hex(good.keyId), public_key_pem: credPem, counter: 0, environment: 'production', validation_category: 6, bundle_version: '1.0.0', acl_ok: true, reg_source: id0.reg_source,
       dsk_spki_sha256: hex(sha256(dsk.spki)) },
     development: { attestation_b64: b64u(devAtt.object), config: { environment: 'development', validation_categories: [3, 6] }, expect: { environment: 'development', validation_category: 3 } },
+  },
+  registration_store: {
+    description: 'Mac App Store build (APPLE.md 4.7): begin apple_se.channel = store, finish without serial/uuid hashes, clientData label ob.dk.apple.attest.store.v1 with dc = hex SHA-256(DeviceCheck token bytes); reg_source = hex(SHA-256("reg1|desktop|mac-store|" + hex(key_id))); validation category 4 (desktop.apple.store_categories)',
+    begin_apple_se: beginStore,
+    client_data_doc: clientDocStore, client_data_hex: hex(clientDataStore), client_data_hash_hex: hex(clientDataStoreHash),
+    dsk_doc: dskDocStore,
+    finish_apple_se: finishStore,
+    config: { validation_categories: [4] },
+    expect: { key_id_hex: hex(goodStore.keyId), validation_category: 4, reg_source: storeRegSource, devicecheck_token_sha256: hex(sha256(dcTokenBytes)) },
+    negative: [
+      { name: 'developer_id_category_on_store_path', attestation_b64: b64u(storeDevIdCat.object), error: 'apple_attest_invalid', reason: 'category' },
+    ],
   },
   attestation_negative: neg,
   assertions,

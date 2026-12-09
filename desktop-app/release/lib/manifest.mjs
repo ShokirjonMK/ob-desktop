@@ -35,8 +35,8 @@ export function semanticErrors(m) {
     if (!kinds.includes(x.kind)) e.push(`${p}: kind ${x.kind} does not fit os_family ${x.os_family}`);
     const d = x.distros;
     if (new Set(d).size !== d.length) e.push(`${p}: duplicate distros`);
-    if (['windows', 'macos', 'linux'].includes(x.os_family) ? !(d.length === 1 && d[0] === '*') : d.includes('*')) e.push(`${p}: distros ${JSON.stringify(d)} do not fit os_family ${x.os_family}`);
-    if (x.os_family === 'debian' && d.some((v) => !['ubuntu', 'debian', 'kali'].includes(v))) e.push(`${p}: .deb distros must be ubuntu/debian/kali`);
+    if (['windows', 'macos', 'linux'].includes(x.os_family) ? !(d.length === 1 && d[0] === '*') : (x.os_family === 'rhel' && d.includes('*'))) e.push(`${p}: distros ${JSON.stringify(d)} do not fit os_family ${x.os_family}`);
+    if (x.os_family === 'debian' && d.some((v) => !['*', 'ubuntu', 'debian', 'kali'].includes(v))) e.push(`${p}: .deb distros must be */ubuntu/debian/kali`);
     if (x.os_family === 'rhel' && d.some((v) => v !== 'rhel')) e.push(`${p}: .rpm distros must be rhel`);
     if (x.min_version !== null && cmpSemver(x.min_version, x.version) > 0) e.push(`${p}: min_version > version`);
     if (cmpSemver(x.recommended_version, x.version) > 0) e.push(`${p}: recommended_version > version`);

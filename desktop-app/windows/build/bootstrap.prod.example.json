@@ -1,0 +1,14 @@
+{
+  "base_url": "https://REPLACE_PROD_DOMAIN",
+  "channel": "stable",
+  "download_host": "REPLACE_PROD_DOMAIN",
+  "tls_pins": ["sha256/REPLACE_PIN_1", "sha256/REPLACE_PIN_2"],
+  "srv_keys": [{ "kid": "REPLACE_srv_kid", "public_raw": "REPLACE_b64u" }],
+  "rel_keys": [{ "kid": "REPLACE_rel_kid", "public_raw": "REPLACE_b64u" }],
+  "update": {
+    "enabled": true,
+    "roots": [{ "kid": "REPLACE_root_kid", "pub": "REPLACE_b64u" }],
+    "signers": ["REPLACE_EV_CERT_SHA256_64HEX"]
+  },
+  "_note": "PROD SHABLONI (key_channel yo'q = prod). REPLACE_* qiymatlari haqiqiylariga almashtiriladi, fayl OB_BOOTSTRAP bilan beriladi va repoga KIRITILMAYDI. build-inner.sh quyidagilarni rad etadi: key_channel=dev, kid'da dev/test/local, REPLACE_ qoldig'i, OB_SIGN_MODE != ev, update.signers (EV sertifikat SHA-256) yo'q/noto'g'ri, http, pinsiz base."
+}

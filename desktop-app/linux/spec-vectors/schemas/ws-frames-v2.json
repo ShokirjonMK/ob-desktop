@@ -37,7 +37,8 @@
         { "$ref": "#/$defs/ready" }, { "$ref": "#/$defs/hb" }, { "$ref": "#/$defs/hb_ack" }, { "$ref": "#/$defs/vote_offer" }, { "$ref": "#/$defs/intent" },
         { "$ref": "#/$defs/intent_result" }, { "$ref": "#/$defs/rekey" }, { "$ref": "#/$defs/config" }, { "$ref": "#/$defs/revoke" },
         { "$ref": "ws-frames.json#/$defs/offer_cancel" }, { "$ref": "ws-frames.json#/$defs/update_required" }, { "$ref": "ws-frames.json#/$defs/inventory_request" },
-        { "$ref": "ws-frames.json#/$defs/bye" }, { "$ref": "ws-frames.json#/$defs/error" }, { "$ref": "ws-frames.json#/$defs/link_claim" }, { "$ref": "ws-frames.json#/$defs/link_claim_ack" }
+        { "$ref": "ws-frames.json#/$defs/bye" }, { "$ref": "ws-frames.json#/$defs/error" }, { "$ref": "ws-frames.json#/$defs/link_claim" }, { "$ref": "ws-frames.json#/$defs/link_claim_ack" },
+        { "$ref": "ws-frames.json#/$defs/link_preview" }, { "$ref": "ws-frames.json#/$defs/link_preview_ack" }
       ]
     },
     "ready": {

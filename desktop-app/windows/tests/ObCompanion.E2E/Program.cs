@@ -81,7 +81,7 @@ namespace ObCompanion.E2E
                 AppVersion = "1.0.0", Build = "e2e", Platform = "windows", Arch = "x64", OsBuild = "26100.2314",
                 Attestor = tpm, Inventory = new FakeInventory(), Store = store, Log = log, BackoffBaseMs = 200, BackoffCapMs = 2000, RegistrationRefusalMinMs = 0,
                 Tamper = probe,
-                Update = updPlatform, UpdateFirstDelayMs = 1000, UpdateCheckIntervalMs = 3000, UpdateRetryMs = 3000,
+                Update = updPlatform, UpdateFirstDelayMs = 1000, UpdateMinGapMs = 0, UpdateCheckIntervalMs = 3000, UpdateRetryMs = 3000,
             };
 
             Console.WriteLine("[1] TPM yo'q -> NoTpm (rad, crash yo'q, serverga ro'yxat yo'q)");
@@ -294,7 +294,7 @@ namespace ObCompanion.E2E
                 e.Stop();
                 var o2 = Mk(opts.Bootstrap, null, "", log, probe);
                 o2.Attestor = tpm; o2.Inventory = new FakeInventory(); o2.Store = store; o2.AppVersion = "1.0.1";
-                o2.Update = updPlatform; o2.UpdateFirstDelayMs = 500; o2.UpdateCheckIntervalMs = 3000; o2.UpdateRetryMs = 1000;
+                o2.Update = updPlatform; o2.UpdateFirstDelayMs = 500; o2.UpdateMinGapMs = 0; o2.UpdateCheckIntervalMs = 3000; o2.UpdateRetryMs = 1000;
                 using (var e2 = new CompanionEngine(o2))
                 {
                     e2.Start();

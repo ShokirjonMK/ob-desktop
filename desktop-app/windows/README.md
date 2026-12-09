@@ -42,7 +42,7 @@ windows/
   tests/ObCompanion.E2E/    SoftTpm + mock server: ro'yxat, WS, link (local_port va obvote), oynasiz intent, revoke, LAN (http/ws)
   tools/mock-server/        Node soxta server (HTTPS + HTTP), tekshiruvlar /__report da
   installer/ObOvoz.wxs      per-machine x64 MSI (wixl): ServiceInstall/ServiceControl, HKLM Run, obvote://, WER exclusion, cleanup
-  build/bootstrap.*.json    dev (placeholder), local (https://localhost), lan (http://172.28.83.82:8090, dev_allow_http)
+  build/bootstrap.*.json    dev (placeholder), local (https://localhost), lan (http://172.28.83.82:8090, dev_allow_http), demo (https://demo.openbudget.uz, ISRG X1+X2 pinlari, key_channel=dev)
 ```
 
 ## Yig'ish (hammasi Docker ichida, `--memory 3g`, bittadan)
@@ -50,10 +50,11 @@ windows/
 ```bash
 bash desktop-app/windows/scripts/build.sh                                                     # prod nomlari (dist/ObOvoz.exe)
 OB_BOOTSTRAP=/work/windows/build/bootstrap.lan.json bash desktop-app/windows/scripts/build.sh  # LAN: dist/ObOvoz-lan.exe, ObOvoz-1.0.0-lan.msi, SHA256SUMS-lan
+OB_BOOTSTRAP=/work/windows/build/bootstrap.demo.json bash desktop-app/windows/scripts/build.sh # DEMO: dist/ObOvoz-demo.exe, ObOvoz-1.0.0-demo.msi, RELEASE-demo.json
 OB_BOOTSTRAP=/work/windows/build/bootstrap.local.json bash .../build.sh                         # local (OB_DEBUG: fayl jurnal, --diag, --console)
 ```
 
-Flavor bootstrap nomidan: `lan` = `OB_ALLOW_HTTP` (http base faqat shu exe da; prod exe `dev_allow_http` li bootstrap'ni rad etadi), jurnal fayli yo'q; `local` = `OB_DEBUG`. Prod bootstrap (`base_url` https, >= 2 pin, kalitlar) repoga kiritilmaydi; EV imzo `OB_SIGN_MODE=ev`.
+Flavor bootstrap nomidan: `lan` = `OB_ALLOW_HTTP` (http base faqat shu exe da; prod exe `dev_allow_http` li bootstrap'ni rad etadi), jurnal fayli yo'q; `local` = `OB_DEBUG`; `demo` = prod TLS qoidalari (W6 tekshiruvi: http/self-signed yo'q, pin majburiy), faqat kalit kanali dev (`"key_channel":"dev"`, haqiqiy prod build bu bayroqni rad etadi). Prod bootstrap (`base_url` https, >= 2 pin, kalitlar) repoga kiritilmaydi; EV imzo `OB_SIGN_MODE=ev`.
 
 ## O'rnatish va tekshirish
 

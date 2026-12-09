@@ -69,12 +69,61 @@ namespace ObCompanion.Core.Local
             return (true, "ok");
         }
 
-        /// <summary>Buyruq qatorida masofaviy tuzatish rejimi argumenti bormi (katta-kichik harf farqsiz).</summary>
+        private static readonly string[] DebugArgs =
+        {
+            "-remote-debugging-port", "-remote-debugging-pipe", "-remote-debugging-address", "-remote-allow-origins",
+            "-enable-automation", "-marionette", "-remote-allow-system-access",
+        };
+
+        /// <summary>Buyruq qatorida masofaviy tuzatish/avtomatlashtirish rejimi argumenti bormi (katta-kichik harf farqsiz; Firefox bitta tire ham).</summary>
         public static bool HasDebugArgs(string? commandLine)
         {
             if (string.IsNullOrEmpty(commandLine)) return false;
-            return commandLine!.IndexOf("--remote-debugging-port", StringComparison.OrdinalIgnoreCase) >= 0
-                || commandLine.IndexOf("--remote-debugging-pipe", StringComparison.OrdinalIgnoreCase) >= 0;
+            foreach (var a in DebugArgs)
+                if (commandLine!.IndexOf(a, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// W4: Chromium brauzerining foydalanuvchi ma'lumotlar papkasi: buyruq qatoridagi --user-data-dir=... (qo'shtirnoqli ham) yoki
+        /// brauzer standarti (%LOCALAPPDATA%\...\User Data). Chromium masofaviy tuzatish yoqilganda shu papkaga DevToolsActivePort yozadi.
+        /// Firefox/noma'lum brauzer yoki papka aniqlanmasa null.
+        /// </summary>
+        public static string? UserDataDir(string? commandLine, string imageFileName, string? localAppData)
+        {
+            const string Flag = "--user-data-dir=";
+            if (!string.IsNullOrEmpty(commandLine))
+            {
+                int i = commandLine!.IndexOf(Flag, StringComparison.OrdinalIgnoreCase);
+                if (i >= 0)
+                {
+                    string rest = commandLine.Substring(i + Flag.Length);
+                    string v;
+                    if (rest.StartsWith("\"", StringComparison.Ordinal))
+                    {
+                        int e = rest.IndexOf('"', 1);
+                        v = e < 0 ? rest.Substring(1) : rest.Substring(1, e - 1);
+                    }
+                    else
+                    {
+                        int e = rest.IndexOf(' ');
+                        v = e < 0 ? rest : rest.Substring(0, e);
+                    }
+                    if (v.Length > 0) return v;
+                }
+            }
+            if (string.IsNullOrEmpty(localAppData)) return null;
+            string? sub;
+            switch (imageFileName)
+            {
+                case "chrome.exe": sub = @"Google\Chrome\User Data"; break;
+                case "msedge.exe": sub = @"Microsoft\Edge\User Data"; break;
+                case "brave.exe": sub = @"BraveSoftware\Brave-Browser\User Data"; break;
+                case "vivaldi.exe": sub = @"Vivaldi\User Data"; break;
+                case "browser.exe": sub = @"Yandex\YandexBrowser\User Data"; break;
+                default: sub = null; break;
+            }
+            return sub == null ? null : localAppData!.TrimEnd((char)92) + "\\" + sub;
         }
 
         /// <summary>Yo'lning oxirgi qismi, kichik harf (invariant). "\\?\" va "/" ham qo'llanadi.</summary>

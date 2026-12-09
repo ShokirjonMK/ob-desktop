@@ -23,11 +23,11 @@ farq shu yerda edi, hisobotga qarang). AppImage 1-relizda yo'q (ixtiyoriy edi).
 ## O'rnatish (egasi / foydalanuvchi)
 
 ```
-sudo apt install ./ob-companion_1.0.6-1_amd64.deb        # Ubuntu / Debian / Kali
-sudo dnf install ./ob-companion-1.0.6-1.x86_64.rpm       # RHEL 9 / Rocky / Alma / Fedora
+sudo apt install ./ob-companion_1.0.8-1_amd64.deb        # Ubuntu / Debian / Kali
+sudo dnf install ./ob-companion-1.0.8-1.x86_64.rpm       # RHEL 9 / Rocky / Alma / Fedora
 ```
 
-LAN / dev server uchun paketlar: `dist/ob-companion_1.0.6-1_amd64-lan.deb`, `dist/ob-companion-1.0.6-1.x86_64-lan.rpm`
+LAN / dev server uchun paketlar: `dist/ob-companion_1.0.8-1_amd64-lan.deb`, `dist/ob-companion-1.0.8-1.x86_64-lan.rpm`
 (binar `--features lan` bilan, config = `packaging/config-lan.json`: `base_url` `http://172.28.83.82:8090`, `allow_http`,
 dev kalitlari `dk-srv-1-dev` / `dk-rel-1-dev`). Production binar `http://` manzilni **hech qachon** qabul qilmaydi (faqat
 HTTPS + kamida 2 TLS pin); LAN binar ham `http` ni faqat config'dagi `allow_http: true` bilan qabul qiladi.
@@ -97,6 +97,31 @@ Shu sabab bu ilova **v1** da: `Sec-WebSocket-Protocol: ob-dk.v1`, `register/begi
 | `hb_ack.proto_warn`, `settings.protocol`, `settings.user_presence` | ixtiyoriy; e'tiborsiz (v1 ilova uchun to'g'ri) |
 | `register/begin.app_attest` (TAMPER §4 `register_policy`) | **yuborilmaydi**: server bu qatlamni hali chiqarmagan (`register_policy` serverda yo'q), eski sxemali server noma'lum maydonni rad etishi mumkin. Server relizidan keyin yoqiladi (bitta qator: `probe.report()`) |
 | v2 (WS, REST v2, intent v2, updater) | keyingi reliz (v2 vektorlari `spec-vectors/` da, hozircha ishlatilmaydi) |
+
+## 1.0.8: Retry-After'siz 502/504 = transport xatosi (spec S9; hisobot `ob-docs/hisobot/2026-12-04-desktop-linux-108.md`)
+
+- PROTOCOL §2.4 6-band (S9, 2026-12-04): halqa endi **Retry-After'siz 502/504** da ham aylanadi (nginx backend o'chganda 502 qaytaradi, Cloudflare 52x emas).
+  503 va Retry-After'li 502/504 (sarlavha yoki tana `error.retry_after` > 0) transport xatosi emas; Cloudflare 520..530 Retry-After bo'lsa ham sanaladi.
+- `base::transport_failure(status, retry_after_s)`; sanash joylari: `time` (sync_time), `register/begin|finish`, imzolangan `config` so'rovi, WS upgrade (`End::Unavailable { status, retry_after_ms }`).
+  Kutish o'zgarmagan (sync_time 30 s, WS 5xx = oddiy backoff, §2.7.4). Vektorlar: `base.json` `transport_failure` (`retry_after_s` maydoni). E2E (R2)/(R3).
+- CRYPTO §8.2 config `seq` qoidasi (V28 `config-seq.json`): teng `seq` + bir xil `settings` + yangiroq `issued_at` = qabul (server har `GET /config` da qayta imzolaydi);
+  teng `seq` + boshqa `settings` = `DocError::SeqConflict`; kichik `seq` yoki yangi bo'lmagan `issued_at` = `Stale`. 1.0.7 gacha teng `seq` faqat bir xil baytlar bilan qabul qilinardi.
+
+## 1.0.7: demo domen, zaxira manzillar halqasi, ildiz pinlari (hisobot `ob-docs/hisobot/2026-12-04-desktop-linux-demo.md`)
+
+- **Asosiy paket (`packaging/config.json`)**: `base_url` = `https://demo.openbudget.uz` (Let's Encrypt; WS `wss://demo.openbudget.uz/api/desktop/v1/ws`
+  base'dan hosil bo'ladi). Pinlar: ISRG Root X2, ISRG Root X1, Root YE, YE2 (oraliq) SPKI; **leaf pinlanmaydi**. Kalitlar hozircha dev to'plami
+  (`dk-srv-1-dev`, `dk-rel-1-dev`) - demo server dev kalitlari bilan imzolaydi; TLS esa prod darajasida (binar `lan` feature'siz: http, o'z-imzoli
+  sertifikat va pinsiz ulanish yo'q). `packaged_production_config_is_strict_and_ready` testi paketdagi config'ni prod binar kabi tekshiradi.
+- **Zaxira (`alt_bases`, PROTOCOL §2.4 6-band)**: Cloudflare tunneli `https://assumes-the-testing-albuquerque.trycloudflare.com`
+  (pinlar GTS WE1 + GTS Root R4, Windows `bootstrap.lan.json` bilan bir xil). Halqa = [bootstrap, alt_bases..., oxirgi config bilan ko'chgan manzil];
+  ketma-ket 2 transport xatosi (tarmoq/TLS/pin yoki Cloudflare 520..530; 500/502/503/504 emas) -> keyingi manzil; ko'pi bilan 4 ta zaxira,
+  https zaxirada kamida 1 pin; noto'g'ri zaxira = butun config yaroqsiz. Vektorlar: `base.json` `alt_bases`, `transport_failure`, `ring_rotation`,
+  `ring_sequences` (eski `fallback` vektorlari spec'dan o'chirilgan). E2E (R): bootstrap yetib bo'lmasa ilova zaxira manzilda ro'yxatdan o'tadi.
+- **Pin tekshiruvi zanjir bo'yicha (tuzatish)**: 1.0.6 gacha pin faqat server YUBORGAN sertifikatlarga (leaf + oraliqlar) solishtirilardi,
+  shuning uchun ildiz pini (server ildizni yubormaydi) hech qachon mos kelmasdi. Endi `net/tls.rs::pinned_path_exists`: webpki tekshirilgan
+  yo'l (leaf -> yo'ldagi oraliqlar -> ishonch omboridagi ildiz) ichida pinlangan kalit bo'lishi shart; yo'lda ishlatilmagan yuborilgan sertifikat hisoblanmaydi.
+- LAN paketi (`config-lan.json`, `-lan` fayllar) o'zgarmagan.
 
 ## 1.0.6: tamper katalogi 10 ta bayroq (spec 6ee8e01, TAMPER.md 3; hisobot `ob-docs/hisobot/2026-11-30-desktop-linux-106.md`)
 
@@ -295,5 +320,6 @@ gpgv --keyring ./ob-companion.gpg SHA256SUMS.asc && sha256sum -c SHA256SUMS
   `link_url_scheme = true` bo'lsa); brauzerga hech narsa qaytmaydi, oyna yo'q; bir vaqtda bitta da'vo, 3 s da 1 ta.
   Eski `obvote://pair` e'tiborsiz (`bad_host`).
 - `base_url` (PROTOCOL.md 2.4): bootstrap manzil + pinlar hech qachon o'chmaydi; faqat imzosi to'g'ri config `settings.base`
-  ni o'zgartira oladi; yangi manzil `time` + `version` ga javob bersagina o'tiladi; ketma-ket 3 xato -> bootstrap.
+  ni o'zgartira oladi; yangi manzil `time` + `version` ga javob bersagina o'tiladi. 1.0.7 dan zaxira manzillar halqasi
+  (§2.4 6-band): ketma-ket 2 transport xatosi -> halqadagi keyingi manzil (eski "3 xato -> bootstrap" o'rniga).
 - Jurnal va diagnostika: 2-bo'limga qarang (release'da log fayli va `diag` yo'q).

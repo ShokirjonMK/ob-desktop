@@ -32,7 +32,7 @@
   "_update_note": "Avtomatik yangilanish (PROTOCOL 4.5) YOQILGAN 2026-11-30: roots = MKdev-root-2026 OCHIQ kaliti (maxfiysi ~/ob-keys da, repoda emas), signers = dev imzo sertifikati leaf SHA-256. Qarang desktop-app/docs/19-AVTOMATIK-YANGILASH-DEV.md. enabled=false = brauzer yo'li.",
   "alt_bases": [
     {
-      "base_url": "https://usa-buzz-reaction-because.trycloudflare.com",
+      "base_url": "https://assumes-the-testing-albuquerque.trycloudflare.com",
       "tls_pins": [
         "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa_A4",
         "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c"

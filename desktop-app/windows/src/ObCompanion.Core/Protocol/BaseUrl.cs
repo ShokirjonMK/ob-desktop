@@ -167,8 +167,10 @@ namespace ObCompanion.Core.Protocol
         public const int RotateAfter = 2;
         public const int MaxAltBases = 4;
 
-        /// <summary>Transport xatosi: tarmoq (status 0) yoki Cloudflare 520..530. 503/502/404 va boshqa server javoblari EMAS.</summary>
-        public static bool IsTransportFailure(int status) => status == 0 || (status >= 520 && status <= 530);
+        /// <summary>Transport xatosi (PROTOCOL 2.4 band 6, S9): tarmoq (status 0), Cloudflare 520..530, yoki Retry-After'siz 502/504
+        /// (oldidagi proksi/perimetr backend'ga yetolmadi). 503 (server ataylab "keyinroq"), Retry-After'li 502/504, 404 va boshqalar EMAS.</summary>
+        public static bool IsTransportFailure(int status, long retryAfterS = 0) =>
+            status == 0 || (status >= 520 && status <= 530) || ((status == 502 || status == 504) && retryAfterS <= 0);
 
         /// <summary>Halqadagi keyingi manzil: held halqada bo'lsa keyingisi (oxiridan keyin birinchisi = bootstrap), bo'lmasa birinchisi; yagona manzil = null (o'zgarish yo'q).</summary>
         public static string? NextInRing(IList<string> ring, string heldUrl)

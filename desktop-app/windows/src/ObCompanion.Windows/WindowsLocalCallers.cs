@@ -89,10 +89,32 @@ namespace ObCompanion.Windows
             {
                 string? cmd = CommandLine(pid, out int parent);
                 if (CallerPolicy.HasDebugArgs(cmd)) return true;
-                if (cmd == null || cmd.IndexOf(" --type=", StringComparison.Ordinal) < 0) return false; // asosiy jarayon: yuqoriga chiqmaymiz
+                if (cmd == null || cmd.IndexOf(" --type=", StringComparison.Ordinal) < 0)
+                {
+                    // asosiy jarayon: yuqoriga chiqmaymiz; W4: DevToolsActivePort shu jarayon ishga tushgandan keyin yozilgan bo'lsa tuzatish yoqilgan
+                    return DevToolsActivePortSince(pid, cmd);
+                }
                 pid = parent;
             }
             return false;
+        }
+
+        private static bool DevToolsActivePortSince(int pid, string? cmd)
+        {
+            try
+            {
+                string? img = ImagePath(pid);
+                if (img == null) return false;
+                string? dir = CallerPolicy.UserDataDir(cmd, CallerPolicy.FileName(img), Environment.GetEnvironmentVariable("LOCALAPPDATA"));
+                if (dir == null) return false;
+                string f = Path.Combine(dir, "DevToolsActivePort");
+                if (!File.Exists(f)) return false;
+                DateTime started;
+                using (var p = System.Diagnostics.Process.GetProcessById(pid)) started = p.StartTime.ToUniversalTime();
+                return File.GetLastWriteTimeUtc(f) >= started.AddSeconds(-2);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is InvalidOperationException
+                || e is NotSupportedException || e is System.ComponentModel.Win32Exception) { return false; }
         }
 
         /// <summary>Jarayon buyruq qatori (PEB -&gt; ProcessParameters; faqat 64-bit). O'qib bo'lmasa null. Qaytaradi: ota PID.</summary>

@@ -29,6 +29,7 @@ namespace ObCompanion.App
         private readonly ToolStripMenuItem _miVersion = new ToolStripMenuItem();
         private readonly ToolStripMenuItem _miReconnect = new ToolStripMenuItem();
         private readonly ToolStripMenuItem _miDiag = new ToolStripMenuItem();
+        private readonly ToolStripMenuItem _miUpdate = new ToolStripMenuItem();
         private readonly ToolStripMenuItem _miExit = new ToolStripMenuItem();
         private int _linkSeq = -1;
         private int _askSeq = 0;
@@ -62,10 +63,11 @@ namespace ObCompanion.App
             _miVersion.Click += (o, e) => OpenUpdatePage();
             _miReconnect.Click += (o, e) => Poll("reconnect");
             _miDiag.Click += (o, e) => Poll("diag");
+            _miUpdate.Click += (o, e) => Poll("update_check");
             _miLinkOk.Click += (o, e) => Poll("link_ok");
             _miLinkNo.Click += (o, e) => Poll("link_no");
             _miExit.Click += (o, e) => ExitThread();
-            _menu.Items.AddRange(new ToolStripItem[] { _miState, _miVersion, _miLinkOk, _miLinkNo, new ToolStripSeparator(), _miLang, _miAbout, new ToolStripSeparator(), _miReconnect, _miDiag, _miExit });
+            _menu.Items.AddRange(new ToolStripItem[] { _miState, _miVersion, _miLinkOk, _miLinkNo, new ToolStripSeparator(), _miLang, _miAbout, new ToolStripSeparator(), _miUpdate, _miReconnect, _miDiag, _miExit });
             _tray.ContextMenuStrip = _menu;
             Render(null);
             _tray.Visible = true;
@@ -192,6 +194,9 @@ namespace ObCompanion.App
             string dg = _last?.Diag ?? "";
             _miDiag.Text = dg == "sending" ? _s["diag_sending"] : dg == "sent" ? _s["diag_sent"] : dg == "failed" ? _s["diag_failed"] : dg == "queued" ? _s["diag_queued"] : _s["menu_diag"];
             _miDiag.Enabled = dg != "sending";
+            var um = UpdateMenu.Line(_s, _last);
+            _miUpdate.Text = um.Text;
+            _miUpdate.Enabled = _last != null && um.Enabled;
             _miLinkOk.Text = _s["link_ask_ok"];
             _miLinkNo.Text = _s["link_ask_no"];
             _miExit.Text = _s["menu_exit"];
@@ -302,6 +307,9 @@ namespace ObCompanion.App
             _updateUrl = st != null && st.UpdateUrl.Length > 0 && Official(st.UpdateUrl) ? st.UpdateUrl : null;
             _miState.Enabled = _updateUrl != null; // faqat yangilash sahifasini ochish uchun bosiladi
             _miVersion.Text = VersionText.Line(_s, st, OwnVersion);
+            var upm = UpdateMenu.Line(_s, st);
+            _miUpdate.Text = upm.Text;
+            _miUpdate.Enabled = upm.Enabled;
             _miVersion.Enabled = _updateUrl != null;   // yangi versiya bor / majburiy bo'lsa bosib yuklash sahifasi ochiladi
             string tip = _s["app_title"] + ": " + line;
             _tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip; // NotifyIcon chegarasi

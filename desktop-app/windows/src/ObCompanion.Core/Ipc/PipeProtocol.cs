@@ -47,10 +47,14 @@ namespace ObCompanion.Core.Ipc
         public int LinkAskSeq { get; set; }
         /// <summary>Hisob oxiri (faqat tasdiq so'ralayotganda, faqat xotirada; hech qayerga yozilmaydi). Bo'sh = ko'rsatkichsiz.</summary>
         public string LinkHint { get; set; } = "";
+        /// <summary>Yangilanish holati (tray): "" | checking | none | available | installing | failed | wait.</summary>
+        public string Upd { get; set; } = "";
+        /// <summary>Yangilanish xato/kutish kodi (masalan E-UP-4), qisqa; xom matn emas.</summary>
+        public string UpdCode { get; set; } = "";
 
         public JsonObject ToJson() => new JsonObject().Set("ok", true).Set("v", 1).Set("state", State).Set("phase", Phase)
             .Set("error", Error).Set("blocked", Blocked).Set("busy", Busy).Set("update_url", UpdateUrl).Set("dk", Dk)
-            .Set("version", Version).Set("latest", Latest).Set("hold_s", HoldS).Set("diag", Diag).Set("block_hint", BlockHint).Set("block_s", BlockS).Set("net_kind", NetKind).Set("retry_s", RetryS).Set("link_err", LinkErr).Set("link_err_seq", LinkErrSeq).Set("link_ask", LinkAsk).Set("link_ask_seq", LinkAskSeq).Set("link_hint", LinkHint);
+            .Set("version", Version).Set("latest", Latest).Set("hold_s", HoldS).Set("diag", Diag).Set("block_hint", BlockHint).Set("block_s", BlockS).Set("net_kind", NetKind).Set("retry_s", RetryS).Set("link_err", LinkErr).Set("link_err_seq", LinkErrSeq).Set("link_ask", LinkAsk).Set("link_ask_seq", LinkAskSeq).Set("link_hint", LinkHint).Set("upd", Upd).Set("upd_code", UpdCode);
 
         public static PipeStatus? Parse(string line)
         {
@@ -75,6 +79,8 @@ namespace ObCompanion.Core.Ipc
                     LinkHint = o.StrOrNull("link_hint") is string lh && lh.Length >= 1 && lh.Length <= 6 && System.Text.RegularExpressions.Regex.IsMatch(lh, "^[0-9A-Za-z]+$") ? lh : "",
                     LinkAskSeq = (int)Math.Max(0, Math.Min(1_000_000, o.LongOr("link_ask_seq", 0))),
                     RetryS = (int)Math.Max(0, Math.Min(86400, o.LongOr("retry_s", 0))),
+                    Upd = o.StrOrNull("upd") is string ud && (ud == "checking" || ud == "none" || ud == "available" || ud == "installing" || ud == "failed" || ud == "wait") ? ud : "",
+                    UpdCode = ObCompanion.Core.Engine.UpdateStatusKind.CleanCode(o.StrOrNull("upd_code")),
                     Diag = o.StrOrNull("diag") is string dg && (dg == "sending" || dg == "sent" || dg == "failed" || dg == "queued") ? dg : "",
                 };
             }
@@ -105,6 +111,12 @@ namespace ObCompanion.Core.Ipc
         void RequestDiag();
     }
 
+    /// <summary>Tray "Yangilanishni tekshirish / Yangilash" (op update_check): xizmat darhol update/check qiladi va (avtomatik yangilash yoqiq bo'lsa) yangi versiyani o'zi o'rnatadi.</summary>
+    public interface IUpdateTarget
+    {
+        void RequestUpdateCheck();
+    }
+
     /// <summary>W5: ulash so'rovi foydalanuvchi qarori (tray menyu): true = tasdiqlandi, false = rad etildi (hech narsa yuborilmaydi).</summary>
     public interface ILinkDecisionTarget
     {
@@ -129,8 +141,9 @@ namespace ObCompanion.Core.Ipc
     {
         public const string PipeName = "ObOvoz-v1";
         public const int MaxRequest = 400, MaxResponse = 1024;
-        public const long ReconnectMinIntervalMs = 10_000, DiagMinIntervalMs = 60_000;
+        public const long ReconnectMinIntervalMs = 10_000, DiagMinIntervalMs = 60_000, UpdateMinIntervalMs = 30_000;
         private long _lastDiag = long.MinValue / 2;
+        private long _lastUpdate = long.MinValue / 2;
 
         private readonly IPipeTarget _target;
         private readonly Func<long> _nowMs;
@@ -185,6 +198,15 @@ namespace ObCompanion.Core.Ipc
                 case "link_no":
                     (_target as ILinkDecisionTarget)?.DecideLink(op == "link_ok");
                     return JsonWriter.Write(_target.Status().ToJson());
+                case "update_check":
+                    lock (_lock)
+                    {
+                        long now = _nowMs();
+                        if (now - _lastUpdate < UpdateMinIntervalMs) return Error("rate_limited");
+                        _lastUpdate = now;
+                    }
+                    (_target as IUpdateTarget)?.RequestUpdateCheck();
+                    return JsonWriter.Write(_target.Status().ToJson());
                 case "diag":
                     lock (_lock)
                     {
@@ -200,5 +222,8 @@ namespace ObCompanion.Core.Ipc
         }
 
         private static string Error(string code) => JsonWriter.Write(new JsonObject().Set("ok", false).Set("error", code));
+
+        /// <summary>Xato javobi (bir qator JSON): chaqiruvchi rad etilganda (W1).</summary>
+        public static string ErrorLine(string code) => Error(code);
     }
 }

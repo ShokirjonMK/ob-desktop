@@ -19,15 +19,18 @@
         "fp_all": { "description": "fingerprint of the inventory the app holds right now", "$ref": "common.json#/$defs/hex64" },
         "app_version": { "$ref": "common.json#/$defs/semver" },
         "tamper": { "description": "optional (TAMPER.md 2), inside the signature; injected_input is reported here", "$ref": "common.json#/$defs/tamper" },
-        "sig": { "$ref": "common.json#/$defs/sig_rs256" }
+        "sig": { "$ref": "common.json#/$defs/sig_dsk" }
       }
     },
     "request": {
-      "type": "object", "additionalProperties": false, "required": ["intent", "quote"],
+      "description": "TPM computer: quote REQUIRED; Mac (APPLE.md 7): assertion REQUIRED instead (clientDataHash = SHA-256(M(\"ob.dk.vote.v1\", intent without sig)))",
+      "type": "object", "additionalProperties": false, "required": ["intent"],
       "properties": {
         "intent": { "$ref": "#/$defs/intent_doc" },
-        "quote": { "description": "AK quote, qualifyingData = SHA-256(M(\"ob.dk.vote.v1\", intent without sig))", "$ref": "common.json#/$defs/quote" }
-      }
+        "quote": { "description": "AK quote, qualifyingData = SHA-256(M(\"ob.dk.vote.v1\", intent without sig))", "$ref": "common.json#/$defs/quote" },
+        "assertion": { "$ref": "common.json#/$defs/apple_assertion" }
+      },
+      "oneOf": [ { "required": ["quote"], "not": { "required": ["assertion"] } }, { "required": ["assertion"], "not": { "required": ["quote"] } } ]
     },
     "response": {
       "type": "object", "additionalProperties": false, "required": ["status", "next"],

@@ -30,7 +30,10 @@ namespace ObCompanion.Core.Protocol
         public List<BaseTarget> Alternates { get; } = new List<BaseTarget>();
 
         /// <summary>v2 kalit kanali (CRYPTO-v2 §3.1): prod build = "prod" (ShokirjonMK-*), dev/LAN/test = "dev" (MKdev-*).</summary>
-        public string KeyChannel => Prod ? "prod" : "dev";
+        public string KeyChannel => Prod && !DevKeys ? "prod" : "dev";
+        /// <summary>Demo/staging build (bootstrap "key_channel":"dev"): TLS va manzil qoidalari prod darajasida qat'iy, lekin kalit kanali dev (MKdev-*, dev imzo).
+        /// Haqiqiy prod build bu bayroqni rad etadi (build-inner.sh W6).</summary>
+        public bool DevKeys { get; private set; }
         /// <summary>Avtomatik yangilanish (PROTOCOL §4.5, K7): bootstrap "update.enabled" VA kamida 1 ROOT VA kamida 1 imzolovchi pini. O'chiq = brauzer yo'li.</summary>
         public bool UpdateEnabled { get; private set; }
         /// <summary>Pinlangan ROOT kalitlari (joriy + zaxira), faqat build kanalidagi kid.</summary>
@@ -53,6 +56,9 @@ namespace ObCompanion.Core.Protocol
                 DevAllowSelfSigned = o.BoolOr("dev_allow_self_signed", false),
                 DevAllowHttp = wantHttp,
             };
+            string? kc = o.StrOrNull("key_channel");
+            if (kc != null && kc != "dev" && kc != "prod") throw new FormatException("key_channel: dev | prod");
+            b.DevKeys = kc == "dev";
             string chk = Protocol.BaseUrl.Check(url, null, b.Prod, b.DevAllowHttp);
             if (chk != "ok") throw new FormatException("base_url: " + chk);
             var ws = o.StrOrNull("ws_url");

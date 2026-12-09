@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 # Konteyner ichida (obwin-builder): test -> E2E -> exe (net48) -> imzo -> MSI (wixl) -> imzo -> dist/.
 # Muhit o'zgaruvchilari:
-#   OB_VERSION        (standart 1.0.0)
+#   OB_VERSION        (ixtiyoriy; versiya manbasi windows/VERSION. OB_VERSION berilsa VERSION bilan AYNAN bir xil bo'lishi shart, aks holda build yiqiladi)
 #   OB_BOOTSTRAP      exe ichiga tikiladigan bootstrap JSON (standart build/bootstrap.dev.json; prod: build/bootstrap.prod.json, repoga KIRITILMAYDI)
 #   OB_SIGN_MODE      dev (o'z-imzo, standart) | ev (vazirlik nomidagi EV sertifikat, HSM/token, PKCS#11) | none
 #   OB_EV_PKCS11_MODULE, OB_EV_KEY_ID, OB_EV_CERT, OB_TIMESTAMP_URL   (faqat ev)
 #   OB_SKIP_TESTS=1   testlarsiz (faqat tezkor qayta yig'ish)
 set -euo pipefail
 W=/work/windows
-VER="${OB_VERSION:-1.0.0}"
+SRCVER="$(tr -d '[:space:]' < "$W/VERSION" 2>/dev/null || true)"
+echo "$SRCVER" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "XATO: windows/VERSION noto'g'ri yoki yo'q ($SRCVER)"; exit 1; }
+VER="${OB_VERSION:-$SRCVER}"
+[ "$VER" = "$SRCVER" ] || { echo "XATO: OB_VERSION=$VER windows/VERSION=$SRCVER bilan mos emas (versiyani manbada o'zgartiring)"; exit 1; }
 MODE="${OB_SIGN_MODE:-dev}"
 BOOT="${OB_BOOTSTRAP:-$W/build/bootstrap.dev.json}"
 OUT="${OB_OUT:-$W/dist}"   # OB_OUT: boshqa chiqish papkasi (dist/ dagi exe ishlab turganda)
 STAGE=$(mktemp -d)
 # Flavor: bootstrap.<flavor>.json nomidan (local | lan) yoki OB_FLAVOR. Prod (flavor yo'q) nomlariga tegilmaydi.
 FLAVOR="${OB_FLAVOR:-}"
-case "$BOOT" in *bootstrap.local.json) FLAVOR="${FLAVOR:-local}" ;; *bootstrap.lan.json) FLAVOR="${FLAVOR:-lan}" ;; esac
+case "$BOOT" in *bootstrap.local.json) FLAVOR="${FLAVOR:-local}" ;; *bootstrap.lan.json) FLAVOR="${FLAVOR:-lan}" ;; *bootstrap.demo.json) FLAVOR="${FLAVOR:-demo}" ;; esac
 # OB_DEBUG (fayl jurnal, --diag, --console): faqat local/e2e flavor yoki OB_DEBUG=1; prod va LAN release da YO'Q (xotira halqasi)
 OBDEBUG=false
 if [ "${OB_DEBUG:-0}" = "1" ] || [ "$FLAVOR" = "local" ] || [ "$FLAVOR" = "e2e" ]; then OBDEBUG=true; fi
@@ -23,14 +26,24 @@ if [ "${OB_DEBUG:-0}" = "1" ] || [ "$FLAVOR" = "local" ] || [ "$FLAVOR" = "e2e" 
 OBHTTP=false
 if [ "$FLAVOR" = "lan" ]; then OBHTTP=true; fi
 mkdir -p "$OUT"
-# W6: PROD (flavor yo'q) bootstrap'da dev bayroqlari va http:// bo'lmasligi shart (kompilyatsiya vaqtida tekshiriladi; aks holda build to'xtaydi)
-if [ -z "$FLAVOR" ]; then
-  node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const bad=[];
+# W6: PROD (flavor yo'q) va DEMO bootstrap'da dev bayroqlari va http:// bo'lmasligi shart (kompilyatsiya vaqtida tekshiriladi; aks holda build to'xtaydi).
+# DEMO farqi: "key_channel":"dev" ruxsat (demo server dev kalitlari); haqiqiy prod'da bu bayroq ham taqiqlangan.
+if [ -z "$FLAVOR" ] || [ "$FLAVOR" = "demo" ]; then
+  node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const bad=[];const demo=process.argv[2]==="demo";
 if(b.dev_allow_self_signed)bad.push("dev_allow_self_signed");if(b.dev_allow_http)bad.push("dev_allow_http");
+if(!demo&&b.key_channel==="dev")bad.push("key_channel=dev");
 const urls=[b.base_url,...(b.alt_bases||[]).map(a=>a.base_url)];
 for(const u of urls){if(!/^https:\/\//.test(u||""))bad.push("non-https:"+u)}
 const pinned=[b,...(b.alt_bases||[])].every(x=>Array.isArray(x.tls_pins)&&x.tls_pins.length>0);if(!pinned)bad.push("pin yetishmaydi");
-if(bad.length){console.error("XATO: prod bootstrap dev/http: "+bad.join(", "));process.exit(1)}' "$BOOT"
+if(!demo){ // W2: HAQIQIY prod profili: dev kalit/ildiz/imzolovchi qabul qilinmaydi, EV imzolovchi pini majburiy, shablon qiymatlari qoldirilmagan
+  const kids=[...(b.srv_keys||[]),...(b.rel_keys||[]),...((b.update&&b.update.roots)||[])].map(k=>String(k.kid||""));
+  for(const k of kids){if(/dev|test|local/i.test(k))bad.push("dev-kid:"+k)}
+  if(!(b.srv_keys||[]).length)bad.push("srv_keys yoq");if(!(b.rel_keys||[]).length)bad.push("rel_keys yoq");
+  if(b.update&&b.update.enabled){const sg=b.update.signers||[];if(!(b.update.roots||[]).length)bad.push("update.roots yoq");if(!sg.length||sg.some(x=>!/^[0-9a-f]{64}$/.test(x)))bad.push("update.signers (EV sertifikat SHA-256 pini) yoq yoki notogri")}
+  if(JSON.stringify(b).includes("REPLACE_"))bad.push("shablon qiymati (REPLACE_) qoldirilgan");
+  if(process.env.OB_SIGN_MODE==="dev"||!process.env.OB_SIGN_MODE)bad.push("prod build OB_SIGN_MODE=ev talab qiladi (dev oz-imzo bilan prod yigilmaydi)");
+}
+if(bad.length){console.error("XATO: prod/demo bootstrap dev/http: "+bad.join(", "));process.exit(1)}' "$BOOT" "$FLAVOR"
 fi
 # MSI "Ilovalar" havolasi va imzodagi "batafsil" URL: bootstrap base_url (sayt)
 HELPURL=$(node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write((b.base_url||b.gateway||"").replace(/\/+$/,""))' "$BOOT")

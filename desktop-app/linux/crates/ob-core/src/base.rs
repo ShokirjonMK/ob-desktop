@@ -231,7 +231,7 @@ pub fn target(base_block: &Value, now_ms: u64) -> Option<Base> {
     })
 }
 
-/// E-BASE-1..4. `probe` = time + version answered over the target (only asked when a switch is on the table).
+/// E-BASE-1..4 (E-BASE-5 3-failure fallback: replaced by the ring, `rotate`). `probe` = time + version answered over the target (only asked when a switch is on the table).
 pub fn decide(
     held: &Base,
     sig_ok: bool,
@@ -260,14 +260,108 @@ pub fn decide(
     Decision::Switch(t)
 }
 
-/// E-BASE-5: 3 consecutive failures on a moved base -> back to the bootstrap base.
-pub fn fallback(held: &Base, bootstrap: &Base, failures: u32) -> bool {
-    failures >= 3 && held.url != bootstrap.url
+/// PROTOCOL 2.4 band 6: consecutive transport failures on the held base before the ring moves on.
+pub const ROTATE_AFTER: u32 = 2;
+/// PROTOCOL 2.4 band 6: at most this many bootstrap `alt_bases`.
+pub const MAX_ALT_BASES: usize = 4;
+
+/// Transport failure (band 6): no HTTP answer at all (status 0: network / TLS / pin), a Cloudflare 520..530 edge
+/// answer (the tunnel has no origin) or, since S9 (2026-12-04, Linux 1.0.8), a 502/504 WITHOUT `Retry-After` (the proxy /
+/// perimeter in front could not reach the backend, e.g. nginx while the backend is down). `retry_after_s` = the answer's
+/// `Retry-After` in seconds, 0 = none / invalid (PROTOCOL 2.7.1). 503, a 502/504 WITH `Retry-After` (the server
+/// deliberately says "later": the app waits on the same base), 500, 519, 531 and every 4xx: not counted.
+pub fn transport_failure(status: u16, retry_after_s: u64) -> bool {
+    status == 0
+        || (520..=530).contains(&status)
+        || (matches!(status, 502 | 504) && retry_after_s == 0)
+}
+
+/// The bootstrap `alt_bases` (band 6) as ring entries, duplicates (of the bootstrap base or an earlier entry) skipped.
+/// `Err` = the WHOLE bootstrap is invalid: more than 4 entries, a bad / forbidden URL for this build, or an https entry
+/// without one well-formed pin. An http entry (LAN build only) needs no pin.
+pub fn alternates(
+    bootstrap: &str,
+    alt: &[(String, Vec<String>)],
+    prod: bool,
+    allow_http: bool,
+) -> Result<Vec<Base>, &'static str> {
+    if alt.len() > MAX_ALT_BASES {
+        return Err("too_many_alt_bases");
+    }
+    let mut out: Vec<Base> = Vec::new();
+    for (url, p) in alt {
+        if check(url, None, prod, allow_http).is_err() {
+            return Err("alt_base_url");
+        }
+        let np = pins(p);
+        if !url.starts_with("http://") && np.is_empty() {
+            return Err("alt_base_pins");
+        }
+        if url == bootstrap || out.iter().any(|b| &b.url == url) {
+            continue;
+        }
+        out.push(Base {
+            url: url.clone(),
+            pins: np,
+        });
+    }
+    Ok(out)
+}
+
+/// The next ring entry after `held` (after the last one: the first = bootstrap; `held` outside the ring: the first).
+/// `None` = nothing to move to (a single-entry ring).
+pub fn next_in_ring<'a>(ring: &'a [String], held: &str) -> Option<&'a str> {
+    let i = ring.iter().position(|u| u == held);
+    let next = ring.get(i.map_or(0, |i| (i + 1) % ring.len()))?;
+    (next != held).then_some(next.as_str())
+}
+
+/// One rotation of the full ring = `ring` (bootstrap + alternates) + the remembered last config-moved base. A held base
+/// outside that ring (moved there by a signed config) is remembered first, so the ring comes back to it later
+/// (vectors `ring_sequences`: the config seq lock never stops the cycle). `None` = nothing to move to.
+pub fn ring_step(ring: &[String], last_good: &mut Option<String>, held: &str) -> Option<String> {
+    let mut r = ring.to_vec();
+    if let Some(l) = last_good.as_ref() {
+        if !r.contains(l) {
+            r.push(l.clone());
+        }
+    }
+    if !r.iter().any(|u| u == held) {
+        *last_good = Some(held.to_string());
+    }
+    next_in_ring(&r, held).map(String::from)
+}
+
+/// Band 6 decision after `failures` consecutive transport failures on `held`: `Some(next)` = rotate, `None` = keep.
+pub fn rotate<'a>(ring: &'a [String], held: &str, failures: u32) -> Option<&'a str> {
+    if failures < ROTATE_AFTER {
+        return None;
+    }
+    next_in_ring(ring, held)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S9 (2026-12-04): 502/504 without Retry-After rotate the ring, with Retry-After (and 503 always) they do not
+    #[test]
+    fn transport_failure_s9() {
+        assert!(transport_failure(0, 0));
+        for s in 520..=530 {
+            assert!(transport_failure(s, 0), "{s}");
+            assert!(transport_failure(s, 30), "{s} + Retry-After");
+        }
+        for s in [502, 504] {
+            assert!(transport_failure(s, 0), "{s} without Retry-After");
+            assert!(!transport_failure(s, 1), "{s} Retry-After 1");
+            assert!(!transport_failure(s, 30), "{s} Retry-After 30");
+        }
+        for s in [200, 401, 404, 429, 500, 503, 519, 531] {
+            assert!(!transport_failure(s, 0), "{s}");
+            assert!(!transport_failure(s, 30), "{s} + Retry-After");
+        }
+    }
 
     #[test]
     fn derive() {

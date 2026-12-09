@@ -18,6 +18,7 @@
 #            (K) P-02: HTTP CONNECT proxy for REST + WS, never a credential; 407 -> proxy_auth -> DK-NET-3
 #            (S) protected local state: encrypted state.bin, no log file, no diag in the release build, process
 #                hardening (NoNewPrivs, seccomp, core limit 0); edited state -> discarded -> re-sync from the server
+#            (R) PROTOCOL 2.4 band 6: bootstrap unreachable -> alt base; (R2/R3) S9: 502 without Retry-After rotates, with it not
 # <bin-dir> = release feature set + `lan` (http base to the local mock; no log file, no diag); <dbg-dir> = + debug-log.
 set -u
 BIN="${1:-/cargo-cache/target/debug}"
@@ -229,6 +230,13 @@ sleep 4
 ST=$(curl -s http://127.0.0.1:9103/mock/state)
 echo "$ST" | grep -q '"approve":true' && ok "C offer -> signed intent + AK quote sent without any window, accepted" || { bad "C intent"; tail -5 $T/appC.log; }
 echo "$ST" | grep -q "\"tamper\":{\"bin_sha256\":\"$BINSHA\"[^}]*\"v\":1}},\"kind\":\"intent\"" && ok "C intent carries tamper inside the signed doc" || bad "C intent tamper"
+# 1.0.8 WAF: the mock answers 405 to a POST body without application/json (like the proxy in front of demo.openbudget.uz)
+echo "$ST" | grep -q '"kind":"waf_405"' && bad "C a request body went out without Content-Type: $(echo "$ST" | grep -o '"detail":{[^}]*},"kind":"waf_405"' | head -3)" || ok "C WAF: no body without Content-Type (no 405)"
+for r in register/begin register/finish inventory vote/intent/; do
+  echo "$ST" | grep -q "\"content_type\":\"application/json; charset=utf-8\",\"path\":\"/api/desktop/v1/$r" && ok "C WAF: POST /api/desktop/v1/$r carries Content-Type application/json" || bad "C WAF: $r Content-Type"
+done
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type:' --data-binary '{}' http://127.0.0.1:9103/api/desktop/v1/register/begin)" = 405 ] && ok "C WAF emulation: a body without Content-Type -> 405" || bad "C WAF emulation no CT"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X POST --data 'a=%00%ff' http://127.0.0.1:9103/api/desktop/v1/register/begin)" = 405 ] && ok "C WAF emulation: form-urlencoded -> 405" || bad "C WAF emulation form"
 curl -s -X POST http://127.0.0.1:9103/mock/revoke > /dev/null
 wait_state C "$OB_TCTI" revoked 10 && ok "C signed revoke -> revoked, no reconnect" || bad "C revoke"
 # ---- (S) protected local state + process hardening (production feature set)
@@ -432,6 +440,57 @@ for i in $(seq 1 30); do status K2 "$OB_TCTI" | grep -q '"dk":"DK-NET-3"' && bre
 status K2 "$OB_TCTI" | grep -q '"dk":"DK-NET-3"' && ok "K proxy answers 407 -> proxy_auth -> DK-NET-3" || { bad "K 407 dk"; status K2 "$OB_TCTI"; }
 grep -q CREDENTIAL-SENT $T/proxy-407.log && bad "K credential sent after 407" || ok "K 407: still no credential sent"
 kp $PK $MK; kill $PX 2>/dev/null; wait $PK $MK 2>/dev/null
+
+# ---------------- (R) 1.0.7 PROTOCOL 2.4 band 6: bootstrap base unreachable -> 2 transport failures -> next base of the ring
+# (alt_bases), the app registers and goes online there with no signed config involved
+$BIN/ob-mock-gw --listen 127.0.0.1:9112 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 > $T/mockR.log 2>&1 & MR=$!
+mkcfgx R 9199 ',"alt_bases":[{"base_url":"http://127.0.0.1:9112","tls_pins":[]}]'; sleep 0.5
+app R 0 "$OB_TCTI" $BIN/ob-companion run > $T/appR.log 2>&1 & PR=$!
+if wait_state R "$OB_TCTI" online 120; then ok "R bootstrap unreachable -> ring rotated to the alt base -> online"; else bad "R ring rotation"; tail -5 $T/appR.log; fi
+curl -s http://127.0.0.1:9112/mock/state | grep -q '"kind":"registered"' && ok "R registration reached the alt base" || bad "R alt base not used"
+kp $PR $MR; wait $PR $MR 2>/dev/null
+
+# ---------------- (R2/R3) 1.0.8 S9: the bootstrap base answers 502 like nginx with the backend down
+# R2: 502 WITHOUT Retry-After = transport failure -> 2 in a row -> ring rotates to the alt base -> online there
+# R3: 502 WITH Retry-After = the server says "later" -> NOT a transport failure -> the app stays on its base
+cat > $T/http502.py <<'PY'
+import sys, http.server
+port, ra, log = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+class H(http.server.BaseHTTPRequestHandler):
+    def _a(self):
+        open(log, "a").write(self.command + " " + self.path + "\n")
+        b = b"<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</center></body></html>\n"
+        self.send_response(502)
+        self.send_header("Server", "nginx")
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(b)))
+        if ra != "-":
+            self.send_header("Retry-After", ra)
+        self.end_headers(); self.wfile.write(b)
+    do_GET = do_POST = do_PUT = _a
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+PY
+python3 $T/http502.py 9113 - $T/r2-502.log & PX=$!
+$BIN/ob-mock-gw --listen 127.0.0.1:9114 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 > $T/mockR2.log 2>&1 & MR=$!
+mkcfgx R2 9113 ',"alt_bases":[{"base_url":"http://127.0.0.1:9114","tls_pins":[]}]'; sleep 0.5
+app R2 0 "$OB_TCTI" $BIN/ob-companion run > $T/appR2.log 2>&1 & PR=$!
+if wait_state R2 "$OB_TCTI" online 120; then ok "R2 bootstrap 502 without Retry-After -> ring rotated to the alt base -> online"; else bad "R2 ring rotation on 502"; tail -5 $T/appR2.log; fi
+N=$(wc -l < $T/r2-502.log 2>/dev/null || echo 0)
+[ "${N:-0}" -ge 2 ] && ok "R2 the 502 base was tried ${N} times before the move (2 consecutive failures)" || bad "R2 502 hits ${N}"
+curl -s http://127.0.0.1:9114/mock/state | grep -q '"kind":"registered"' && ok "R2 registration reached the alt base" || bad "R2 alt base not used"
+kp $PR $MR; kill $PX 2>/dev/null; wait $PR $MR $PX 2>/dev/null
+python3 $T/http502.py 9115 30 $T/r3-502.log & PX=$!
+$BIN/ob-mock-gw --listen 127.0.0.1:9116 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 > $T/mockR3.log 2>&1 & MR=$!
+mkcfgx R3 9115 ',"alt_bases":[{"base_url":"http://127.0.0.1:9116","tls_pins":[]}]'; sleep 0.5
+app R3 0 "$OB_TCTI" $BIN/ob-companion run > $T/appR3.log 2>&1 & PR=$!
+for i in $(seq 1 75); do [ "$(wc -l < $T/r3-502.log 2>/dev/null || echo 0)" -ge 3 ] && break; sleep 1; done
+sleep 3
+N=$(wc -l < $T/r3-502.log 2>/dev/null || echo 0)
+[ "${N:-0}" -ge 3 ] && ok "R3 the base answering 502 + Retry-After was retried ${N} times (still held)" || bad "R3 502+RA hits ${N}"
+curl -s http://127.0.0.1:9116/mock/state | grep -q '"kind":"registered"' && bad "R3 rotated away on 502 + Retry-After" || ok "R3 502 + Retry-After is not a transport failure: no move to the alt base"
+status R3 "$OB_TCTI" | grep -q '"state":"online"' && bad "R3 online?" || ok "R3 stays offline on its base"
+kp $PR $MR; kill $PX 2>/dev/null; wait $PR $MR $PX 2>/dev/null
 
 echo "E2E: $PASS passed, $FAIL failed"
 [ $FAIL -eq 0 ]

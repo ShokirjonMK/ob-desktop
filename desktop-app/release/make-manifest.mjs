@@ -120,7 +120,7 @@ function collectLinux(dir, o, problems) {
     if (!existsSync(join(dir, binName))) { problems.push(`${dir}/${binName} missing (installed binary of ${n})`); continue; }
     const p = join(pkgDir, n), st = statSync(p);
     const e = {
-      platform: 'linux', arch, os_family: kind === 'deb' ? 'debian' : 'rhel', distros: kind === 'deb' ? ['debian', 'kali', 'ubuntu'] : ['rhel'],
+      platform: 'linux', arch, os_family: kind === 'deb' ? 'debian' : 'rhel', distros: kind === 'deb' ? ['*', 'debian', 'kali', 'ubuntu'] : ['rhel'],
       flavor, version: ver, kind, file: n, size: st.size, sha256: sha256File(p),
       bin_name: '/usr/bin/ob-companion', bin_sha256: sha256File(join(dir, binName)), bin_size: statSync(join(dir, binName)).size,
       built_at: Math.floor(statSync(join(dir, binName)).mtimeMs),
@@ -194,7 +194,7 @@ function cmdKeygen(o) {
 
 function cmdBuild(o) {
   if (!['dev', 'prod'].includes(o.env)) die('--env dev|prod');
-  o.flavors = String(o.flavors || (o.env === 'prod' ? 'prod' : 'prod,lan,local')).split(',');
+  o.flavors = String(o.flavors || (o.env === 'prod' ? 'prod' : 'prod,lan,local,demo')).split(',');
   o.arch = o.arch || 'x64';
   const channel = o.channel || 'pilot';
   const seq = o.seq !== undefined ? Number(o.seq) : Math.floor(Date.now() / 1000);

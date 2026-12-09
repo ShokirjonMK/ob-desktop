@@ -54,6 +54,8 @@ namespace ObCompanion.Core.Engine
         /// <summary>Avtomatik yangilanish platformasi (K7). null yoki bootstrap update.enabled = false: o'chiq (brauzer yo'li).</summary>
         public IUpdatePlatform? Update { get; set; }
         public long UpdateFirstDelayMs { get; set; } = 60_000;
+        /// <summary>Avtomatik update/check'lar orasidagi eng kam oraliq (dublikat uyg'otishlar: har update_required/versiya javobi).</summary>
+        public long UpdateMinGapMs { get; set; } = 60_000;
         public long UpdateCheckIntervalMs { get; set; } = 1 * 3_600_000L;
         /// <summary>NoTpm / UpdateRequired holatida holat qayta tekshiriladigan oraliq (ms): TBS boot paytida kech ishga tushishi yoki yangi versiya chiqishi mumkin.</summary>
         public long RecheckMs { get; set; } = 45 * 60_000L;
@@ -71,7 +73,7 @@ namespace ObCompanion.Core.Engine
     /// (127.0.0.1:0) faqat sayt challenge'ini DSK bilan imzolaydi. Bitta base_url va uni almashtirish qoidalari §2.4.
     /// Rozilik oynasi, juftlash, telefon, raqam moslash, ovoz tasdiq oynasi YO'Q. Qoidalar imzolangan config'dan; config yo'q = eng qattiq.
     /// </summary>
-    public sealed partial class CompanionEngine : ICompanion, ILocalHost, IPipeTarget, ILinkDecisionTarget, IDisposable
+    public sealed partial class CompanionEngine : ICompanion, ILocalHost, IPipeTarget, ILinkDecisionTarget, IUpdateTarget, IDisposable
     {
         private const string StoreName = "state";
         private readonly EngineOptions _o;
@@ -322,6 +324,8 @@ namespace ObCompanion.Core.Engine
                 LinkAskSeq = _linkAskSeq,
                 LinkHint = LinkAsking() ? _acctHint : "",
                 RetryS = (_sm.Current == CompanionState.Offline || _sm.Current == CompanionState.Starting) && _retryAtMs > Now() ? (int)Math.Min(86400, (_retryAtMs - Now()) / 1000) : 0,
+                Upd = UpdateStatusKind.Of(LastUpdateResult, LatestVersion ?? "", _o.AppVersion, AutoUpdateEnabled, _updChecking).Kind,
+                UpdCode = UpdateStatusKind.Of(LastUpdateResult, LatestVersion ?? "", _o.AppVersion, AutoUpdateEnabled, _updChecking).Code,
                 BlockS = VoteBlock == null || VoteBlock.UntilMs <= 0 ? 0 : (int)Math.Max(0, Math.Min(86400, (VoteBlock.UntilMs - _api.ServerNowMs) / 1000)),
             };
         }
@@ -472,8 +476,8 @@ namespace ObCompanion.Core.Engine
             {
                 Fail(t.ErrorCode);
                 if (_api.LastTransportDetail != null && t.Status == 0) Log(LogLevel.Warn, "transport: " + _api.LastTransportDetail);
-                // 520..530 = Cloudflare "origin/tunnel yo'q" (HTTP javob, lekin bizning server emas): transport xatosi sanaladi
-                if (BaseUrl.IsTransportFailure(t.Status)) NoteBaseFailure();
+                // 520..530 = Cloudflare "origin/tunnel yo'q", Retry-After'siz 502/504 = proksi backend'ga yetolmadi (S9): transport xatosi sanaladi
+                if (BaseUrl.IsTransportFailure(t.Status, t.RetryAfterS)) NoteBaseFailure();
                 _sm.TryMove(DeviceId == null ? CompanionState.Starting : CompanionState.Offline);
                 long wait = _backoff.Next(t.RetryAfterS * 1000);
                 _retryAtMs = Now() + wait;
@@ -824,7 +828,7 @@ namespace ObCompanion.Core.Engine
                 return -1;
             }
             Fail(r.ErrorCode);
-            if (r.Status == 0) NoteBaseFailure();
+            if (BaseUrl.IsTransportFailure(r.Status, r.RetryAfterS)) NoteBaseFailure();
             switch (r.ErrorCode)
             {
                 case "tpm_required": _sm.TryMove(CompanionState.NoTpm); return -1;
@@ -970,7 +974,7 @@ namespace ObCompanion.Core.Engine
         private long DeviceError(ApiResult r)
         {
             Fail(r.ErrorCode);
-            if (r.Status == 0) NoteBaseFailure();
+            if (BaseUrl.IsTransportFailure(r.Status, r.RetryAfterS)) NoteBaseFailure();
             switch (r.ErrorCode)
             {
                 case "device_revoked": case "device_blocked": _sm.TryMove(CompanionState.Revoked); return -1;
@@ -1285,6 +1289,8 @@ namespace ObCompanion.Core.Engine
                     return -1;
                 }
                 case "update_required":
+                    // himoya: freymdagi min_version bizning versiyamizdan past/teng bo'lsa majburiy yangilanish emas (server xatosi): e'tiborsiz
+                    if (!VersionPolicy.FrameDemandsUpdate(f.StrOrNull("min_version"), _o.AppVersion)) { Log(LogLevel.Warn, "update_required freymi e'tiborsiz: min_version <= joriy"); return null; }
                     Fail("app_outdated");
                     WakeUpdate(); // PROTOCOL §4.5: update_required olganda update/check
                     _ = Task.Run(async () =>

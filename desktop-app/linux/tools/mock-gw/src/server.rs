@@ -423,6 +423,23 @@ impl Mock {
                 .map_err(|_| (422u16, "bad_canonical"))
         };
         let route = path.split('?').next().unwrap_or("");
+        // 1.0.8: the corporate proxy / WAF in front of demo.openbudget.uz answers 405 to a body without a Content-Type
+        // (and to form-urlencoded binary). Every body-carrying API route must say application/json (or octet-stream).
+        if matches!(method, "POST" | "PUT" | "PATCH") && route.starts_with("/api/") {
+            let ct = h
+                .get("content-type")
+                .map(|v| v.to_ascii_lowercase())
+                .unwrap_or_default();
+            let mime = ct.split(';').next().unwrap_or("").trim();
+            if mime != "application/json" && mime != "application/octet-stream" {
+                self.event("waf_405", json!({"path": route, "content_type": ct}));
+                return (
+                    405,
+                    json!({"error": {"code": "method_not_allowed", "message": "waf: content-type"}}),
+                );
+            }
+            self.event("body_ct", json!({"path": route, "content_type": ct}));
+        }
         let r: Result<(u16, Value), (u16, &'static str)> = match (method, route) {
             ("GET", "/api/desktop/v1/time") => Ok((200, json!({"server_time": now()}))),
             ("GET", "/api/desktop/v1/version") => {

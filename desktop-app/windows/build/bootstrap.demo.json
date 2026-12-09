@@ -1,0 +1,37 @@
+{
+  "base_url": "https://demo.openbudget.uz",
+  "channel": "stable",
+  "download_host": "demo.openbudget.uz",
+  "key_channel": "dev",
+  "tls_pins": [
+    "sha256/C5-lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M",
+    "sha256/diGVwiVYbubAI3RW4hB9xU8e_CH2GnkuvVFZE8zmgzI",
+    "sha256/sCkq5UWXjg-7mKu9lMhhYF5bGLsy7VI_UNW3tccdR7w",
+    "sha256/s_tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb-Vby1ST-U3Y"
+  ],
+  "srv_keys": [
+    {
+      "kid": "dk-srv-1-dev",
+      "public_raw": "j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"
+    }
+  ],
+  "rel_keys": [
+    {
+      "kid": "dk-rel-1-dev",
+      "public_raw": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"
+    }
+  ],
+  "update": {
+    "enabled": true,
+    "roots": [
+      {
+        "kid": "MKdev-root-2026",
+        "pub": "kOBcYvd438qSkEojyOcwIat_JLQ8vtqxmj3Xgi-TB88"
+      }
+    ],
+    "signers": [
+      "31db9ccf7d41262b7c0f294ddc2fc35bba7ad658e18258622b7e7cdc108495fc"
+    ]
+  },
+  "_note": "DEMO flavor (1.0.29+): asosiy manzil https://demo.openbudget.uz (Caddy + Let's Encrypt). TLS prod darajasida: tizim CA majburiy, http va self-signed yo'q. Pinlar (leaf emas, LE avtomatik yangilanishi pinni buzmaydi) = ISRG Root X1 + ISRG Root X2 (mahalliy do'kondan hisoblangan) + LE Gen Y: Root YE va joriy YE2 intermediate (ECDSA zanjiri leaf -> YE2 -> Root YE -> X2 cross; dev-server sessiyasi o'lchagan, deploydan keyin measure-tls-pins.sh bilan tasdiqlanadi). key_channel=dev: demo server dev kalitlari (dk-*-dev, MKdev-root-2026). Zaxira manzil YO'Q (2026-12-09 audit W3: tunnel olib tashlandi; faqat demo.openbudget.uz, o'z domenimiz paydo bo'lguncha). Build: OB_BOOTSTRAP=/work/windows/build/bootstrap.demo.json bash scripts/build.sh -> dist/ObOvoz-<ver>-demo.msi, RELEASE-demo.json"
+}

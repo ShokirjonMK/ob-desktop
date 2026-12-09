@@ -360,6 +360,45 @@ fn v07_server_docs_through_keyring() {
     );
 }
 
+/// V28 `config-seq.json` (CRYPTO 8.2, 2026-12-02): equal-seq re-sign with the same settings and a newer issued_at is
+/// accepted; same seq + different settings = seq_conflict; lower seq / not newer = stale_seq.
+#[test]
+fn v28_config_seq() {
+    use ob_core::docs::*;
+    let v = vec("config-seq.json");
+    let held = &v["held"];
+    let kid = held["kid"].as_str().unwrap();
+    let keys = vec("keys.json");
+    assert_eq!(keys["server_ed25519"]["kid"].as_str().unwrap(), kid);
+    let ring = KeyRing {
+        keys: vec![PinnedKey::from_b64u(
+            kid,
+            keys["server_ed25519"]["public_raw_b64u"].as_str().unwrap(),
+            0,
+        )
+        .unwrap()],
+    };
+    let now = v["now"].as_u64().unwrap();
+    let htext = accept_config(held, &ring, now, None, None).unwrap();
+    let hseq = held["seq"].as_u64().unwrap();
+    let cases = v["cases"].as_array().unwrap();
+    assert!(cases.len() >= 6);
+    for c in cases {
+        let name = c["name"].as_str().unwrap();
+        let got = accept_config(&c["frame"], &ring, now, None, Some((hseq, &htext)));
+        match c["expect"].as_str().unwrap() {
+            "accept" => {
+                let t = got.unwrap_or_else(|e| panic!("{name}: {e}"));
+                let after: Value = serde_json::from_str(&t).unwrap();
+                assert_eq!(after["expires_at"], c["expires_at_after"], "{name}");
+            }
+            "stale_seq" => assert_eq!(got, Err(DocError::Stale), "{name}"),
+            "seq_conflict" => assert_eq!(got, Err(DocError::SeqConflict), "{name}"),
+            e => panic!("{name}: unknown expect {e}"),
+        }
+    }
+}
+
 #[test]
 fn v08_attestation() {
     let v = vec("attestation.json");
@@ -749,16 +788,85 @@ fn v13_base_url() {
         assert_eq!(a, c["expect"]["action"].as_str().unwrap(), "{}", c["name"]);
         assert_eq!(r, c["expect"]["reason"].as_str().unwrap(), "{}", c["name"]);
     }
-    for c in v["fallback"].as_array().unwrap() {
-        let st = &c["state"];
-        let fb = base::fallback(
-            &bs(&st["held"]),
-            &bs(&st["bootstrap"]),
-            st["failures"].as_u64().unwrap() as u32,
+    // PROTOCOL 2.4 band 6: the ring (replaces the old 3-failure `fallback` vectors)
+    assert_eq!(
+        v["rotate_after"].as_u64().unwrap() as u32,
+        base::ROTATE_AFTER
+    );
+    assert_eq!(
+        v["max_alt_bases"].as_u64().unwrap() as usize,
+        base::MAX_ALT_BASES
+    );
+    for c in v["alt_bases"].as_array().unwrap() {
+        let alt: Vec<(String, Vec<String>)> = c["alt_bases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| {
+                (
+                    a["base_url"].as_str().unwrap().to_string(),
+                    strs(&a["tls_pins"]).unwrap_or_default(),
+                )
+            })
+            .collect();
+        let got = base::alternates(
+            c["bootstrap_base"].as_str().unwrap(),
+            &alt,
+            c["prod"].as_bool().unwrap(),
+            c["allow_http"].as_bool().unwrap_or(false),
         );
         assert_eq!(
-            fb,
-            c["expect"]["action"] == "fallback_bootstrap",
+            got.is_ok(),
+            c["expect"]["valid"].as_bool().unwrap(),
+            "alt_bases {}",
+            c["name"]
+        );
+        if let Ok(list) = got {
+            let urls: Vec<String> = list.into_iter().map(|b| b.url).collect();
+            assert_eq!(
+                Some(urls),
+                strs(&c["expect"]["alternates"]),
+                "alt_bases {}",
+                c["name"]
+            );
+        }
+    }
+    for c in v["transport_failure"].as_array().unwrap() {
+        let s = c["status"].as_u64().unwrap() as u16;
+        // S9 (2026-12-04): optional `retry_after_s` (absent = 0 = no Retry-After)
+        let ra = c.get("retry_after_s").and_then(Value::as_u64).unwrap_or(0);
+        assert_eq!(
+            base::transport_failure(s, ra),
+            c["expect"].as_bool().unwrap(),
+            "transport_failure {s} retry_after_s={ra}"
+        );
+    }
+    for c in v["ring_rotation"].as_array().unwrap() {
+        let ring = strs(&c["ring"]).unwrap();
+        let got = base::rotate(
+            &ring,
+            c["held"].as_str().unwrap(),
+            c["failures"].as_u64().unwrap() as u32,
+        );
+        match c["expect"]["action"].as_str().unwrap() {
+            "keep" => assert_eq!(got, None, "{}", c["name"]),
+            _ => assert_eq!(got, c["expect"]["next"].as_str(), "{}", c["name"]),
+        }
+    }
+    for c in v["ring_sequences"].as_array().unwrap() {
+        let ring = strs(&c["ring"]).unwrap();
+        let mut held = c["held"].as_str().unwrap().to_string();
+        let mut last_good = None;
+        let mut seen = vec![];
+        for _ in 0..c["rotations"].as_u64().unwrap() {
+            if let Some(n) = base::ring_step(&ring, &mut last_good, &held) {
+                seen.push(n.clone());
+                held = n;
+            }
+        }
+        assert_eq!(
+            Some(seen),
+            strs(&c["expect_held_after_each_rotation"]),
             "{}",
             c["name"]
         );

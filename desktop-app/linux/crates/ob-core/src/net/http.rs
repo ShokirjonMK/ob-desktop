@@ -284,8 +284,10 @@ impl ServerApi {
                         .chars()
                         .take(200)
                         .collect(),
+                    // body `error.retry_after` > 0 first, then the header (PROTOCOL 2.7.1: 0 = not given)
                     retry_after_ms: e["error"]["retry_after"]
                         .as_u64()
+                        .filter(|s| *s > 0)
                         .map(|s| s * 1000)
                         .or(header_retry),
                     details: e["error"].get("details").cloned(),

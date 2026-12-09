@@ -64,5 +64,11 @@ namespace ObCompanion.Core.Protocol
             p.Set("blocked_versions", blocked == null ? JsonValue.Arr() : JsonValue.Arr(blocked));
             return p;
         }
-    }
+            /// <summary>WS update_required freymi majburiymi: min_version bo'lmasa yoki tahlil bo'lmasa (eski server) = majburiy; min_version &lt;= joriy versiya = majburiy EMAS.</summary>
+        public static bool FrameDemandsUpdate(string? minVersion, string ownVersion)
+        {
+            if (string.IsNullOrEmpty(minVersion) || !AppVersion.TryParse(minVersion, out var min) || !AppVersion.TryParse(ownVersion, out var me)) return true;
+            return min > me;
+        }
+}
 }

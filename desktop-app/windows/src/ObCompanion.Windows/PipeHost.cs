@@ -119,6 +119,17 @@ namespace ObCompanion.Windows
                 {
                     try
                     {
+                        // W1: pipe mijozi = shu o'rnatilgan ObOvoz.exe (Program Files, faqat Administrators yoza oladi). Boshqa dastur (IU huquqi) so'rov yubora olmaydi.
+                        var (callerOk, callerWhy) = PipeNative.ClientIsSelfImage(s.SafePipeHandle);
+                        if (!callerOk)
+                        {
+                            _log.Write(LogLevel.Warn, "pipe: rad " + callerWhy);
+                            var deny = Encoding.UTF8.GetBytes(PipeProtocol.ErrorLine("forbidden") + (char)10);
+                            await s.WriteAsync(deny, 0, deny.Length).ConfigureAwait(false);
+                            await s.FlushAsync().ConfigureAwait(false);
+                            s.WaitForPipeDrain();
+                            return;
+                        }
                         var line = await ReadLine(s, PipeProtocol.MaxRequest + 2).ConfigureAwait(false);
                         var resp = Encoding.UTF8.GetBytes(_proto.Handle(line) + "\n");
                         await s.WriteAsync(resp, 0, resp.Length).ConfigureAwait(false);
@@ -258,6 +269,34 @@ namespace ObCompanion.Windows
             catch (NotSupportedException) { return false; }
             catch (System.Security.SecurityException) { return false; }
         }
+
+        /// <summary>W1: pipe mijozining obrazi shu xizmat exe sining aynan o'zi (to'liq yo'l). Aniqlab bo'lmasa = rad (fail-closed).</summary>
+        internal static (bool Ok, string Reason) ClientIsSelfImage(SafePipeHandle h)
+        {
+            try
+            {
+                if (!GetNamedPipeClientProcessId(h, out uint pid) || pid == 0) return (false, "client_pid");
+                IntPtr p = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+                if (p == IntPtr.Zero) return (false, "client_open");
+                try
+                {
+                    var buf = new char[32768];
+                    int n = buf.Length;
+                    if (!QueryFullProcessImageNameW(p, 0, buf, ref n) || n <= 0 || n >= buf.Length) return (false, "client_image");
+                    return PipeCallerPolicy.Decide(new string(buf, 0, n), WindowsTamperProbe.SelfPath());
+                }
+                finally { CloseHandle(p); }
+            }
+            catch (ArgumentException) { return (false, "client_error"); }
+            catch (IOException) { return (false, "client_error"); }
+            catch (UnauthorizedAccessException) { return (false, "client_error"); }
+            catch (NotSupportedException) { return (false, "client_error"); }
+            catch (System.Security.SecurityException) { return (false, "client_error"); }
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint pid);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SecurityAttributes

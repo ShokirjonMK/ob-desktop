@@ -7,7 +7,8 @@
     { "$ref": "#/$defs/challenge" }, { "$ref": "#/$defs/hello" }, { "$ref": "#/$defs/ready" }, { "$ref": "#/$defs/hb" }, { "$ref": "#/$defs/hb_ack" },
     { "$ref": "#/$defs/vote_offer" }, { "$ref": "#/$defs/offer_cancel" }, { "$ref": "#/$defs/config" }, { "$ref": "#/$defs/revoke" },
     { "$ref": "#/$defs/update_required" }, { "$ref": "#/$defs/inventory_request" }, { "$ref": "#/$defs/bye" }, { "$ref": "#/$defs/error" },
-    { "$ref": "#/$defs/link_claim" }, { "$ref": "#/$defs/link_claim_ack" }
+    { "$ref": "#/$defs/link_claim" }, { "$ref": "#/$defs/link_claim_ack" },
+    { "$ref": "#/$defs/link_preview" }, { "$ref": "#/$defs/link_preview_ack" }
   ],
   "$defs": {
     "challenge": {
@@ -99,6 +100,22 @@
         "t": { "const": "link_claim_ack" }, "link_id": { "$ref": "common.json#/$defs/nonce16" }, "result": { "enum": ["linked", "failed"] },
         "code": { "description": "only with failed: a code of the error catalogue (errors.json)", "type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$" },
         "reason": { "$ref": "site-and-device.json#/$defs/link_fail_reason" }
+      }
+    },
+    "link_preview": {
+      "description": "app -> server (2026-12-01, W5 stage 2, PROTOCOL.md 4.4): before the tray asks the person to confirm an obvote:// link, the app asks which account it would be linked to. Unsigned (changes nothing). Only on the authenticated channel after ready; at most 2 per link_id (else rate_limited). An old server ignores it (unknown frames are ignored): the app then waits 2 s and asks without the account hint",
+      "type": "object", "additionalProperties": false, "required": ["t", "link_id"],
+      "properties": { "t": { "const": "link_preview" }, "link_id": { "$ref": "common.json#/$defs/nonce16" } }
+    },
+    "link_preview_ack": {
+      "description": "server -> app: answer to link_preview. The server answers acct_hint only while the link row is OPEN and unexpired AND the app session address matches the link address per desktop.link.ip_match (else error link_gone: no account hint leaks to a foreign network). acct_hint = last 4 digits of the account phone (never the full number or PINFL). rate_limited = no hint is given now (limit OR the account has no hint source): the app asks without a hint. acct_hint and error are mutually exclusive, exactly one is present. MUST (app): at most ONE link_preview per link_id; no answer within 2 s or rate_limited => confirm without a hint; acct_hint is never written anywhere (local port, log, diag, disk) and is wiped from memory after confirm / reject / expiry",
+      "type": "object", "additionalProperties": false, "required": ["t", "link_id"],
+      "oneOf": [ { "required": ["acct_hint"] }, { "required": ["error"] } ],
+      "properties": {
+        "t": { "const": "link_preview_ack" }, "link_id": { "$ref": "common.json#/$defs/nonce16" },
+        "acct_hint": { "type": "string", "pattern": "^[0-9A-Za-z]{1,6}$" },
+        "expires_in": { "description": "seconds until the link expires; the app limits the confirmation time to min(60, expires_in)", "type": "integer", "minimum": 0, "maximum": 600 },
+        "error": { "enum": ["link_gone", "link_used", "link_expired", "rate_limited"] }
       }
     },
     "error": {

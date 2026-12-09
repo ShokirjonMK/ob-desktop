@@ -20,6 +20,15 @@ pub struct KeyPin {
     pub public_raw: String,
 }
 
+/// One spare base of the bootstrap (PROTOCOL.md 2.4 band 6): tried when the held base fails twice in a row.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AltBase {
+    pub base_url: String,
+    /// `sha256/<base64url SPKI hash>`; >= 1 for an https entry, none for an http (LAN build) entry
+    #[serde(default)]
+    pub tls_pins: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Config {
@@ -32,6 +41,8 @@ pub struct Config {
     pub release_keys: Vec<KeyPin>,
     /// `sha256/<base64url SHA-256 of SPKI>` of the bootstrap base: current + backup
     pub tls_pins: Vec<String>,
+    /// PROTOCOL.md 2.4 band 6: up to 4 spare bases (each with its own pins), ring = [bootstrap, alt_bases.., last moved]
+    pub alt_bases: Vec<AltBase>,
     pub channel: String,
     /// override of the UI language (uz | oz | ru | en | kp)
     pub lang: Option<String>,
@@ -65,6 +76,7 @@ impl Default for Config {
             server_keys: vec![],
             release_keys: vec![],
             tls_pins: vec![],
+            alt_bases: vec![],
             channel: "stable".into(),
             lang: None,
             request_timeout_s: 15,
@@ -131,6 +143,9 @@ impl Config {
         if !self.tls_pins.iter().all(|p| pin_ok(p)) {
             return bad("tls_pins entries must be sha256/<43 base64url chars>");
         }
+        if let Err(r) = self.alternates() {
+            return bad(&format!("alt_bases: {r}"));
+        }
         for k in self.server_keys.iter().chain(&self.release_keys) {
             if PinnedKey::from_b64u(&k.kid, &k.public_raw, 0).is_none() {
                 return bad("server_keys/release_keys: public_raw must be 32 bytes base64url");
@@ -176,6 +191,23 @@ impl Config {
             return Err("tls_pins_missing");
         }
         Ok(())
+    }
+
+    /// The bootstrap `alt_bases` as ring entries (validated, duplicates skipped).
+    pub fn alternates(&self) -> std::result::Result<Vec<base::Base>, &'static str> {
+        let alt: Vec<(String, Vec<String>)> = self
+            .alt_bases
+            .iter()
+            .map(|a| (a.base_url.clone(), a.tls_pins.clone()))
+            .collect();
+        base::alternates(&self.base_url, &alt, self.prod, self.allow_http)
+    }
+
+    /// PROTOCOL.md 2.4 band 6 ring without the remembered (config-moved) base: bootstrap first, then the alternates.
+    pub fn ring(&self) -> Vec<base::Base> {
+        let mut r = vec![self.bootstrap()];
+        r.extend(self.alternates().unwrap_or_default());
+        r
     }
 
     pub fn bootstrap(&self) -> base::Base {
@@ -297,5 +329,68 @@ mod tests {
             .is_none());
         assert!(Config::from_json(r#"{"proxy":"user:pw@proxy:3128"}"#, true).is_err());
         assert!(Config::from_json(r#"{"proxy":"socks5://p:1"}"#, true).is_err());
+    }
+
+    /// The packaged production bootstrap (packaging/config.json) must be strict: https, no http flag, >= 2 well-formed TLS
+    /// pins, server + release keys, spare bases each https with pins; parsed exactly as the production binary does.
+    #[test]
+    fn packaged_production_config_is_strict_and_ready() {
+        let raw = include_str!("../../../packaging/config.json");
+        let v: serde_json::Value = serde_json::from_str(raw).unwrap();
+        assert!(
+            v.get("allow_http").is_none() || v["allow_http"] == false,
+            "no http flag in the production bootstrap"
+        );
+        let c = Config::from_json(raw, true).unwrap();
+        assert!(c.base_url.starts_with("https://"));
+        assert!(!c.is_http() && !c.http_allowed());
+        assert_eq!(c.ready(), Ok(()));
+        assert!(base::pins(&c.tls_pins).len() >= 2);
+        assert_eq!(
+            base::pins(&c.tls_pins).len(),
+            c.tls_pins.len(),
+            "every pin well-formed"
+        );
+        assert!(!c.release_keys.is_empty());
+        let alts = c.alternates().unwrap();
+        assert_eq!(alts.len(), c.alt_bases.len());
+        for a in &alts {
+            assert!(a.url.starts_with("https://") && !a.pins.is_empty());
+        }
+        assert_eq!(c.ring().len(), 1 + alts.len());
+    }
+
+    #[test]
+    fn packaged_lan_config_stays_lan_only() {
+        let raw = include_str!("../../../packaging/config-lan.json");
+        assert!(
+            Config::from_json(raw, true).is_err(),
+            "production build refuses the LAN bootstrap"
+        );
+        let c = Config::from_json(raw, false).unwrap();
+        assert!(c.is_http());
+        assert_eq!(c.ready(), Ok(()));
+    }
+
+    #[test]
+    fn alt_bases_are_validated() {
+        let ok = format!(
+            r#"{{"base_url":"https://a.openbudget.uz","tls_pins":["sha256/{a}","sha256/{b}"],
+                "alt_bases":[{{"base_url":"https://b.openbudget.uz","tls_pins":["sha256/{a}"]}}]}}"#,
+            a = "A".repeat(43),
+            b = "B".repeat(43)
+        );
+        let c = Config::from_json(&ok, true).unwrap();
+        assert_eq!(c.ring().len(), 2);
+        assert!(Config::from_json(
+            r#"{"alt_bases":[{"base_url":"https://b.openbudget.uz","tls_pins":[]}]}"#,
+            true
+        )
+        .is_err());
+        assert!(Config::from_json(
+            r#"{"alt_bases":[{"base_url":"http://b.openbudget.uz"}]}"#,
+            true
+        )
+        .is_err());
     }
 }

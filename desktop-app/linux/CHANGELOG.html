@@ -1,0 +1,63 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Linux ilova (ob-companion) — o&#x27;zgarishlar tarixi</title><style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--code:#f3f4f6;--accent:#0b5fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#e5e7eb;--muted:#94a3b8;--line:#1e293b;--code:#111c33;--accent:#8ab4f8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3{line-height:1.3;margin:1.6em 0 .5em}h1{font-size:1.7rem;margin-top:.4em}h2{font-size:1.3rem;border-bottom:1px solid var(--line);padding-bottom:.25em}h3{font-size:1.1rem}
+a{color:var(--accent)}p,li{overflow-wrap:anywhere}
+code{background:var(--code);padding:.12em .35em;border-radius:5px;font:.9em ui-monospace,Consolas,monospace}
+pre{background:var(--code);padding:12px 14px;border-radius:10px;overflow-x:auto;line-height:1.5}pre code{background:none;padding:0;font-size:.85rem}
+.table-wrap{overflow-x:auto;margin:1em 0}table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--code)}
+blockquote{margin:1em 0;padding:.1em 1em;border-left:4px solid var(--accent);color:var(--muted)}hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+img{max-width:100%}
+</style></head><body><main><h1 id="linux-ilova-ob-companion-ozgarishlar-tarixi">Linux ilova (ob-companion) — o'zgarishlar tarixi</h1>
+<p>Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows <code>desktop-app/windows/CHANGELOG.md</code> va macOS <code>desktop-app/macos/CHANGELOG.md</code> shakli bilan bir xil.
+Holat belgilari: <strong>Testlar</strong> = <code>scripts/test.sh</code> (fmt, clippy, unit + spec vektorlari, swtpm, E2E: ilova + mock server + swtpm, Docker). <strong>Jonli</strong> = haqiqiy server bilan sinov. <strong>Allowlist</strong> = server ruxsat ro'yxatida binar xeshi.
+Hashlar <code>git log -- desktop-app/linux</code> dan. Fayl 1.0.7 da yaratildi; oldingi qatorlar git tarixidan qisqa tiklangan.</p>
+<h3 id="108-2026-12-04-commit-egasi-ruxsatini-kutadi-asos-da336937-107-ustiga">1.0.8 — 2026-12-04 (commit egasi ruxsatini kutadi; asos da336937, 1.0.7 ustiga)</h3>
+<ul>
+<li><strong>Zaxira manzilga o'tish tuzatildi:</strong> demo server o'chganda nginx <code>502</code> qaytaradi (Cloudflare 52x emas) va ilova asosiy manzilda qotib qolardi. Endi <code>Retry-After</code>'siz 502/504 ham transport xatosi: ketma-ket 2 tasidan keyin zaxira manzilga o'tadi (spec S9, PROTOCOL §2.4 6-band).</li>
+<li><code>503</code> va <code>Retry-After</code>'li 502/504 (server ataylab "keyinroq" deydi) avvalgidek: ilova shu manzilda kutadi. Sanash <code>time</code>, ro'yxat, <code>config</code> so'rovlari va WebSocket ulanishida bir xil.</li>
+<li><strong>Config yangilanishi tuzatildi (CRYPTO §8.2, V28):</strong> server config'ni <code>seq</code> ni o'zgartirmay yangi muddat bilan qayta imzolaganda Linux uni rad etardi (faqat bayt-bayt bir xilini qabul qilardi) va config muddati o'tib ketardi. Endi bir xil sozlamalar + yangiroq <code>issued_at</code> = qabul; bir xil <code>seq</code> da boshqa sozlamalar = rad (<code>seq_conflict</code>, jurnalda).</li>
+<li>Holat: Testlar ✅, Allowlist ❌, Jonli ❌.</li>
+</ul>
+<h3 id="107-2026-12-04-commit-egasi-ruxsatini-kutadi-asos-da336937">1.0.7 — 2026-12-04 (commit egasi ruxsatini kutadi; asos da336937)</h3>
+<ul>
+<li><strong>Demo domen:</strong> asosiy paket endi <code>https://demo.openbudget.uz</code> ga ulanadi (Let's Encrypt). Pinlar sertifikatning o'ziga emas, ildiz/oraliq kalitlariga (ISRG Root X2, X1, Root YE, YE2): sertifikat avtomatik yangilanganda ilova uzilmaydi.</li>
+<li><strong>Zaxira manzil (alt_bases):</strong> asosiy manzilga ketma-ket 2 marta ulanib bo'lmasa ilova Cloudflare tunneliga o'tadi (vaqtincha), keyin yana navbat bilan sinaydi (PROTOCOL §2.4 6-band, Windows 1.0.22 bilan bir xil).</li>
+<li><strong>Pin tekshiruvi tuzatildi:</strong> endi pin tekshirilgan zanjirdagi istalgan kalitga, ishonch omboridagi ildizga ham mos kelishi mumkin (avval faqat server yuborgan sertifikatlar — ildiz pini hech qachon ishlamasdi).</li>
+<li>TLS prod darajasida (http, o'z-imzoli sertifikat, pinsiz ulanish yo'q); kalitlar hozircha dev to'plami. LAN paketi (<code>-lan</code>) o'zgarmagan.</li>
+<li>Holat: Testlar ✅, Allowlist ❌, Jonli ❌ (demo domen hali ochilmagan).</li>
+</ul>
+<h3 id="106-2026-11-30-19bd60f3">1.0.6 — 2026-11-30 (19bd60f3)</h3>
+<ul>
+<li>Ilova o'zgartirilgan bo'lsa (<code>integrity_fail</code>, paketdagi <code>binary.sha256</code> manifesti) va brauzer debug rejimida ochilgan bo'lsa (<code>browser_debug</code>) serverga xabar beradi; hukm serverda.</li>
+<li>Holat: Testlar ✅ (102 E2E), distro sinovi ✅.</li>
+</ul>
+<h3 id="105-2026-11-30-d54b5a93">1.0.5 — 2026-11-30 (d54b5a93)</h3>
+<ul>
+<li>Windows 1.0.16 bilan tenglik: "kuting" matni, server rad etganda to'g'ri kutish, config muddatidan oldin yangilanadi, ovoz qayta yuboriladi.</li>
+<li>Holat: Testlar ✅ (96 E2E).</li>
+</ul>
+<h3 id="104-2026-11-30-e71684b0">1.0.4 — 2026-11-30 (e71684b0)</h3>
+<ul>
+<li>Mahalliy portdan faqat brauzer foydalanadi; ro'yxat rad etilsa 5 daqiqa kutish; menyuda versiya, til, "Ilova haqida"; proksi; DK sabab kodlari.</li>
+<li>Holat: Testlar ✅, distro sinovi 4/4 ✅.</li>
+</ul>
+<h3 id="103-2026-11-28-d650463b">1.0.3 — 2026-11-28 (d650463b)</h3>
+<ul>
+<li>"Bu kompyuterga hisoblar limiti" (<code>device_account_limit</code>) xabari.</li>
+</ul>
+<h3 id="102-2026-11-28-98608c96">1.0.2 — 2026-11-28 (98608c96)</h3>
+<ul>
+<li>Audit tuzatmalari: release'da TPM simulyatoriga ulanib bo'lmaydi, faqat <code>/dev/tpmrm0</code> + setgid <code>tss</code>; server protokolni rad etsa "yangilang".</li>
+</ul>
+<h3 id="101-2026-11-28-395921b5">1.0.1 — 2026-11-28 (395921b5)</h3>
+<ul>
+<li>TPM EK zanjiri NV oraliq sertifikatlari bilan; Rocky/Alma <code>rhel</code> deb ko'rsatiladi.</li>
+</ul>
+<h3 id="100-2026-11-27-eead66c8">1.0.0 — 2026-11-27 (eead66c8)</h3>
+<ul>
+<li>Birinchi Linux ilovasi: Rust, faqat tray, TPM 2.0 bilan ro'yxat, tasodifiy mahalliy port, <code>obvote://</code>, deb/rpm, LAN build.</li>
+</ul></main></body></html>

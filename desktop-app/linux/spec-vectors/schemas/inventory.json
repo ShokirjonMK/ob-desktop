@@ -190,7 +190,7 @@
       "type": "object", "additionalProperties": false, "required": ["hypervisor_bit", "vm_vendor_class", "remote_session"],
       "properties": {
         "hypervisor_bit": { "type": "boolean" },
-        "hv_root_partition": { "description": "optional (2026-11-27): CPUID leaf 0x40000000 max leaf >= 0x40000003 and leaf 0x40000003 EBX bit0 (CreatePartitions) = the OS runs in the Hyper-V root/host partition (VBS, Hyper-V, WSL2 on a physical PC), not a guest VM; absent = unknown. A signal for desktop.vm.policy (hypervisor_bit alone is a false positive on such hosts)", "type": "boolean" },
+        "hv_root_partition": { "description": "optional (2026-11-27): CPUID leaf 0x40000000 max leaf >= 0x40000003 and leaf 0x40000003 EBX bit0 (CreatePartitions) = the OS runs in the Hyper-V root/host partition (VBS, Hyper-V, WSL2 on a physical PC), not a guest VM; since 2026-12-01 always sent (unknown = false; the server treats absent/null as a guest VM, fail-closed). A signal for desktop.vm.policy (hypervisor_bit alone is a false positive on such hosts)", "type": "boolean" },
         "hypervisor_vendor": { "$ref": "common.json#/$defs/text" },
         "vm_vendor_class": { "enum": ["oem", "vm", "unknown"] },
         "container": { "type": ["boolean", "null"] },

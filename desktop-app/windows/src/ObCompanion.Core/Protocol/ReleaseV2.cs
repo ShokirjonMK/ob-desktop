@@ -121,6 +121,8 @@ namespace ObCompanion.Core.Protocol
         public bool OsSigValid { get; set; }
         public string? OsSigner { get; set; }
         public ICollection<string> BuildPins { get; set; } = new List<string>();
+        /// <summary>Decide natijasining sababi (jurnal uchun, maxfiy qiymatsiz): masalan rollout:doc:bad_chain, rollout:device, release:time.</summary>
+        public string Detail { get; set; } = "";
     }
 
     /// <summary>
@@ -138,14 +140,17 @@ namespace ObCompanion.Core.Protocol
             var r = c.Rollout;
             try
             {
-                if (KeyCerts.CheckDoc(m, "release", c.RelKcert, c.Channel, c.Roots, c.Now, RelRole, c.Revoked) != "ok"
-                    || m.StrOrNull("typ") != "dk-release-2" || c.Now < m.Long("nb") || c.Now > m.Long("na")
-                    || m.Str("platform") != c.Platform || m.Str("arch") != c.Arch)
-                    return ("reject", "E-UP-1");
-                if (KeyCerts.CheckDoc(r, "rollout", c.RolloutKcert, c.Channel, c.Roots, c.Now, RolloutRoles, c.Revoked) != "ok"
-                    || r.StrOrNull("typ") != "dk-rollout-2" || r.Str("device_id") != c.DeviceId || c.Now < r.Long("iat") || c.Now >= r.Long("exp")
-                    || r.Str("version") != m.Str("version"))
-                    return ("wait", "rollout_invalid");
+                string rc = KeyCerts.CheckDoc(m, "release", c.RelKcert, c.Channel, c.Roots, c.Now, RelRole, c.Revoked);
+                if (rc != "ok") { c.Detail = "release:doc:" + rc; return ("reject", "E-UP-1"); }
+                if (m.StrOrNull("typ") != "dk-release-2") { c.Detail = "release:typ"; return ("reject", "E-UP-1"); }
+                if (c.Now < m.Long("nb") || c.Now > m.Long("na")) { c.Detail = "release:time"; return ("reject", "E-UP-1"); }
+                if (m.Str("platform") != c.Platform || m.Str("arch") != c.Arch) { c.Detail = "release:platform"; return ("reject", "E-UP-1"); }
+                string kc = KeyCerts.CheckDoc(r, "rollout", c.RolloutKcert, c.Channel, c.Roots, c.Now, RolloutRoles, c.Revoked);
+                if (kc != "ok") { c.Detail = "rollout:doc:" + kc; return ("wait", "rollout_invalid"); }
+                if (r.StrOrNull("typ") != "dk-rollout-2") { c.Detail = "rollout:typ"; return ("wait", "rollout_invalid"); }
+                if (r.Str("device_id") != c.DeviceId) { c.Detail = "rollout:device"; return ("wait", "rollout_invalid"); }
+                if (c.Now < r.Long("iat") || c.Now >= r.Long("exp")) { c.Detail = "rollout:time"; return ("wait", "rollout_invalid"); }
+                if (r.Str("version") != m.Str("version")) { c.Detail = "rollout:version"; return ("wait", "rollout_invalid"); }
                 if (r.Get("halted")?.AsBool() == true) return ("wait", "halted");
                 bool downgradeOk = m.Get("allow_downgrade")?.AsBool() == true;
                 if (AppVersion.Parse(m.Str("version")) <= AppVersion.Parse(c.Installed) && !downgradeOk) return ("reject", "E-UP-5");

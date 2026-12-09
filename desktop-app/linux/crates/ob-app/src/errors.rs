@@ -65,6 +65,11 @@ pub const CATALOGUE: &[(&str, &str)] = &[
     ("apple_attest_invalid", "restart_registration"),
     ("apple_assertion_invalid", "reregister"),
     ("apple_assertion_replay", "reregister"),
+    // 2026-11-30 (a3beec60): diag/* (encrypted diagnostics upload). Linux v1 has no diag upload; the catalogue stays complete.
+    ("diag_bad_envelope", "fix_client"),
+    ("diag_kid_unknown", "retry_later"),
+    ("diag_unconfigured", "retry_later"),
+    ("payload_too_large", "fix_client"),
 ];
 
 pub fn action(code: &str) -> &'static str {
