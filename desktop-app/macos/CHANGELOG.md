@@ -1,5 +1,5 @@
 ## 2026-12-09 (Mac App Store yig'masi, APPLE.md §4.7)
-- Store yig'masi apparat identifikatorini o'qimaydi va yubormaydi: seriya/UUID o'qilmaydi, inventardan barcha `*_h` maydon olib tashlanadi (fp shundan hisoblanadi). begin: `apple_se.channel = "store"`.
+- Store yig'masi apparat identifikatorini o'qimaydi va yubormaydi: seriya/UUID, disk/USB/displey seriyalari va MAC manzillar o'qilmaydi (`MacPlatform.readsHardwareIds = false`), inventardan barcha `*_h` maydon olib tashlanadi (fp shundan hisoblanadi). begin: `apple_se.channel = "store"`.
 - Har ro'yxatda yangi `DCDevice.generateToken()`; clientData `ob.dk.apple.attest.store.v1` (`dc` = SHA-256(token)); finish: `channel`, `devicecheck_token`, `serial_hash`/`uuid_hash` yo'q.
 - `apple_attest_invalid/devicecheck` terminal emas (yangi token bilan qayta uriniladi); `registry_unavailable` retry_after dan keyin; `device_blocked` = Bloklangan; `attestation_kind_unsupported/store_not_configured` = Mos emas.
 - `AppStoreChannel.identityContractConfirmed = true` (vektor `registration_store` testi o'tdi, 308/308). Server `desktop.apple.store` hozircha reject: jonli Store ro'yxati DeviceCheck kaliti (.p8) qo'yilguncha "Mos emas" oladi. Haqiqiy Store build/TestFlight'da sinalmagan.

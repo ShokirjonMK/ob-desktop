@@ -13,7 +13,7 @@ import SystemConfiguration
 
 public final class MacPlatform: PlatformProbe, @unchecked Sendable {
     let tamperProbe: TamperProbe
-    /// APPLE.md §4.7 (Store yig'masi): IOPlatformSerialNumber/IOPlatformUUID o'qilmaydi.
+    /// APPLE.md §4.7 (Store yig'masi): hech bir apparat identifikatori o'qilmaydi (platforma seriya/UUID, disk/USB/displey seriyalari, MAC manzillar).
     let readsHardwareIds: Bool
     public init(tamperProbe: TamperProbe, readsHardwareIds: Bool = true) { self.tamperProbe = tamperProbe; self.readsHardwareIds = readsHardwareIds }
 
@@ -74,7 +74,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
             let system = internalDisk && !sysAssigned
             if system { sysAssigned = true }
             out.append(["system": .bool(system), "type": .string(type), "bus": .str(bus), "model": .str(dc["Product Name"] as? String),
-                        "size_gb": .num(size), "serial": .str((dc["Serial Number"] as? String)?.trimmingCharacters(in: .whitespaces)), "wwn": nil])
+                        "size_gb": .num(size), "serial": readsHardwareIds ? .str((dc["Serial Number"] as? String)?.trimmingCharacters(in: .whitespaces)) : nil, "wwn": nil])
         }
         if out.isEmpty { out.append(["system": true, "type": "unknown", "bus": nil, "model": nil, "size_gb": nil, "serial": nil, "wwn": nil]) }
         return Array(out.prefix(32))
@@ -82,7 +82,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
 
     func adapters() -> [JSON] {
         guard let all = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] else { return [] }
-        let up = upInterfaces()
+        let up = readsHardwareIds ? upInterfaces() : [:] // Store: MAC manzillar o'qilmaydi (APPLE.md §4.7)
         var out = [JSON]()
         for i in all {
             guard let bsd = SCNetworkInterfaceGetBSDName(i) as String? else { continue }
@@ -93,7 +93,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
             else if t == (kSCNetworkInterfaceTypeBluetooth as String) { kind = "bluetooth" }
             else if t == (kSCNetworkInterfaceTypeWWAN as String) { kind = "cellular" }
             else { kind = "other" }
-            let perm = SCNetworkInterfaceGetHardwareAddressString(i) as String?
+            let perm = readsHardwareIds ? SCNetworkInterfaceGetHardwareAddressString(i) as String? : nil
             // Wi-Fi "private address" tarmoqqa qarab o'zgaradi: mac_h = joriy, perm_mac_h = apparat (drift uchun net komponenti perm'ni oladi)
             out.append(["kind": .string(kind), "virtual": false, "up": .bool(up[bsd] != nil), "mac": .str(up[bsd] ?? perm), "perm_mac": .str(perm)])
         }
@@ -170,7 +170,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
         var ids = [CGDirectDisplayID](repeating: 0, count: Int(n))
         guard CGGetOnlineDisplayList(n, &ids, &n) == .success else { return [] }
         return ids.prefix(min(Int(n), 16)).map { d -> JSON in
-            let v = CGDisplayVendorNumber(d), m = CGDisplayModelNumber(d), sn = CGDisplaySerialNumber(d)
+            let v = CGDisplayVendorNumber(d), m = CGDisplayModelNumber(d), sn: UInt32 = readsHardwareIds ? CGDisplaySerialNumber(d) : 0
             let mm = CGDisplayScreenSize(d)
             // EISA/PNP: 3 ta 5-bitli harf
             let letters: [UInt32] = [(v >> 10) & 31, (v >> 5) & 31, v & 31]
@@ -178,7 +178,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
             return ["manufacturer": .str(v == 0 ? nil : pnp), "product_code": .string(String(format: "%04x", m & 0xffff)),
                     "size_cm": mm.width > 0 ? JSON.array([.int(Int64(mm.width / 10)), .int(Int64(mm.height / 10))]) : JSON.null,
                     "resolution": .string("\(CGDisplayPixelsWide(d))x\(CGDisplayPixelsHigh(d))"), "internal": .bool(CGDisplayIsBuiltin(d) != 0),
-                    "serial": .str(sn == 0 ? nil : String(sn))]
+                    "serial": readsHardwareIds ? .str(sn == 0 ? nil : String(sn)) : nil]
         }
     }
 
@@ -188,7 +188,7 @@ public final class MacPlatform: PlatformProbe, @unchecked Sendable {
             guard out.count < 64, let vid = (IOReg.prop(o, "idVendor") as? NSNumber)?.intValue, let pid = (IOReg.prop(o, "idProduct") as? NSNumber)?.intValue else { return }
             let cls = (IOReg.prop(o, "bDeviceClass") as? NSNumber)?.intValue
             out.append(["bus": "usb", "class": .str(cls.map { String(format: "%02x", $0 & 0xff) }), "vid": .string(String(format: "%04x", vid & 0xffff)),
-                        "pid": .string(String(format: "%04x", pid & 0xffff)), "serial": .str(IOReg.prop(o, "USB Serial Number") as? String)])
+                        "pid": .string(String(format: "%04x", pid & 0xffff)), "serial": readsHardwareIds ? .str(IOReg.prop(o, "USB Serial Number") as? String) : nil])
         }
         return out
     }
