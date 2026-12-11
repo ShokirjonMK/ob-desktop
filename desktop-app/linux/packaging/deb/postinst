@@ -30,9 +30,14 @@ if [ "$1" = "configure" ]; then
   if [ ! -d /run/ob-companion/config-in ]; then
     mkdir -p /run/ob-companion/config-in >/dev/null 2>&1 && chmod 755 /run/ob-companion && chmod 1733 /run/ob-companion/config-in || true
   fi
+  # 1.0.10 automatic update: drop box for the root installer + its path unit
+  if [ ! -d /run/ob-companion/update-in ]; then
+    mkdir -p /run/ob-companion/update-in >/dev/null 2>&1 && chmod 755 /run/ob-companion && chmod 1733 /run/ob-companion/update-in || true
+  fi
   if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
     systemctl daemon-reload >/dev/null 2>&1 || true
     systemctl enable --now ob-companion-policy.path >/dev/null 2>&1 || true
+    systemctl enable --now ob-companion-update.path >/dev/null 2>&1 || true
   fi
   [ -x "$BIN" ] && "$BIN" policy-sync >/dev/null 2>&1 || true
   # P-14: running instances (old code) restart now, per logged-in user; the ones not under systemd exit by themselves within

@@ -166,6 +166,153 @@ impl ServerApi {
         (local_now_ms() + self.offset_ms()).max(0) as u64
     }
 
+    /// The four `X-DK-*` request headers of a DSK-signed request (CRYPTO 8.1): device, timestamp, nonce, signature.
+    fn signed_headers(
+        &self,
+        method: &str,
+        path_q: &str,
+        body: &[u8],
+    ) -> Result<Vec<(&'static str, String)>> {
+        let device = self
+            .inner
+            .device
+            .read()
+            .ok()
+            .and_then(|g| g.clone())
+            .ok_or_else(|| Error::Protocol("not registered".into()))?;
+        let signer = self
+            .inner
+            .signer
+            .read()
+            .ok()
+            .and_then(|g| g.clone())
+            .ok_or_else(|| Error::Protocol("no signing key".into()))?;
+        let ts = self.now_ms();
+        let n = nonce16();
+        let doc = sign_doc(
+            signer.as_ref(),
+            L_REQ,
+            req_doc(&device, method, path_q, ts, &n, body),
+        )?;
+        let sig = doc["sig"].as_str().unwrap_or_default().to_string();
+        Ok(vec![
+            ("X-DK-Device", device),
+            ("X-DK-Ts", ts.to_string()),
+            ("X-DK-Nonce", n),
+            ("X-DK-Sig", sig),
+        ])
+    }
+
+    /// Streams a signed `GET` (the update file, PROTOCOL 4.5) into `dest` (created new, 0600): at most `max_bytes`, nothing
+    /// is followed (no redirects). Returns `(sha256 hex, size)`; a server refusal is `Error::Server` (`update_token_gone`).
+    pub async fn download_file(
+        &self,
+        path_q: String,
+        dest: std::path::PathBuf,
+        max_bytes: u64,
+    ) -> Result<(String, u64)> {
+        let me = self.clone();
+        tokio::task::spawn_blocking(move || me.download_blocking(&path_q, &dest, max_bytes))
+            .await
+            .map_err(|e| Error::Net(format!("join: {e}")))?
+    }
+
+    fn download_blocking(
+        &self,
+        path_q: &str,
+        dest: &std::path::Path,
+        max_bytes: u64,
+    ) -> Result<(String, u64)> {
+        let base = self
+            .inner
+            .base
+            .read()
+            .map(|b| b.clone())
+            .unwrap_or_default();
+        let agent = self
+            .inner
+            .agent
+            .read()
+            .map_err(|_| Error::Net("lock".into()))?
+            .clone();
+        let mut req = agent
+            .get(&format!("{base}{path_q}"))
+            .set("X-DK-Proto", &PROTO.to_string())
+            .set("X-DK-App", &self.inner.app);
+        for (k, v) in self.signed_headers("GET", path_q, &[])? {
+            req = req.set(k, &v);
+        }
+        let resp = match req.call() {
+            Ok(r) => r,
+            Err(ureq::Error::Status(407, _)) => return Err(Error::Net("proxy_auth".into())),
+            Err(ureq::Error::Status(code, r)) => {
+                let mut s = String::new();
+                let _ = r.into_reader().take(MAX_RESPONSE).read_to_string(&mut s);
+                let e: Value = serde_json::from_str(&s).unwrap_or(Value::Null);
+                return Err(Error::Server {
+                    status: code,
+                    code: e["error"]["code"]
+                        .as_str()
+                        .map(String::from)
+                        .unwrap_or_else(|| format!("http_{code}")),
+                    message: String::new(),
+                    retry_after_ms: None,
+                    details: None,
+                });
+            }
+            Err(ureq::Error::Transport(t)) => return Err(Error::Net(transport_code(&t))),
+        };
+        if resp
+            .header("Content-Length")
+            .and_then(|v| v.parse::<u64>().ok())
+            .is_some_and(|n| n > max_bytes)
+        {
+            return Err(Error::Protocol("too_large".into()));
+        }
+        use std::os::unix::fs::OpenOptionsExt;
+        // create_new = O_EXCL: an existing file or symlink at `dest` is refused, never followed
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(dest)
+            .map_err(|e| Error::Io(e.to_string()))?;
+        let mut rd = resp.into_reader().take(max_bytes + 1);
+        let mut h = ring::digest::Context::new(&ring::digest::SHA256);
+        let (mut buf, mut total) = (vec![0u8; 64 * 1024], 0u64);
+        loop {
+            let n = rd
+                .read(&mut buf)
+                .map_err(|_| Error::Net("network".into()))?;
+            if n == 0 {
+                break;
+            }
+            total += n as u64;
+            if total > max_bytes {
+                return Err(Error::Protocol("too_large".into()));
+            }
+            h.update(&buf[..n]);
+            std::io::Write::write_all(&mut f, &buf[..n]).map_err(|e| Error::Io(e.to_string()))?;
+        }
+        Ok((hex::encode(h.finish().as_ref()), total))
+    }
+
+    /// `POST update/check` (DSK signed): the offline-signed manifest + the device's rollout + a one-time download URL.
+    pub async fn update_check(&self, body: Value) -> Result<Value> {
+        self.call("POST", format!("{API}/update/check"), Some(body), true)
+            .await
+    }
+    /// `POST update/report {version, result, code}` (DSK signed).
+    pub async fn update_report(&self, body: Value) -> Result<Value> {
+        self.call("POST", format!("{API}/update/report"), Some(body), true)
+            .await
+    }
+    /// `GET /api/desktop/v2/krl` (CRYPTO-v2 3.3): the ROOT-signed revocation list; unsigned request.
+    pub async fn krl(&self) -> Result<Value> {
+        self.call("GET", "/api/desktop/v2/krl".into(), None, false)
+            .await
+    }
+
     fn call_blocking(
         &self,
         method: &str,
@@ -192,40 +339,9 @@ impl ServerApi {
             .set("X-DK-App", &self.inner.app)
             .set("Accept", "application/json");
         if signed {
-            let device = self
-                .inner
-                .device
-                .read()
-                .ok()
-                .and_then(|g| g.clone())
-                .ok_or_else(|| Error::Protocol("not registered".into()))?;
-            let signer = self
-                .inner
-                .signer
-                .read()
-                .ok()
-                .and_then(|g| g.clone())
-                .ok_or_else(|| Error::Protocol("no signing key".into()))?;
-            let ts = self.now_ms();
-            let n = nonce16();
-            let doc = sign_doc(
-                signer.as_ref(),
-                L_REQ,
-                req_doc(
-                    &device,
-                    method,
-                    path_q,
-                    ts,
-                    &n,
-                    body.as_deref().unwrap_or(&[]),
-                ),
-            )?;
-            let sig = doc["sig"].as_str().unwrap_or_default().to_string();
-            req = req
-                .set("X-DK-Device", &device)
-                .set("X-DK-Ts", &ts.to_string())
-                .set("X-DK-Nonce", &n)
-                .set("X-DK-Sig", &sig);
+            for (k, v) in self.signed_headers(method, path_q, body.as_deref().unwrap_or(&[]))? {
+                req = req.set(k, &v);
+            }
         }
         let t_send = local_now_ms();
         let res = match body {
@@ -335,13 +451,19 @@ impl ServerApi {
                 .take(32)
                 .collect::<String>()
         };
+        let d = clean(distro);
+        let dq = if d.is_empty() {
+            String::new()
+        } else {
+            format!("&distro={d}")
+        };
         self.call(
             "GET",
             format!(
-                "{API}/version?platform=linux&arch={}&channel={}&distro={}&v={}",
+                "{API}/version?platform=linux&arch={}&channel={}{}&v={}",
                 clean(arch),
                 clean(channel),
-                clean(distro),
+                dq,
                 crate::APP_VERSION
             ),
             None,

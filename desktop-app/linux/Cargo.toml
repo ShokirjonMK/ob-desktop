@@ -4,7 +4,7 @@ members = ["crates/ob-core", "crates/ob-platform-linux", "crates/ob-app", "tools
 default-members = ["crates/ob-core", "crates/ob-platform-linux", "crates/ob-app"]
 
 [workspace.package]
-version = "1.0.8"
+version = "1.0.10"
 edition = "2021"
 license = "Proprietary"
 rust-version = "1.89"

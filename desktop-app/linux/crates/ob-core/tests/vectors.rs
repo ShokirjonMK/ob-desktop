@@ -963,3 +963,129 @@ fn v15_link_url_scheme() {
         "RS256 deterministic"
     );
 }
+
+// ---- V20 / V26: key certificates and the auto-update decision (CRYPTO-v2 3, 12; v2-kcert.json, v2-release.json)
+fn roots_of(v: &Value, channel: &str) -> Vec<ob_core::update::RootKey> {
+    v["roots"][channel]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| ob_core::update::RootKey {
+            kid: r["kid"].as_str().unwrap().into(),
+            public_raw: b64d(r["pub"].as_str().unwrap()).unwrap(),
+        })
+        .collect()
+}
+
+#[test]
+fn v20_kcert_and_krl_cases() {
+    use ob_core::update::{check_kcert, check_krl, kch};
+    let v = vec("v2-kcert.json");
+    let mut n = 0;
+    for c in v["cases"].as_array().unwrap() {
+        let ctx = &c["ctx"];
+        let ch = ctx["channel"].as_str().unwrap();
+        let roles: Vec<&str> = ctx["role"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap())
+            .collect();
+        let revoked: Vec<String> = ctx["revoked"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap().into())
+            .collect();
+        let got = check_kcert(
+            &c["kcert"],
+            ch,
+            &roots_of(&v, ch),
+            ctx["now"].as_i64().unwrap(),
+            &roles,
+            &revoked,
+        );
+        assert_eq!(got, c["expect"].as_str().unwrap(), "{}", c["name"]);
+        n += 1;
+    }
+    for c in v["krl_cases"].as_array().unwrap() {
+        let ctx = &c["ctx"];
+        let ch = ctx["channel"].as_str().unwrap();
+        let got = check_krl(
+            &c["krl"],
+            ch,
+            &roots_of(&v, ch),
+            ctx["held_seq"].as_i64().unwrap(),
+        );
+        assert_eq!(got, c["expect"].as_str().unwrap(), "{}", c["name"]);
+        n += 1;
+    }
+    assert!(n >= 20);
+    for (_, kv) in v["kcerts"].as_object().unwrap() {
+        assert_eq!(kch(&kv["kcert"]).unwrap(), kv["kch"].as_str().unwrap());
+    }
+}
+
+#[test]
+fn v26_update_decisions() {
+    use ob_core::update::{decide, UpdateInput};
+    let v = vec("v2-release.json");
+    let kv = vec("v2-kcert.json");
+    let roots = roots_of(&kv, "prod");
+    let kc = |r: &str| kv["kcerts"][r.rsplit('.').next().unwrap()]["kcert"].clone();
+    let revoked = vec!["ShokirjonMK-srv-20261117".to_string()];
+    let mut n = 0;
+    for c in v["update"].as_array().unwrap() {
+        let i = &c["input"];
+        let (rel, upd) = (
+            kc(i["rel_kcert_ref"].as_str().unwrap()),
+            kc(i["rollout_kcert_ref"].as_str().unwrap()),
+        );
+        let pins: Vec<String> = i["build_pins"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap().into())
+            .collect();
+        let sha = i["file_sha256"].as_str().unwrap();
+        let input = UpdateInput {
+            now_ms: i["now"].as_i64().unwrap(),
+            platform: i["platform"].as_str().unwrap(),
+            arch: i["arch"].as_str().unwrap(),
+            device_id: i["device_id"].as_str().unwrap(),
+            installed: i["installed"].as_str().unwrap(),
+            manifest: &i["manifest"],
+            rollout: &i["rollout"],
+            rel_kcert: Some(&rel),
+            rollout_kcert: Some(&upd),
+            channel: "prod",
+            roots: &roots,
+            revoked: &revoked,
+            file: Some((sha, i["file_size"].as_u64().unwrap())),
+            os_sig_valid: i["os_sig_valid"].as_bool().unwrap(),
+            os_signer: i["os_signer"].as_str(),
+            build_pins: &pins,
+        };
+        let (action, code) = decide(&input);
+        assert_eq!(
+            action,
+            c["expect"]["action"].as_str().unwrap(),
+            "{}",
+            c["name"]
+        );
+        assert_eq!(code, c["expect"]["code"].as_str(), "{}", c["name"]);
+        // before the download the same documents lead to `download` (or the same reject/wait)
+        let pre = UpdateInput {
+            file: None,
+            ..input
+        };
+        let (a2, c2) = decide(&pre);
+        if action == "install" || matches!(code, Some("E-UP-2" | "E-UP-3" | "E-UP-4")) {
+            assert_eq!((a2, c2), ("download", None), "{}", c["name"]);
+        } else {
+            assert_eq!((a2, c2), (action, code), "{}", c["name"]);
+        }
+        n += 1;
+    }
+    assert!(n >= 11);
+}

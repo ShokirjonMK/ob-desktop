@@ -20,6 +20,10 @@ pub enum Cmd {
     Lang {
         code: String,
     },
+    /// tray "Yangilanishni tekshirish" / `ob-companion update check`: ask the server for a newer version, install nothing
+    UpdateCheck,
+    /// tray "Yangilash" / `ob-companion update apply`: check, download, verify and install now
+    UpdateApply,
     Quit,
 }
 

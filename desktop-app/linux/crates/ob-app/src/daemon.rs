@@ -30,6 +30,8 @@ use std::time::Duration;
 use std::time::Instant;
 use tokio::sync::{mpsc, watch, Notify};
 
+mod updater;
+
 pub struct App {
     pub cfg: Config,
     /// `~/.local/state/ob-companion` (the saved tray language lives here)
@@ -259,6 +261,7 @@ impl App {
         let ring = cfg.server_ring();
         let mut v0 = View::new(lang);
         v0.update_url = Some(update_page(&held.url));
+        v0.update_on = cfg.update.enabled;
         let _ = view.send_replace(v0);
         Ok(Arc::new(App {
             store,
@@ -585,14 +588,13 @@ impl App {
 
     // -------------------------------------------------------------------------------------------- version policy
 
-    /// os-release ID mapped to the panel distro rows (RHEL rebuilds -> `rhel`), version id.
+    /// os-release ID mapped to the panel distro rows (ubuntu/debian/kali/rhel), version id. An unknown ID falls back
+    /// to ID_LIKE (mint/astra -> debian, fedora/centos/rocky/alma -> rhel); nothing recognised -> "" (the distro
+    /// query parameter is then omitted and the server's `*` row applies).
     fn distro(&self) -> (String, String) {
-        let (id, ver, _) = inventory::os_release(&Fs::default());
-        let d = match id.as_str() {
-            "rocky" | "almalinux" | "centos" | "ol" => "rhel".to_string(),
-            _ => id,
-        };
-        (d, ver)
+        let fs = Fs::default();
+        let (id, ver, _) = inventory::os_release(&fs);
+        (map_distro(&id, &inventory::os_id_like(&fs)), ver)
     }
 
     /// Signed release manifest (release key family). Outdated when below min_version or listed in blocked_versions.
@@ -613,7 +615,7 @@ impl App {
         )
         .map_err(|e| format!("release_doc:{e}"))?;
         self.note_latest(&doc);
-        let min = doc["min_version"].as_str().unwrap_or("0.0.0");
+        let min = docs::release_min_version(&doc).map_err(|e| format!("release_doc:{e}"))?;
         let blocked = doc["blocked_versions"]
             .as_array()
             .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(ob_core::APP_VERSION)));
@@ -1381,7 +1383,13 @@ impl App {
                         self.proto_refused.store(true, Ordering::Relaxed);
                         return self.outdated_by_protocol();
                     }
-                    let _ = self.check_version().await;
+                    // 1.0.10 (d): `update_required` is only a hint to look at the signed release manifest. When that manifest
+                    // says this version is fine (min_version <= ours and not blocked) the app is NOT outdated: connect again.
+                    if let Ok(false) = self.check_version().await {
+                        self.set_error(None);
+                        self.set_state(UiState::Connecting);
+                        return Duration::from_secs(15);
+                    }
                     self.set_state(UiState::Outdated);
                     return Duration::from_secs(600);
                 }
@@ -1475,6 +1483,15 @@ impl App {
                 } else {
                     Reply::err("bad_lang")
                 }
+            }
+            Cmd::UpdateCheck | Cmd::UpdateApply => {
+                if !self.cfg.update.enabled {
+                    return Reply::err("update_off");
+                }
+                let apply = cmd == Cmd::UpdateApply;
+                let me = self.clone();
+                tokio::spawn(async move { me.update_cycle(true, apply).await });
+                Reply::ok()
             }
             Cmd::Quit => {
                 self.stop();
@@ -1678,5 +1695,42 @@ mod tests {
         assert!(f.transport && f.status == Some(502));
         assert!(!RegFail::from(&srv(502, Some(1_000))).transport);
         assert!(!RegFail::local("bad_response").transport);
+    }
+}
+
+/// Panel distro row for an os-release `ID` / `ID_LIKE` (lowercase); "" when unknown.
+pub(crate) fn map_distro(id: &str, id_like: &str) -> String {
+    let id = id.trim().to_ascii_lowercase();
+    match id.as_str() {
+        "ubuntu" | "debian" | "kali" | "rhel" => return id,
+        "rocky" | "almalinux" | "alma" | "centos" | "fedora" | "ol" | "rhel-like" => {
+            return "rhel".into()
+        }
+        _ => {}
+    }
+    let words: Vec<&str> = id_like.split_whitespace().collect();
+    let has = |w: &str| words.iter().any(|x| x.eq_ignore_ascii_case(w));
+    if has("debian") || has("ubuntu") {
+        "debian".into()
+    } else if has("rhel") || has("fedora") || has("centos") {
+        "rhel".into()
+    } else {
+        String::new()
+    }
+}
+
+#[cfg(test)]
+mod distro_map_tests {
+    use super::map_distro;
+    #[test]
+    fn maps() {
+        assert_eq!(map_distro("ubuntu", "debian"), "ubuntu");
+        assert_eq!(map_distro("kali", "debian"), "kali");
+        assert_eq!(map_distro("linuxmint", "ubuntu debian"), "debian");
+        assert_eq!(map_distro("astra", "debian"), "debian");
+        assert_eq!(map_distro("fedora", ""), "rhel");
+        assert_eq!(map_distro("rocky", "rhel centos fedora"), "rhel");
+        assert_eq!(map_distro("opensuse", "suse"), "");
+        assert_eq!(map_distro("", ""), "");
     }
 }

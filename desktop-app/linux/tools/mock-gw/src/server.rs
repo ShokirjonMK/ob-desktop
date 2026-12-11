@@ -37,6 +37,21 @@ pub struct Opts {
     pub latest: String,
     /// start with the WebSocket upgrade failing with this status (0 = works)
     pub ws_down: u16,
+    /// 1.0.10 automatic update: offer this package through `update/check` (None = `update_unavailable`)
+    pub update: Option<UpdateOpts>,
+}
+
+/// What `update/check` offers (`--update-file FILE --update-version X.Y.Z --update-signer FPR ...`).
+#[derive(Clone, Default)]
+pub struct UpdateOpts {
+    pub file: std::path::PathBuf,
+    pub version: String,
+    /// manifest `signers[]` (GPG fingerprints, 40 hex)
+    pub signers: Vec<String>,
+    /// rollout `halted`
+    pub halted: bool,
+    /// the manifest names another SHA-256 than the file has (E-UP-2 test)
+    pub bad_sha: bool,
 }
 
 struct Session {
@@ -72,6 +87,8 @@ struct St {
     events: Vec<Value>,
     cfg_seq: u64,
     cfg_cache: Option<(u64, Value)>,
+    /// one-time update download tokens: token -> device id
+    upd_tokens: HashMap<String, String>,
 }
 
 pub struct Mock {
@@ -192,6 +209,111 @@ impl Mock {
         let m = cj::message("ob.dk.release.v1", &d).unwrap();
         d["sig"] = json!(b64(self.rel.sign(&m).as_ref()));
         d
+    }
+
+    /// Ed25519 key of the v2 test hierarchy (`SHA-256("ob-dk-v2-test|" + name)` seed, spec gen_vectors_v2.mjs).
+    fn v2_key(name: &str) -> ring::signature::Ed25519KeyPair {
+        ring::signature::Ed25519KeyPair::from_seed_unchecked(&label32(&format!(
+            "ob-dk-v2-test|{name}"
+        )))
+        .expect("seed")
+    }
+
+    fn v2_sign(label: &str, key: &ring::signature::Ed25519KeyPair, mut doc: Value) -> Value {
+        let m = cj::message(&format!("MKdev/ob-desktop/v2/{label}"), &doc).unwrap();
+        doc["sig"] = json!(b64(key.sign(&m).as_ref()));
+        doc
+    }
+
+    /// `POST update/check`: `{manifest, rollout, rel_kc, upd_kc, download}` (CRYPTO-v2 12.2) or 404 `update_unavailable`.
+    fn update_check(&self, dev: &str, body: &[u8]) -> Result<(u16, Value), (u16, &'static str)> {
+        use ring::signature::KeyPair;
+        let Some(u) = &self.opts.update else {
+            return Err((404, "update_unavailable"));
+        };
+        let req = cj::parse_strict(std::str::from_utf8(body).unwrap_or(""))
+            .map_err(|_| (422u16, "bad_canonical"))?;
+        self.event("update_check", req.clone());
+        let cur = req["current_version"].as_str().unwrap_or("0.0.0");
+        if ob_core::version::cmp(&u.version, cur) != Ok(std::cmp::Ordering::Greater) {
+            return Err((404, "update_unavailable"));
+        }
+        let bytes = std::fs::read(&u.file).map_err(|_| (404u16, "update_unavailable"))?;
+        let (root, rel, upd) = (
+            Self::v2_key("MKdev-root-2026"),
+            Self::v2_key("MKdev-rel-2026"),
+            Self::v2_key("MKdev-upd-20261201"),
+        );
+        let day = 86_400_000u64;
+        let kcert = |kid: &str, role: &str, k: &ring::signature::Ed25519KeyPair, life: u64| {
+            Self::v2_sign(
+                "kcert",
+                &root,
+                json!({"typ": "dk-kcert-2", "kid": kid, "role": role, "alg": "ed25519", "pub": b64(k.public_key().as_ref()), "env": "dev", "nb": now() - day, "na": now() - day + life, "iss": "MKdev-root-2026", "seq": 1}),
+            )
+        };
+        let (rel_kc, upd_kc) = (
+            kcert("MKdev-rel-2026", "rel", &rel, 300 * day),
+            kcert("MKdev-upd-20261201", "upd", &upd, 20 * day),
+        );
+        let kch = |kc: &Value| sha256_hex(cj::canon(kc).unwrap().as_bytes());
+        let fname = u
+            .file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("pkg.deb")
+            .to_string();
+        let sha = if u.bad_sha {
+            "0".repeat(64)
+        } else {
+            sha256_hex(&bytes)
+        };
+        let manifest = Self::v2_sign(
+            "release",
+            &rel,
+            json!({"typ": "dk-release-2", "kid": "MKdev-rel-2026", "kch": kch(&rel_kc), "seq": 1, "platform": "linux",
+            "arch": req["arch"], "channel": "stable", "distro": "*", "version": u.version, "min_version": "1.0.0", "file": fname, "sha256": sha, "size": bytes.len(),
+            "signers": u.signers, "nb": now() - day, "na": now() + 100 * day, "allow_downgrade": false}),
+        );
+        let rollout = Self::v2_sign(
+            "rollout",
+            &upd,
+            json!({"typ": "dk-rollout-2", "kid": "MKdev-upd-20261201", "kch": kch(&upd_kc), "version": u.version, "force": false,
+            "percent": 100, "halted": u.halted, "device_id": dev, "iat": now() - 60_000, "exp": now() + 3_600_000}),
+        );
+        let token = b64(&ob_core::crypto::random::<24>());
+        self.st
+            .lock()
+            .unwrap()
+            .upd_tokens
+            .insert(token.clone(), dev.to_string());
+        Ok((
+            200,
+            json!({"manifest": manifest, "rollout": rollout, "rel_kc": rel_kc, "upd_kc": upd_kc,
+            "download": {"url": format!("/api/desktop/v1/update/file/{token}"), "expires_in": 300}}),
+        ))
+    }
+
+    /// `GET update/file/{token}`: the package bytes; the token is one-time and bound to the device.
+    pub fn update_file(
+        &self,
+        path: &str,
+        h: &HashMap<String, String>,
+    ) -> Result<Vec<u8>, (u16, &'static str)> {
+        let dev = self.verify_req("GET", path, h, &[])?;
+        let token = path.rsplit('/').next().unwrap_or("");
+        let owner = self.st.lock().unwrap().upd_tokens.remove(token);
+        if owner.as_deref() != Some(dev.as_str()) {
+            self.event("update_file_refused", json!(token));
+            return Err((410, "update_token_gone"));
+        }
+        let u = self
+            .opts
+            .update
+            .as_ref()
+            .ok_or((404u16, "update_unavailable"))?;
+        self.event("update_file", json!({"device": dev}));
+        std::fs::read(&u.file).map_err(|_| (404, "update_unavailable"))
     }
 
     /// Verify an X-DK-* signed request; returns the device id.
@@ -447,6 +569,12 @@ impl Mock {
                 self.event("version_check", json!(path));
                 Ok((200, self.release_doc(arch)))
             }
+            ("POST", "/api/desktop/v1/update/check") => self.verify_req(method, path, h, body).and_then(|dev| self.update_check(&dev, body)),
+            ("POST", "/api/desktop/v1/update/report") => self.verify_req(method, path, h, body).and_then(|_| {
+                let b = parsed()?;
+                self.event("update_report", b);
+                Ok((200, json!({"ok": true})))
+            }),
             ("POST", "/api/desktop/v1/register/begin") => parsed().and_then(|b| self.register_begin(&b)),
             ("POST", "/api/desktop/v1/register/finish") => parsed().and_then(|b| self.register_finish(&b)),
             ("GET", "/api/desktop/v1/config") => self.verify_req(method, path, h, body).map(|_| (200, self.config_doc())),
@@ -528,6 +656,11 @@ impl Mock {
             }
             ("POST", "/mock/offer") => self.push_offer().map(|o| (200, o)),
             ("POST", "/mock/revoke") => self.push_revoke().map(|o| (200, o)),
+            // 1.0.10 (d): the server's `update_required` frame (the policy row says `min_version`); the app re-reads the signed manifest
+            ("POST", "/mock/update-required") => self.online().ok_or((403, "device_offline")).map(|(_, tx, _)| {
+                let _ = tx.send(json!({"t": "update_required", "min_version": self.opts.min_version}).to_string());
+                (200, json!({"sent": true}))
+            }),
             ("POST", "/mock/ws-down") => {
                 let st = path.split("status=").nth(1).and_then(|x| x.split('&').next()).and_then(|x| x.parse().ok()).unwrap_or(502u16);
                 self.ws_down.store(st, std::sync::atomic::Ordering::Relaxed);
@@ -906,6 +1039,23 @@ pub async fn serve(mock: Arc<Mock>, addr: &str) -> std::io::Result<()> {
                     return;
                 }
                 m.ws(s).await;
+                return;
+            }
+            if method == "GET" && path.starts_with("/api/desktop/v1/update/file/") {
+                let r = match m.update_file(&path, &h) {
+                    Ok(bytes) => {
+                        let head = format!("HTTP/1.1 200 X\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nX-DK-Server-Time: {}\r\nConnection: close\r\n\r\n", bytes.len(), now());
+                        let _ = s.write_all(head.as_bytes()).await;
+                        let _ = s.write_all(&bytes).await;
+                        let _ = s.shutdown().await;
+                        return;
+                    }
+                    Err((code, err)) => (code, json!({"error": {"code": err, "message": err}})),
+                };
+                let body = r.1.to_string();
+                let resp = format!("HTTP/1.1 {} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nX-DK-Server-Time: {}\r\nConnection: close\r\n\r\n{body}", r.0, body.len(), now());
+                let _ = s.write_all(resp.as_bytes()).await;
+                let _ = s.shutdown().await;
                 return;
             }
             let (code, v) = m.http(&method, &path, &h, &body).await;

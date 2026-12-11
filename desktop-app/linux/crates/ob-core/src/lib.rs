@@ -23,6 +23,7 @@ pub mod regno;
 pub mod replay;
 pub mod tamper;
 pub mod tpms;
+pub mod update;
 pub mod version;
 
 pub use error::{Error, Result};

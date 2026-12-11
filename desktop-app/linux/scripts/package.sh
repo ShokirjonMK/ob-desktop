@@ -44,13 +44,14 @@ for f in postinst prerm postrm; do
 done
 echo "SCRIPTS ok (deb postinst/prerm/postrm)"
 dpkg-deb -c ob-companion_*_amd64.deb > /tmp/debfiles.txt
-for u in usr/lib/systemd/system/ob-companion-policy.path usr/lib/systemd/system/ob-companion-policy.service usr/lib/tmpfiles.d/ob-companion.conf usr/lib/systemd/user/ob-companion.service; do
+for u in usr/lib/systemd/system/ob-companion-policy.path usr/lib/systemd/system/ob-companion-policy.service usr/lib/systemd/system/ob-companion-update.path usr/lib/systemd/system/ob-companion-update.service usr/lib/tmpfiles.d/ob-companion.conf usr/lib/systemd/user/ob-companion.service; do
   grep -q "$u" /tmp/debfiles.txt || { echo "FILES FAIL: deb lacks $u"; exit 1; }
 done
 echo "FILES ok (policy helper units, tmpfiles, user unit in the deb)"
 if command -v rpm >/dev/null 2>&1; then
   rpm -qp --scripts ob-companion-*.x86_64.rpm | grep -q policy-sync || { echo "SCRIPT FAIL: rpm scriptlets lack policy-sync"; exit 1; }
   rpm -qpl ob-companion-*.x86_64.rpm | grep -q ob-companion-policy.path || { echo "FILES FAIL: rpm lacks the policy path unit"; exit 1; }
+  rpm -qpl ob-companion-*.x86_64.rpm | grep -q ob-companion-update.path || { echo "FILES FAIL: rpm lacks the update path unit"; exit 1; }
   echo "RPM scripts + files ok"
 else
   echo "(rpm tool not in the builder image: rpm scriptlets are checked by scripts/distro-test.sh on fedora / rocky)"

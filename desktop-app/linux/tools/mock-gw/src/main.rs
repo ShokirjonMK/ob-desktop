@@ -24,6 +24,7 @@ async fn main() {
         reg_refuse: 0,
         latest: String::new(),
         ws_down: 0,
+        update: None,
     };
     let mut print = false;
     let mut i = 0;
@@ -76,6 +77,24 @@ async fn main() {
                 opts.latest = v;
                 i += 1;
             }
+            // 1.0.10 automatic update: offer this package (--update-file F --update-version X.Y.Z --update-signer FPR [--update-halted] [--update-bad-sha])
+            "--update-file" => {
+                opts.update.get_or_insert_with(Default::default).file = v.into();
+                i += 1;
+            }
+            "--update-version" => {
+                opts.update.get_or_insert_with(Default::default).version = v;
+                i += 1;
+            }
+            "--update-signer" => {
+                opts.update
+                    .get_or_insert_with(Default::default)
+                    .signers
+                    .push(v);
+                i += 1;
+            }
+            "--update-halted" => opts.update.get_or_insert_with(Default::default).halted = true,
+            "--update-bad-sha" => opts.update.get_or_insert_with(Default::default).bad_sha = true,
             "--print-keys" => print = true,
             other => {
                 eprintln!("unknown arg {other}");

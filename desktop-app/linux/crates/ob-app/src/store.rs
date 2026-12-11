@@ -41,6 +41,21 @@ pub struct Store {
     /// P-17: no registration attempt before this wall-clock time (ms): 5 minutes after a 4xx refusal, longer for
     /// `registration_paused`. Survives restarts and "Qayta ulash" (the server counts every attempt).
     pub reg_not_before: u64,
+    /// automatic update (1.0.10): an install handed to the root helper whose outcome is still to be reported to the server
+    pub upd_pending: Option<UpdMark>,
+    /// the version whose install failed / was rolled back: not tried again for 24 hours (a newer version is tried at once)
+    pub upd_failed: Option<UpdMark>,
+    /// the held key revocation list (CRYPTO-v2 3.3): seq and revoked kids
+    pub krl_seq: i64,
+    pub krl_revoked: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct UpdMark {
+    pub version: String,
+    pub id: String,
+    /// wall-clock ms
+    pub at: u64,
 }
 
 pub const FILE: &str = "state.bin";

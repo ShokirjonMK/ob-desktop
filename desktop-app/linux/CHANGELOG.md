@@ -4,6 +4,21 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Testlar** = `scripts/test.sh` (fmt, clippy, unit + spec vektorlari, swtpm, E2E: ilova + mock server + swtpm, Docker). **Jonli** = haqiqiy server bilan sinov. **Allowlist** = server ruxsat ro'yxatida binar xeshi.
 Hashlar `git log -- desktop-app/linux` dan. Fayl 1.0.7 da yaratildi; oldingi qatorlar git tarixidan qisqa tiklangan.
 
+### 1.0.10 — 2026-12-09 (commit egasi ruxsatini kutadi; asos da336937, 1.0.9 ustiga)
+- **Ilova o'zi yangilanadi:** server yangi versiya taklif qilsa (panel: rollout foizi, to'xtatish, majburiylik) ilova uni 6 soatda bir tekshiradi, bir martalik havoladan yuklaydi, tekshiradi va o'rnatadi (Ubuntu/Debian/Kali: `dpkg -i`, RHEL: `rpm -U`). Ovoz berish so'rovi ochiq bo'lsa o'rnatmaydi. Birinchi marta o'rnatish uchun hozirgi (1.0.9) o'rnatilgan kompyuterlar paketni qo'lda yangilashi kerak: 1.0.9 da yangilovchi yo'q.
+- **Menyuda "Yangilanishni tekshirish" va "Yangilash: X" tugmalari** (5 til). Jarayon (tekshirilmoqda, yuklanmoqda, o'rnatilmoqda) va xato kodi (`E-UP-1..5`, `upd_*`) menyuda ko'rinadi; terminalda `ob-companion update check|apply`. Natija serverga `update/report` bilan yuboriladi.
+- **Xavfsizlik (CRYPTO-v2 §12):** manifest oflayn `rel` kaliti bilan imzolangan (ROOT -> kcert -> manifest), oyna, platforma, versiya pasaytirish taqiqi, SHA-256 va hajm, paketning o'z OpenPGP imzosi (deb: `_gpgobv`, rpm: `RSAHEADER`) dasturga qotirilgan kalit bilan, imzolovchi manifestdagi `signers[]` va dastur pinlarida bo'lishi shart. O'rnatuvchi root yordamchi (`ob-companion update-apply`, systemd `ob-companion-update.path`) foydalanuvchiga ishonmaydi: hammasini qayta tekshiradi va tekshirilgan baytlarni root-only faylga yozib o'rnatadi. Imzo uchun `gpg`/`rpm` kerak emas.
+- **`update_required` tuzatildi:** serverning `update_required` freymi `min_version` <= bizning versiya bo'lsa (imzolangan manifest bo'yicha) ilovani "eskirgan" deb belgilamaydi, qayta ulanadi.
+- Holat: Testlar (test.sh: unit + vektorlar V20/V26 + E2E U), Allowlist ❌, Jonli ❌ (haqiqiy serverdagi `update/check` bilan sinalmagan; paketlar dev GPG kaliti bilan imzolangan).
+
+### 1.0.9 — 2026-12-09 (commit egasi ruxsatini kutadi; asos da336937, 1.0.8 ustiga)
+- **Boshqa Linux (Mint, Astra, Fedora, Rocky...) endi `os_unsupported` olmaydi:** ilova tizim nomini panel qatorlariga moslab yuboradi (Mint/Astra -> `debian`, Fedora/CentOS/Rocky/Alma -> `rhel`; `/etc/os-release` ning `ID` va `ID_LIKE` maydonlaridan). Tanib bo'lmasa `distro` umuman yuborilmaydi va serverning `*` qatori ishlaydi.
+- **Server manzili, kalitlar va pinlar endi dasturning ichida (audit L1):** `/etc/ob-companion/config.json` ni root tahrirlasa ham manzil, TLS pinlar, imzo kalitlari, `alt_bases` o'zgarmaydi; faqat til, kutish vaqti, backoff va proxy o'qiladi. Vaqtinchalik tunnel manzili olib tashlandi, faqat `demo.openbudget.uz`. (LAN/dev paketda fayl avvalgidek to'liq o'qiladi.)
+- **TPM kerak bo'lmagan buyruqlar `tss` guruhini darhol tashlaydi (audit L2):** `status`, `lang`, `--version`, `--url`, `policy-sync`, `reset` (`--unregister`siz). Faqat ilovaning o'zi (va `reset --unregister`) TPM'ga kira oladi.
+- **Reliz manifestida `min_version` bo'lmasa yoki buzuq bo'lsa xato (audit L3):** ilgari `0.0.0` deb olinardi (hamma versiya ruxsat). Endi fail-closed: manifest rad etiladi.
+- **Eski imzolangan config'ni qayta yuborib bo'lmaydi (audit L4):** brauzer siyosati yordamchisi har doirada faqat eng yangi (`seq`, `issued_at`) config'ni oladi va ilgari qabul qilinganidan eskisini rad etadi (V28 qoidasi saqlangan: bir xil `seq` + yangiroq `issued_at` = qabul). Xotira: `/var/lib/ob-companion/policy-held.json` (root, 0600).
+- Holat: Testlar (test.sh natijasi hisobotda), Allowlist ❌, Jonli ❌.
+
 ### 1.0.8 — 2026-12-04 (commit egasi ruxsatini kutadi; asos da336937, 1.0.7 ustiga)
 - **Zaxira manzilga o'tish tuzatildi:** demo server o'chganda nginx `502` qaytaradi (Cloudflare 52x emas) va ilova asosiy manzilda qotib qolardi. Endi `Retry-After`'siz 502/504 ham transport xatosi: ketma-ket 2 tasidan keyin zaxira manzilga o'tadi (spec S9, PROTOCOL §2.4 6-band).
 - `503` va `Retry-After`'li 502/504 (server ataylab "keyinroq" deydi) avvalgidek: ilova shu manzilda kutadi. Sanash `time`, ro'yxat, `config` so'rovlari va WebSocket ulanishida bir xil.

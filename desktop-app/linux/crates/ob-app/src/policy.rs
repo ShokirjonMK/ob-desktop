@@ -19,6 +19,7 @@
 //! entries are kept"); removal on uninstall deletes only that file. Firefox is out of scope (its `policies.json` is one shared
 //! file and a safe key for local-network permission is unverified); Flatpak/Snap browsers read other roots (README).
 use ob_core::config::Config;
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 pub const POLICY_FILE: &str = "ob-companion.json";
@@ -205,14 +206,52 @@ pub fn remove_all(root: &Path) -> Report {
     r
 }
 
+/// Root-owned memory of the newest config the helper accepted per scope (`/var/lib/ob-companion/policy-held.json`,
+/// `{scope: canonical config text}`): an older signed config a user replays later is refused (V28 rules: lower seq or an
+/// equal seq with an older `issued_at` = stale, same seq with other settings = conflict).
+pub const HELD_FILE: &str = "/var/lib/ob-companion/policy-held.json";
+
+fn load_held(path: Option<&Path>) -> std::collections::BTreeMap<String, String> {
+    path.and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+fn save_held(path: &Path, held: &std::collections::BTreeMap<String, String>) {
+    use std::os::unix::fs::PermissionsExt;
+    let Ok(text) = serde_json::to_string(held) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+    }
+    let tmp = path.with_extension("tmp");
+    let ok = std::fs::write(&tmp, text).is_ok()
+        && std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600)).is_ok()
+        && std::fs::rename(&tmp, path).is_ok();
+    if !ok {
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
 /// `local_origins` of the signed config documents users dropped in `dir`, re-verified HERE with the config's server keys.
-pub fn origins_from_drop(dir: &Path, cfg: &Config, now_ms: u64) -> Vec<String> {
+/// Replay protection (audit L4): per scope only the NEWEST accepted document counts (highest seq, then `issued_at`), and a
+/// document older than the one accepted before (`held_path`, root-owned) is refused.
+pub fn origins_from_drop(
+    dir: &Path,
+    cfg: &Config,
+    now_ms: u64,
+    held_path: Option<&Path>,
+) -> Vec<String> {
     use std::io::Read;
     use std::os::unix::fs::OpenOptionsExt;
     let ring = cfg.server_ring();
-    let mut out = vec![];
+    let mut held = load_held(held_path);
+    // (scope, seq, issued_at, canon, origins)
+    let mut accepted: Vec<(String, u64, u64, String, Vec<String>)> = vec![];
     let Ok(rd) = std::fs::read_dir(dir) else {
-        return out;
+        return vec![];
     };
     for e in rd.flatten().take(64) {
         let name = e.file_name().to_string_lossy().to_string();
@@ -246,15 +285,57 @@ pub fn origins_from_drop(dir: &Path, cfg: &Config, now_ms: u64) -> Vec<String> {
         let Ok(doc) = ob_core::cj::parse_strict(&text) else {
             continue;
         };
-        let device = doc["scope"]
-            .as_str()
-            .and_then(|s| s.strip_prefix("device:"));
-        if ob_core::docs::accept_config(&doc, &ring, now_ms, device, None).is_err() {
+        let scope = doc["scope"].as_str().unwrap_or("").to_string();
+        let device = scope.strip_prefix("device:");
+        let held_for = held.get(&scope).and_then(|t| {
+            serde_json::from_str::<Value>(t)
+                .ok()
+                .and_then(|h| h["seq"].as_u64())
+                .map(|q| (q, t.clone()))
+        });
+        let Ok(canon) = ob_core::docs::accept_config(
+            &doc,
+            &ring,
+            now_ms,
+            device,
+            held_for.as_ref().map(|(q, t)| (*q, t.as_str())),
+        ) else {
+            continue;
+        };
+        let origins: Vec<String> = doc["settings"]["local_origins"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        accepted.push((
+            scope,
+            doc["seq"].as_u64().unwrap_or(0),
+            doc["issued_at"].as_u64().unwrap_or(0),
+            canon,
+            origins,
+        ));
+    }
+    // newest first; only the first document of each scope counts
+    accepted.sort_by_key(|a| std::cmp::Reverse((a.1, a.2)));
+    let mut seen: Vec<String> = vec![];
+    let mut out = vec![];
+    let mut changed = false;
+    for (scope, _, _, canon, origins) in accepted {
+        if seen.contains(&scope) {
             continue;
         }
-        if let Some(a) = doc["settings"]["local_origins"].as_array() {
-            out.extend(a.iter().filter_map(|x| x.as_str().map(String::from)));
+        seen.push(scope.clone());
+        out.extend(origins);
+        if held.get(&scope) != Some(&canon) {
+            held.insert(scope, canon);
+            changed = true;
         }
+    }
+    if let (true, Some(p)) = (changed, held_path) {
+        save_held(p, &held);
     }
     clean_origins(out, cfg.http_allowed())
 }
@@ -265,12 +346,22 @@ pub fn wanted_origins(root: &Path, cfg: &Config, now_ms: u64) -> Vec<String> {
         return vec![];
     }
     let mut v: Vec<String> = origin_of(&cfg.base_url).into_iter().collect();
-    v.extend(origins_from_drop(&rooted(root, DROP_DIR), cfg, now_ms));
+    v.extend(origins_from_drop(
+        &rooted(root, DROP_DIR),
+        cfg,
+        now_ms,
+        Some(&rooted(root, HELD_FILE)),
+    ));
     clean_origins(v, cfg.http_allowed())
 }
 
 /// `ob-companion policy-sync [--remove] [--root DIR]`. Exit 0 always for package scripts (they must never fail an install).
-pub fn run(args: &[String], config_path: &Path, prod: bool) -> std::process::ExitCode {
+pub fn run(
+    args: &[String],
+    config_path: &Path,
+    prod: bool,
+    builtin: &str,
+) -> std::process::ExitCode {
     let root = args
         .iter()
         .position(|a| a == "--root")
@@ -287,7 +378,7 @@ pub fn run(args: &[String], config_path: &Path, prod: bool) -> std::process::Exi
     } else {
         rooted(&root, "/etc/ob-companion/config.json")
     };
-    let cfg = match Config::load(&cfg_file, prod) {
+    let cfg = match Config::load_layered(&cfg_file, builtin, prod) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("policy: config: {e}");
@@ -509,7 +600,7 @@ mod tests {
             .unwrap();
         std::fs::write(drop.join("evil.json"), ob_core::cj::canon(&forged).unwrap()).unwrap();
 
-        let got = origins_from_drop(&drop, &cfg, now);
+        let got = origins_from_drop(&drop, &cfg, now, None);
         assert_eq!(
             got,
             ["https://openbudget.uz"],
@@ -533,6 +624,56 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// Audit L4: an older (still unexpired) signed config replayed by a user is refused; only the newest per scope counts.
+    #[test]
+    fn replayed_older_signed_config_is_refused() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let root = tmp("replay");
+        let kp = Ed25519KeyPair::from_seed_unchecked(&[9u8; 32]).unwrap();
+        let cfg: Config = serde_json::from_value(json!({
+            "base_url": "https://gw.openbudget.uz",
+            "server_keys": [{"kid": "dk-srv-t", "public_raw": b64(kp.public_key().as_ref())}],
+            "release_keys": [], "tls_pins": []
+        }))
+        .unwrap();
+        let now = 1_800_000_000_000u64;
+        let sign = |seq: u64, issued: u64, origin: &str| -> String {
+            let mut doc = json!({"typ": "dk-config-1", "kid": "dk-srv-t", "seq": seq, "scope": "global",
+                "expires_at": now + 600_000, "issued_at": issued, "settings": {"local_origins": [origin]}});
+            let msg = ob_core::cj::message(ob_core::docs::L_CONFIG, &doc).unwrap();
+            doc["sig"] = json!(b64(kp.sign(&msg).as_ref()));
+            ob_core::cj::canon(&doc).unwrap()
+        };
+        let drop = rooted(&root, DROP_DIR);
+        std::fs::create_dir_all(&drop).unwrap();
+        let held = rooted(&root, HELD_FILE);
+        let old = sign(4, now - 5000, "https://old.uz");
+        let new = sign(5, now - 1000, "https://new.uz");
+        // both dropped at once: only the newest one's origins count
+        std::fs::write(drop.join("config-1000.json"), &old).unwrap();
+        std::fs::write(drop.join("config-1001.json"), &new).unwrap();
+        assert_eq!(
+            origins_from_drop(&drop, &cfg, now, Some(&held)),
+            ["https://new.uz"]
+        );
+        // the newest is gone, the old one is replayed later: refused (held = seq 5)
+        std::fs::remove_file(drop.join("config-1001.json")).unwrap();
+        assert!(origins_from_drop(&drop, &cfg, now + 10, Some(&held)).is_empty());
+        // equal seq, same settings, newer issued_at (server re-sign): accepted
+        let resign = sign(5, now - 500, "https://new.uz");
+        std::fs::write(drop.join("config-1001.json"), &resign).unwrap();
+        assert_eq!(
+            origins_from_drop(&drop, &cfg, now + 20, Some(&held)),
+            ["https://new.uz"]
+        );
+        // equal seq, other settings: conflict, refused
+        let other = sign(5, now + 100, "https://other.uz");
+        std::fs::write(drop.join("config-1001.json"), &other).unwrap();
+        std::fs::remove_file(drop.join("config-1000.json")).unwrap();
+        assert!(origins_from_drop(&drop, &cfg, now + 30, Some(&held)).is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn run_cli_in_a_root() {
         let root = tmp("cli");
@@ -544,7 +685,13 @@ mod tests {
         )
         .unwrap();
         let args = vec!["--root".to_string(), root.display().to_string()];
-        let _ = run(&args, Path::new("/etc/ob-companion/config.json"), true);
+        let builtin = r#"{"base_url":"https://gw.openbudget.uz","server_keys":[],"release_keys":[],"tls_pins":[]}"#;
+        let _ = run(
+            &args,
+            Path::new("/etc/ob-companion/config.json"),
+            true,
+            builtin,
+        );
         let f = rooted(&root, "/etc/opt/chrome/policies/managed/ob-companion.json");
         let v: Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
         assert_eq!(
@@ -559,6 +706,7 @@ mod tests {
             ],
             Path::new("/x"),
             true,
+            "{}",
         );
         assert!(!f.exists());
         let _ = std::fs::remove_dir_all(root);

@@ -4,6 +4,7 @@
 //! "AppIndicator and KStatusNotifierItem Support" extension to show it (the app keeps working without it).
 use crate::ctl::Cmd;
 use crate::i18n::{tr, ALL, APP_NAME, K};
+use crate::uptext::{ut, U};
 use crate::view::View;
 use ksni::menu::{RadioGroup, RadioItem, StandardItem, SubMenu};
 use ksni::{Icon, MenuItem, ToolTip};
@@ -58,6 +59,8 @@ impl ksni::Tray for Tray {
     }
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let l = self.view.lang();
+        let up = &self.view.update;
+        let busy = matches!(up.phase, "checking" | "downloading" | "installing");
         let update = self.view.update_page().map(str::to_string);
         // status and version lines are information; they become a link to the official page only when there is a new version
         let link = |url: Option<String>| -> Box<dyn Fn(&mut Self) + Send> {
@@ -94,7 +97,51 @@ impl ksni::Tray for Tray {
             .into()
         })
         .collect();
-        vec![
+        // automatic update (1.0.10): "check" while idle (the busy phase text instead while it runs), "update to X" when a
+        // version is on offer, one info line for the result; nothing at all when the build has no automatic update
+        let mut upd: Vec<MenuItem<Self>> = vec![];
+        if self.view.update_on {
+            let say =
+                crate::uptext::status_text(l, up.phase, up.version.as_deref(), up.code.as_deref());
+            upd.push(
+                StandardItem {
+                    label: if busy {
+                        say.clone()
+                    } else {
+                        ut(l, U::Check, "")
+                    },
+                    enabled: !busy,
+                    activate: Box::new(|t: &mut Self| {
+                        let _ = t.tx.send(Cmd::UpdateCheck);
+                    }),
+                    ..Default::default()
+                }
+                .into(),
+            );
+            if up.phase == "available" {
+                upd.push(
+                    StandardItem {
+                        label: ut(l, U::Apply, up.version.as_deref().unwrap_or("")),
+                        activate: Box::new(|t: &mut Self| {
+                            let _ = t.tx.send(Cmd::UpdateApply);
+                        }),
+                        ..Default::default()
+                    }
+                    .into(),
+                );
+            }
+            if !busy && matches!(up.phase, "current" | "wait" | "failed") {
+                upd.push(
+                    StandardItem {
+                        label: say,
+                        enabled: false,
+                        ..Default::default()
+                    }
+                    .into(),
+                );
+            }
+        }
+        let mut menu: Vec<MenuItem<Self>> = vec![
             StandardItem {
                 label: self.view.status_line(),
                 enabled: update.is_some(),
@@ -117,6 +164,9 @@ impl ksni::Tray for Tray {
                 ..Default::default()
             }
             .into(),
+        ];
+        menu.extend(upd);
+        menu.extend([
             SubMenu {
                 label: tr(l, K::MenuLanguage).into(),
                 submenu: vec![RadioGroup {
@@ -155,7 +205,8 @@ impl ksni::Tray for Tray {
                 ..Default::default()
             }
             .into(),
-        ]
+        ]);
+        menu
     }
 }
 
@@ -284,5 +335,59 @@ mod tests {
         assert_eq!(al[0], "Open Budget 1.0.4");
         assert!(al[1].starts_with("The official app"));
         assert_eq!(al[2], "Site: openbudget.uz");
+    }
+
+    /// 1.0.10: the update buttons exist only when the build has automatic update; the offer adds "Yangilash: X".
+    #[test]
+    fn update_menu_follows_the_update_state() {
+        let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut t = Tray {
+            view: View::new(Lang::Uz),
+            tx,
+        };
+        t.view.state = UiState::Online;
+        assert_eq!(
+            labels(&t).len(),
+            6,
+            "no update items in a build without automatic update"
+        );
+        t.view.update_on = true;
+        let l = labels(&t);
+        assert_eq!(
+            &l[2..4],
+            ["Qayta ulash", "Yangilanishni tekshirish"],
+            "{l:?}"
+        );
+        t.view.update = crate::view::UpdView {
+            phase: "available",
+            version: Some("1.0.10".into()),
+            code: None,
+        };
+        let l = labels(&t);
+        assert_eq!(
+            &l[3..5],
+            ["Yangilanishni tekshirish", "Yangilash: 1.0.10"],
+            "{l:?}"
+        );
+        t.view.update = crate::view::UpdView {
+            phase: "downloading",
+            version: Some("1.0.10".into()),
+            code: None,
+        };
+        match &t.menu()[3] {
+            MenuItem::Standard(s) => assert!(
+                !s.enabled && s.label.contains("1.0.10"),
+                "busy: the check item is a disabled progress line"
+            ),
+            _ => panic!(),
+        }
+        t.view.update = crate::view::UpdView {
+            phase: "failed",
+            version: None,
+            code: Some("E-UP-3".into()),
+        };
+        let l = labels(&t);
+        assert_eq!(l[3], "Yangilanishni tekshirish");
+        assert_eq!(l[4], "Yangilanmadi (E-UP-3)", "{l:?}");
     }
 }

@@ -6,6 +6,7 @@ docker image inspect oblin-swtpm:1 >/dev/null 2>&1 || docker build -f "$HROOT/Do
 docker rm -f oblin-swtpm >/dev/null 2>&1 || true
 docker run -d --rm --name oblin-swtpm --network oblin-net --cpus 1 --memory 512m oblin-swtpm:1 >/dev/null
 sleep 4
+bash "$(dirname "$0")/update-fixtures.sh" >/dev/null
 mkdir -p "$ROOT/target"
 docker cp oblin-swtpm:/var/lib/swtpm-ob/issuercert.pem "$HROOT/target/swtpm-issuercert.pem"
 rc=0

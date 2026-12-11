@@ -492,5 +492,92 @@ curl -s http://127.0.0.1:9116/mock/state | grep -q '"kind":"registered"' && bad 
 status R3 "$OB_TCTI" | grep -q '"state":"online"' && bad "R3 online?" || ok "R3 stays offline on its base"
 kp $PR $MR; kill $PX 2>/dev/null; wait $PR $MR $PX 2>/dev/null
 
+
+# ---------------- (U) 1.0.10 automatic update: update/check -> one-time download -> SHA-256 + OpenPGP signature -> drop box -> the
+# root helper (here started by hand, the path unit does it in a package) -> dpkg -i. Packages and keys come from REAL tools
+# (scripts/update-fixtures.sh): key A is pinned by the app, key B is not.
+FX=/desk/linux/target/update-fixtures
+if [ -f $FX/fixtures.env ]; then
+. $FX/fixtures.env
+ROOT_PUB=lOC2GIT9q2UAXAHo58hUlKyKmPNY292CemVC4GIpyWg   # MKdev-root-2026 of the spec's TEST hierarchy (the mock signs with it)
+updcfg() { mkcfgx $1 $2 ",\"update\":{\"enabled\":true,\"roots\":[{\"kid\":\"MKdev-root-2026\",\"pub\":\"$ROOT_PUB\"}],\"signers\":[\"$FPR_A\"],\"pgp_keys\":[\"$PUB_A\"]}"; }
+updcfg U0 9199
+vf() { app U0 0 "$OB_TCTI" $BIN/ob-companion update-verify "$1" 2>&1; }
+[ "$(vf $FX/good-1.0.11.deb)" = "signer=$FPR_A pinned=yes" ] && ok "U0 deb signed by gpg+ar (key A): the app's own OpenPGP reader accepts it" || { bad "U0 good deb: $(vf $FX/good-1.0.11.deb)"; }
+[ "$(vf $FX/good-1.0.11.rpm)" = "signer=$FPR_A pinned=yes" ] && ok "U0 rpm signed by rpmsign (key A): RSAHEADER accepted" || { bad "U0 good rpm: $(vf $FX/good-1.0.11.rpm)"; }
+vf $FX/other-1.0.11.deb | grep -q '^unsigned=signer_unknown' && ok "U0 deb signed by key B (not pinned) is refused" || bad "U0 other key: $(vf $FX/other-1.0.11.deb)"
+vf $FX/unsigned-1.0.11.deb | grep -q '^unsigned=' && ok "U0 unsigned deb is refused" || bad "U0 unsigned"
+cp $FX/good-1.0.11.deb $T/tampered.deb; printf 'X' | dd of=$T/tampered.deb bs=1 seek=220 conv=notrunc 2>/dev/null
+vf $T/tampered.deb | grep -q '^unsigned=' && ok "U0 a changed byte in the signed part is refused" || bad "U0 tampered: $(vf $T/tampered.deb)"
+mkdir -p /run/ob-companion/update-in; chmod 755 /run/ob-companion; chmod 1733 /run/ob-companion/update-in
+upd_run() { # name port mock-args... : mock + app online; leaves MU / PU set
+  local n=$1 port=$2; shift 2
+  $BIN/ob-mock-gw --listen 127.0.0.1:$port --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 "$@" > $T/mock$n.log 2>&1 & MU=$!
+  updcfg $n $port; sleep 0.5
+  app $n 0 "$OB_TCTI" $BIN/ob-companion run > $T/app$n.log 2>&1 & PU=$!
+  wait_state $n "$OB_TCTI" online 120
+}
+upd_phase() { status $1 "$OB_TCTI" | python3 -c 'import sys,json; print(json.load(sys.stdin)["update"]["phase"])' 2>/dev/null; }
+upd_code() { status $1 "$OB_TCTI" | python3 -c 'import sys,json; print(json.load(sys.stdin)["update"]["code"] or "")' 2>/dev/null; }
+upd_apply() { # name: ask for the update; wait until the app is done with it (phase left checking/downloading)
+  app $1 0 "$OB_TCTI" $BIN/ob-companion update apply >/dev/null 2>&1
+  for i in $(seq 1 40); do case "$(upd_phase $1)" in failed|wait|current|available) return;; esac; sleep 1; done
+}
+state_has() { curl -s http://127.0.0.1:$1/mock/state | grep -q "$2"; }
+
+# U1 happy path
+dpkg -r ob-e2e-update >/dev/null 2>&1; rm -f /run/ob-companion/update-status.json
+upd_run U1 9120 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A && ok "U1 online" || bad "U1 not online"
+app U1 0 "$OB_TCTI" $BIN/ob-companion update apply | grep -q started && ok "U1 'update apply' accepted by the running app" || bad "U1 update apply"
+for i in $(seq 1 60); do ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && break; sleep 1; done
+ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && ok "U1 the app verified the package and dropped it for the root helper" || { bad "U1 nothing dropped"; status U1 "$OB_TCTI"; }
+state_has 9120 '"kind":"update_file"' && ok "U1 the one-time download URL was used" || bad "U1 no download"
+app U1 0 "$OB_TCTI" $BIN/ob-companion update-apply | grep -q "done" && ok "U1 root helper re-verified (manifest chain, sha, signature) and ran dpkg -i" || bad "U1 helper"
+[ "$(cat /usr/share/ob-e2e-update/marker 2>/dev/null)" = "1.0.11" ] && ok "U1 the package is installed (dpkg -i)" || bad "U1 marker missing"
+grep -q '"result":"ok"' /run/ob-companion/update-status.json && ok "U1 helper status ok" || bad "U1 status: $(cat /run/ob-companion/update-status.json 2>/dev/null)"
+for i in $(seq 1 15); do [ "$(upd_phase U1)" = wait ] && break; sleep 1; done
+[ "$(upd_phase U1)" = wait ] && [ "$(upd_code U1)" = restart ] && ok "U1 the menu waits for the restart (wait / restart)" || { bad "U1 phase $(upd_phase U1)/$(upd_code U1)"; status U1 "$OB_TCTI"; }
+ls /run/ob-companion/update-in/ 2>/dev/null | grep -q . && bad "U1 drop box not emptied" || ok "U1 drop box emptied by the helper"
+# the "new version" never started (the fixture is not the app): the next start reports the pending install as failed / upd_rollback
+kp $PU; wait $PU 2>/dev/null
+app U1 0 "$OB_TCTI" $BIN/ob-companion run > $T/appU1b.log 2>&1 & PU=$!
+wait_state U1 "$OB_TCTI" online 120
+app U1 0 "$OB_TCTI" $BIN/ob-companion update check >/dev/null 2>&1; sleep 3
+state_has 9120 '"code":"upd_rollback"' && ok "U1 the restarted app reports the unfinished install (failed / upd_rollback)" || { bad "U1 pending report"; tail -3 $T/appU1b.log; }
+kp $PU $MU; wait $PU $MU 2>/dev/null
+dpkg -r ob-e2e-update >/dev/null 2>&1; rm -rf /usr/share/ob-e2e-update
+
+# U2 package signed by a key the build does not pin -> E-UP-3, nothing dropped
+upd_run U2 9122 --update-file $FX/other-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A && upd_apply U2
+[ "$(upd_phase U2)" = failed ] && [ "$(upd_code U2)" = "E-UP-3" ] && ok "U2 package signed by an unpinned key -> failed E-UP-3" || { bad "U2 $(upd_phase U2)/$(upd_code U2)"; }
+state_has 9122 '"code":"E-UP-3"' && ok "U2 update/report rejected E-UP-3" || bad "U2 no report"
+ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && bad "U2 dropped" || ok "U2 nothing handed to the helper"
+kp $PU $MU; wait $PU $MU 2>/dev/null
+# U3 manifest names another SHA-256 -> E-UP-2
+upd_run U3 9123 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A --update-bad-sha && upd_apply U3
+[ "$(upd_code U3)" = "E-UP-2" ] && ok "U3 SHA-256 differs from the signed manifest -> E-UP-2" || bad "U3 $(upd_phase U3)/$(upd_code U3)"
+kp $PU $MU; wait $PU $MU 2>/dev/null
+# U4 the manifest does not list the package's signer -> E-UP-4
+upd_run U4 9124 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer 0000000000000000000000000000000000000000 && upd_apply U4
+[ "$(upd_code U4)" = "E-UP-4" ] && ok "U4 signer not in the manifest signers[] -> E-UP-4" || bad "U4 $(upd_phase U4)/$(upd_code U4)"
+kp $PU $MU; wait $PU $MU 2>/dev/null
+# U5 rollout halted -> wait, nothing downloaded
+upd_run U5 9125 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A --update-halted && upd_apply U5
+[ "$(upd_phase U5)" = wait ] && [ "$(upd_code U5)" = halted ] && ok "U5 halted rollout -> wait / halted" || bad "U5 $(upd_phase U5)/$(upd_code U5)"
+state_has 9125 '"kind":"update_file"' && bad "U5 downloaded while halted" || ok "U5 nothing downloaded while halted"
+kp $PU $MU; wait $PU $MU 2>/dev/null
+# U6 no newer version on offer -> current
+upd_run U6 9126 --update-file $FX/good-1.0.11.deb --update-version 0.0.1 --update-signer $FPR_A && upd_apply U6
+[ "$(upd_phase U6)" = current ] && ok "U6 nothing newer -> 'current'" || bad "U6 $(upd_phase U6)"
+# U7 (d): update_required while the signed manifest says min_version <= ours -> NOT outdated, reconnects
+curl -s -X POST http://127.0.0.1:9126/mock/update-required >/dev/null; sleep 3
+status U6 "$OB_TCTI" | grep -q '"state":"update_required"' && bad "U7 marked outdated although min_version <= ours" || ok "U7 update_required with min_version <= ours: not outdated"
+wait_state U6 "$OB_TCTI" online 60 && ok "U7 back online after the hint" || { bad "U7 not online again"; status U6 "$OB_TCTI"; }
+kp $PU $MU; wait $PU $MU 2>/dev/null
+dpkg -r ob-e2e-update >/dev/null 2>&1
+else
+bad "U fixtures missing (scripts/update-fixtures.sh)"
+fi
+
 echo "E2E: $PASS passed, $FAIL failed"
 [ $FAIL -eq 0 ]

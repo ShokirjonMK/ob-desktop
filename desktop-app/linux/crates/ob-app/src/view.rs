@@ -68,6 +68,16 @@ pub struct VoteBlockView {
     pub until: u64,
 }
 
+/// Automatic update progress (1.0.10): `phase` = "" | checking | available | downloading | installing | current | wait | failed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct UpdView {
+    pub phase: &'static str,
+    /// the version on offer / being installed (strict `X.Y.Z`)
+    pub version: Option<String>,
+    /// short code of a failure (`E-UP-3`, `upd_busy`, ...), never free text
+    pub code: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct View {
     pub state: UiState,
@@ -83,6 +93,9 @@ pub struct View {
     pub update_url: Option<String>,
     /// registration refused by the server (4xx): no new attempt before this wall-clock time (unix ms), 0 = none
     pub hold_until: u64,
+    pub update: UpdView,
+    /// the build has automatic update (config `update.enabled`): the tray shows its buttons
+    pub update_on: bool,
 }
 
 /// `HH:mm` of a unix-ms instant in the user's local time zone (the wait text of the tray).
@@ -106,7 +119,7 @@ pub fn clean_latest(v: &str) -> Option<String> {
 
 impl Serialize for View {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let mut o = s.serialize_struct("View", 10)?;
+        let mut o = s.serialize_struct("View", 12)?;
         o.serialize_field("state", &self.state)?;
         o.serialize_field("reg_number", &self.reg_number)?;
         o.serialize_field("version", &self.version)?;
@@ -117,6 +130,8 @@ impl Serialize for View {
         o.serialize_field("lang", self.lang_code)?;
         o.serialize_field("update_url", &self.update_url)?;
         o.serialize_field("hold_s", &self.hold_s())?;
+        o.serialize_field("update", &self.update)?;
+        o.serialize_field("update_on", &self.update_on)?;
         o.end()
     }
 }
@@ -133,6 +148,8 @@ impl View {
             lang_code: lang.code(),
             update_url: None,
             hold_until: 0,
+            update: UpdView::default(),
+            update_on: false,
         }
     }
 
@@ -385,8 +402,8 @@ mod tests {
         );
         assert_eq!(version_line(l, "", None, false), "Versiya: ?");
         assert_eq!(
-            version_line(l, "1.0.9", Some("1.0.6"), false),
-            "Versiya: 1.0.9 - oxirgi versiya",
+            version_line(l, "1.0.10", Some("1.0.6"), false),
+            "Versiya: 1.0.10 - oxirgi versiya",
             "newer than the published latest"
         );
         assert_eq!(

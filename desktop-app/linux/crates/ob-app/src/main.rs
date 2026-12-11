@@ -21,6 +21,8 @@ mod reason;
 mod store;
 mod strings;
 mod tray;
+mod update_helper;
+mod uptext;
 mod view;
 
 use i18n::{Lang, APP_NAME};
@@ -29,6 +31,14 @@ use i18n::{Lang, APP_NAME};
 const PROD: bool = cfg!(not(feature = "lan"));
 use ob_core::config::Config;
 use ob_platform_linux::paths::Paths;
+
+/// Audit L1: the bootstrap (server address, TLS pins, Ed25519 server + release keys, channel) is part of the BINARY, not of
+/// the editable `/etc/ob-companion/config.json`. The production build embeds `packaging/config.json`, the LAN / dev build
+/// `packaging/config-lan.json`.
+#[cfg(not(feature = "lan"))]
+pub(crate) const BUILTIN_CONFIG: &str = include_str!("../../../packaging/config.json");
+#[cfg(feature = "lan")]
+pub(crate) const BUILTIN_CONFIG: &str = include_str!("../../../packaging/config-lan.json");
 use std::process::ExitCode;
 use std::sync::Arc;
 
@@ -122,7 +132,7 @@ fn init_log(paths: &Paths) {
 }
 
 fn load_config(paths: &Paths) -> Config {
-    match Config::load(&paths.config_file, PROD) {
+    match Config::load_layered(&paths.config_file, BUILTIN_CONFIG, PROD) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("config: {e} (using strict built-in defaults: not configured)");
@@ -145,16 +155,34 @@ fn usage() -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Audit L2: does this command line need the TPM (and so the setgid `tss` group)? Everything else drops the group at start.
+fn needs_tpm(args: &[String]) -> bool {
+    match args.first().map(String::as_str).unwrap_or("run") {
+        "run" | "--autostart" => true,
+        #[cfg(feature = "debug-log")]
+        "diag" => true,
+        "reset" => args.iter().any(|a| a == "--unregister"),
+        _ => false,
+    }
+}
+
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if !needs_tpm(&args) {
+        let _ = ob_platform_linux::harden::drop_tss_group();
+    }
     // TAMPER.md 3 (TAVSIYA): no core dumps, no ptrace attach by other same-user processes. Our own /proc/self reads keep
     // working (same thread group); the uid helper reads /proc/self/status because /proc/self becomes root-owned.
     // umask 077, not dumpable, core limit 0, no_new_privs, seccomp (ptrace / process_vm_readv / writev -> EPERM); before
     // any thread exists so the filter covers all threads.
-    let _ = HARDEN.set(ob_platform_linux::harden::apply());
+    // (the update installer is exempt: its children are dpkg / rpm and their maintainer scripts, which must keep the normal
+    // umask and be free to use setuid helpers; it trusts nothing it reads and runs no network code)
+    if args.first().map(String::as_str) != Some("update-apply") {
+        let _ = HARDEN.set(ob_platform_linux::harden::apply());
+    }
     // tpm2-tss writes its own warnings to stderr (journal / session log): silenced in release builds
     #[cfg(not(feature = "debug-log"))]
     std::env::set_var("TSS2_LOG", "all+NONE");
-    let args: Vec<String> = std::env::args().skip(1).collect();
     let paths = Paths::from_env();
     let cmd = args.first().map(String::as_str).unwrap_or("run");
     match cmd {
@@ -163,8 +191,42 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "--help" | "-h" | "help" => usage(),
+        // root helper (ob-companion-update.service): re-verifies and installs a package the user app dropped (1.0.10)
+        "update-apply" => update_helper::run(&args[1..], &paths.config_file, PROD, BUILTIN_CONFIG),
+        // `update-verify FILE`: which pinned key signed this package (support / packaging check; changes nothing)
+        "update-verify" => update_helper::verify_cli(&args[1..], &load_config(&paths)),
+        // `update check` | `update apply`: the tray buttons as commands (the running app does the work)
+        "update" => {
+            let apply = match args.get(1).map(String::as_str) {
+                Some("check") => false,
+                Some("apply") => true,
+                _ => {
+                    println!("usage: ob-companion update <check|apply>");
+                    return ExitCode::from(2);
+                }
+            };
+            let c = if apply {
+                ctl::Cmd::UpdateApply
+            } else {
+                ctl::Cmd::UpdateCheck
+            };
+            match ctl::send(&paths.ctl_socket(), &c) {
+                Ok(r) if r.ok => {
+                    println!("started");
+                    ExitCode::SUCCESS
+                }
+                Ok(r) => {
+                    println!("{}", r.code.unwrap_or_else(|| "refused".into()));
+                    ExitCode::from(1)
+                }
+                Err(_) => {
+                    println!("not running");
+                    ExitCode::from(3)
+                }
+            }
+        }
         // root helper (package scripts, ob-companion-policy.service): browser policy files; never fails an install
-        "policy-sync" => policy::run(&args[1..], &paths.config_file, PROD),
+        "policy-sync" => policy::run(&args[1..], &paths.config_file, PROD, BUILTIN_CONFIG),
         "lang" => match args.get(1).and_then(|c| Lang::from_code(c)) {
             Some(l) => {
                 let _ = std::fs::create_dir_all(&paths.state_dir);
@@ -449,6 +511,7 @@ fn run(paths: Paths) -> ExitCode {
                 Err(e) => log::info!("tray not available: {e}"),
             }
         }
+        tokio::spawn(app.clone().update_loop());
         let a2 = app.clone();
         tokio::spawn(async move {
             while let Some(c) = rx.recv().await {
@@ -544,4 +607,44 @@ fn stale_now(start_ino: u64) -> bool {
         start_ino,
         std::fs::metadata(path).ok().map(|m| m.ino()),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::needs_tpm;
+    fn a(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    /// Audit L2: only the app itself (and `reset --unregister`) keeps the setgid tss group.
+    #[test]
+    fn only_tpm_commands_keep_the_tss_group() {
+        for c in [
+            &[][..],
+            &["run"],
+            &["--autostart"],
+            &["reset", "--unregister"],
+        ] {
+            assert!(needs_tpm(&a(c)), "{c:?}");
+        }
+        for c in [
+            &["status"][..],
+            &["status", "--json"],
+            &["--version"],
+            &["-V"],
+            &["--help"],
+            &["help"],
+            &["lang", "uz"],
+            &["--url", "obvote://x"],
+            &["policy-sync"],
+            &["policy-sync", "--remove"],
+            &["update-apply"],
+            &["update-verify", "x.deb"],
+            &["update", "check"],
+            &["reset"],
+            &["bogus"],
+        ] {
+            assert!(!needs_tpm(&a(c)), "{c:?}");
+        }
+    }
 }

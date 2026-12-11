@@ -323,3 +323,13 @@ gpgv --keyring ./ob-companion.gpg SHA256SUMS.asc && sha256sum -c SHA256SUMS
   ni o'zgartira oladi; yangi manzil `time` + `version` ga javob bersagina o'tiladi. 1.0.7 dan zaxira manzillar halqasi
   (§2.4 6-band): ketma-ket 2 transport xatosi -> halqadagi keyingi manzil (eski "3 xato -> bootstrap" o'rniga).
 - Jurnal va diagnostika: 2-bo'limga qarang (release'da log fayli va `diag` yo'q).
+
+## Avtomatik yangilanish (1.0.10)
+
+Server yangi versiyani taklif qilsa (panel: rollout foizi, to'xtatish, majburiylik; `update/check`, CRYPTO-v2 §12) ilova uni 6 soatda bir tekshiradi, yuklaydi, tekshiradi va o'rnatadi. Menyuda **"Yangilanishni tekshirish"** va (taklif bor bo'lsa) **"Yangilash: X"** (5 til), terminalda `ob-companion update check|apply`. Ovoz berish so'rovi ochiq bo'lsa o'rnatilmaydi.
+
+Tekshiruv tartibi (har biri rad etsa o'rnatilmaydi, `update/report` ketadi): manifest zanjiri ROOT -> `rel` kcert -> `dk-release-2` va oynasi, platforma (`E-UP-1`) -> rollout (kutish) -> versiya pasaytirish taqiqi (`E-UP-5`) -> SHA-256 va hajm (`E-UP-2`) -> paketning o'z OpenPGP imzosi (`E-UP-3`) -> imzolovchi manifest `signers[]` da VA dasturga qotirilgan `update.signers` da (`E-UP-4`).
+
+- **Paket imzosi:** deb — ar a'zosi `_gpgobv` (boshqa a'zolar tanasi ustidan detached imzo, RSA/SHA-256; dpkg `_` bilan boshlanuvchi a'zolarni e'tiborsiz qoldiradi); rpm — `rpmsign` ning `RSAHEADER` imzosi. Ilova imzoni o'zi tekshiradi (`gpg`/`rpm` kerak emas); kalitlar `packaging/config.json -> update` da (build'ga qotirilgan, `/etc` dan o'zgartirib bo'lmaydi). Imzolash: `bash scripts/sign-update-pkg.sh dist/<fayl>` (kalit repoda emas: `OB_UPDATE_KEY_DIR`, standart `~/.ob-keys/linux-update-dev`). Tekshirish: `ob-companion update-verify FAYL`.
+- **O'rnatuvchi:** foydalanuvchi ilovasi paketni `/run/ob-companion/update-in` ga qo'yadi (sticky 1733); `ob-companion-update.path` root yordamchini (`ob-companion update-apply`) ishga tushiradi. U foydalanuvchiga ishonmaydi: manifest zanjiri, versiya, SHA-256, imzo va imzolovchini QAYTA tekshiradi, tekshirilgan baytlarni root-only faylga yozadi va `dpkg -i` / `rpm -U` ni toza muhitda ishga tushiradi. Natija `/run/ob-companion/update-status.json`.
+- **Cheklovlar:** KRL faqat foydalanuvchi tomonida tekshiriladi (yordamchi uni o'qimaydi); 1.0.9 va undan eski o'rnatilgan kompyuterlarda yangilovchi yo'q (1.0.10 ni bir marta qo'lda o'rnatish kerak); jonli serverda sinalmagan.

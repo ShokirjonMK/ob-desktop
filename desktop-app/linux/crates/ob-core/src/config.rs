@@ -1,6 +1,11 @@
-//! Local configuration file (`/etc/ob-companion/config.json`, root-owned conffile of the package). No secrets: the BOOTSTRAP
-//! base URL (PROTOCOL.md 2.4) and the BUILD pins (TLS SPKI pins, Ed25519 server + release keys). Everything the panel
-//! controls arrives as a signed config document (docs.rs); until one is verified the app runs with the strictest defaults.
+//! Configuration. No secrets: the BOOTSTRAP base URL (PROTOCOL.md 2.4) and the BUILD pins (TLS SPKI pins, Ed25519 server +
+//! release keys). Everything the panel controls arrives as a signed config document (docs.rs); until one is verified the app
+//! runs with the strictest defaults.
+//!
+//! Audit L1 (1.0.9): in a PRODUCTION build the bootstrap (base_url, alt_bases, tls_pins, server_keys, release_keys, channel)
+//! is compiled into the binary (`layered`); the editable conffile `/etc/ob-companion/config.json` may only set the settings
+//! of [`ETC_PROD_FIELDS`] (language, timeout, backoff, proxy), anything else in it is ignored. A LAN / dev build keeps
+//! reading the whole file (the E2E and the LAN package depend on it).
 //!
 //! Production build: `base_url` must be `https://` (canonical, public host) and needs >= 2 TLS pins.
 //! LAN / dev build (cargo feature `lan` of ob-app): `allow_http` may permit an `http://` base (no TLS, no pins).
@@ -27,6 +32,92 @@ pub struct AltBase {
     /// `sha256/<base64url SPKI hash>`; >= 1 for an https entry, none for an http (LAN build) entry
     #[serde(default)]
     pub tls_pins: Vec<String>,
+}
+
+/// ROOT public key of the update key hierarchy (CRYPTO-v2 3.1), compiled into the build.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct RootPin {
+    pub kid: String,
+    /// raw 32-byte Ed25519 public key, base64url
+    #[serde(rename = "pub")]
+    pub public: String,
+}
+
+/// Automatic update (CRYPTO-v2 12; 1.0.10). Compiled into a production build; never read from the conffile there.
+/// `signers` = GPG fingerprints (40 lower-case hex) the build trusts for package signatures; `pgp_keys` = their public keys
+/// (binary OpenPGP, base64), so the check needs no `gpg` / `rpm` tool.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct UpdateCfg {
+    pub enabled: bool,
+    pub roots: Vec<RootPin>,
+    pub signers: Vec<String>,
+    pub pgp_keys: Vec<String>,
+}
+
+impl UpdateCfg {
+    pub fn root_keys(&self) -> Vec<crate::update::RootKey> {
+        self.roots
+            .iter()
+            .filter_map(|r| {
+                Some(crate::update::RootKey {
+                    kid: r.kid.clone(),
+                    public_raw: crate::crypto::b64d(&r.public).ok()?,
+                })
+            })
+            .collect()
+    }
+    pub fn keys(&self) -> Vec<crate::update::PgpKey> {
+        self.pgp_keys
+            .iter()
+            .filter_map(|k| crate::crypto::b64d(k).ok())
+            .filter_map(|b| crate::update::PgpKey::parse(&b))
+            .collect()
+    }
+    /// "prod" | "dev": the key channel of the build (from the ROOT kid prefix).
+    pub fn key_channel(&self) -> &'static str {
+        self.roots
+            .first()
+            .and_then(|r| crate::update::env_of_kid(&r.kid))
+            .unwrap_or("prod")
+    }
+    fn check(&self) -> std::result::Result<(), &'static str> {
+        if !self.enabled {
+            return Ok(());
+        }
+        let roots = self.root_keys();
+        if roots.is_empty()
+            || roots.len() != self.roots.len()
+            || roots.iter().any(|r| r.public_raw.len() != 32)
+        {
+            return Err("update.roots: >= 1 Ed25519 key (32 bytes, base64url)");
+        }
+        let env = crate::update::env_of_kid(&roots[0].kid);
+        if roots.iter().any(|r| {
+            crate::update::role_of_kid(&r.kid) != Some("root")
+                || crate::update::env_of_kid(&r.kid) != env
+        }) {
+            return Err("update.roots: kid must be <env>-root-<year> of one channel");
+        }
+        let keys = self.keys();
+        if self.signers.is_empty() || keys.len() != self.pgp_keys.len() {
+            return Err("update.signers / pgp_keys: >= 1 valid OpenPGP RSA key");
+        }
+        let hex40 = |s: &String| {
+            s.len() == 40
+                && s.bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        };
+        if !self.signers.iter().all(hex40)
+            || !self
+                .signers
+                .iter()
+                .all(|f| keys.iter().any(|k| &k.fingerprint == f))
+        {
+            return Err("update.signers: 40 hex fingerprints, each with its key in pgp_keys");
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -60,6 +151,8 @@ pub struct Config {
     pub reg_refusal_min_ms: Option<u64>,
     /// LAN / dev build only: `off` disables the local-port caller check (default `enforce`; production always enforces)
     pub caller_check: Option<String>,
+    /// automatic update (ROOT keys, package signer pins); absent = off
+    pub update: UpdateCfg,
     /// set by the binary (not the file): true = production build
     #[serde(skip, default = "yes")]
     pub prod: bool,
@@ -87,6 +180,7 @@ impl Default for Config {
             proxy_bypass: vec![],
             reg_refusal_min_ms: None,
             caller_check: None,
+            update: UpdateCfg::default(),
             prod: true,
         }
     }
@@ -110,7 +204,51 @@ fn pin_ok(p: &str) -> bool {
     })
 }
 
+/// The only keys of the root-owned `/etc/ob-companion/config.json` a PRODUCTION build honours: none of them can change which
+/// server the app talks to, which keys it trusts or which certificates it accepts.
+pub const ETC_PROD_FIELDS: [&str; 6] = [
+    "lang",
+    "request_timeout_s",
+    "backoff_base_ms",
+    "backoff_cap_ms",
+    "proxy",
+    "proxy_bypass",
+];
+
 impl Config {
+    /// The compiled-in bootstrap (`builtin` JSON) with the conffile text on top: a production build takes only
+    /// [`ETC_PROD_FIELDS`] from `etc` (an unreadable or invalid `etc` is ignored: the built-in settings stay); a LAN / dev
+    /// build overlays every key (an invalid `etc` is an error, as before).
+    pub fn layered(builtin: &str, etc: Option<&str>, prod: bool) -> Result<Config> {
+        let mut base: serde_json::Value = serde_json::from_str(builtin)
+            .map_err(|e| Error::Config(format!("bad built-in config: {e}")))?;
+        let parsed = etc.map(serde_json::from_str::<serde_json::Value>);
+        if let (Some(Ok(serde_json::Value::Object(over))), Some(m)) =
+            (&parsed, base.as_object_mut())
+        {
+            for (k, v) in over {
+                if !prod || ETC_PROD_FIELDS.contains(&k.as_str()) {
+                    m.insert(k.clone(), v.clone());
+                }
+            }
+        } else if !prod && parsed.is_some() {
+            return Err(Error::Config("bad config json".into()));
+        }
+        let candidate = Config::from_json(&base.to_string(), prod);
+        match (candidate, prod) {
+            (Ok(c), _) => Ok(c),
+            // a bad non-security setting in the conffile must not take the app down: fall back to the built-in settings
+            (Err(_), true) => Config::from_json(builtin, true),
+            (Err(e), false) => Err(e),
+        }
+    }
+
+    /// [`Config::layered`] with the conffile read from `path` (missing file = built-in settings only).
+    pub fn load_layered(path: &std::path::Path, builtin: &str, prod: bool) -> Result<Config> {
+        let etc = std::fs::read_to_string(path).ok();
+        Config::layered(builtin, etc.as_deref(), prod)
+    }
+
     /// Parse + validate. `prod` = this binary is a production build.
     pub fn from_json(s: &str, prod: bool) -> Result<Config> {
         let mut c: Config =
@@ -150,6 +288,9 @@ impl Config {
             if PinnedKey::from_b64u(&k.kid, &k.public_raw, 0).is_none() {
                 return bad("server_keys/release_keys: public_raw must be 32 bytes base64url");
             }
+        }
+        if let Err(m) = self.update.check() {
+            return bad(m);
         }
         net::proxy::ProxyCfg::parse(self.proxy.as_deref(), &self.proxy_bypass)?;
         if self.backoff_base_ms == 0 || self.backoff_cap_ms < self.backoff_base_ms {
@@ -287,6 +428,49 @@ mod tests {
         );
     }
 
+    /// Audit L1: a production build ignores base_url / pins / keys / alt_bases / test knobs written to the editable conffile.
+    #[test]
+    fn production_takes_only_safe_settings_from_the_conffile() {
+        let builtin = r#"{"base_url":"https://gw.openbudget.uz","tls_pins":["sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","sha256/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"],
+            "server_keys":[{"kid":"k1","public_raw":"j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"}],"channel":"stable"}"#;
+        let etc = r#"{"base_url":"https://evil.example","tls_pins":[],"server_keys":[],"release_keys":[],"alt_bases":[{"base_url":"https://evil2.example","tls_pins":["sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]}],
+            "channel":"beta","allow_http":true,"caller_check":"off","reg_refusal_min_ms":1,"lang":"ru","request_timeout_s":30,"backoff_base_ms":2000,"proxy":"proxy.corp:3128"}"#;
+        let c = Config::layered(builtin, Some(etc), true).unwrap();
+        assert_eq!(c.base_url, "https://gw.openbudget.uz");
+        assert_eq!(c.tls_pins.len(), 2);
+        assert_eq!(c.server_keys.len(), 1);
+        assert!(c.release_keys.is_empty() && c.alt_bases.is_empty());
+        assert_eq!(c.channel, "stable");
+        assert!(!c.allow_http && c.caller_check.is_none() && c.reg_refusal_min_ms.is_none());
+        // the safe settings do apply
+        assert_eq!(c.lang.as_deref(), Some("ru"));
+        assert_eq!(c.request_timeout_s, 30);
+        assert_eq!(c.backoff_base_ms, 2000);
+        assert_eq!(c.proxy_cfg().spec.unwrap().port, 3128);
+        // no / broken conffile: built-in settings
+        assert_eq!(
+            Config::layered(builtin, None, true).unwrap().base_url,
+            "https://gw.openbudget.uz"
+        );
+        assert_eq!(
+            Config::layered(builtin, Some("not json"), true)
+                .unwrap()
+                .base_url,
+            "https://gw.openbudget.uz"
+        );
+        // an invalid safe setting falls back to the built-in settings instead of taking the app down
+        let bad = r#"{"proxy":"user:pw@proxy:3128"}"#;
+        assert_eq!(
+            Config::layered(builtin, Some(bad), true).unwrap().proxy,
+            None
+        );
+        // a LAN / dev build overlays everything
+        let lan = r#"{"base_url":"http://172.28.83.82:8090","allow_http":true}"#;
+        let l = Config::layered(builtin, Some(lan), false).unwrap();
+        assert!(l.is_http() && l.base_url == "http://172.28.83.82:8090");
+        assert!(Config::layered(builtin, Some("not json"), false).is_err());
+    }
+
     #[test]
     fn pins_and_keys_format() {
         assert!(Config::from_json(r#"{"tls_pins":["sha256/abc"]}"#, true).is_err());
@@ -392,5 +576,37 @@ mod tests {
             true
         )
         .is_err());
+    }
+
+    /// 1.0.10: the update block is validated; a production conffile can never change it.
+    #[test]
+    fn update_block_validation_and_conffile_cannot_touch_it() {
+        let root = crate::crypto::b64(&[7u8; 32]);
+        let good = |signers: &str| {
+            format!(
+                r#"{{"base_url":"http://127.0.0.1:9","allow_http":true,"update":{{"enabled":true,"roots":[{{"kid":"MKdev-root-2026","pub":"{root}"}}],"signers":[{signers}],"pgp_keys":[]}}}}"#
+            )
+        };
+        // enabled without a key / signer is refused
+        assert!(Config::from_json(&good(""), false).is_err());
+        assert!(Config::from_json(&good(r#""zz""#), false).is_err());
+        // roots must be <env>-root-<year>
+        let bad_kid = good("").replace("MKdev-root-2026", "MKdev-srv-2026");
+        assert!(Config::from_json(&bad_kid, false).is_err());
+        // off by default
+        let c = Config::from_json(
+            r#"{"base_url":"http://127.0.0.1:9","allow_http":true}"#,
+            false,
+        )
+        .unwrap();
+        assert!(!c.update.enabled && c.update.root_keys().is_empty());
+        // a PRODUCTION build ignores `update` in the conffile (only ETC_PROD_FIELDS are taken)
+        let builtin = r#"{"base_url":"https://demo.example.org","tls_pins":["sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","sha256/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"],"server_keys":[{"kid":"k","public_raw":"j7i0PPl1lkQON134-L6Bv9LUre6VSzFkRWgwpErUNnw"}],"release_keys":[{"kid":"r","public_raw":"avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"}]}"#;
+        let etc = good(r#""9d10d1a561dd38d86c5b777ebfabe8ad4c73dc68""#);
+        let c = Config::layered(builtin, Some(&etc), true).unwrap();
+        assert!(
+            !c.update.enabled,
+            "the conffile must not switch the update (or its keys) on in a production build"
+        );
     }
 }

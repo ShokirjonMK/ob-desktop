@@ -780,7 +780,7 @@ dependencies = [
 
 [[package]]
 name = "ob-app"
-version = "1.0.8"
+version = "1.0.10"
 dependencies = [
  "async-trait",
  "hex",
@@ -798,7 +798,7 @@ dependencies = [
 
 [[package]]
 name = "ob-core"
-version = "1.0.8"
+version = "1.0.10"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -821,7 +821,7 @@ dependencies = [
 
 [[package]]
 name = "ob-mock-gw"
-version = "1.0.8"
+version = "1.0.10"
 dependencies = [
  "aes",
  "cfb-mode",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "ob-platform-linux"
-version = "1.0.8"
+version = "1.0.10"
 dependencies = [
  "hex",
  "libc",

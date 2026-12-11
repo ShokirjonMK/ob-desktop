@@ -166,6 +166,21 @@ pub fn without_tss(cmd: &mut std::process::Command) -> &mut std::process::Comman
     cmd
 }
 
+/// Audit L2: the packaged binary is setgid `tss`. Sub-commands that never touch the TPM (`status`, `lang`, `--version`,
+/// `--url`, `policy-sync`, `reset` without `--unregister`, help) give the group up at once (real, effective and saved gid
+/// all become the caller's gid), so a bug or a hostile argument there can never reach `/dev/tpmrm0`. No-op when the binary
+/// is not setgid (tests, `cargo run`) or the call fails.
+pub fn drop_tss_group() -> bool {
+    // SAFETY: getgid/getegid take no arguments and cannot fail; setresgid only changes this process's gids.
+    unsafe {
+        let (rgid, egid) = (libc::getgid(), libc::getegid());
+        if rgid == egid {
+            return false;
+        }
+        libc::setresgid(rgid, rgid, rgid) == 0 && libc::getegid() == rgid
+    }
+}
+
 // ---------------------------------------------------------------------------------------------- locked secret buffer
 
 /// A small secret kept out of swap (`mlock`, best effort: RLIMIT_MEMLOCK may forbid it) and wiped on drop.

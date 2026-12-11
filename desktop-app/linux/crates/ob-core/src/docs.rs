@@ -243,5 +243,40 @@ pub fn accept_release(
     if u(doc, "expires_at")? <= now_ms {
         return Err(DocError::Expired);
     }
+    release_min_version(doc)?;
     Ok(())
+}
+
+/// Audit L3: `min_version` of a release manifest is mandatory and must be a strict `MAJOR.MINOR.PATCH`. A missing or
+/// unreadable value is an error (fail closed), never `0.0.0` ("everything is allowed").
+pub fn release_min_version(doc: &Value) -> Result<&str, DocError> {
+    let m = s(doc, "min_version")?;
+    crate::version::parse(m).ok_or(DocError::Malformed("min_version"))?;
+    Ok(m)
+}
+
+#[cfg(test)]
+mod release_min_tests {
+    use super::*;
+    use serde_json::json;
+
+    /// Audit L3: a release manifest without a usable `min_version` is an error, never "0.0.0".
+    #[test]
+    fn min_version_is_mandatory_and_strict() {
+        assert_eq!(
+            release_min_version(&json!({"min_version": "1.0.9"})),
+            Ok("1.0.9")
+        );
+        for bad in [
+            json!({}),
+            json!({"min_version": null}),
+            json!({"min_version": 1}),
+            json!({"min_version": ""}),
+            json!({"min_version": "1.0"}),
+            json!({"min_version": "01.0.0"}),
+            json!({"min_version": "1.0.0-rc1"}),
+        ] {
+            assert!(release_min_version(&bad).is_err(), "{bad}");
+        }
+    }
 }

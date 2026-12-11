@@ -6,15 +6,6 @@
     "sha256/sCkq5UWXjg-7mKu9lMhhYF5bGLsy7VI_UNW3tccdR7w",
     "sha256/s_tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb-Vby1ST-U3Y"
   ],
-  "alt_bases": [
-    {
-      "base_url": "https://assumes-the-testing-albuquerque.trycloudflare.com",
-      "tls_pins": [
-        "sha256/kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa_A4",
-        "sha256/mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c"
-      ]
-    }
-  ],
   "server_keys": [
     {
       "kid": "dk-srv-1-dev",
@@ -27,5 +18,20 @@
       "public_raw": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY"
     }
   ],
-  "channel": "stable"
+  "channel": "stable",
+  "update": {
+    "enabled": true,
+    "roots": [
+      {
+        "kid": "MKdev-root-2026",
+        "pub": "kOBcYvd438qSkEojyOcwIat_JLQ8vtqxmj3Xgi-TB88"
+      }
+    ],
+    "signers": [
+      "9d10d1a561dd38d86c5b777ebfabe8ad4c73dc68"
+    ],
+    "pgp_keys": [
+      "mQGNBGsY6LcBDADhe5uk9t4F62beU2XZifmu4Jc-lmLHru47-6Ky94fwTPtqtsz49wcX1NiS-MU41YytxSm1sDVuUN3L3zBZ7N5tOiIlR2BbHU4squAvvT9ad3UrahDUJVEscxJLtWCzwQ3pdnRQ2f7l7-bK3XO5dxRYwsbjRi7piQom2iD9MvyKmqdZIKZK8-fzQ1c4tCqTYwyi_d0nY8J77CYLwCTAfIf4lDEsj_aak1DqbgT2XD9uxpUAk-TyhxDuZL77BCT7-sCvwrWFNQyzhgHNmM2_c4sR0JEWbJC3gRPkXlyRx1XVmqOEggKQWmm5eA5ZVo7kLTCYH7X-9urrNE5D9LlW4GyeAag0zaIDBy-opEn81RrHxSYWc6jQNgsvZ_KA8w-qkxLJuwdF2hh1nH5xdAf86Jmgg7QdOmBNIyRyvPvvGViH0dAWJwNsf4KHQtkwK6IB-8cZNnU-pr_LgxqXpOyktaYew2iGAKZBmwTbYMbn1lJy--pU_n9s2NuEOrjBy5Tv6t0AEQEAAbRNT3BlbiBCdWRnZXQgREVWIHVwZGF0ZSBzaWduaW5nIChub3QgZm9yIHByb2R1Y3Rpb24pIDxub3JlcGx5QGV4YW1wbGUuaW52YWxpZD6JAdEEEwEKADsWIQSdENGlYd042Gxbd36_q-itTHPcaAUCaxjotwIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRC_q-itTHPcaIWEC_4kXyUhYfN-QqQduPA58mzD86_lFUefoqErB7c0e3zMllUqnaB33Qy-4mLn9DEpXavIWRH03-UT0214efAHCd0mNiSqLvovDjVhw4nSpTbZXk-IgvF2uwcoL28ASzFVQDgU1VYmu8KvyQJpHI5wVsIw8fswUnewins2KWfo-n8sjRa61GoIMmPXmhKDdThm87CPlFzP98VHKuq9klyKzWk_w9GIF_imHsqFY0yHlZEdIiRjM4tiDKbt3q_6RVXYuUGdj9QoLhz2cTITThPbpdJhNw4q6ZEWTlx2sp8Af7-yU2aBdLIh8-0JdZzwuPCseECvM07PDOPJBWSkdz3DabuSjILV-Qc0e-43Q7WHu7IwWxouJ5clE4Yeg9pGuhhtAbxpjxjGriyQ4EJ0dXYz18hbxLh5dfRNv6nN050_fp9LuYFGtI9DrEbByHovgfRPgkBpxHahBwKVlBl_5R3IQY_TKoBgq_Rd114r_00TujpPFR-Lo37f2Kc4UKfBy_4sPS0"
+    ]
+  }
 }
