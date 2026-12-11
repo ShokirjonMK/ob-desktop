@@ -1,0 +1,15 @@
+# 1.0.10 automatic update, root helper. The user app drops a package + its signed manifest in /run/ob-companion/update-in
+# (sticky 1733). `ob-companion update-apply` trusts nothing there: it re-verifies the manifest chain (ROOT -> rel key),
+# version, SHA-256, size and the package's OpenPGP signature with the keys compiled into the installed binary, then runs
+# `dpkg -i` / `rpm -U`. No sandbox directives on purpose: the package manager must write /usr, /etc, run maintainer scripts
+# and restart units. The unit does nothing without a verified job (the helper exits at once).
+[Unit]
+Description=Open Budget update installer (root helper)
+ConditionPathExists=/usr/bin/ob-companion
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ob-companion update-apply
+TimeoutStartSec=900
+UMask=0022

@@ -1,0 +1,7 @@
+{
+  "request_timeout_s": 15,
+  "backoff_base_ms": 1000,
+  "backoff_cap_ms": 60000,
+  "proxy": "direct",
+  "proxy_bypass": []
+}

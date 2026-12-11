@@ -1,0 +1,9 @@
+[Unit]
+Description=Open Budget: a verified update package was handed over
+
+[Path]
+PathChanged=/run/ob-companion/update-in
+Unit=ob-companion-update.service
+
+[Install]
+WantedBy=multi-user.target
