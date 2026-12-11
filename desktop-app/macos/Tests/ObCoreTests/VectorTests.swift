@@ -472,6 +472,11 @@ final class VectorTests: XCTestCase {
                            hwModel: begin["hw_model"]!.string!, osVersion: begin["os"]!.string!)
         XCTAssertEqual(try AppleBinding.beginBlock(dskSPKI: dskSPKI, hwModel: post.hwModel, os: post.osVersion, posture: post, channel: AppleStore.channel).canonical(),
                        try begin.canonical())
+        // SIP o'qib bo'lmasa (nil) fail-closed: sip=false, security=reduced (taxminiy true/full yuborilmaydi)
+        var unknownSip = post; unknownSip.sipEnabled = nil
+        let ub = AppleBinding.beginBlock(dskSPKI: dskSPKI, hwModel: post.hwModel, os: post.osVersion, posture: unknownSip)
+        XCTAssertEqual(ub["posture"]?["sip"]?.bool, false)
+        XCTAssertEqual(ub["posture"]?["security"]?.string, "reduced")
         // Developer ID yig'masida `channel` maydoni yo'q
         XCTAssertNil(AppleBinding.beginBlock(dskSPKI: dskSPKI, hwModel: post.hwModel, os: post.osVersion, posture: post)["channel"])
         // finish: DeviceCheck tokeni va xesh

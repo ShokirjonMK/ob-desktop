@@ -194,9 +194,10 @@ public enum AppleBinding {
     /// begin `attestation.apple_se` bloki.
     public static func beginBlock(dskSPKI: Data, hwModel: String, os: String, posture: Posture, channel: String? = nil) -> JSON {
         // APPLE.md §4.2: sip bool, security full|reduced|permissive (ilova o'qiy olmasa "full": isbot = aclBlob, server tekshiradi)
-        let sec = ["full", "reduced", "permissive"].contains(posture.security) ? posture.security : "full"
+        // SIP o'qib bo'lmasa (nil): fail-closed: sip=false, security="reduced" (server apple_sip_off bilan rad etadi); "true/full" deb TAXMIN QILINMAYDI
+        let sec = posture.sipEnabled == nil ? "reduced" : (["full", "reduced", "permissive"].contains(posture.security) ? posture.security : "full")
         var b: [String: JSON] = ["dsk_spki": .string(B64U.encode(dskSPKI)), "hw_model": .string(hwModel), "os": .string(os), "arch": "arm64",
-                "posture": ["sip": .bool(posture.sipEnabled ?? true), "security": .string(sec), "vmm": .bool(posture.vm), "translated": .bool(posture.rosetta)]]
+                "posture": ["sip": .bool(posture.sipEnabled ?? false), "security": .string(sec), "vmm": .bool(posture.vm), "translated": .bool(posture.rosetta)]]
         if let channel { b["channel"] = .string(channel) } // APPLE.md §4.7: "store"; Developer ID yig'masida maydon yo'q
         return .object(b)
     }

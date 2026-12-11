@@ -33,9 +33,10 @@ public struct SecureEnclaveSigner: DeviceSigner {
     public static func loadOrCreate(store: KeychainStore) throws -> (signer: SecureEnclaveSigner, created: Bool) {
         guard SecureEnclave.isAvailable else { throw AttestError.unsupported }
         if let s = load(store: store) { return (s, false) }
-        // Blob bor, lekin o'qilmadi/ochilmadi (Keychain vaqtincha yopiq): YANGI kalit yaratmaymiz (eski DSK yo'qolib, qayta ro'yxat kerak bo'lardi).
+        // Qaror ObCore.DSKKeyPolicy: Keychain vaqtincha yopiq bo'lsa YANGI kalit yaratmaymiz (eski DSK yo'qolib, qayta ro'yxat kerak bo'lardi);
+        // blob yo'q yoki SE uni ocholmadi (buzilgan/ko'chirilgan) bo'lsa yangi kalit.
         let r = store.readStatus(account: keychainAccount)
-        if r.status != errSecItemNotFound { throw AttestError.other("keychain_unavailable") }
+        if DSKKeyPolicy.decide(loaded: false, keychainStatus: r.status) == .keychainUnavailable { throw AttestError.other("keychain_unavailable") }
         var err: Unmanaged<CFError>?
         guard let ac = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, .privateKeyUsage, &err) else {
             throw AttestError.other("access_control")

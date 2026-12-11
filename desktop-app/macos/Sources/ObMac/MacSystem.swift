@@ -94,7 +94,7 @@ public enum MacPosture {
         let sip = sipEnabled()
         // Startup Security (LocalPolicy) ochiq API orqali o'qilmaydi [T]: SIP o'chiq bo'lsa "permissive" deb belgilanadi,
         // aks holda "full" (isbot baribir App Attest aclBlob = SIP + Full Security, server tekshiradi).
-        let security = sip == false ? "permissive" : "full"
+        let security = sip == nil ? "reduced" : (sip == false ? "permissive" : "full") // o'qib bo'lmasa fail-closed (server apple_sip_off)
         return Posture(appleSilicon: arm, osMajor: v.majorVersion, vm: vmm, rosetta: translated, sipEnabled: sip, security: security,
                        hwModel: model, osVersion: osVersion, secureEnclave: SecureEnclave.isAvailable)
     }
