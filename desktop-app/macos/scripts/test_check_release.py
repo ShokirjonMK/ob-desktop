@@ -2,7 +2,8 @@
 """scripts/check-release.py testi (Linux/istalgan python3 >= 3.8):  python3 -I scripts/test_check_release.py
 Haqiqiy daraxt o'tadi; so'ng vaqtinchalik nusxada har xil buzilish (development entitlement Release'da, OB_DEV, ATS, hardened runtime yo'q, notarizatsiyani
 chetlab o'tish...) aniq qoida bilan rad etiladi."""
-import importlib.util, os, re, shutil, subprocess, sys, tempfile, unittest
+import importlib.util
+import json, os, re, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -179,6 +180,23 @@ class T(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("TEAMID", r.stderr)
         self.assertEqual(subprocess.run([sys.executable, "-I", os.path.join(HERE, "check-release.py"), "bogus"], capture_output=True).returncode, 2)
+
+    def test_final_store_rejects_dev_kids(self):
+        """Store'ga yuborish (--final): demo bootstrap (-dev kalit) rad; prod bootstrap -dev'siz bo'lsa o'tadi. Release'da ham -dev kalit rad."""
+        cr = os.path.join(HERE, "check-release.py")
+        def run(d, *a): return subprocess.run([sys.executable, "-I", cr, "--root", d, *a], capture_output=True, text=True)
+        d = self.tree()
+        r = run(d, "AppStore", "--final")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("bootstrap.prod.json yo'q", r.stderr)
+        prod = {"profile": "prod", "base_url": "https://openbudget.uz", "pins": ["x"], "srv_keys": {"dk-srv-1": "a"}, "rel_keys": {"dk-rel-1": "b"}, "local_origins": ["https://openbudget.uz"], "channel": "stable"}
+        with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(prod, f)
+        self.assertEqual(run(d, "AppStore", "--final").returncode, 0, run(d, "AppStore", "--final").stderr)
+        prod["srv_keys"] = {"dk-srv-1-dev": "a"}
+        with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(prod, f)
+        r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        self.assertEqual(subprocess.run([sys.executable, "-I", cr, "--root", ROOT, "Release", "--final"], capture_output=True).returncode, 2)
 
 
 if __name__ == "__main__":

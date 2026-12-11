@@ -17,8 +17,16 @@ ob_resolved_guard "$ROOT"
 : "${OB_TEAM_ID:=V845339WXU}"
 BUNDLE_ID=uz.openbudget.desktop   # qat'iy (ObCore.AppStoreChannel.bundleID)
 echo "== 1) Statik tekshiruv (AppStore konfiguratsiyasi, entitlements, scheme, bootstrap)"
-/usr/bin/python3 -I scripts/check-release.py AppStore || { echo "check-release.py AppStore: yaroqsiz, to'xtatildi"; exit 1; }
-BOOT=Resources/bootstrap.prod-demo.json   # project.yml AppStore OB_BOOTSTRAP_FILE bilan bir xil (repoda, demo domen); bootstrap.prod.json ga tegilmaydi
+# OB_STORE_FINAL=1: Store'ga YUBORISH yig'masi (prod bootstrap, hech bir -dev kalit ID). Standart = TestFlight/demo (bootstrap.prod-demo.json).
+FINAL="${OB_STORE_FINAL:-0}"
+if [ "$FINAL" = "1" ]; then
+  /usr/bin/python3 -I scripts/check-release.py AppStore --final || { echo "check-release.py AppStore --final: yaroqsiz (prod bootstrap/kalit marosimi kerak), to'xtatildi"; exit 1; }
+  BOOT=Resources/bootstrap.prod.json
+else
+  /usr/bin/python3 -I scripts/check-release.py AppStore || { echo "check-release.py AppStore: yaroqsiz, to'xtatildi"; exit 1; }
+  BOOT=Resources/bootstrap.prod-demo.json   # project.yml AppStore OB_BOOTSTRAP_FILE (demo domen, -dev kalitlar): Store'ga yuborish uchun EMAS
+  echo "OGOHLANTIRISH: DEMO bootstrap (dk-*-dev kalitlari). Store'ga yuborish uchun OB_STORE_FINAL=1"
+fi
 [ -f "$BOOT" ] || { echo "$BOOT yo'q"; exit 1; }
 /usr/bin/python3 -I scripts/check-bootstrap.py "$BOOT" prod || { echo "$BOOT yaroqsiz"; exit 1; }
 [ "${1:-}" = "--check" ] && { echo "statik tekshiruv: OK"; exit 0; }
@@ -35,11 +43,14 @@ xcodegen generate --spec project.yml
 echo "== 2) Archive (scheme ObOvoz-AppStore, konfiguratsiya AppStore)"
 if ! xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz-AppStore -configuration AppStore -destination 'generic/platform=macOS' \
   -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT_MAS" \
-  PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE_MAS" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
+  PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE_MAS" OB_BOOTSTRAP_FILE="$(basename "$BOOT")" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-archive.log"; exit 1
 fi
 APP="$BUILD/ObOvoz.xcarchive/Products/Applications/ObOvoz.app"
 [ -d "$APP" ] || { echo "arxivda ObOvoz.app yo'q"; exit 1; }
+if [ "$FINAL" = "1" ] && /usr/bin/grep -q -- '-dev"' "$APP/Contents/Resources/bootstrap.json"; then
+  echo "arxivdagi bootstrap.json da -dev kalit ID bor: Store uchun yaroqsiz"; exit 1
+fi
 
 echo "== 3) Arxiv tekshiruvi (imzo, sandbox, entitlements, OS/arch, ikonka, privacy manifest)"
 # imzo + entitlements + profil: mavjud strukturaviy tekshiruv (verify_signed_app.py). Majburiy va AYNAN: Identifier, TeamIdentifier,

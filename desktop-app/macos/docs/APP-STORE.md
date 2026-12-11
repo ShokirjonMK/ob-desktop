@@ -41,6 +41,8 @@ Tekshiruvlar:
 
 ## 2. Store yig'masining xatti-harakati
 
+**Ikki rejim.** `scripts/build-appstore.sh` standart: TestFlight/demo (`bootstrap.prod-demo.json`, demo domen, `dk-*-dev` kalitlar, Store'ga yuborish uchun YARAMAYDI). `OB_STORE_FINAL=1`: Store'ga yuborish yig'masi, `Resources/bootstrap.prod.json` shart va `check-release.py AppStore --final` hech bir `-dev` kalit ID'ni o'tkazmaydi (prod kalit marosimidan keyin).
+
 **Fail-closed darvoza** (`ObCore.AppStoreChannel.gate`, `main.swift`).
 
 Darvoza dvigatel, Secure Enclave kaliti, App Attest va mahalliy port tinglovchisidan **oldin** ishlaydi. 2026-12-09 dan `identityContractConfirmed = true` (APPLE.md §4.7 kontrakti server bilan kelishilgan, `registration_store` vektor testi o'tadi), shuning uchun darvoza faqat bundle ID tekshiradi:

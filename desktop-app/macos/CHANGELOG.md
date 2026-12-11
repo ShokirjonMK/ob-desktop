@@ -6,6 +6,8 @@ Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta
 
 ## 2026-12-11 (1.1.11 build 13: tartiblash)
 - Versiya 1.1.11 (13). Hujjat izohlari yangilandi (README macOS 15+, APP-STORE.md §2 darvoza, PrivacyInfo, main.swift). `macos/spec` nusxasi kanonik spec bilan sinxronlandi (PROTOCOL, TAMPER, base.json). Imzolangan yig'ma hali yo'q.
+- Yangilash: `spctl -a -t install` notarizatsiya tekshiruvi (E-UP-3); imzosiz/notarizatsiyasiz pkg o'rnatilmaydi.
+- Store yig'masi ikki rejim: standart = TestFlight/demo (`bootstrap.prod-demo.json`, -dev kalitlar), `OB_STORE_FINAL=1` = Store'ga yuborish (`bootstrap.prod.json`, `check-release.py AppStore --final` hech bir `-dev` kalit ID'ga ruxsat bermaydi). Release'da ham `bootstrap.prod.json` -dev kalit bilan rad. Prod bootstrap kalit marosimidan keyin.
 
 ## 2026-12-09 (Mac App Store yig'masi, APPLE.md §4.7)
 - Store yig'masi apparat identifikatorini o'qimaydi va yubormaydi: seriya/UUID, disk/USB/displey seriyalari va MAC manzillar o'qilmaydi (`MacPlatform.readsHardwareIds = false`), inventardan barcha `*_h` maydon olib tashlanadi (fp shundan hisoblanadi). begin: `apple_se.channel = "store"`.

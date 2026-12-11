@@ -98,6 +98,8 @@ def check_config(root, cfg, errs):
     top = yaml_block(yml, ["settings", "base"]) or {}
     blk = yaml_block(yml, ["targets", "ObOvoz", "settings", "configs", cfg])
     tag = cfg
+    if cfg == "Release" and dev_kids(root, "Resources/bootstrap.prod.json"):
+        errs.append("Release: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
     if blk is None:
         errs.append("%s: project.yml da %s bloki yo'q" % (tag, cfg)); return
     if yaml_block(yml, ["configs"]) is None or yaml_block(yml, ["configs"]).get(cfg) != "release":
@@ -153,7 +155,16 @@ MAS_ENT = {"com.apple.security.app-sandbox": True, "com.apple.security.network.c
 DEMO_BASE = "https://demo.openbudget.uz"
 
 
-def check_appstore(root, errs):
+def dev_kids(root, rel):
+    """bootstrap faylidagi `-dev` kalit ID'lari (srv_keys/rel_keys). Fayl yo'q/yaroqsiz = []; chaqiruvchi mavjudlikni alohida tekshiradi."""
+    try:
+        d = json.loads(read(root, rel))
+    except (OSError, ValueError):
+        return []
+    return sorted(k for sec in ("srv_keys", "rel_keys") for k in (d.get(sec) or {}) if str(k).endswith("-dev"))
+
+
+def check_appstore(root, errs, final=False):
     yml = read(root, "project.yml")
     base = yaml_block(yml, ["targets", "ObOvoz", "settings", "base"]) or {}
     blk = yaml_block(yml, ["targets", "ObOvoz", "settings", "configs", "AppStore"])
@@ -167,8 +178,16 @@ def check_appstore(root, errs):
             "PRODUCT_BUNDLE_IDENTIFIER": "uz.openbudget.desktop", "MACOSX_DEPLOYMENT_TARGET": "27.0", "ARCHS": "arm64",
             "CODE_SIGN_STYLE": "Manual", "CODE_SIGN_INJECT_BASE_ENTITLEMENTS": "NO", "ENABLE_HARDENED_RUNTIME": "YES"}
     for k, v in want.items():
+        if final and k == "OB_BOOTSTRAP_FILE":
+            continue  # --final: build-appstore.sh xcodebuild'ga OB_BOOTSTRAP_FILE=bootstrap.prod.json beradi (quyida alohida tekshiriladi)
         if eff.get(k) != v:
             errs.append("AppStore: %s = %s shart" % (k, v))
+    if final:
+        # Store'ga YUBORISH uchun: demo emas, prod bootstrap; hech bir `-dev` kalit ID (dk-srv-1-dev / dk-rel-1-dev) bo'lmasin
+        if not os.path.isfile(os.path.join(root, "Resources/bootstrap.prod.json")):
+            errs.append("AppStore --final: Resources/bootstrap.prod.json yo'q (prod kalit marosimidan keyin; demo bilan Store'ga yuborilmaydi)")
+        elif dev_kids(root, "Resources/bootstrap.prod.json"):
+            errs.append("AppStore --final: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
     conds = eff.get("SWIFT_ACTIVE_COMPILATION_CONDITIONS", "").split()
     if conds != ["OB_MAS"]:
         errs.append("AppStore: SWIFT_ACTIVE_COMPILATION_CONDITIONS aynan OB_MAS (OB_DEV/DEBUG yo'q)")
@@ -184,13 +203,14 @@ def check_appstore(root, errs):
     d = ents(root, "Resources/ObOvoz-AppStore.entitlements")
     if d != MAS_ENT:
         errs.append("AppStore: ObOvoz-AppStore.entitlements aynan minimal to'plam bo'lishi shart (sandbox, network.client/server, production App Attest, keychain)")
-    # demo bosqichi: Store bootstrap = repodagi prod-demo (prod qoidasi: https + pin), backend va brauzer Origin faqat demo domen
-    try:
-        pd = json.loads(read(root, "Resources/bootstrap.prod-demo.json"))
-    except ValueError:
-        pd = {}
-    if pd.get("base_url") != DEMO_BASE or pd.get("local_origins") != [DEMO_BASE] or pd.get("alt_bases"):
-        errs.append("AppStore: bootstrap.prod-demo.json: base_url va local_origins faqat %s, alt_bases yo'q" % DEMO_BASE)
+    # demo bosqichi (TestFlight/demo): Store bootstrap = repodagi prod-demo (prod qoidasi: https + pin), backend va brauzer Origin faqat demo domen
+    if not final:
+        try:
+            pd = json.loads(read(root, "Resources/bootstrap.prod-demo.json"))
+        except ValueError:
+            pd = {}
+        if pd.get("base_url") != DEMO_BASE or pd.get("local_origins") != [DEMO_BASE] or pd.get("alt_bases"):
+            errs.append("AppStore: bootstrap.prod-demo.json: base_url va local_origins faqat %s, alt_bases yo'q" % DEMO_BASE)
     ch = read(root, "Sources/ObCore/AppStoreChannel.swift")
     for needle in ('bundleID = "uz.openbudget.desktop"', 'appID = "6842790469"', 'identityContractConfirmed = true',
                    'updateURL = "macappstore://apps.apple.com/app/id6842790469"', 'updatesURL = "macappstore://showUpdatesPage"'):
@@ -337,13 +357,13 @@ def check_build_number(root, errs):
         errs.append("build: CURRENT_PROJECT_VERSION oxirgi tarqatilgan builddan katta emas (monoton oshirilsin)")
 
 
-def run(root, which="all"):
+def run(root, which="all", final=False):
     errs = []
     check_build_number(root, errs)
     cfgs = ["Release", "Dev", "AppStore"] if which == "all" else [which]
     for c in cfgs:
         if c == "AppStore":
-            check_appstore(root, errs)
+            check_appstore(root, errs, final)
         else:
             check_config(root, c, errs)
     if "Release" in cfgs:
@@ -358,10 +378,12 @@ def main(argv):
     args = argv[1:]
     if args[:1] == ["--root"] and len(args) >= 2:
         root = args[1]; args = args[2:]
+    final = "--final" in args
+    args = [a for a in args if a != "--final"]
     which = args[0] if args else "all"
-    if which not in ("Release", "Dev", "AppStore", "all") or len(args) > 1:
-        print("foydalanish: check-release.py [--root <dir>] [Release|Dev|AppStore|all]", file=sys.stderr); return 2
-    errs = run(root, which)
+    if which not in ("Release", "Dev", "AppStore", "all") or len(args) > 1 or (final and which != "AppStore"):
+        print("foydalanish: check-release.py [--root <dir>] [Release|Dev|AppStore|all] | AppStore --final", file=sys.stderr); return 2
+    errs = run(root, which, final)
     for e in errs:
         print("XATO: " + e, file=sys.stderr)
     if not errs:
