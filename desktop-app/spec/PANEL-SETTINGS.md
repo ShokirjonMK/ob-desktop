@@ -249,9 +249,9 @@ Preflight (prod, server ishi, 04 P0-5): samarali `desktop.protocol.min_version <
 | `desktop.apple.root_pem` | string | `src/Modules/Desktop/resources/apple-roots/Apple_App_Attestation_Root_CA.pem` | .pem yo'li yoki PEM matni | - | - | o'qilmasa macOS yopiq (`not_configured`) |
 | `desktop.apple.root_sha256` | string | `1cb9823b…c932` | 64 hex yoki bo'sh | - | - | ildiz DER pini |
 | `desktop.apple.acl_policy` | enum | **`strict`** | `strict`, `flag` | order | - | aclBlob SIP + Full Security; `flag` = qabul + karantin |
-| `desktop.apple.validation_categories` | list | **`[6]`** | 1..10 | grow | - | 6 = Developer ID, 3 = development (staging) |
+| `desktop.apple.validation_categories` | list | **`[6]`** | 1..10 | grow | - | 6 = Developer ID, 4 = Mac App Store, 2 = TestFlight, 3 = development (staging). **Prodda faqat 2/4/6 qabul qilinadi**, qolgani (3, 7 local signing...) e'tiborsiz (2026-12-11) |
 | `desktop.apple.min_bundle_version` | string | `""` | | - | - | bo'sh = tekshirilmaydi |
-| `desktop.apple.min_os` | string | **`27.0`** | >= 27.0 | - | - | `apple_os_too_old` |
+| `desktop.apple.min_os` | string | **`27.0`** | >= 14.0 (server qavati) | - | - | `apple_os_too_old`; egasi qarori: macOS 15 Mac'lar ishlashi kerak, demo panelida 15.0 (App Attest qaysi versiyadan ishlashi jonli sinovda tasdiqlanadi) |
 | `desktop.apple.assert_every` | int | **1** | 1..20 | up | - | har N-chi imzolangan hb da assertion |
 | `desktop.apple.counter_window` | int | **0** | 0..16 | up | - | 0 = qat'iy CAS; N > 0 faqat yangi bir martalik server nonce bilan |
 | `vote.registry.max.apple_se` | int | **2** | 0..50 | up | - | Mac uchun mavsumdagi ovozlar (registr) |

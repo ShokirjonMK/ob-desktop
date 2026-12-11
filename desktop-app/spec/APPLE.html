@@ -658,7 +658,7 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 <td>-</td>
 <td>yo'q</td>
 <td><code>restart_registration</code></td>
-<td>attestatsiya rad (§6.1 <code>reason</code>); ilova kalitni tashlab yangisini yaratadi</td>
+<td>attestatsiya rad (§6.1 <code>reason</code>). Ilova (MAC-JAVOBLAR-2 §4, 2026-12-11 aniqlashtirildi): avtomatik qayta urinmaydi, xato holatida to'xtaydi; foydalanuvchi "Qayta ro'yxatdan o'tish" bilan kalitni tashlab yangisini yaratadi</td>
 </tr>
 <tr>
 <td><code>apple_assertion_invalid</code></td>
@@ -728,10 +728,10 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 </tr>
 <tr>
 <td><code>desktop.apple.root_pem</code></td>
-<td><code>""</code></td>
+<td><code>resources/apple-roots/</code> dagi Apple App Attestation Root CA (DesktopLimits standarti)</td>
 <td>PEM fayl yo'li (yoki PEM matni)</td>
 <td>-</td>
-<td>Apple App Attestation Root CA; bo'sh/o'qilmaydi = yopiq</td>
+<td>bo'sh/o'qilmaydi = yopiq</td>
 </tr>
 <tr>
 <td><code>desktop.apple.root_sha256</code></td>
@@ -752,7 +752,7 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 <td><strong><code>[6]</code></strong></td>
 <td>1..10 ro'yxat</td>
 <td>kengaytirish</td>
-<td>3 (development) faqat staging</td>
+<td>6 Developer ID, 4 App Store, 2 TestFlight; prodda faqat 2/4/6 (3 development va 7 local signing e'tiborsiz, 2026-12-11)</td>
 </tr>
 <tr>
 <td><code>desktop.apple.min_bundle_version</code></td>
@@ -764,9 +764,9 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 <tr>
 <td><code>desktop.apple.min_os</code></td>
 <td><strong><code>27.0</code></strong></td>
-<td>&gt;= 27.0</td>
-<td>-</td>
-<td>App Attest macOS 27 dan</td>
+<td>&gt;= 14.0 (server qavati)</td>
+<td>pasaytirish</td>
+<td>egasi qarori: macOS 15 Mac'lar ishlashi kerak (demo panelida 15.0; App Store build'i 27.0); App Attest qaysi versiyadan ishlashi jonli sinovda tasdiqlanadi</td>
 </tr>
 <tr>
 <td><code>desktop.apple.device_quota</code></td>
@@ -781,6 +781,34 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 <td>1..20</td>
 <td>oshirish</td>
 <td>har N-chi imzolangan hb'da assertion</td>
+</tr>
+<tr>
+<td><code>desktop.apple.store</code></td>
+<td><strong><code>reject</code></strong></td>
+<td><code>reject</code> / <code>allow</code></td>
+<td><code>allow</code></td>
+<td>Mac App Store kanali (§4.7); DeviceCheck sozlanmagan bo'lsa <code>allow</code> ham yopiq</td>
+</tr>
+<tr>
+<td><code>desktop.apple.store_categories</code></td>
+<td><strong><code>[4]</code></strong></td>
+<td>1..10</td>
+<td>kengaytirish</td>
+<td>Store build'ining validation kategoriyasi</td>
+</tr>
+<tr>
+<td><code>desktop.apple.store_reinstall</code></td>
+<td><strong><code>flag</code></strong></td>
+<td><code>allow</code> / <code>flag</code> / <code>quarantine</code> / <code>reject</code></td>
+<td>-</td>
+<td>DeviceCheck bit0 = avval ro'yxatdan o'tgan Mac. Bit0 faqat <strong>muvaffaqiyatli</strong> ro'yxatdan keyin yoziladi (2026-12-11)</td>
+</tr>
+<tr>
+<td><code>desktop.apple.devicecheck_key_id</code>, <code>devicecheck_environment</code>, <code>devicecheck_timeout_ms</code></td>
+<td><code>""</code>, <code>production</code>, 3000</td>
+<td>-</td>
+<td>-</td>
+<td>.p8 kalit faqat <code>DESKTOP_DEVICECHECK_KEY(_FILE)</code> muhit o'zgaruvchisida</td>
 </tr>
 </tbody>
 </table></div>

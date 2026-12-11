@@ -380,7 +380,7 @@ HTTP so'rovlarda assertion `X-DK-Assert: <base64url>` sarlavhasida (imzolangan s
 | `apple_vm` | 403 | - | yo'q | `show_unsupported` | macOS virtual mashina (`VirtualMac*`, `kern.hv_vmm_present`) |
 | `apple_sip_off` | 403 | - | yo'q | `show_unsupported` | SIP o'chiq yoki Reduced/Permissive Security; `details.reason` = `sip`/`security` |
 | `apple_os_too_old` | 403 | - | yo'q | `update_os` (yangi) | macOS < `desktop.apple.min_os`; `details.min_os` |
-| `apple_attest_invalid` | 403 | - | yo'q | `restart_registration` | attestatsiya rad (§6.1 `reason`); ilova kalitni tashlab yangisini yaratadi |
+| `apple_attest_invalid` | 403 | - | yo'q | `restart_registration` | attestatsiya rad (§6.1 `reason`). Ilova (MAC-JAVOBLAR-2 §4, 2026-12-11 aniqlashtirildi): avtomatik qayta urinmaydi, xato holatida to'xtaydi; foydalanuvchi "Qayta ro'yxatdan o'tish" bilan kalitni tashlab yangisini yaratadi |
 | `apple_assertion_invalid` | 401 | 4401 | yo'q | `reregister` | assertion rad (§6.2) |
 | `apple_assertion_replay` | 401 | 4401 | yo'q | `reregister` | counter o'smadi (replay yoki kalit ombori nusxasi) |
 
@@ -395,14 +395,18 @@ HTTP so'rovlarda assertion `X-DK-Assert: <base64url>` sarlavhasida (imzolangan s
 | `desktop.apple.team_id` | `""` | 10 belgi `[A-Z0-9]` | - | panel sozlamasi; bo'sh = macOS yopiq (fail-closed) |
 | `desktop.apple.bundle_id` | `uz.openbudget.desktop` | imzo identifikatori (App ID) | - | RP ID = `<team_id>.uz.openbudget.desktop` |
 | `desktop.apple.counter_window` | **0** | 0..16 | oshirish | 0 = qat'iy; >0: oxirgi N ichidagi ko'rilmagan counter qabul, faqat yangi bir martalik server nonce bilan |
-| `desktop.apple.root_pem` | `""` | PEM fayl yo'li (yoki PEM matni) | - | Apple App Attestation Root CA; bo'sh/o'qilmaydi = yopiq |
+| `desktop.apple.root_pem` | `resources/apple-roots/` dagi Apple App Attestation Root CA (DesktopLimits standarti) | PEM fayl yo'li (yoki PEM matni) | - | bo'sh/o'qilmaydi = yopiq |
 | `desktop.apple.root_sha256` | `""` | 64 hex | - | ildiz DER pini (TAVSIYA: to'ldiring) |
 | `desktop.apple.acl_policy` | **`strict`** | `strict` / `flag` | `flag` | aclBlob (SIP + Full Security) |
-| `desktop.apple.validation_categories` | **`[6]`** | 1..10 ro'yxat | kengaytirish | 3 (development) faqat staging |
+| `desktop.apple.validation_categories` | **`[6]`** | 1..10 ro'yxat | kengaytirish | 6 Developer ID, 4 App Store, 2 TestFlight; prodda faqat 2/4/6 (3 development va 7 local signing e'tiborsiz, 2026-12-11) |
 | `desktop.apple.min_bundle_version` | `""` | versiya | pasaytirish | ixtiyoriy |
-| `desktop.apple.min_os` | **`27.0`** | >= 27.0 | - | App Attest macOS 27 dan |
+| `desktop.apple.min_os` | **`27.0`** | >= 14.0 (server qavati) | pasaytirish | egasi qarori: macOS 15 Mac'lar ishlashi kerak (demo panelida 15.0; App Store build'i 27.0); App Attest qaysi versiyadan ishlashi jonli sinovda tasdiqlanadi |
 | `desktop.apple.device_quota` | **2** | 0..5 | oshirish | ovoz/Mac/mavsum (`vote.registry.max.apple_se`; TPM = 5) |
 | `desktop.apple.assert_every` | **1** | 1..20 | oshirish | har N-chi imzolangan hb'da assertion |
+| `desktop.apple.store` | **`reject`** | `reject` / `allow` | `allow` | Mac App Store kanali (§4.7); DeviceCheck sozlanmagan bo'lsa `allow` ham yopiq |
+| `desktop.apple.store_categories` | **`[4]`** | 1..10 | kengaytirish | Store build'ining validation kategoriyasi |
+| `desktop.apple.store_reinstall` | **`flag`** | `allow` / `flag` / `quarantine` / `reject` | - | DeviceCheck bit0 = avval ro'yxatdan o'tgan Mac. Bit0 faqat **muvaffaqiyatli** ro'yxatdan keyin yoziladi (2026-12-11) |
+| `desktop.apple.devicecheck_key_id`, `devicecheck_environment`, `devicecheck_timeout_ms` | `""`, `production`, 3000 | - | - | .p8 kalit faqat `DESKTOP_DEVICECHECK_KEY(_FILE)` muhit o'zgaruvchisida |
 
 Bundan tashqari 09 §5 dagi `desktop.macos.*` / `desktop.apple.risk_metric.*` / `devicecheck.*` kalitlari keyingi bosqichda (receipt/metric jobi, DeviceCheck PoC) qo'shiladi. Panel qo'llanmasi (`12-PANEL-YORIQNOMA.md`) shu kalitlar ulanganda yangilanadi.
 

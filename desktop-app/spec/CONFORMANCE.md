@@ -65,7 +65,7 @@ Har ssenariy: dastlabki holat, qadamlar, kutilgan natija (kod, holat, jurnal). "
 | E04 | TPM yo'q / BIOS'da o'chiq / TPM 1.2 | ilova `TPM_MISSING` holati va yo'riqnoma; serverga so'rov yuborilmaydi; majburlab yuborilsa `403 tpm_required` | SHART | SHART |
 | E05 | Dasturiy TPM (swtpm), Hyper-V/VMware/QEMU vTPM | `403 tpm_untrusted` (ildiz/ishlab chiqaruvchi ro'yxatda yo'q) va/yoki `vm_detected` | SHART | SHART |
 | E06 | VM ichida, haqiqiy TPM passthrough, hypervisor bit = 1 | `403 vm_detected` (`desktop.vm.policy = reject`) | SHART | SHART |
-| E07 | macOS ilovasi `attestation.kind = apple_se` | `403 attestation_kind_unsupported` (panel qiymatidan qat'i nazar) | SHART (macOS) | SHART |
+| E07 | macOS ilovasi `attestation.kind = apple_se`, panelda `desktop.attestation.apple_se = reject` (standart) | `403 attestation_kind_unsupported`; `allow` bo'lsa APPLE.md bo'yicha tekshiruv (2026-12-11 tuzatildi: avval "panel qiymatidan qat'i nazar" deyilgan edi) | SHART (macOS) | SHART |
 | E08 | Noto'g'ri `secret`; `finish` ni ikki marta yuborish; muddati o'tgan sessiya | `403 credential_mismatch`; ikkinchisi `410 reg_session_gone`; `410 reg_session_gone` | - | SHART |
 | E09 | Quote: boshqa nonce / PCR qiymati o'zgartirilgan / boshqa kalit imzosi / Certify o'rniga Quote | `403 quote_invalid` + `details.reason` (`nonce_mismatch`, `pcr_digest`, `bad_signature`, `bad_type`) | - | SHART |
 | E10 | Soft drift: RAM qo'shildi, GPU almashtirildi | `active`, `drift.soft = [gpu, ram]`, jurnal `soft_change`, ovoz ishlaydi | SHART | SHART |

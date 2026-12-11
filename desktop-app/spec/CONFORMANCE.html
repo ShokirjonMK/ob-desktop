@@ -158,6 +158,7 @@ img{max-width:100%}
 | V24 | <code>v2-frames.json</code> (<strong>v2</strong>) | SHART: <code>hb_chain</code> (<code>hc</code> va RS256 bayt-bayt), <code>frames</code> (nonce, AAD, shifrlangan matn bayt-bayt, ikki yo'nalish, rekey), <code>negative</code> aynan <code>expect</code> | SHART: shu | CRYPTO-v2 §8, §9 |
 | V25 | <code>v2-intent.json</code> (<strong>v2</strong>) | SHART: offer-2 tekshiruvi, <code>eb</code>, intent xabari va RS256 bayt-bayt, quote <code>extraData</code>, shifrlangan intent freymi | SHART: offer-2 imzolash bayt-bayt, <code>decisions</code> (tartib va kod aynan) | CRYPTO-v2 §10 |
 | V26 | <code>v2-release.json</code> (<strong>v2</strong>) | SHART: manifest/rollout tekshiruvi, <code>update</code> qarorlari aynan (<code>E-UP-*</code>), fayl xeshi | SHART: <code>buckets</code>, <code>check</code> qarorlari, manifest/rollout sxemasi | CRYPTO-v2 §12, PROTOCOL §4.5 |
+| V28 | <code>config-seq.json</code> (2026-12-02) | SHART: imzolangan config <code>held</code> (seq 13) ga nisbatan har holat uchun aynan <code>expect</code> (<code>accept</code> / <code>stale_seq</code> / <code>seq_conflict</code>) va <code>expires_at_after</code> (CRYPTO §8.2) | - (server teng <code>seq</code> bilan qayta imzolaydi) | CRYPTO §8.2, E-CFG-1 |
 | V27 | <code>client-rules.json</code> (2026-11-30) | SHART: <code>registration_wait</code> (4xx pol 5 daqiqa, <code>Retry-After</code> &lt;= 3600 s, jitter <code>floor(u*0.2*ms)</code>), <code>registration_paused</code> (15 daqiqa..6 soat), <code>retry_after_wait</code>, <code>config_refresh</code> (3 soat), <code>intent_retry</code> (&lt;= 2 qayta, 300/1000 ms), <code>ws_upgrade_reject</code> (<code>X-DK-Error</code>, <code>ws_unavailable</code>, aynan <code>fail</code>/<code>action</code>/<code>dk</code>), <code>caller_windows</code> (qaror jadvali; Linux/macOS: OS faktlari vektorlanmaydi, E-CALLER-* bilan tekshiriladi) | - (mijoz qoidalari; server <code>X-DK-Error</code>/<code>Retry-After</code> ni WS upgrade rad javobiga qo'yadi: E-WS-REJ-*) | PROTOCOL §2.7, LOCAL-PORT §3.1 |</p>
 <p>Qoida: implementatsiya vektor fayllarini <strong>o'qib</strong> testlaydi (qiymatlarni koddan nusxa olmaydi). Yangi vektor qo'shilsa eski testlar o'zgarishsiz o'tishi kerak.</p>
 <h2 id="3-sxema-testlari-s">3. Sxema testlari (S)</h2>
@@ -254,8 +255,8 @@ img{max-width:100%}
 </tr>
 <tr>
 <td>E07</td>
-<td>macOS ilovasi <code>attestation.kind = apple_se</code></td>
-<td><code>403 attestation_kind_unsupported</code> (panel qiymatidan qat'i nazar)</td>
+<td>macOS ilovasi <code>attestation.kind = apple_se</code>, panelda <code>desktop.attestation.apple_se = reject</code> (standart)</td>
+<td><code>403 attestation_kind_unsupported</code>; <code>allow</code> bo'lsa APPLE.md bo'yicha tekshiruv (2026-12-11 tuzatildi: avval "panel qiymatidan qat'i nazar" deyilgan edi)</td>
 <td>SHART (macOS)</td>
 <td>SHART</td>
 </tr>

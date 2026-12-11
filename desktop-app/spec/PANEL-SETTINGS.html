@@ -1381,7 +1381,7 @@ Limit::group('Desktop: attestation', 'limits_desktop', [
 <td>1..10</td>
 <td>grow</td>
 <td>-</td>
-<td>6 = Developer ID, 3 = development (staging)</td>
+<td>6 = Developer ID, 4 = Mac App Store, 2 = TestFlight, 3 = development (staging). <strong>Prodda faqat 2/4/6 qabul qilinadi</strong>, qolgani (3, 7 local signing...) e'tiborsiz (2026-12-11)</td>
 </tr>
 <tr>
 <td><code>desktop.apple.min_bundle_version</code></td>
@@ -1396,10 +1396,10 @@ Limit::group('Desktop: attestation', 'limits_desktop', [
 <td><code>desktop.apple.min_os</code></td>
 <td>string</td>
 <td><strong><code>27.0</code></strong></td>
-<td>&gt;= 27.0</td>
+<td>&gt;= 14.0 (server qavati)</td>
 <td>-</td>
 <td>-</td>
-<td><code>apple_os_too_old</code></td>
+<td><code>apple_os_too_old</code>; egasi qarori: macOS 15 Mac'lar ishlashi kerak, demo panelida 15.0 (App Attest qaysi versiyadan ishlashi jonli sinovda tasdiqlanadi)</td>
 </tr>
 <tr>
 <td><code>desktop.apple.assert_every</code></td>
