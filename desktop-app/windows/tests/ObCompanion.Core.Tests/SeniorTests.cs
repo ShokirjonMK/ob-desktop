@@ -112,6 +112,9 @@ namespace ObCompanion.Core.Tests
                 OsSigner = signer, BuildPins = new List<string> { new string('a', 64), signer },
             };
             Assert.Equal(("install", (string?)null), UpdatePolicy.Decide(two));
+            two.AppChannel = "pilot";
+            Assert.Equal(("reject", (string?)"E-UP-1"), UpdatePolicy.Decide(two));
+            two.AppChannel = "stable";
             two.BuildPins = new List<string> { new string('a', 64) };
             Assert.Equal(("reject", (string?)"E-UP-4"), UpdatePolicy.Decide(two));
             // fayl yuklanmagan: birinchi uch tekshiruvdan o'tsa "download"

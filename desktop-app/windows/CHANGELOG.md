@@ -4,7 +4,7 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 
 ### Keyingi versiya — 2026-12-11 (kod; reliz hali yig'ilmagan)
 - Server config'ni o'sha `seq` bilan qayta imzolaganda ilova endi qabul qiladi (avval rad etib, 24 soatdan keyin eskirgan config bilan qolardi).
-- Yangilanish: sertifikat bekor qilinganligi tekshiriladi; stable ilova pilot buildni o'rnatmaydi.
+- Yangilanish: sertifikat bekor qilinganligi tekshiriladi; boshqa kanal (pilot/stable) buildi o'rnatilmaydi.
 - Prod build test kalitlarini va pinlanmagan imzolovchi sertifikatni rad etadi.
 
 ### 1.0.34 — 2026-12-09 (demo; commit bilan)

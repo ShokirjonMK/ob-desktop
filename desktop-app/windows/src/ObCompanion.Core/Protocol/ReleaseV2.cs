@@ -113,7 +113,7 @@ namespace ObCompanion.Core.Protocol
         public JsonObject? RelKcert { get; set; }
         public JsonObject? RolloutKcert { get; set; }
         public string Channel { get; set; } = "prod";
-        /// <summary>Build kanali (stable|pilot); null = tekshirilmaydi. Stable ilova pilot buildni o'rnatmaydi.</summary>
+        /// <summary>Build kanali (stable|pilot); null = tekshirilmaydi. Manifest kanali mos kelmasa rad (CRYPTO-v2 §12.2.6).</summary>
         public string? AppChannel { get; set; }
         public IReadOnlyList<RootKey> Roots { get; set; } = Array.Empty<RootKey>();
         public ICollection<string> Revoked { get; set; } = new List<string>();
@@ -147,7 +147,7 @@ namespace ObCompanion.Core.Protocol
                 if (m.StrOrNull("typ") != "dk-release-2") { c.Detail = "release:typ"; return ("reject", "E-UP-1"); }
                 if (c.Now < m.Long("nb") || c.Now > m.Long("na")) { c.Detail = "release:time"; return ("reject", "E-UP-1"); }
                 if (m.Str("platform") != c.Platform || m.Str("arch") != c.Arch) { c.Detail = "release:platform"; return ("reject", "E-UP-1"); }
-                if (c.AppChannel != null && c.AppChannel != "pilot" && m.StrOrNull("channel") == "pilot") { c.Detail = "release:channel"; return ("reject", "E-UP-1"); }
+                if (c.AppChannel != null && m.StrOrNull("channel") != c.AppChannel) { c.Detail = "release:channel"; return ("reject", "E-UP-1"); }
                 string kc = KeyCerts.CheckDoc(r, "rollout", c.RolloutKcert, c.Channel, c.Roots, c.Now, RolloutRoles, c.Revoked);
                 if (kc != "ok") { c.Detail = "rollout:doc:" + kc; return ("wait", "rollout_invalid"); }
                 if (r.StrOrNull("typ") != "dk-rollout-2") { c.Detail = "rollout:typ"; return ("wait", "rollout_invalid"); }
