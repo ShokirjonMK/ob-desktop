@@ -109,10 +109,9 @@ namespace ObCompanion.Core.Engine
         /// <summary>Kompyuterlar bir vaqtda urinmasligi uchun +0..20% (Retry-After ustiga). Manfiy (cheksiz) qiymat o'zgarmaydi.</summary>
         private long Jitter(long ms)
         {
-            if (ms <= 0) return ms;
             double u;
             lock (_hbRand) u = _hbRand.NextDouble();
-            return ms + (long)(u * 0.2 * ms);
+            return ClientRules.Jitter(ms, u);
         }
         private volatile bool _tamperRefresh;
         private VoteBlockInfo? _voteBlock;
@@ -841,19 +840,20 @@ namespace ObCompanion.Core.Engine
                 case "registration_paused":
                     // panelda ro'yxat vaqtincha to'xtatilgan (503 + Retry-After): uzoq kutish, keyin qayta urinish (DK-REG-PAUSED)
                     _sm.TryMove(CompanionState.Starting);
-                    return Math.Min(6 * 3_600_000L, Math.Max(r.RetryAfterS * 1000, 15 * 60_000L));
+                    return ClientRules.RegistrationPausedWait(r.RetryAfterS);
                 case "clock_skew":
                     if (r.ErrorDetails?.Get("server_time") is JsonValue stv) _api.SetServerTime(stv.AsLong(), Now(), Now());
                     return 1000;
                 default:
                 {
                     _sm.TryMove(CompanionState.Starting);
-                    long d = _backoff.Next(r.RetryAfterS * 1000);
+                    double u;
+                    lock (_hbRand) u = _hbRand.NextDouble();
+                    var (d, hold) = ClientRules.RegistrationWait(r.Status, r.RetryAfterS, _backoff.Next(r.RetryAfterS * 1000), u, _o.RegistrationRefusalMinMs);
                     // Server HAR begin/finish urinishini sanaydi (kompyuter/kun va manzil/soat limiti, muvaffaqiyatsizlari ham): serverning rad javobi
                     // (4xx, masalan quote_replay) soniyalar ichida takrorlanmasin — 2026-11-30 da 4 urinish 22 soniyada kunlik limitni yeb qo'ygan.
-                    if (r.Status >= 400 && r.Status < 500)
+                    if (hold)
                     {
-                        d = Jitter(Math.Max(d, _o.RegistrationRefusalMinMs));
                         _holdUntilMs = Now() + d; // W3: qo'lda "Qayta ulash" ham shu vaqtgacha kutadi
                     }
                     return d;
@@ -1372,9 +1372,12 @@ namespace ObCompanion.Core.Engine
             var body = new JsonObject().Set("intent", JsonValue.Obj(intent)).Set("quote", QuoteObj(quote));
             // W6: tarmoq xatosi / 5xx bo'lsa xuddi shu intent offer muddati ichida 2 marta qayta yuboriladi (PROTOCOL §4 r.12: takror xavfsiz, oldingi natija qaytadi)
             var r = await _api.SignedAsync(HttpMethod.Post, req.Offer.Str("intent_url"), body, DeviceId!, Signer, ct).ConfigureAwait(false);
-            for (int attempt = 0; !r.Ok && (r.Status == 0 || r.Status >= 500) && attempt < 2 && DateTime.UtcNow < req.ExpiresUtc && _cancelledOffer != req.OfferId; attempt++)
+            for (int attempt = 0; !r.Ok; attempt++)
             {
-                await Task.Delay(attempt == 0 ? 300 : 1000, ct).ConfigureAwait(false);
+                int? delay = ClientRules.IntentRetryDelayMs(r.Status, attempt, DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond,
+                    req.ExpiresUtc.Ticks / TimeSpan.TicksPerMillisecond, _cancelledOffer == req.OfferId);
+                if (delay == null) break;
+                await Task.Delay(delay.Value, ct).ConfigureAwait(false);
                 r = await _api.SignedAsync(HttpMethod.Post, req.Offer.Str("intent_url"), body, DeviceId!, Signer, ct).ConfigureAwait(false);
             }
             if (!r.Ok)

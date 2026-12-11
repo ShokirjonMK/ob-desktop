@@ -19,7 +19,7 @@ namespace ObCompanion.Windows
 
         public string StagingDir => AppPaths.Sub("update");
 
-        public (string codeSig, string? signer) Verify(string path) => (WindowsTamperProbe.VerifyAuthenticode(path), WindowsTamperProbe.LeafSha256(path));
+        public (string codeSig, string? signer) Verify(string path) => (WindowsTamperProbe.VerifyUpdateAuthenticode(path), WindowsTamperProbe.LeafSha256(path));
 
         public int Install(string path)
         {

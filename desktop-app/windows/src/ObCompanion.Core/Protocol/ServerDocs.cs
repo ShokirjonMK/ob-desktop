@@ -261,7 +261,7 @@ namespace ObCompanion.Core.Protocol
     }
 
     /// <summary>
-    /// Joriy config holati: seq monoton (kichik/teng rad, faqat bayt-bayt bir xil bo'lsa jim qabul), muddati o'tgan rad,
+    /// Joriy config holati (CRYPTO §8.2): kichik seq rad; teng seq = bayt-bayt bir xil yoki settings bir xil va issued_at kattaroq; muddati o'tgan rad,
     /// scope = global yoki device:&lt;id&gt;.
     /// </summary>
     public sealed class ConfigStore
@@ -271,6 +271,8 @@ namespace ObCompanion.Core.Protocol
         public long Seq { get; private set; }
         public long ExpiresAt { get; private set; }
         public string? Canonical { get; private set; }
+        private long _issuedAt;
+        private string _settingsCanonical = "";
         public Settings Current { get; private set; } = Settings.Strictest();
 
         public ConfigStore(ServerDocVerifier v, bool allowHttpOrigins = false) { _v = v; _httpOrigins = allowHttpOrigins; }
@@ -288,13 +290,22 @@ namespace ObCompanion.Core.Protocol
                 if (scope != "global" && (deviceId == null || scope != "device:" + deviceId)) return "scope";
                 if (exp <= nowMs) return "expired";
                 string canon = CanonicalJson.Encode(JsonValue.Obj(doc));
-                if (seq < Seq || (seq == Seq && canon != Canonical)) return "seq";
-                if (seq == Seq) return null;
+                long issued = doc.Long("issued_at");
+                string settingsCanon = CanonicalJson.Encode(JsonValue.Obj(doc.Obj("settings")));
+                if (seq < Seq) return "stale_seq";
+                if (seq == Seq && Canonical != null)
+                {
+                    if (canon == Canonical) return null;
+                    if (settingsCanon != _settingsCanonical) return "seq_conflict";
+                    if (issued <= _issuedAt) return "stale_seq";
+                }
                 var settings = Settings.FromJson(doc.Obj("settings"), _httpOrigins);
                 _v.SetNextKeys(doc.Obj("settings").ArrOrNull("next_keys"));
                 Seq = seq;
                 ExpiresAt = exp;
                 Canonical = canon;
+                _issuedAt = issued;
+                _settingsCanonical = settingsCanon;
                 Current = settings;
                 return null;
             }

@@ -125,7 +125,7 @@ namespace ObCompanion.Core.Engine
             {
                 Now = _api.ServerNowMs, Platform = _o.Platform, Arch = _o.Arch, DeviceId = dev, Installed = _o.AppVersion,
                 Manifest = manifest, Rollout = rollout, RelKcert = d.ObjOrNull("rel_kc"), RolloutKcert = d.ObjOrNull("upd_kc"),
-                Channel = _o.Bootstrap.KeyChannel, Roots = _o.Bootstrap.UpdateRoots, Revoked = KrlRevoked(), BuildPins = _o.Bootstrap.UpdateSigners,
+                Channel = _o.Bootstrap.KeyChannel, AppChannel = _o.Bootstrap.Channel, Roots = _o.Bootstrap.UpdateRoots, Revoked = KrlRevoked(), BuildPins = _o.Bootstrap.UpdateSigners,
             };
             Log(LogLevel.Info, "yangilanish: taklif qabul qilindi, joriy " + _o.AppVersion);
             var (action, code) = UpdatePolicy.Decide(input);

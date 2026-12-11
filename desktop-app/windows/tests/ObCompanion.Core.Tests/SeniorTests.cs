@@ -101,6 +101,19 @@ namespace ObCompanion.Core.Tests
                 n++;
             }
             Assert.True(n >= 11);
+            // sertifikat rotatsiyasi (AVTO-YANGILASH): build da ikkita pin turishi mumkin, manifest imzolovchisi ulardan biri
+            var rot = v.ArrOrNull("update")![0].AsObject().Obj("input");
+            var signer = rot.Str("os_signer");
+            var two = new UpdateInput
+            {
+                Now = rot.Long("now"), Platform = rot.Str("platform"), Arch = rot.Str("arch"), DeviceId = rot.Str("device_id"), Installed = rot.Str("installed"),
+                Manifest = rot.Obj("manifest"), Rollout = rot.Obj("rollout"), RelKcert = Ref(kv, rot.Str("rel_kcert_ref")), RolloutKcert = Ref(kv, rot.Str("rollout_kcert_ref")),
+                Channel = "prod", AppChannel = "stable", Roots = roots, FileSha256 = rot.Str("file_sha256"), FileSize = rot.Long("file_size"), OsSigValid = true,
+                OsSigner = signer, BuildPins = new List<string> { new string('a', 64), signer },
+            };
+            Assert.Equal(("install", (string?)null), UpdatePolicy.Decide(two));
+            two.BuildPins = new List<string> { new string('a', 64) };
+            Assert.Equal(("reject", (string?)"E-UP-4"), UpdatePolicy.Decide(two));
             // fayl yuklanmagan: birinchi uch tekshiruvdan o'tsa "download"
             var first = v.ArrOrNull("update")![0].AsObject().Obj("input");
             var pre = new UpdateInput

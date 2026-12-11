@@ -57,6 +57,9 @@ build-windows:
   variables:
     OB_SIGN_MODE: dev            # MR / main: the persistent dev certificate; prod EV signing is the manual job below
   script:
+    # windows/spec nusxasi kanonik spec bilan bir xil bo'lishi shart (farq bo'lsa: bash desktop-app/windows/scripts/sync-spec.sh)
+    - diff -r desktop-app/spec/test-vectors desktop-app/windows/spec/test-vectors
+    - diff -r desktop-app/spec/schemas desktop-app/windows/spec/schemas
     - OB_BOOTSTRAP=/work/windows/build/bootstrap.lan.json bash desktop-app/windows/scripts/build.sh
     - bash desktop-app/windows/scripts/build.sh
   artifacts:

@@ -2,6 +2,11 @@
 
 Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat: allowlist / kanal / jonli sinov). Reliz xabarida "TARIX:" bo'limi ham main sessiyaga yuboriladi (ob-docs/desktop-ilova/VERSIYALAR-TARIXI.md). Allowlist xeshi = MSI ichidagi o'rnatiladigan exe (`dist/RELEASE-<flavor>.json -> installed_exe_sha256`).
 
+### Keyingi versiya — 2026-12-11 (kod; reliz hali yig'ilmagan)
+- Server config'ni o'sha `seq` bilan qayta imzolaganda ilova endi qabul qiladi (avval rad etib, 24 soatdan keyin eskirgan config bilan qolardi).
+- Yangilanish: sertifikat bekor qilinganligi tekshiriladi; stable ilova pilot buildni o'rnatmaydi.
+- Prod build test kalitlarini va pinlanmagan imzolovchi sertifikatni rad etadi.
+
 ### 1.0.34 — 2026-12-09 (demo; commit bilan)
 - **Yangilanish hisoboti:** yangi o'rnatilgan versiya natijani (update/report installed) 5 soniyada yuboradi va jurnalga yozadi (yuborildi / server javobi). Avvalgi versiyada hisobot serverga yetmagan edi.
 - 1.0.31 → 1.0.33 avtomatik yangilanishi egasi kompyuterida UAC'siz muvaffaqiyatli o'tdi (sabab: serverda yangilanish sertifikati yo'q edi, tuzatildi).

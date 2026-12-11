@@ -144,7 +144,18 @@ namespace ObCompanion.Windows
             return n == 0 || n >= buf.Length ? null : new string(buf, 0, (int)n);
         }
 
-        internal static string VerifyAuthenticode(string path)
+        internal static string VerifyAuthenticode(string path) => CodeSignature.FromHResult(WinTrust(path, false));
+
+        /// <summary>Yuklab olingan yangilanish uchun: zanjir bekor qilinganligi (CRL/OCSP) ham tekshiriladi. Bekor qilingan = rad; tarmoqsiz
+        /// holatda (javob olib bo'lmadi) oddiy tekshiruvga qaytadi (manifest imzosi va imzolovchi pini baribir majburiy).</summary>
+        internal static string VerifyUpdateAuthenticode(string path)
+        {
+            int hr = WinTrust(path, true);
+            const int NoRevocationCheck = unchecked((int)0x80092012), RevocationOffline = unchecked((int)0x80092013), RevocationFailure = unchecked((int)0x800B010E);
+            return hr == NoRevocationCheck || hr == RevocationOffline || hr == RevocationFailure ? VerifyAuthenticode(path) : CodeSignature.FromHResult(hr);
+        }
+
+        private static int WinTrust(string path, bool revocation)
         {
             var info = new TamperNative.WinTrustFileInfo { cbStruct = (uint)Marshal.SizeOf<TamperNative.WinTrustFileInfo>(), pcwszFilePath = path };
             IntPtr pFile = Marshal.AllocHGlobal(Marshal.SizeOf<TamperNative.WinTrustFileInfo>());
@@ -155,14 +166,13 @@ namespace ObCompanion.Windows
                 {
                     cbStruct = (uint)Marshal.SizeOf<TamperNative.WinTrustData>(),
                     dwUIChoice = TamperNative.WtdUiNone,
-                    fdwRevocationChecks = TamperNative.WtdRevokeNone,
+                    fdwRevocationChecks = revocation ? TamperNative.WtdRevokeWholeChain : TamperNative.WtdRevokeNone,
                     dwUnionChoice = TamperNative.WtdChoiceFile,
                     pFile = pFile,
                     dwStateAction = TamperNative.WtdStateActionIgnore,
-                    dwProvFlags = TamperNative.WtdCacheOnlyUrlRetrieval | TamperNative.WtdRevocationCheckNone,
+                    dwProvFlags = revocation ? TamperNative.WtdRevocationCheckChainExcludeRoot : TamperNative.WtdCacheOnlyUrlRetrieval | TamperNative.WtdRevocationCheckNone,
                 };
-                int hr = TamperNative.WinVerifyTrust(new IntPtr(-1), TamperNative.GenericVerifyV2, ref data);
-                return CodeSignature.FromHResult(hr);
+                return TamperNative.WinVerifyTrust(new IntPtr(-1), TamperNative.GenericVerifyV2, ref data);
             }
             finally
             {
@@ -494,6 +504,8 @@ namespace ObCompanion.Windows
         internal const uint WtdChoiceFile = 1;
         internal const uint WtdStateActionIgnore = 0;
         internal const uint WtdRevocationCheckNone = 0x10;
+        internal const uint WtdRevokeWholeChain = 1;
+        internal const uint WtdRevocationCheckChainExcludeRoot = 0x80;
         internal const uint WtdCacheOnlyUrlRetrieval = 0x1000;
         internal static readonly Guid GenericVerifyV2 = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
 

@@ -10,7 +10,7 @@ namespace ObCompanion.Core.Tests
 {
     public class ServerDocTests
     {
-        private static Bootstrap Boot()
+        internal static Bootstrap Boot()
         {
             var srv = Spec.Vectors("keys.json").Obj("server_ed25519");
             var k = "[{\"kid\":\"" + srv.Str("kid") + "\",\"public_raw\":\"" + srv.Str("public_raw_b64u") + "\"}]";

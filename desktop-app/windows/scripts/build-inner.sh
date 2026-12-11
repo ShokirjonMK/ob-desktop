@@ -38,12 +38,24 @@ const pinned=[b,...(b.alt_bases||[])].every(x=>Array.isArray(x.tls_pins)&&x.tls_
 if(!demo){ // W2: HAQIQIY prod profili: dev kalit/ildiz/imzolovchi qabul qilinmaydi, EV imzolovchi pini majburiy, shablon qiymatlari qoldirilmagan
   const kids=[...(b.srv_keys||[]),...(b.rel_keys||[]),...((b.update&&b.update.roots)||[])].map(k=>String(k.kid||""));
   for(const k of kids){if(/dev|test|local/i.test(k))bad.push("dev-kid:"+k)}
+  // spec/test-vectors dagi kalitlarning seed i ochiq: kid nomidan qat\u02bciy nazar prod build ga kirmaydi
+  const fs=require("fs"),pubs=new Set(),walk=v=>{if(typeof v==="string"){pubs.add(v)}else if(v&&typeof v==="object"){Object.values(v).forEach(walk)}};
+  const vd=process.argv[3];for(const f of fs.readdirSync(vd)){if(f.endsWith(".json"))walk(JSON.parse(fs.readFileSync(vd+"/"+f,"utf8")))}
+  if(!pubs.size)bad.push("test-vektorlar topilmadi");
+  for(const k of [...(b.srv_keys||[]),...(b.rel_keys||[]),...((b.update&&b.update.roots)||[])]){const p=String(k.public_raw||k.pub||"");
+    if(!p){bad.push("kalit ochiq qiymati yoq:"+k.kid);continue}
+    if(pubs.has(p)||pubs.has(Buffer.from(p,"base64url").toString("hex")))bad.push("test-vektor kaliti:"+k.kid)}
   if(!(b.srv_keys||[]).length)bad.push("srv_keys yoq");if(!(b.rel_keys||[]).length)bad.push("rel_keys yoq");
   if(b.update&&b.update.enabled){const sg=b.update.signers||[];if(!(b.update.roots||[]).length)bad.push("update.roots yoq");if(!sg.length||sg.some(x=>!/^[0-9a-f]{64}$/.test(x)))bad.push("update.signers (EV sertifikat SHA-256 pini) yoq yoki notogri")}
   if(JSON.stringify(b).includes("REPLACE_"))bad.push("shablon qiymati (REPLACE_) qoldirilgan");
   if(process.env.OB_SIGN_MODE==="dev"||!process.env.OB_SIGN_MODE)bad.push("prod build OB_SIGN_MODE=ev talab qiladi (dev oz-imzo bilan prod yigilmaydi)");
 }
-if(bad.length){console.error("XATO: prod/demo bootstrap dev/http: "+bad.join(", "));process.exit(1)}' "$BOOT" "$FLAVOR"
+if(bad.length){console.error("XATO: prod/demo bootstrap dev/http: "+bad.join(", "));process.exit(1)}' "$BOOT" "$FLAVOR" "$W/spec/test-vectors"
+fi
+# Imzolayotgan sertifikat xeshi update.signers ichida bo'lishi SHART (aks holda o'rnatilgan ilovalar keyingi yangilanishni rad etadi; rotatsiya: docs/AVTO-YANGILASH.md)
+if [ -z "$FLAVOR" ]; then
+  CERTSHA=$(openssl x509 -in "${OB_EV_CERT:?OB_EV_CERT kerak}" -outform DER | sha256sum | cut -d' ' -f1)
+  node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(b.update&&b.update.enabled&&!(b.update.signers||[]).includes(process.argv[2])){console.error("XATO: imzolovchi sertifikat xeshi update.signers da yoq: "+process.argv[2]);process.exit(1)}' "$BOOT" "$CERTSHA"
 fi
 # MSI "Ilovalar" havolasi va imzodagi "batafsil" URL: bootstrap base_url (sayt)
 HELPURL=$(node -e 'const b=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write((b.base_url||b.gateway||"").replace(/\/+$/,""))' "$BOOT")

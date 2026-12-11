@@ -2,6 +2,7 @@ using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using ObCompanion.Core.Protocol;
 using ObCompanion.Core.Platform;
 using ObCompanion.Core.State;
 
@@ -23,7 +24,7 @@ namespace ObCompanion.Core.Engine
                 try
                 {
                     if (DeviceId == null || _sm.Current != CompanionState.Online) continue;
-                    if (_config.ExpiresAt - _api.ServerNowMs < _o.ConfigRefreshAheadMs)
+                    if (ClientRules.ConfigNeedsRefresh(_api.ServerNowMs, _config.ExpiresAt, _o.ConfigRefreshAheadMs))
                     {
                         var r = await _api.SignedAsync(HttpMethod.Get, "/api/desktop/v1/config", null, DeviceId!, Signer, ct).ConfigureAwait(false);
                         if (r.Ok) ApplyConfig(r.Data!);

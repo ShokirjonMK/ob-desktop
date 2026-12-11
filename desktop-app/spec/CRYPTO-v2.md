@@ -74,6 +74,7 @@ KRL: kanal (`E-KC-2`) -> ROOT imzosi (`E-KC-1`) -> `seq >= saqlangan` (`E-KC-6`)
 4. ROOT zaxirasi (`...b`) build'da pinlangan; asosiy ROOT yo'qolsa yoki buzilsa zaxira bilan yangi sertifikatlar, keyingi ilova relizida yangi ROOT jufti.
 5. `rel` kaliti faqat ilova yangilanishi bilan almashadi (build'da ROOT pin, `rel` esa kcert orqali: ROOT o'zgarmasa ilova yangi `rel` ni qabul qiladi).
 6. v1 o'tish: `dk-srv-1` (v1 kid) v1 hujjatlari uchun saqlanadi (CRYPTO §10); v1 config'ga `next_keys` chiqariladi.
+7. **Test kalitlari prodga tushmaydi (SHART, 2026-12-11):** prod build (har platforma) `test-vectors/` dagi istalgan root, srv, rel yoki upd ochiq kalitini pinlasa, build **to'xtaydi**. Tekshiruv kid nomidan qat'i nazar, kalit baytlari bo'yicha. Qo'shimcha: `-dev` / `MKdev-` kid va DEV PGP kaliti ham prod build'da rad (Windows `build-inner.sh`, macOS `check-release.py --final`, Linux prod guard).
 
 ## 4. Domen yorliqlari
 
@@ -250,6 +251,7 @@ TPM qismi o'zgarmaydi (CRYPTO §6). `begin_request.proto = 2`, `protos = [1, 2]`
 3. `GET /api/desktop/v1/update/file/{token}` (DSK imzoli; token bir martalik, shu `device_id` ga bog'liq, TTL 300 s; ikkinchisi `410 update_token_gone`) -> 200 + `X-Accel-Redirect` (to'liq fayl).
 4. Ilova qarori (SHART, tartib normativ; `v2-release.json -> update`): manifest zanjiri ROOT -> kcert(`rel`) -> imzo, `nb <= now <= na`, platforma (`E-UP-1`) -> rollout imzosi, `device_id`, muddat (`wait`), `halted` (`wait`) -> `version > o'rnatilgan` yoki `allow_downgrade` (`E-UP-5`) -> fayl SHA-256 va hajmi (`E-UP-2`) -> OS imzosi: Authenticode `WinVerifyTrust` / GPG / notarization (`E-UP-3`) -> imzolovchi `signers[]` da **va** build'dagi pin ro'yxatida (`E-UP-4`) -> o'rnatish. Xatoda o'rnatmaydi va `POST /api/desktop/v1/update/report {version, result, code}` yuboradi.
 5. Zaxira yo'l: brauzer orqali qo'lda yuklash (OneID sessiyasi) qoladi.
+6. **Kanal (SHART, 2026-12-11):** ilova manifestdagi `channel` o'z kanaliga mos kelmasa (masalan, `stable` ilova `pilot` manifestini olsa) uni rad etadi: `E-UP-1`.
 
 ## 13. Test vektorlari
 
