@@ -2,7 +2,7 @@
 
 Versiya: **1.1.8** (W5 2-bosqich: tasdiq menyusida hisob oxiri `link_preview` orqali "Bu kompyuterni hisob …1234 ga ulaysizmi?", 2 s javob bermasa ko'rsatkichsiz, hisob oxiri hech qayerga yozilmaydi: `ob-docs/hisobot/2026-12-01-desktop-macos-118.md`; versiyalar tarixi: `CHANGELOG.md`; 1.1.7: server xavfsizlik tekshiruvi 2026-12-01: VM'dan ovoz yo'q inventari, Release/Dev sozlamalarining statik tekshiruvi, mahalliy port Origin/Host qattiqlashuvi, base probe, obvote:// havolasi menyuda tasdiqlanadi: `ob-docs/hisobot/2026-12-01-desktop-macos-117.md`; 1.1.6: obvote:// `b` tegi ishonchli manzillar to'plami bo'yicha, rad etilgan havola menyuda DK-LINK-1/2: `ob-docs/hisobot/2026-12-01-desktop-macos-116.md`; 1.1.5: dev bootstrap'ga haqiqiy `alt_bases` pinlari, `build-mac.sh` da `alt_bases` tekshiruvi, spec 3e721c6 vektorlari: `ob-docs/hisobot/2026-11-30-desktop-macos-115.md`; 1.1.4: zaxira manzillar halqasi spec bo'yicha, PROTOCOL §2.4 band 6: `ob-docs/hisobot/2026-11-30-desktop-macos-114.md`; 1.1.3: E-BASE-5 o'lik qulf tuzatmasi: `ob-docs/hisobot/2026-11-30-desktop-macos-113.md`; `project.yml` MARKETING_VERSION -> Info.plist; audit-2 tuzatishlari M1..M11: `ob-docs/hisobot/2026-11-30-desktop-macos-audit2.md`; 1.1.2 tayyorlik: `ob-docs/hisobot/2026-11-30-desktop-macos-112.md`).
 
-Kompyuterdan ovoz faqat ilova orqali. macOS'da TPM yo'q: ishonch = **Apple Silicon + macOS 27+ + App Attest + `IOPlatformSerialNumber`/`IOPlatformUUID` xeshi**, imzo kaliti (DSK) = **Secure Enclave P-256** (ES256). Spetsifikatsiya: `desktop-app/spec` (asosan `APPLE.md`, `PROTOCOL.md` §4.4, `LOCAL-PORT.md`), nusxasi `spec/` (`scripts/sync-spec.sh`). Spec'ga taklif qilingan qo'shimchalar: `docs/SPEC-QOSHIMCHA.md`. Hisobot: `docs/HISOBOT-2026-11-27.md`.
+Kompyuterdan ovoz faqat ilova orqali. macOS'da TPM yo'q: ishonch = **Apple Silicon + macOS 15+ (Store yig'masi 27+) + App Attest + `IOPlatformSerialNumber`/`IOPlatformUUID` xeshi (Store yig'masida seriya/UUID yo'q, DeviceCheck)**, imzo kaliti (DSK) = **Secure Enclave P-256** (ES256). Spetsifikatsiya: `desktop-app/spec` (asosan `APPLE.md`, `PROTOCOL.md` §4.4, `LOCAL-PORT.md`), nusxasi `spec/` (`scripts/sync-spec.sh`). Spec'ga taklif qilingan qo'shimchalar: `docs/SPEC-QOSHIMCHA.md`. Hisobot: `docs/HISOBOT-2026-11-27.md`.
 
 Egasi qarorlari (kodda shunday): ilova o'rnatilgach **o'zi** serverda ro'yxatdan o'tadi; telefon bilan aloqa, saytga kod/kalit kiritish, rozilik oynasi, ovoz tasdiq oynasi, bildirishnoma **yo'q**. Ilovada faqat menyu satri belgisi (rangi = holat) va menyu: **Holat / Qayta ulash / Chiqish**. Holat saytda ko'rsatiladi. Release'da jurnal yo'q; muammo bo'lsa menyudan "Diagnostikani saqlash" (foydalanuvchi tanlagan faylga qisqa JSON: holat, DK kod, versiya, soat og'ishi, oxirgi xato kodlari; identifikator/kalit/manzil yo'q, serverga yuborilmaydi). Intel, VM, Rosetta, SIP o'chiq: ilova signal yuboradi, qarorni server (App Attest `aclBlob`, posture) qiladi; App Attest umuman yo'q bo'lsa (Intel, macOS < 27) serverga hech narsa yuborilmaydi.
 
@@ -64,7 +64,7 @@ bash scripts/sync-spec.sh                          # spec yangilansa nusxani yan
 
 ## Mac'da qurish (egasi)
 
-Talablar: **Apple Silicon Mac**, **macOS 27+**, **Xcode 27+** (macOS 27 SDK), `brew install xcodegen`, Apple Developer **tashkilot** hisobi.
+Talablar: **Apple Silicon Mac**, **macOS 15+** (Store yig'masi 27+), **Xcode 26+** (macOS 26 SDK yoki yangiroq), `brew install xcodegen`, Apple Developer **tashkilot** hisobi.
 
 1. **Apple Developer portal** (Team ID bilan):
    - App ID (explicit): `uz.openbudget.desktop`, capability **App Attest** yoqilgan.
@@ -193,7 +193,7 @@ Diagnostika konverti server KAT'iga (4c399ce) aynan mos; `/diag` 202 o'ramsiz `{
 
 **Menyu-satri bosqichlari (oyna yo'q).** Birinchi ishga tushishda menyuda `✓/…/·/✗ 1/3 Qurilma tekshiruvi`, `2/3 Ro'yxatdan o'tish`, `3/3 Ulanish` qatorlari
 (ObCore `BootProgress`), har bosqichda taymaut (standart 15/180/60 s; panel `boot_timeout_s`); taymautdan keyin ilova o'zi qayta urinadi va qator "uzoq kutildi" deydi.
-Pre-flight (Apple Silicon, macOS 27+, Secure Enclave, App Attest) mahalliy: aniq sabab + DK kodi (`DK-MAC-1`, `DK-OS-1`) + "keyingi qadam" matni (5 til).
+Pre-flight (Apple Silicon, macOS 15+, Secure Enclave, App Attest) mahalliy: aniq sabab + DK kodi (`DK-MAC-1`, `DK-OS-1`) + "keyingi qadam" matni (5 til).
 Server 4xx/429 dan keyin holat qatori: "Juda ko'p urinish bo'ldi, ilova HH:mm dan keyin o'zi qayta urinadi. (DK-SRV-2)" (`hold_wait`, docs/14 §2.1).
 
 **Upgrade-in-place.** Keychain'dagi holat (device_id, Secure Enclave blobi, App Attest keyId) yangilashda saqlanadi: `PersistedState` endi eski yozuvlarni (yangi maydonlarsiz) ham o'qiydi;

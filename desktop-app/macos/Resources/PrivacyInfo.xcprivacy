@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- 1.1.10 privacy manifest. Manba: haqiqiy kod oqimi (docs/APP-STORE.md §4 "Ma'lumot oqimi"). Kuzatuv (tracking), reklama, uchinchi tomon SDK YO'Q.
-     DeviceID: qurilma ro'yxati (Secure Enclave ochiq kaliti, App Attest, inventar xeshlari: seriya/UUID/disk/MAC/USB, domen ajratilgan SHA-256).
+<!-- 1.1.11 privacy manifest. Manba: haqiqiy kod oqimi (docs/APP-STORE.md §4 "Ma'lumot oqimi"). Kuzatuv (tracking), reklama, uchinchi tomon SDK YO'Q.
+     DeviceID: qurilma ro'yxati. Store yig'masida: Secure Enclave ochiq kaliti, App Attest kaliti va Apple DeviceCheck tokeni; apparat seriyalari/UUID/disk/MAC/USB O'QILMAYDI va yuborilmaydi (APPLE.md §4.7). Deklaratsiyani saqlash/olib tashlashni egasi va review hal qiladi.
      OtherDiagnosticData: foydalanuvchi menyudan bosgandagina shifrlangan diagnostika (Engine.sendDiagnostics).
      OtherDataTypes: ovoz tasdig'i (initiative_id, season_id, approve) va sayt hisobini ulash (obvote://link) — xizmatning asosiy vazifasi.
      Hammasi hisob/qurilmaga bog'langan (Linked = true), maqsad faqat App Functionality (autentifikatsiya, firibgarlikka qarshi, xavfsizlik).

@@ -127,8 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            onCheckUpdate: { [weak self] in self?.checkForUpdate() })
         menu = m
         LoginItem.applyOnLaunch() // 1.1.10: faqat rozilik bilan (menyu bandi); rozilik yo'q = o'chiriladi
-        // 1.1.10: App Store yig'masi fail-closed (ObCore.AppStoreChannel): fingerprintsiz kontrakt server bilan kelishilmaguncha dvigatel,
-        // Secure Enclave kaliti, App Attest, inventar va ro'yxat YO'Q, serverga hech narsa yuborilmaydi.
+        // App Store yig'masi darvozasi (ObCore.AppStoreChannel): bundle ID noto'g'ri bo'lsa (yoki identityContractConfirmed qaytarib false qilinsa)
+        // dvigatel, Secure Enclave kaliti, App Attest, inventar va ro'yxat YO'Q. APPLE.md §4.7 kontrakti tasdiqlangan (true): darvoza ochiq.
         if obMasBuild, let r = AppStoreChannel.gate(bundleID: Bundle.main.bundleIdentifier) {
             let st = AppState.unsupported(r)
             m.update(st, dk: ReasonCode.dk(st), reg: nil)

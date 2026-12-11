@@ -43,22 +43,12 @@ Tekshiruvlar:
 
 **Fail-closed darvoza** (`ObCore.AppStoreChannel.gate`, `main.swift`).
 
-Darvoza dvigatel, Secure Enclave kaliti, App Attest va mahalliy port tinglovchisidan **oldin** ishlaydi. Natija `identityContractConfirmed = false`:
-- holat `Mos emas`, sabab `store_identity_pending`, kod `DK-CFG-1` (mavjud kod, yangi DK kodi to'qilmagan);
-- bundle ID boshqa bo'lsa sabab `store_bundle_id`.
+Darvoza dvigatel, Secure Enclave kaliti, App Attest va mahalliy port tinglovchisidan **oldin** ishlaydi. 2026-12-09 dan `identityContractConfirmed = true` (APPLE.md §4.7 kontrakti server bilan kelishilgan, `registration_store` vektor testi o'tadi), shuning uchun darvoza faqat bundle ID tekshiradi:
+- bundle ID boshqa bo'lsa sabab `store_bundle_id`, kod `DK-CFG-1`, "Mos emas";
+- Store yig'masi apparat identifikatorini **o'qimaydi** (platforma seriya/UUID, disk, USB, displey seriyalari, MAC), inventardan barcha `*_h` olib tashlanadi; qurilma = App Attest kaliti, qayta o'rnatishni DeviceCheck biladi;
+- ro'yxat `apple_se.channel = "store"`, clientData `ob.dk.apple.attest.store.v1`; server `desktop.apple.store = reject` bo'lsa ro'yxat `attestation_kind_unsupported/store_not_configured` = "Mos emas".
 
-Shu sababli Store yig'masi:
-- IOKit seriya, UUID, disk, MAC, USB va displey seriyalarini **o'qimaydi**, chunki inventar dvigatel ichida yig'iladi va dvigatel yaratilmaydi;
-- serverga `/time`, `/version`, ro'yxat, inventar, heartbeat yubormaydi;
-- Keychain'ga yozmaydi, App Attest kaliti yaratmaydi.
-
-Darvozani ochish tartibi:
-1. server tasdig'i (§3);
-2. spec yangilanishi;
-3. `identityContractConfirmed = true`;
-4. yangi testlar.
-
-`check-release` va testlar `true` holatini buzilish deb ushlaydi.
+Eski tartib (kontrakt tasdiqlanguncha): `identityContractConfirmed = false` -> `store_identity_pending`. `check-release` endi `true` qiymatini talab qiladi.
 
 **Login item.** Hamma kanalda faqat rozilik bilan yoqiladi (`ObCore.LoginItemPolicy`). Menyuda "Kompyuter yoqilganda ishga tushirish" bandi bor, 5 tilda.
 - Ishga tushishda ilova login item'ni hech qachon o'zi yoqmaydi.

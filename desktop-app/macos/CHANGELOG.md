@@ -1,3 +1,12 @@
+# macOS ilova (ObOvoz) — o'zgarishlar tarixi
+
+Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows ilovasining `desktop-app/windows/CHANGELOG.md` shakli bilan bir xil.
+Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
+Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
+
+## 2026-12-11 (1.1.11 build 13: tartiblash)
+- Versiya 1.1.11 (13). Hujjat izohlari yangilandi (README macOS 15+, APP-STORE.md §2 darvoza, PrivacyInfo, main.swift). `macos/spec` nusxasi kanonik spec bilan sinxronlandi (PROTOCOL, TAMPER, base.json). Imzolangan yig'ma hali yo'q.
+
 ## 2026-12-09 (Mac App Store yig'masi, APPLE.md §4.7)
 - Store yig'masi apparat identifikatorini o'qimaydi va yubormaydi: seriya/UUID, disk/USB/displey seriyalari va MAC manzillar o'qilmaydi (`MacPlatform.readsHardwareIds = false`), inventardan barcha `*_h` maydon olib tashlanadi (fp shundan hisoblanadi). begin: `apple_se.channel = "store"`.
 - Har ro'yxatda yangi `DCDevice.generateToken()`; clientData `ob.dk.apple.attest.store.v1` (`dc` = SHA-256(token)); finish: `channel`, `devicecheck_token`, `serial_hash`/`uuid_hash` yo'q.
@@ -11,12 +20,6 @@
 
 ## 2026-12-07 (1.1.10)
 - Egasi qarori: ilova macOS 15.7.4 da ham ishlaydi. `Preflight.minimumVotingOSMajor` 27 -> 15 (Dev/Release); server `desktop.apple.min_os` faqat oshira oladi; App Attest mavjudligi (`isSupported`) fail-closed qoladi. Store yig'masi o'zgarmadi (min 27). Dev SDK talabi 27 -> 26 (Xcode 26.x). Selfcheck ogohlantirishi `macos_below_floor`.
-
-# macOS ilova (ObOvoz) — o'zgarishlar tarixi
-
-Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yoziladi (versiya, sana, commit, foydalanuvchi tilida 2-5 qator, holat). Windows ilovasining `desktop-app/windows/CHANGELOG.md` shakli bilan bir xil.
-Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
-Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
 ### 1.1.10 (build 12) — 2026-12-04, Mac App Store tayyorgarligi, login item rozilik bilan
 

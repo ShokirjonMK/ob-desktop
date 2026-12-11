@@ -1157,7 +1157,7 @@
     },
     {
       "status": 502,
-      "expect": false
+      "expect": true
     },
     {
       "status": 503,
@@ -1165,7 +1165,7 @@
     },
     {
       "status": 504,
-      "expect": false
+      "expect": true
     },
     {
       "status": 519,
@@ -1174,6 +1174,31 @@
     {
       "status": 531,
       "expect": false
+    },
+    {
+      "status": 502,
+      "retry_after_s": 30,
+      "expect": false
+    },
+    {
+      "status": 504,
+      "retry_after_s": 5,
+      "expect": false
+    },
+    {
+      "status": 503,
+      "retry_after_s": 30,
+      "expect": false
+    },
+    {
+      "status": 502,
+      "retry_after_s": 1,
+      "expect": false
+    },
+    {
+      "status": 520,
+      "retry_after_s": 30,
+      "expect": true
     }
   ],
   "ring_rotation": [

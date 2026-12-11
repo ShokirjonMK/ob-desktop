@@ -13,8 +13,8 @@ packages:
     path: .                  # Package.swift: ObCore (+ macOS'da ObMac)
 settings:
   base:
-    MARKETING_VERSION: "1.1.10"
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: "1.1.11"
+    CURRENT_PROJECT_VERSION: "13"
     DEVELOPMENT_TEAM: ${OB_TEAM_ID}
     SWIFT_VERSION: "5.0"
     ARCHS: arm64
