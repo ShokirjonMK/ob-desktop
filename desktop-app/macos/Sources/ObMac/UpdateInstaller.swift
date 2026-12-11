@@ -23,6 +23,13 @@ public enum UpdateInstaller {
         p.waitUntilExit()
         if p.terminationStatus != 0 { return fail(.signature) }
         if let r = UpdatePackage.checkSignature(output: out) { return fail(r) }
+        // Notarizatsiya: Gatekeeper (`spctl -a -t install`); imzosiz/notarizatsiyasiz paket o'rnatilmaydi (fail-closed)
+        let s = Process(); s.executableURL = URL(fileURLWithPath: "/usr/sbin/spctl"); s.arguments = ["-a", "-t", "install", "-vv", file.path]
+        let sp = Pipe(); s.standardOutput = sp; s.standardError = sp
+        guard (try? s.run()) != nil else { return fail(.signature) }
+        let sout = String(decoding: sp.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        s.waitUntilExit()
+        if let r = UpdatePackage.checkNotarization(exitStatus: s.terminationStatus, output: sout) { return fail(r) }
         return .success(file)
     }
 }

@@ -56,6 +56,11 @@ final class UpdatePackageTests: XCTestCase {
         XCTAssertEqual(UpdatePackage.checkSignature(output: ok.replacingOccurrences(of: "V845339WXU", with: "ABCDE12345")), .signer)
         XCTAssertEqual(UpdatePackage.checkSignature(output: "Package \"a.pkg\":\n   Status: no signature"), .signature)
         XCTAssertEqual(UpdatePackage.checkSignature(output: ok + "\n   Status: revoked"), .signature)
+        // notarizatsiya (spctl -a -t install -vv)
+        let accepted = "a.pkg: accepted\nsource=Notarized Developer ID\norigin=Developer ID Installer: Open Budget (V845339WXU)"
+        XCTAssertNil(UpdatePackage.checkNotarization(exitStatus: 0, output: accepted))
+        XCTAssertEqual(UpdatePackage.checkNotarization(exitStatus: 3, output: "a.pkg: rejected\nsource=no usable signature"), .signature)
+        XCTAssertEqual(UpdatePackage.checkNotarization(exitStatus: 0, output: "a.pkg: accepted\nsource=Developer ID"), .signature, "notarizatsiyasiz Developer ID rad")
         XCTAssertEqual(UpdatePackage.checkSignature(output: ok.replacingOccurrences(of: "Developer ID Installer", with: "Mac Developer")), .signer)
     }
 

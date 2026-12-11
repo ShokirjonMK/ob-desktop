@@ -47,6 +47,12 @@ public enum UpdatePackage {
         size == o.size && sha256Hex.lowercased() == o.sha256 ? nil : .hash
     }
 
+    /// `spctl -a -t install -vv` natijasi: Gatekeeper qabul qilgan va manba "Notarized Developer ID" (notarizatsiya bilet). Aks holda E-UP-3.
+    public static func checkNotarization(exitStatus: Int32, output: String) -> Reject? {
+        let low = output.lowercased()
+        return exitStatus == 0 && low.contains("accepted") && low.contains("source=notarized developer id") ? nil : .signature
+    }
+
     /// `pkgutil --check-signature` chiqishi: imzolangan va zanjir Apple'ga ("signed by a developer certificate issued by Apple"),
     /// sertifikat nomida `(TEAMID)` aynan bizniki. Boshqa jamoa, imzosiz, yoki "revoked/expired" = rad.
     public static func checkSignature(output: String, expectedTeam: String = teamID) -> Reject? {
