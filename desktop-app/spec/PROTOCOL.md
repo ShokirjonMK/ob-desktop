@@ -168,7 +168,7 @@ Barcha yo'llar `{base_url}` ostida (§2.4): `{base_url}/api/desktop/v1/...`. "Id
 | 19 | `/api/desktop/v1/update/file/{token}` (2026-11-27 (5)) | GET | device (+ token) | 200 + to'liq fayl (`X-Accel-Redirect`) | `update_token_gone` (410: ishlatilgan / muddati o'tgan / boshqa qurilmaniki) | token bir martalik | `desktop.rate.update_file_device_day` (3) |
 | 20 | `/api/desktop/v1/update/report` (2026-11-27 (5)) | POST | device | `site-and-device#update_report_request` -> `{"data": {"ok": true}}` | holat kodlari | ha | `desktop.rate.request_device_min` |
 | 21 | `/api/desktop/v2/time?n=` (**v2**) | GET | none | -> `server-docs#time_doc` (Ed25519 imzolangan, mijoz `n`; CRYPTO-v2 §5) | `rate_limited`, `bad_request` (`n` yo'q) | ha | IP |
-| 22 | `/api/desktop/v2/krl` (**v2**) | GET | none | -> `server-docs#krl` (ROOT imzosi; CRYPTO-v2 §3.3) | `rate_limited` | ha (kesh 5 daq) | IP |
+| 22 | `/api/desktop/v2/krl` (**v2**) | GET | none | -> `server-docs#krl` (ROOT imzosi; CRYPTO-v2 §3.3); manba panel `desktop.update.krl` (2026-12-12) | `rate_limited`; ro'yxat yo'q = `update_unavailable` (404, ilova saqlanganini qoldiradi) | ha (kesh 5 daq) | IP |
 
 Sayt (cabinet) endpointlari, mavjud uslubda (`DeviceAttestController` kabi `{state, message}` javob):
 
