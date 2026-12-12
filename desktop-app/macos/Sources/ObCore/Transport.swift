@@ -130,13 +130,15 @@ public struct PersistedState: Codable, Sendable, Equatable {
     /// CRYPTO-v2 §3.3: saqlangan eng katta KRL `seq` (kichigi rad: E-KC-6) va bekor qilingan kid'lar
     public var krlSeq: Int64 = 0
     public var krlRevoked: [String] = []
+    /// 1.1.12: o'rnatuvchi ochilgan versiya; keyingi ishga tushishda `installed`/`failed` hisoboti yuboriladi (Windows upd_pending bilan bir xil)
+    public var updPending: String?
     public init(installId: String) { self.installId = installId }
 
     /// Upgrade-in-place (1.1.0): eski versiyaning Keychain yozuvida bo'lmagan kalitlar (yoki kelajakdagi ortiqcha kalitlar) dekodlashni
     /// BUZMASIN: avval sintezlangan dekoder har bir (standart qiymatli) maydon uchun kalit talab qilardi — yangi maydon qo'shilsa
     /// `load()` nil qaytarib, qurilma "yangi o'rnatilgan" deb qayta ro'yxatdan o'tardi. Faqat `installId` majburiy.
     enum CodingKeys: String, CodingKey {
-        case installId, deviceId, regNumber, keyId, configCanonical, invSeq, held, bootstrapLockSeq, pendingLockSeq, lastGood, revoked, quarantined, consent, krlSeq, krlRevoked
+        case installId, deviceId, regNumber, keyId, configCanonical, invSeq, held, bootstrapLockSeq, pendingLockSeq, lastGood, revoked, quarantined, consent, krlSeq, krlRevoked, updPending
     }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -155,6 +157,7 @@ public struct PersistedState: Codable, Sendable, Equatable {
         consent = try? c.decodeIfPresent(AcceptedConsent.self, forKey: .consent)
         krlSeq = try c.decodeIfPresent(Int64.self, forKey: .krlSeq) ?? 0
         krlRevoked = try c.decodeIfPresent([String].self, forKey: .krlRevoked) ?? []
+        updPending = try c.decodeIfPresent(String.self, forKey: .updPending)
     }
 }
 

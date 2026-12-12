@@ -217,6 +217,8 @@ public actor Engine {
     var diagHoldUntil: Int64 = 0
 
     var st: PersistedState
+    /// 1.1.12: shu ishga tushishda o'rnatuvchi ochilgan (keyingi ishga tushishgacha `installed` hisoboti yuborilmaydi)
+    var updPendingThisRun = false
     public private(set) var state: AppState = .starting
     var config: AppConfig?
     var keys: KeyRing

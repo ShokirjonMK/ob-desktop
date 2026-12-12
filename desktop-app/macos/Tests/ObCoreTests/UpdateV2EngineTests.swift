@@ -28,17 +28,19 @@ final class UpdateV2EngineTests: XCTestCase {
         return (kc, try KeyCerts.kch(kc))
     }
 
-    struct Fixture { var engine: Engine, gw: MockGateway, data: JSON, relKc: JSON, relKch: String }
+    struct Fixture { var engine: Engine, gw: MockGateway, signer: SoftwareSigner, attester: FakeAttester, data: JSON, relKc: JSON, relKch: String }
 
-    func fixture(file: Data = Data("0123456789".utf8), channel: String = "stable", version: String = "1.1.12", configure: (inout EngineConfig) -> Void = { _ in }) async throws -> Fixture {
-        let gw = try MockGateway()
-        var c = EngineConfig(app: AppInfo(version: "1.1.11", build: "u2"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
+    func fixture(file: Data = Data("0123456789".utf8), channel: String = "stable", version: String = "1.1.12", gw gwIn: MockGateway? = nil, store: MemoryStore = MemoryStore(), appVersion: String = "1.1.11", waitOnline: Bool = true, signer: SoftwareSigner = SoftwareSigner(), attester: FakeAttester = FakeAttester(),
+                 configure: (inout EngineConfig) -> Void = { _ in }) async throws -> Fixture {
+        let gw = try gwIn ?? MockGateway()
+        var c = EngineConfig(app: AppInfo(version: appVersion, build: "u2"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
                              srvKeys: [gw.srvKid: gw.srvPublic], relKeys: [gw.relKid: gw.relPublic], defaultOrigins: ["https://openbudget.test"], extendedTamperFlags: false)
         c.update = UpdateConfig(roots: [RootKey(kid: rootKid, pub: root.publicKey.rawRepresentation)], signers: [team], keyChannel: "dev")
         configure(&c)
-        let engine = Engine(config: c, http: PosixHTTP(), ws: PosixWSConnector(), attester: FakeAttester(), probe: FakeProbe(), store: MemoryStore(), signer: SoftwareSigner())
+        let engine = Engine(config: c, http: PosixHTTP(), ws: PosixWSConnector(), attester: attester, probe: FakeProbe(), store: store, signer: signer)
         await engine.start()
-        await waitUntil(15, "online") { await engine.state == .online }
+        if waitOnline { await waitUntil(15, "online") { await engine.state == .online } }
+        else { await waitUntil(15, "registered") { await engine.st.deviceId != nil } }
         let did = await engine.st.deviceId ?? ""
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let (relKc, relKch) = try kcert(relKid, role: "rel", key: rel, now: now)
@@ -52,7 +54,7 @@ final class UpdateV2EngineTests: XCTestCase {
         let data: JSON = .object(["manifest": manifest, "rollout": rollout, "rel_kc": relKc, "upd_kc": updKc,
                                   "download": .object(["url": .string("/api/desktop/v1/update/file/" + String(repeating: "A", count: 32)), "expires_in": .int(300)])])
         gw.setUpdateCheck(data)
-        return Fixture(engine: engine, gw: gw, data: data, relKc: relKc, relKch: relKch)
+        return Fixture(engine: engine, gw: gw, signer: signer, attester: attester, data: data, relKc: relKc, relKch: relKch)
     }
 
     func testOfferThenInstallDecisionAndRejections() async throws {
@@ -124,6 +126,29 @@ final class UpdateV2EngineTests: XCTestCase {
         let rev2 = await f.engine.st.krlRevoked
         XCTAssertEqual(rev2, [relKid])
         await f.engine.shutdown()
+    }
+
+    /// (a) 1.1.12: o'rnatuvchi ochilishidan oldin updPending; shu run'da hisobot YO'Q; keyingi ishga tushishda versiya >= pending = installed, aks holda failed/pkg_not_applied.
+    func testPendingUpdateReportedOnNextRun() async throws {
+        for (appVer, wantResult, wantCode) in [("1.1.12", "installed", nil), ("1.1.11", "failed", "pkg_not_applied")] as [(String, String, String?)] {
+            let store = MemoryStore()
+            let a = try await fixture(store: store)
+            defer { a.gw.stop() }
+            await a.engine.markUpdatePending("1.1.12")
+            await a.engine.reportPendingUpdate()
+            XCTAssertTrue(a.gw.reports().isEmpty, "shu run'da hisobot yo'q")
+            let pend = await a.engine.st.updPending
+            XCTAssertEqual(pend, "1.1.12")
+            await a.engine.shutdown()
+            let b = try await fixture(gw: a.gw, store: store, appVersion: appVer, waitOnline: false, signer: a.signer, attester: a.attester)
+            await b.engine.reportPendingUpdate()
+            let r = a.gw.reports()
+            XCTAssertEqual(r.count, 1, appVer); XCTAssertEqual(r.first?["result"]?.string, wantResult); XCTAssertEqual(r.first?["code"]?.string, wantCode)
+            XCTAssertEqual(r.first?["version"]?.string, "1.1.12")
+            let cleared = await b.engine.st.updPending
+            XCTAssertNil(cleared)
+            await b.engine.shutdown()
+        }
     }
 
     func testUpdateConfigParse() {

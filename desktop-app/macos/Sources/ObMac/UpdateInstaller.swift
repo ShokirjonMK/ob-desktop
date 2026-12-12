@@ -70,4 +70,11 @@ public enum UpdateInstaller {
         guard let (sst, sout) = run("/usr/sbin/spctl", ["-a", "-t", "install", "-vv", file.path]), UpdatePackage.checkNotarization(exitStatus: sst, output: sout) == nil else { return (false, team) }
         return (true, team)
     }
+
+    /// Tekshiruv bilan Installer'ni ochish orasida fayl almashtirilmaganini bilish uchun: SHA-256 yana bir marta (1.1.12). false = o'rnatilmaydi, fayl o'chiriladi.
+    public static func stillMatches(_ file: URL, sha256: String) -> Bool {
+        if let data = try? Data(contentsOf: file, options: .mappedIfSafe), Hash.sha256Hex(data) == sha256.lowercased() { return true }
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+        return false
+    }
 }

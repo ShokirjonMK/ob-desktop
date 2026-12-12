@@ -12,7 +12,9 @@ Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta
 - Bootstrap `update` bo'limi (Windows/Linux bilan bir xil): `{enabled, roots[{kid,pub}], signers[Team ID]}`; `UpdateConfig.parse`: rol root, bitta kanal, noto'g'ri = bootstrap yaroqsiz, bo'sh = v2 o'chiq (v1 `/version` qoladi). Demo bootstrap'da dev ROOT `MKdev-root-2026` va signer `V845339WXU`; prod ROOT kalit marosimidan keyin.
 - `UpdateInstaller.downloadAndVerifyV2`: pkgutil + spctl natijasi (Team ID) `UpdatePolicy`ga beriladi; `install` bo'lmasa fayl o'chiriladi. Menyu: bootstrap `update` yoqilgan bo'lsa v2, aks holda v1. Store build yangilamaydi (o'zgarmagan).
 - `check-release.py` va `check-bootstrap.py`: `update.roots` da MKdev-* yoki test-vectors kalit baytlari prod/Store final'da rad (§3.5.7); prod profilda MKdev ROOT yo'q.
-- Ochiq: o'rnatish natijasi (`installed`) serverga hali yuborilmaydi (Installer ochilgani o'rnatilgani emas; keyingi ishga tushishda yuborish alohida); jonli test demo serverga qarshi imzolangan build bilan.
+- `installed` hisoboti (Windows `upd_pending` bilan bir xil): Installer ochilishidan oldin holatga `updPending`; keyingi ishga tushishda (shu run'da ochilmagan bo'lsa) joriy versiya >= pending bo'lsa `installed`, aks holda `failed/pkg_not_applied`; hisobot yetsagina pending o'chiriladi. Foydalanuvchi "Yuklash"ni rad etsa `postponed`.
+- Installer ochilishidan oldin tekshirilgan pkg SHA-256 qayta solishtiriladi (v1 va v2); mos kelmasa fayl o'chiriladi, `E-UP-2`.
+- Ochiq: jonli test demo serverga qarshi imzolangan build bilan; server `GET /api/desktop/v2/krl` hali yo'q (ilova xatoda saqlangan ro'yxatni ushlaydi).
 
 ## 2026-12-12 (1.1.11 build 13: sertifikat kelguncha tayyorgarlik)
 - `scripts/release-all.sh`: preflight/devid/mas/testflight/all; sertifikat, profil, notarytool tekshiruvi, Developer ID build-notarize-staple, MAS arxiv; yuklash faqat `OB_CONFIRM_UPLOAD=yes` bilan. Maxfiy qiymat yo'q.

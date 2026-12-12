@@ -88,11 +88,27 @@ extension Engine {
         return dec
     }
 
-    /// update/report: natija serverga (xato e'tiborsiz). `code` ^[A-Za-z0-9_-]{1,40}$.
-    public func reportUpdate(version: String, result: String, code: String?) async {
+    /// update/report: natija serverga. `code` ^[A-Za-z0-9_-]{1,40}$. true = server qabul qildi (xato e'tiborsiz, qayta urinish chaqiruvchida).
+    @discardableResult
+    public func reportUpdate(version: String, result: String, code: String?) async -> Bool {
         var d: [String: JSON] = ["version": .string(version), "result": .string(result)]
         if let code, !code.isEmpty, code.count <= 40 { d["code"] = .string(code) }
-        _ = try? await call("POST", "/api/desktop/v1/update/report", body: .object(d), signed: true)
+        return (try? await call("POST", "/api/desktop/v1/update/report", body: .object(d), signed: true)) != nil
+    }
+
+    /// O'rnatuvchini OCHISHDAN OLDIN: holatga `updPending` yoziladi (keyingi ishga tushishda natija hisoboti).
+    public func markUpdatePending(_ version: String) {
+        st.updPending = version; updPendingThisRun = true; save()
+    }
+
+    /// Keyingi ishga tushishda (shu run'da o'rnatuvchi ochilmagan bo'lsa): joriy versiya >= pending bo'lsa `installed`, aks holda `failed/pkg_not_applied`.
+    /// Hisobot serverga yetsagina `updPending` o'chiriladi (yetmasa keyingi safar qayta uriniladi). Yaroqsiz qiymat jim o'chiriladi.
+    public func reportPendingUpdate() async {
+        guard let pending = st.updPending, !updPendingThisRun else { return }
+        guard let c = try? Version.compare(cfg.app.version, pending) else { st.updPending = nil; save(); return }
+        let sent = c >= 0 ? await reportUpdate(version: pending, result: "installed", code: nil)
+                          : await reportUpdate(version: pending, result: "failed", code: "pkg_not_applied")
+        if sent { st.updPending = nil; save() }
     }
 
     /// `call` ning ikkilik (JSON bo'lmagan) javob varianti: 200 = xom bayt; xato = `call` bilan bir xil ApiError; clock_skew bir marta qayta.
