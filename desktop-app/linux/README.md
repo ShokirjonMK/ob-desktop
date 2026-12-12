@@ -14,13 +14,13 @@ Ovozni foydalanuvchi saytda bosadi; ilova faqat TPM bilan imzolaydi. **TPMsiz ko
 | Ubuntu 22.04, 24.04 | `.deb` | o'rnatish + ishga tushirish + swtpm bilan ro'yxat + presence + toza o'chirish |
 | Debian 12 | `.deb` | shu (to'liq) |
 | Kali rolling (tpm2-tss 4.2.0) | `.deb` | shu (to'liq) |
-| RHEL 9 (Rocky 9 sinovda), Fedora 41 | `.rpm` | shu (to'liq) |
+| RHEL 9 (Rocky 9 sinovda; Alma) | `.rpm` | shu (to'liq) |
 
 OS allowlist (server `os_allow`, 1.0.11 tuzatishi): ilova `distro_id` / `distro_id_like` ni `/etc/os-release` dan o'zgartirmay
 yuboradi, server qatorni `ID` yoki `ID_LIKE` ning birinchi mos so'zi bo'yicha tanlaydi. Ubuntu asosidagi distrolar (Mint, Pop!_OS,
 Zorin, elementary) `ubuntu` qatoriga tushadi va **versiya sifatida asos Ubuntu versiyasi** yuboriladi (`UBUNTU_VERSION_ID` yoki
 `UBUNTU_CODENAME` -> masalan `noble` = 24.04; Mint 22.1 -> `24.04`). Rocky/Alma/CentOS -> `rhel` (`ID_LIKE` da `rhel` bor).
-**Fedora `rhel` EMAS** (`ID_LIKE` da `rhel` yo'q): Fedora kompyuterlari uchun panelda alohida qator kerak (`fedora:41`) yoki `*`.
+**Fedora qo'llab-quvvatlanmaydi** (egasi qarori 2026-12-12): Fedora `rhel` deb hisoblanmaydi (`ID_LIKE` da `rhel` yo'q), server `os_unsupported` bilan rad etadi. Panelga Fedora qatori qo'shilmaydi.
 Astra/Debian asosidagilar `ID_LIKE=debian` bo'lsa `debian` qatoriga tushadi.
 
 Bitta binar hammasi uchun: Debian 11 (glibc 2.31, tpm2-tss 3.0.3) ustida yig'iladi, `libtss2-esys.so.0` paket bog'liqligi
@@ -31,7 +31,7 @@ farq shu yerda edi, hisobotga qarang). AppImage 1-relizda yo'q (ixtiyoriy edi).
 
 ```
 sudo apt install ./ob-companion_1.0.11-1_amd64.deb        # Ubuntu / Debian / Kali
-sudo dnf install ./ob-companion-1.0.11-1.x86_64.rpm       # RHEL 9 / Rocky / Alma / Fedora
+sudo dnf install ./ob-companion-1.0.11-1.x86_64.rpm       # RHEL 9 / Rocky / Alma
 ```
 
 LAN / dev server uchun paketlar: `dist/ob-companion_1.0.11-1_amd64-lan.deb`, `dist/ob-companion-1.0.11-1.x86_64-lan.rpm`.
@@ -54,7 +54,7 @@ bolalar (`xdg-mime`, `systemctl`) `tss` guruhini tashlab ishga tushadi. Shu saba
 yo'q (user menejerida ular no_new_privs / user namespace'ni majburlaydi va setgid bekor bo'ladi); ekvivalentini ilova o'zi
 qo'yadi (umask 077, non-dumpable, core 0, no_new_privs, seccomp). `tss` guruhi yo'q bo'lsa postinst yaratadi. Ilova keyingi
 kirishda avtomatik ishga tushadi (yoki menyudan "Open Budget").
-GNOME (Ubuntu'dan tashqari: Debian, Fedora, RHEL, Kali GNOME): tray belgisi uchun "AppIndicator and KStatusNotifierItem
+GNOME (Ubuntu'dan tashqari: Debian, RHEL, Kali GNOME): tray belgisi uchun "AppIndicator and KStatusNotifierItem
 Support" kengaytmasi kerak; usiz ham ilova fonda ishlaydi (holat saytda).
 
 ## Buyruqlar
