@@ -972,7 +972,7 @@ public actor Engine {
         latestCheckedAt = localNow()
         guard let doc = try? await call("GET", versionPath(), body: nil, signed: false) else { return }
         let rel = KeyRing(pinned: cfg.relKeys)
-        if (try? ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now)) != nil { noteRelease(doc) }
+        if (try? ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now, channel: cfg.app.channel)) != nil { noteRelease(doc) }
     }
 
     /// 1.1.11: foydalanuvchi "Yangilanishni tekshirish" ni bosdi: GET /version, dk-rel imzosi tekshiriladi, yangi versiya va xavfsiz paket
@@ -981,7 +981,7 @@ public actor Engine {
     public func updateOffer() async throws -> UpdateOffer? {
         let doc = try await call("GET", versionPath(), body: nil, signed: false)
         let rel = KeyRing(pinned: cfg.relKeys)
-        _ = try ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now)
+        _ = try ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now, channel: cfg.app.channel)
         noteRelease(doc)
         let host = URL(string: cfg.bootstrap.url)?.host?.lowercased()
         return UpdatePackage.offer(from: doc, currentVersion: cfg.app.version, allowedHosts: host.map { [$0] } ?? [])
@@ -994,7 +994,7 @@ public actor Engine {
             throw Stop.state(.unsupported("os_unsupported"))
         }
         let rel = KeyRing(pinned: cfg.relKeys)
-        let verdict = try ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now)
+        let verdict = try ReleaseRules.evaluate(doc, platform: cfg.app.platform, arch: cfg.app.arch, version: cfg.app.version, keys: rel, now: now, channel: cfg.app.channel)
         noteRelease(doc) // imzo tekshirildi (evaluate): latest + yuklash sahifasi menyu uchun
         switch verdict {
         case .outdated(let v): throw Stop.state(.outdated(v))

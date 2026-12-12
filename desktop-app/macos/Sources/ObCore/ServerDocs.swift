@@ -161,8 +161,10 @@ public enum ReleaseRules {
     public enum Verdict: Equatable, Sendable { case ok, updateAvailable(String), outdated(String), blocked(String) }
 
     /// release_doc (dk-rel kaliti) bo'yicha ilovaning o'z versiyasi hukmi.
-    public static func evaluate(_ doc: JSON, platform: String, arch: String, version: String, keys: KeyRing, now: Int64) throws -> Verdict {
+    /// `channel`: CRYPTO-v2 §12.2.6 (SHART): hujjatda `channel` bo'lib, ilova kanaliga mos kelmasa rad (`E-UP-1`). Hujjatda kanal yo'q (v1) = tekshirilmaydi.
+    public static func evaluate(_ doc: JSON, platform: String, arch: String, version: String, keys: KeyRing, now: Int64, channel: String? = nil) throws -> Verdict {
         try ServerDocs.verify(doc, expectTyp: "dk-release-1", keys: keys, now: now)
+        if let want = channel, let got = doc["channel"] { guard got.string == want else { throw DocError("E-UP-1") } }
         guard doc["platform"]?.string == platform, doc["arch"]?.string == arch,
               let minV = doc["min_version"]?.string, let latest = doc["latest"]?.string else { throw DocError("bad_schema") }
         if let exp = doc["expires_at"]?.int, exp <= now { throw DocError("expired") }

@@ -100,6 +100,8 @@ def check_config(root, cfg, errs):
     tag = cfg
     if cfg == "Release" and dev_kids(root, "Resources/bootstrap.prod.json"):
         errs.append("Release: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
+    if cfg == "Release" and os.path.isfile(os.path.join(root, "Resources/bootstrap.prod.json")):
+        check_no_test_keys(root, "Resources/bootstrap.prod.json", "Release", errs)
     if blk is None:
         errs.append("%s: project.yml da %s bloki yo'q" % (tag, cfg)); return
     if yaml_block(yml, ["configs"]) is None or yaml_block(yml, ["configs"]).get(cfg) != "release":
@@ -164,6 +166,67 @@ def dev_kids(root, rel):
     return sorted(k for sec in ("srv_keys", "rel_keys") for k in (d.get(sec) or {}) if str(k).endswith("-dev"))
 
 
+def _key32(v):
+    """satr -> 32 bayt (hex 64 yoki base64/base64url 43-44) yoki None"""
+    import base64, binascii
+    if not isinstance(v, str):
+        return None
+    if re.fullmatch(r"[0-9a-fA-F]{64}", v):
+        return bytes.fromhex(v)
+    if re.fullmatch(r"[A-Za-z0-9_\-+/]{43}={0,1}", v):
+        try:
+            b = base64.b64decode(v.replace("-", "+").replace("_", "/") + "=" * (-len(v) % 4))
+            return b if len(b) == 32 else None
+        except (binascii.Error, ValueError):
+            return None
+    return None
+
+
+def vector_keys(root):
+    """CRYPTO-v2 3.5.7: spec/test-vectors dagi barcha 32 baytli qiymatlar (ochiq kalit ham, seed ham: qat'iyroq). None = papka yo'q."""
+    d = os.path.join(root, "spec", "test-vectors")
+    if not os.path.isdir(d):
+        return None
+    out = set()
+    def walk(x):
+        if isinstance(x, dict):
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+        else:
+            b = _key32(x)
+            if b is not None: out.add(b)
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".json"):
+            try:
+                walk(json.loads(read(root, "spec/test-vectors/" + f)))
+            except (OSError, ValueError):
+                pass
+    return out
+
+
+def test_key_pins(root, rel):
+    """bootstrap faylidagi srv_keys/rel_keys (kalit BAYTLARI bo'yicha, kid nomidan qat'i nazar) test-vectors kalitlariga teng bo'lsa: kid ro'yxati.
+    None = tekshirib bo'lmadi (spec/test-vectors yo'q): chaqiruvchi fail-closed."""
+    vk = vector_keys(root)
+    if vk is None:
+        return None
+    try:
+        d = json.loads(read(root, rel))
+    except (OSError, ValueError):
+        return []
+    return sorted(k for sec in ("srv_keys", "rel_keys") for k, v in (d.get(sec) or {}).items() if _key32(v) in vk)
+
+
+def check_no_test_keys(root, rel, tag, errs):
+    """CRYPTO-v2 3.5.7 (SHART): prod build test-vectors kalitini pinlasa to'xtaydi."""
+    hit = test_key_pins(root, rel)
+    if hit is None:
+        errs.append("%s: spec/test-vectors yo'q: test kalit pinlari tekshirib bo'lmadi (CRYPTO-v2 3.5.7, fail-closed)" % tag)
+    elif hit:
+        errs.append("%s: %s da test-vectors kalit baytlari pinlangan (CRYPTO-v2 3.5.7): %s" % (tag, rel, ", ".join(hit)))
+
+
 def check_appstore(root, errs, final=False):
     yml = read(root, "project.yml")
     base = yaml_block(yml, ["targets", "ObOvoz", "settings", "base"]) or {}
@@ -188,6 +251,8 @@ def check_appstore(root, errs, final=False):
             errs.append("AppStore --final: Resources/bootstrap.prod.json yo'q (prod kalit marosimidan keyin; demo bilan Store'ga yuborilmaydi)")
         elif dev_kids(root, "Resources/bootstrap.prod.json"):
             errs.append("AppStore --final: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
+        else:
+            check_no_test_keys(root, "Resources/bootstrap.prod.json", "AppStore --final", errs)
     conds = eff.get("SWIFT_ACTIVE_COMPILATION_CONDITIONS", "").split()
     if conds != ["OB_MAS"]:
         errs.append("AppStore: SWIFT_ACTIVE_COMPILATION_CONDITIONS aynan OB_MAS (OB_DEV/DEBUG yo'q)")

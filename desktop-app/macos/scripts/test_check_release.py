@@ -29,6 +29,7 @@ class T(unittest.TestCase):
             shutil.copytree(os.path.join(ROOT, sub), os.path.join(d, sub), dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("bootstrap.prod.json"))
         shutil.copy(os.path.join(ROOT, "scripts/build-appstore.sh"), os.path.join(d, "scripts/build-appstore.sh"))
+        shutil.copytree(os.path.join(ROOT, "spec/test-vectors"), os.path.join(d, "spec/test-vectors"))  # CRYPTO-v2 3.5.7
         return d
 
     def edit(self, d, rel, old, new, count=1):
@@ -180,6 +181,24 @@ class T(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertNotIn("TEAMID", r.stderr)
         self.assertEqual(subprocess.run([sys.executable, "-I", os.path.join(HERE, "check-release.py"), "bogus"], capture_output=True).returncode, 2)
+
+    def test_final_rejects_test_vector_keys_by_bytes(self):
+        """CRYPTO-v2 3.5.7: kid nomi 'toza' bo'lsa ham, kalit baytlari test-vectors'dagiga teng bo'lsa prod build to'xtaydi (Release va Store --final)."""
+        cr = os.path.join(HERE, "check-release.py")
+        def run(d, *a): return subprocess.run([sys.executable, "-I", cr, "--root", d, *a], capture_output=True, text=True)
+        d = self.tree()
+        kc = json.load(open(os.path.join(d, "spec/test-vectors/v2-kcert.json")))
+        test_pub = kc["roots"]["prod"][0]["pub"]
+        prod = {"profile": "prod", "base_url": "https://openbudget.uz", "pins": ["x"], "srv_keys": {"dk-srv-1": test_pub}, "rel_keys": {"dk-rel-1": "b"}, "local_origins": ["https://openbudget.uz"], "channel": "stable"}
+        with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(prod, f)
+        for a in (("AppStore", "--final"), ("Release",)):
+            r = run(d, *a); self.assertEqual(r.returncode, 1, a); self.assertIn("3.5.7", r.stderr); self.assertIn("dk-srv-1", r.stderr)
+            self.assertNotIn(test_pub, r.stderr)
+        prod["srv_keys"] = {"dk-srv-1": "j" * 43}
+        with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(prod, f)
+        self.assertEqual(run(d, "AppStore", "--final").returncode, 0)
+        shutil.rmtree(os.path.join(d, "spec/test-vectors"))
+        r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("fail-closed", r.stderr)
 
     def test_final_store_rejects_dev_kids(self):
         """Store'ga yuborish (--final): demo bootstrap (-dev kalit) rad; prod bootstrap -dev'siz bo'lsa o'tadi. Release'da ham -dev kalit rad."""

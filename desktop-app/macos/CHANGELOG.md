@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+## 2026-12-12 (1.1.11 build 13: sertifikat kelguncha tayyorgarlik)
+- `scripts/release-all.sh`: preflight/devid/mas/testflight/all; sertifikat, profil, notarytool tekshiruvi, Developer ID build-notarize-staple, MAS arxiv; yuklash faqat `OB_CONFIRM_UPLOAD=yes` bilan. Maxfiy qiymat yo'q.
+- CRYPTO-v2 §3.5.7: `check-release.py` prod bootstrap kalit BAYTLARINI test-vectors bilan solishtiradi (kid nomidan qat'i nazar), mos kelsa build to'xtaydi.
+- CRYPTO-v2 §12.2.6: release hujjatidagi `channel` ilova kanaliga mos bo'lmasa `E-UP-1` (`ReleaseRules.evaluate(channel:)`); testlar `ReleaseChannelTests`.
+- `docs/RELEASE-1.1.11.md`: 15.7.4 App Attest sinov rejasi (kutilgan natija va xato kodlari), ASC 1.1.10 -> 1.1.11 moslashuv ro'yxati.
+
 ## 2026-12-11 (1.1.11 build 13: tartiblash)
 - Versiya 1.1.11 (13). Hujjat izohlari yangilandi (README macOS 15+, APP-STORE.md §2 darvoza, PrivacyInfo, main.swift). `macos/spec` nusxasi kanonik spec bilan sinxronlandi (PROTOCOL, TAMPER, base.json). Imzolangan yig'ma hali yo'q.
 - Yangilash: `spctl -a -t install` notarizatsiya tekshiruvi (E-UP-3); imzosiz/notarizatsiyasiz pkg o'rnatilmaydi.
