@@ -27,7 +27,7 @@ Turlar: `int`, `bool`, `enum` (`loosen: 'order'` = variantlar eng qattiqdan yums
 | `desktop.vm.policy` | enum | **`reject`** | `reject`, `flag` | order | - | VM/emulyator belgisi (CPUID hypervisor bit, SMBIOS VM vendor, virtual TPM) bo'lsa ro'yxat va ovoz rad |
 | `desktop.cloud_asn.policy` | enum | **`reject`** | `reject`, `flag` | order | - | ulanish IP'si bulut/hosting ASN'idan bo'lsa rad |
 | `desktop.cloud_asn.list` | list `string_list` | (bulut ASN ro'yxati, ops to'ldiradi) | <= 2000 | grow emas: **olib tashlash** yumshatadi | - | `AS<raqam>` |
-| `desktop.os.allowed` | list `string_list` | `windows-10:19045`, `windows-11:22631`, `ubuntu:22.04`, `ubuntu:24.04`, `debian:12`, `kali:rolling`, `rhel:9` | <= 50 | grow | - | format: `windows-<10/11>:<minimal build>` (Windows 10 faqat 22H2 = 19045); Linux `<distro_id>:<VERSION_ID prefiksi>` (`rhel:9` = 9.x; `kali:rolling` = har qanday Kali). Ro'yxatda yo'q `ID` `platform.distro_id_like` (os-release `ID_LIKE`) so'zlari bo'yicha moslanadi (Rocky/Alma 9 -> `rhel:9`). macOS yo'q |
+| `desktop.os.allowed` | list `string_list` | `windows-10:19045`, `windows-11:22631`, `ubuntu:22.04`, `ubuntu:24.04`, `ubuntu:26.04` (egasi qarori 2026-12-11), `debian:12`, `kali:rolling`, `rhel:9` | <= 50 | grow | - | format: `windows-<10/11>:<minimal build>` (Windows 10 faqat 22H2 = 19045); Linux `<distro_id>:<VERSION_ID prefiksi>` (`rhel:9` = 9.x; `kali:rolling` = har qanday Kali). Ro'yxatda yo'q `ID` `platform.distro_id_like` (os-release `ID_LIKE`) so'zlari bo'yicha moslanadi (Rocky/Alma 9 -> `rhel:9`). macOS yo'q |
 | `desktop.arch.allowed` | list `string_list` | `x64` | `x64`, `arm64` | grow | - | ARM64 PoC'dan keyin |
 
 ## 3. Ilova versiyasi
