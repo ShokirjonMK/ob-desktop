@@ -4,7 +4,7 @@ members = ["crates/ob-core", "crates/ob-platform-linux", "crates/ob-app", "tools
 default-members = ["crates/ob-core", "crates/ob-platform-linux", "crates/ob-app"]
 
 [workspace.package]
-version = "1.0.10"
+version = "1.0.11"
 edition = "2021"
 license = "Proprietary"
 rust-version = "1.89"
@@ -30,6 +30,8 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 async-trait = "0.1"
 ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 libc = "0.2"
+# gzip of the TCG measured-boot log (register/finish.tcg_log, 1.0.11): pure Rust deflate, no C, no unsafe in our code
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 
 # Size first (owner: "very small"): binary target < 6 MB, .deb < 3 MB.
 [profile.release]

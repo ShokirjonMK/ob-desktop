@@ -301,3 +301,174 @@ mod base64_lite {
         ob_core::crypto::b64d(&t).ok()
     }
 }
+
+// ------------------------------------------------------------------------------------------------ TCG log (W4, 1.0.11)
+
+/// The server's verdict on `register/finish.tcg_log` (`TcgLog::judge` of the PHP server): `missing` | `malformed` | `mismatch`
+/// | `vm_firmware` | `ok`. `quoted` = the PCR values of the VERIFIED quote, in the order of `pcrs`.
+pub fn tcg_judge(
+    block: Option<&serde_json::Value>,
+    pcrs: &[u8],
+    quoted: &[Vec<u8>],
+) -> &'static str {
+    use ob_core::tcglog::{decode_block, parse, replay};
+    let Some(b) = block else {
+        return "missing";
+    };
+    let Some(events) = decode_block(b).and_then(|raw| parse(&raw)) else {
+        return "malformed";
+    };
+    let Some(replayed) = replay(&events, pcrs) else {
+        return "malformed";
+    };
+    if replayed.len() != quoted.len() || replayed.iter().zip(quoted).any(|(r, q)| r[..] != q[..]) {
+        return "mismatch";
+    }
+    // virtual firmware names in the firmware events of PCR 0-7 (ASCII or UTF-16LE text)
+    const FW: [u32; 8] = [
+        0x1,
+        0x7,
+        0x8,
+        0xB,
+        0x8000_0008,
+        0x8000_0009,
+        0x8000_000A,
+        0x8000_000B,
+    ];
+    const VM: [&str; 11] = [
+        "OVMF",
+        "QEMU",
+        "SEABIOS",
+        "HYPER-V",
+        "VMWARE",
+        "VIRTUALBOX",
+        "VBOX",
+        "INNOTEK",
+        "PARALLELS",
+        "XEN",
+        "BHYVE",
+    ];
+    for e in events.iter().filter(|e| e.pcr <= 7 && FW.contains(&e.typ)) {
+        let ascii: String = e
+            .data
+            .iter()
+            .map(|&c| {
+                if c.is_ascii_graphic() {
+                    c.to_ascii_uppercase() as char
+                } else {
+                    ' '
+                }
+            })
+            .collect();
+        let utf16: String = e
+            .data
+            .chunks(2)
+            .map(|c| match c {
+                [l, 0] if l.is_ascii_graphic() => l.to_ascii_uppercase() as char,
+                _ => ' ',
+            })
+            .collect();
+        let word = |t: &str, w: &str| {
+            t.match_indices(w).any(|(i, _)| {
+                let before = t[..i]
+                    .chars()
+                    .last()
+                    .is_none_or(|c| !c.is_ascii_alphanumeric());
+                let after = t[i + w.len()..]
+                    .chars()
+                    .next()
+                    .is_none_or(|c| !c.is_ascii_alphanumeric());
+                before && after
+            })
+        };
+        if VM.iter().any(|w| word(&ascii, w) || word(&utf16, w)) {
+            return "vm_firmware";
+        }
+    }
+    "ok"
+}
+
+/// A synthetic crypto-agile TCG log for the E2E (`--tcg-fixture KIND FILE`): `clean` = Spec ID header + events only on PCR
+/// 8..15 (a software TPM's PCR 0-7 stay zero, so it replays into the swtpm quote); `pcr0` = an extra event on PCR 0 (does not
+/// replay = `mismatch`); `ovmf` = a clean log whose PCR 0 firmware event names OVMF (with a matching TPM it would be `vm_firmware`).
+pub fn tcg_fixture(kind: &str) -> Vec<u8> {
+    use ob_core::crypto::sha256;
+    let mut hdr = b"Spec ID Event03\0".to_vec();
+    hdr.extend(0u32.to_le_bytes());
+    hdr.extend([0, 2, 0, 2]);
+    hdr.extend(1u32.to_le_bytes());
+    hdr.extend([0x0B, 0, 32, 0]); // SHA-256 only
+    hdr.push(0);
+    let mut o = vec![];
+    o.extend(0u32.to_le_bytes());
+    o.extend(3u32.to_le_bytes());
+    o.extend([0u8; 20]);
+    o.extend((hdr.len() as u32).to_le_bytes());
+    o.extend(&hdr);
+    let mut events: Vec<(u32, u32, Vec<u8>)> = vec![
+        (0, 3, b"no action, not extended".to_vec()),
+        (8, 0xD, b"grub cmdline".to_vec()),
+        (9, 0xD, b"/boot/vmlinuz".to_vec()),
+        (14, 0xD, b"MokListRT".to_vec()),
+    ];
+    match kind {
+        "pcr0" => events.push((0, 0x8, b"CRTM version".to_vec())),
+        "ovmf" => events.push((
+            0,
+            0x8,
+            "EDK II OVMF"
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes)
+                .collect(),
+        )),
+        _ => {}
+    }
+    for (pcr, typ, data) in events {
+        o.extend(pcr.to_le_bytes());
+        o.extend(typ.to_le_bytes());
+        o.extend(1u32.to_le_bytes());
+        o.extend([0x0B, 0]);
+        o.extend(sha256(&data));
+        o.extend((data.len() as u32).to_le_bytes());
+        o.extend(data);
+    }
+    o
+}
+
+#[cfg(test)]
+mod tcg_tests {
+    use super::*;
+    use ob_core::tcglog::{parse, replay, wire_block};
+
+    #[test]
+    fn judge_like_the_server() {
+        let pcrs: Vec<u8> = (0..8).collect();
+        let zeros = vec![vec![0u8; 32]; 8];
+        let clean = wire_block(&tcg_fixture("clean")).unwrap();
+        assert_eq!(tcg_judge(Some(&clean), &pcrs, &zeros), "ok");
+        assert_eq!(tcg_judge(None, &pcrs, &zeros), "missing");
+        let pcr0 = wire_block(&tcg_fixture("pcr0")).unwrap();
+        assert_eq!(tcg_judge(Some(&pcr0), &pcrs, &zeros), "mismatch");
+        // a TPM whose PCR 0 really holds that measurement: ok; with an OVMF firmware event: vm_firmware
+        let ovmf = tcg_fixture("ovmf");
+        let quoted: Vec<Vec<u8>> = replay(&parse(&ovmf).unwrap(), &pcrs)
+            .unwrap()
+            .iter()
+            .map(|v| v.to_vec())
+            .collect();
+        assert_eq!(
+            tcg_judge(Some(&wire_block(&ovmf).unwrap()), &pcrs, &quoted),
+            "vm_firmware"
+        );
+        let real: Vec<Vec<u8>> = replay(&parse(&tcg_fixture("pcr0")).unwrap(), &pcrs)
+            .unwrap()
+            .iter()
+            .map(|v| v.to_vec())
+            .collect();
+        assert_eq!(tcg_judge(Some(&pcr0), &pcrs, &real), "ok");
+        // malformed: not gzip / size wrong
+        let mut bad = clean.clone();
+        bad["gz"] = serde_json::json!("AAAA");
+        assert_eq!(tcg_judge(Some(&bad), &pcrs, &zeros), "malformed");
+    }
+}

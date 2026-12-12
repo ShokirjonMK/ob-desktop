@@ -1,5 +1,5 @@
 //! DEV/TEST ONLY. `ob-mock-gw [--listen 127.0.0.1:9000] [--trust-ca file.pem]... [--allow-mfr IBM] [--allow-vm] [--hb 5]
-//!  [--min-version 0.1.0] [--blocked 0.0.9] [--block-on SIGNAL]... [--reg-refuse N] [--latest X.Y.Z] [--print-keys]`
+//!  [--min-version 0.1.0] [--blocked 0.0.9] [--block-on SIGNAL]... [--reg-refuse N] [--latest X.Y.Z] [--print-keys] [--tcg-fixture clean|pcr0|ovmf FILE]`
 //! `--reg-refuse N`: the first N register/begin calls answer 409 quote_replay. `POST /mock/ws-down?status=502` / `/mock/ws-up`: WS upgrade fails / works.
 //! `--block-on preload` = test tamper policy: that signal blocks voting (hb_ack.vote_block, intent 403 tamper_blocked).
 //! Default = STRICT like production: allowlist of manufacturers IFX STM NTC INTC AMD, no trusted CA unless given (so a software
@@ -96,6 +96,15 @@ async fn main() {
             "--update-halted" => opts.update.get_or_insert_with(Default::default).halted = true,
             "--update-bad-sha" => opts.update.get_or_insert_with(Default::default).bad_sha = true,
             "--print-keys" => print = true,
+            // E2E fixture: `--tcg-fixture clean|pcr0|ovmf FILE` writes a synthetic TCG log and exits
+            "--tcg-fixture" => {
+                let out = args.get(i + 2).cloned().unwrap_or_default();
+                if std::fs::write(&out, ob_mock_gw::tcg_fixture(&v)).is_err() {
+                    eprintln!("cannot write {out}");
+                    std::process::exit(1);
+                }
+                return;
+            }
             other => {
                 eprintln!("unknown arg {other}");
                 std::process::exit(2);

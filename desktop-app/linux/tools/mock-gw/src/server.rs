@@ -498,6 +498,13 @@ impl Mock {
             self.event("quote_failed", json!(r));
             return Err((403, "quote_invalid"));
         }
+        // W4 (1.0.11): the TCG log replayed into the VERIFIED quote; the verdict is recorded (the E2E reads it), not enforced
+        let quoted: Vec<Vec<u8>> = pcr_vals.iter().map(|(_, v)| v.clone()).collect();
+        let verdict = crate::tcg_judge(b.get("tcg_log"), &PCRS, &quoted);
+        self.event(
+            "tcg_log",
+            json!({"status": verdict, "size": b["tcg_log"]["size"]}),
+        );
         let ek_hash = sha256_hex(&TpmtRsa::parse(&s.ek_tpmt).unwrap().spki());
         let device_id = regno::device_id_of(&self.k_device, &ek_hash);
         let reg_number = regno::reg_number(&self.k_device, &device_id);

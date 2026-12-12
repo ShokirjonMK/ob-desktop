@@ -1,0 +1,28 @@
+# 1.0.11 (review H2): the TPM measured-boot log for register/finish.tcg_log. The kernel's
+# /sys/kernel/security/tpm0/binary_bios_measurements is root-only on most distributions and the app runs as the desktop user:
+# at boot this root oneshot copies it to /run/ob-companion/tcg-log.bin (root 0644 inside the root 0755 directory, written with
+# O_NOFOLLOW + rename). The copy needs no trust: the server replays it into the TPM-signed quote. No log = no copy (the app then
+# registers without the field; the server's policy decides). The package scripts run it once at install too.
+[Unit]
+Description=Open Budget: TPM boot log for the companion (root helper)
+ConditionPathExists=/usr/bin/ob-companion
+ConditionPathExists=/sys/kernel/security/tpm0/binary_bios_measurements
+After=systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ob-companion tcg-log-sync
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=-/run/ob-companion
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictRealtime=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

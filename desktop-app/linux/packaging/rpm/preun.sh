@@ -4,6 +4,7 @@ if [ "$1" = "0" ]; then
   if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
     systemctl disable --now ob-companion-policy.path >/dev/null 2>&1 || true
     systemctl disable --now ob-companion-update.path >/dev/null 2>&1 || true
+    systemctl disable ob-companion-tcglog.service >/dev/null 2>&1 || true
   fi
   pkill -x ob-companion >/dev/null 2>&1 || true
 fi

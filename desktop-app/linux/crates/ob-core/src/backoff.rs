@@ -42,10 +42,7 @@ impl Backoff {
             0.5
         };
         let jittered = ((ceiling as f64) * unit) as u64;
-        let mut d = jittered.max(self.min_ms);
-        if let Some(ra) = retry_after_ms {
-            d = d.max(ra.min(RETRY_AFTER_CAP_MS)); // a server Retry-After never stretches a retry beyond one hour
-        }
+        let d = retry_after_floor(jittered.max(self.min_ms), retry_after_ms);
         self.attempt = self.attempt.saturating_add(1);
         Duration::from_millis(d)
     }
@@ -68,15 +65,30 @@ pub const REGISTRATION_PAUSED_MAX_MS: u64 = 6 * 3_600_000;
 /// A server `Retry-After` never stretches an ordinary retry beyond one hour.
 pub const RETRY_AFTER_CAP_MS: u64 = 3_600_000;
 
+/// A server `Retry-After` is a lower bound of a retry wait, clamped to [`RETRY_AFTER_CAP_MS`] (V27 `retry_after_wait`).
+pub fn retry_after_floor(wait_ms: u64, retry_after_ms: Option<u64>) -> u64 {
+    match retry_after_ms {
+        Some(ra) => wait_ms.max(ra.min(RETRY_AFTER_CAP_MS)),
+        None => wait_ms,
+    }
+}
+
+/// A registration failure that is a server REFUSAL (4xx): the wait gets the 5-minute floor + jitter and is shown / kept as
+/// a hold (V27 `registration_wait.expect.hold`).
+pub fn is_refusal(status: Option<u16>) -> bool {
+    matches!(status, Some(400..=499))
+}
+
 /// Adds 0..20% on top of a wait (`unit` in [0,1), injected for tests) so that many computers do not retry at the same instant
-/// (Windows 1.0.16 `Jitter`). A zero wait stays zero.
+/// (Windows 1.0.16 `Jitter`). V27: `floor(u * 0.2 * ms)` milliseconds are added, never subtracted. A zero wait stays zero.
 pub fn jitter(d: Duration, unit: f64) -> Duration {
     let unit = if unit.is_finite() {
         unit.clamp(0.0, 0.999_999)
     } else {
         0.0
     };
-    d + d.mul_f64(unit * 0.2)
+    let ms = d.as_millis().min(u64::MAX as u128) as u64;
+    d + Duration::from_millis((unit * 0.2 * ms as f64).floor() as u64)
 }
 
 /// [`jitter`] with the system RNG.
@@ -101,7 +113,7 @@ pub fn registration_wait(
         );
     }
     let mut d = base.max(Duration::from_millis(ra.min(RETRY_AFTER_CAP_MS)));
-    if matches!(status, Some(400..=499)) {
+    if is_refusal(status) {
         d = d.max(Duration::from_millis(refusal_min_ms));
     }
     d

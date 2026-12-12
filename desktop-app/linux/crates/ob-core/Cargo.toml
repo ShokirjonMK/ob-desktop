@@ -25,6 +25,7 @@ webpki.workspace = true
 futures-util.workspace = true
 async-trait.workspace = true
 ureq.workspace = true
+miniz_oxide.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt", "macros"] }

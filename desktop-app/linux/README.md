@@ -16,6 +16,13 @@ Ovozni foydalanuvchi saytda bosadi; ilova faqat TPM bilan imzolaydi. **TPMsiz ko
 | Kali rolling (tpm2-tss 4.2.0) | `.deb` | shu (to'liq) |
 | RHEL 9 (Rocky 9 sinovda), Fedora 41 | `.rpm` | shu (to'liq) |
 
+OS allowlist (server `os_allow`, 1.0.11 tuzatishi): ilova `distro_id` / `distro_id_like` ni `/etc/os-release` dan o'zgartirmay
+yuboradi, server qatorni `ID` yoki `ID_LIKE` ning birinchi mos so'zi bo'yicha tanlaydi. Ubuntu asosidagi distrolar (Mint, Pop!_OS,
+Zorin, elementary) `ubuntu` qatoriga tushadi va **versiya sifatida asos Ubuntu versiyasi** yuboriladi (`UBUNTU_VERSION_ID` yoki
+`UBUNTU_CODENAME` -> masalan `noble` = 24.04; Mint 22.1 -> `24.04`). Rocky/Alma/CentOS -> `rhel` (`ID_LIKE` da `rhel` bor).
+**Fedora `rhel` EMAS** (`ID_LIKE` da `rhel` yo'q): Fedora kompyuterlari uchun panelda alohida qator kerak (`fedora:41`) yoki `*`.
+Astra/Debian asosidagilar `ID_LIKE=debian` bo'lsa `debian` qatoriga tushadi.
+
 Bitta binar hammasi uchun: Debian 11 (glibc 2.31, tpm2-tss 3.0.3) ustida yig'iladi, `libtss2-esys.so.0` paket bog'liqligi
 (dinamik); tpm2-tss 3.0 ... 4.2 bilan sinalgan (AK/DSK sessiyalarida parametr shifrlash ishlatilmaydi: 4.2 dagi
 farq shu yerda edi, hisobotga qarang). AppImage 1-relizda yo'q (ixtiyoriy edi).
@@ -23,11 +30,13 @@ farq shu yerda edi, hisobotga qarang). AppImage 1-relizda yo'q (ixtiyoriy edi).
 ## O'rnatish (egasi / foydalanuvchi)
 
 ```
-sudo apt install ./ob-companion_1.0.8-1_amd64.deb        # Ubuntu / Debian / Kali
-sudo dnf install ./ob-companion-1.0.8-1.x86_64.rpm       # RHEL 9 / Rocky / Alma / Fedora
+sudo apt install ./ob-companion_1.0.11-1_amd64.deb        # Ubuntu / Debian / Kali
+sudo dnf install ./ob-companion-1.0.11-1.x86_64.rpm       # RHEL 9 / Rocky / Alma / Fedora
 ```
 
-LAN / dev server uchun paketlar: `dist/ob-companion_1.0.8-1_amd64-lan.deb`, `dist/ob-companion-1.0.8-1.x86_64-lan.rpm`
+LAN / dev server uchun paketlar: `dist/ob-companion_1.0.11-1_amd64-lan.deb`, `dist/ob-companion-1.0.11-1.x86_64-lan.rpm`.
+1.0.11 dan LAN paketining **nomi `ob-companion-lan`** (production `ob-companion` bilan `Conflicts`/`Replaces`: deb'da biri ikkinchisini
+almashtiradi; rpm'da avval `dnf remove` kerak); o'chirish: `sudo apt purge ob-companion-lan` / `sudo dnf remove ob-companion-lan`
 (binar `--features lan` bilan, config = `packaging/config-lan.json`: `base_url` `http://172.28.83.82:8090`, `allow_http`,
 dev kalitlari `dk-srv-1-dev` / `dk-rel-1-dev`). Production binar `http://` manzilni **hech qachon** qabul qilmaydi (faqat
 HTTPS + kamida 2 TLS pin); LAN binar ham `http` ni faqat config'dagi `allow_http: true` bilan qabul qiladi.
@@ -97,6 +106,40 @@ Shu sabab bu ilova **v1** da: `Sec-WebSocket-Protocol: ob-dk.v1`, `register/begi
 | `hb_ack.proto_warn`, `settings.protocol`, `settings.user_presence` | ixtiyoriy; e'tiborsiz (v1 ilova uchun to'g'ri) |
 | `register/begin.app_attest` (TAMPER §4 `register_policy`) | **yuborilmaydi**: server bu qatlamni hali chiqarmagan (`register_policy` serverda yo'q), eski sxemali server noma'lum maydonni rad etishi mumkin. Server relizidan keyin yoqiladi (bitta qator: `probe.report()`) |
 | v2 (WS, REST v2, intent v2, updater) | keyingi reliz (v2 vektorlari `spec-vectors/` da, hozircha ishlatilmaydi) |
+
+## 1.0.11: review tuzatmalari (H1, H2, M1-M3, L1-L4)
+
+- **H1 prod-final himoyasi:** `OB_PROD_FINAL=1 bash scripts/package.sh` (yoki `OB_PROD_FINAL=1 cargo build -p ob-app`) production
+  reliz: `crates/ob-app/build.rs` (`src/prodguard.rs`) `packaging/config.json` dagi ishonch langarlarini tekshiradi va quyidagilarda
+  build'ni **to'xtatadi**: `-dev`/`test`/`local` yoki `MKdev-` kid; DEV OpenPGP kaliti (user-id "not for production" / "DEV") yoki DEV
+  imzolovchi barmoq izi; `spec-vectors/test-vectors/*.json` dagi istalgan 32 baytli kalit (kid emas, **kalit baytlari** solishtiriladi);
+  `https` bo'lmagan manzil, `allow_http`, bo'sh kalit ro'yxati; vektorlar o'qilmasa ham rad (fail-closed). LAN / `debug-log` feature bilan
+  prod-final build ham rad. `OB_PROD_FINAL` siz build ishlaydi, lekin `DEMO build, not for production` ogohlantirishi chiqadi.
+  `scripts/test.sh` buni har safar tekshiradi (demo config prod-final'da 5 sabab bilan rad etilishi shart). Prod kalitlari repoda yo'q.
+- **H2 TCG o'lchangan yuklash jurnali (`register/finish.tcg_log`, W4):** Windows bilan bir xil shakl `{fmt:"wbcl", alg:"sha256",
+  gz: base64url(gzip(xom)), size}` (xom <= 256 KiB, gzip <= 96 KiB, aks holda maydon umuman yuborilmaydi). Manba: kernelning
+  `/sys/kernel/security/tpm0/binary_bios_measurements` (odatda faqat root o'qiydi), shuning uchun root oneshot
+  `ob-companion-tcglog.service` (`ob-companion tcg-log-sync`, har yuklanishda + o'rnatishda) uni `/run/ob-companion/tcg-log.bin`
+  ga (root 0644, O_NOFOLLOW + rename) ko'chiradi. Nusxaga ishonish shart emas: server jurnalni imzolangan quote PCR'lariga qayta
+  hisoblaydi. Jurnal bo'lmasa ro'yxat maydonsiz davom etadi (server siyosati hal qiladi). `ob_core::tcglog` serverning `TcgLog.php`
+  tahlilchisi va replay'ining nusxasi (testlar, mock). Sinov: unit (tahlil, chegaralar, StartupLocality, gzip <-> `gzip -dc`), E2E (W):
+  swtpm quote'iga mos jurnal = `ok`, PCR 0 hodisasi qo'shilgani = `mismatch`, jurnalsiz = `missing`, root nusxasi o'qiladi.
+- **M2 yangilash yordamchisi:** drop box'da faqat `<id>.json|.pkg` va `.<id>.tmp` oddiy fayllari; boshqasi darhol o'chiriladi
+  (havola kuzatilmaydi). Har foydalanuvchiga eng yangi bitta to'liq ish, bayt chegaralari (foydalanuvchiga ~96 MiB, jami 3 baravar,
+  64 yozuv), 10 daqiqadan eski yarim yuklamalar o'chadi. Faol mahalliy grafik sessiya (logind `/run/systemd/sessions`) egasining
+  ishi birinchi. Natija har ish uchun alohida `/run/ob-companion/update-status/<id>.json` (+ eski `update-status.json`).
+  **KRL endi root tomonida ham:** ilova tekshirilgan KRL hujjatini har ishga qo'shadi; yordamchi uni ROOT imzosi va `seq` bo'yicha
+  qayta tekshiradi, eng yuqori `seq` ni `/var/lib/ob-companion/krl.json` (0600) da saqlaydi va bekor qilingan `rel` kalitini rad etadi
+  (`E-UP-1`); KRL'siz yoki eski KRL'li ish bekor qilishni qaytara olmaydi. Server KRL'siz `404 update_unavailable` qaytarsa ilova
+  saqlangan ro'yxatni qoldiradi.
+- **M3 / L1 paketning o'zi:** `dpkg -i` dan oldin `dpkg-deb -f` bilan paket nomi (shu build'niki: `ob-companion` yoki
+  `ob-companion-lan`) va versiyasi (manifestdagi bilan teng) tekshiriladi (`upd_pkg_mismatch`), `Depends`/`Pre-Depends` dpkg
+  bazasidagi o'rnatilgan paketlar bilan (versiya solishtirish dpkg qoidasi bo'yicha, virtual `Provides` hisobga olinadi) — yetishmasa
+  `upd_deps` va dpkg ishga tushmaydi. rpm: `rpm -qp --queryformat` + `rpm -U --test`. E2E (U8, U9).
+- **L2 rpm setgid:** `/usr/bin/ob-companion` rpm ichida `root:tss 2755` (asset `mode`/`group`), `pre.sh` `tss` guruhini oldindan
+  yaratadi, `post.sh` chmod qilmaydi (faqat guruh yo'q bo'lsa setgid'ni olib tashlaydi: setgid-root hech qachon qolmasin).
+- **L3 / L4:** V27 `client-rules.json` endi testlarda o'qiladi (backoff, ro'yxat kutishi, WS rad, config yangilash, intent qayta
+  yuborish); `scripts/sync-spec.sh` `SPEC-VERSION.txt` ga spec CHANGELOG'ning eng yangi sarlavhasi va spec commit'ini ham yozadi.
 
 ## 1.0.8: Retry-After'siz 502/504 = transport xatosi (spec S9; hisobot `ob-docs/hisobot/2026-12-04-desktop-linux-108.md`)
 
@@ -331,5 +374,5 @@ Server yangi versiyani taklif qilsa (panel: rollout foizi, to'xtatish, majburiyl
 Tekshiruv tartibi (har biri rad etsa o'rnatilmaydi, `update/report` ketadi): manifest zanjiri ROOT -> `rel` kcert -> `dk-release-2` va oynasi, platforma (`E-UP-1`) -> rollout (kutish) -> versiya pasaytirish taqiqi (`E-UP-5`) -> SHA-256 va hajm (`E-UP-2`) -> paketning o'z OpenPGP imzosi (`E-UP-3`) -> imzolovchi manifest `signers[]` da VA dasturga qotirilgan `update.signers` da (`E-UP-4`).
 
 - **Paket imzosi:** deb — ar a'zosi `_gpgobv` (boshqa a'zolar tanasi ustidan detached imzo, RSA/SHA-256; dpkg `_` bilan boshlanuvchi a'zolarni e'tiborsiz qoldiradi); rpm — `rpmsign` ning `RSAHEADER` imzosi. Ilova imzoni o'zi tekshiradi (`gpg`/`rpm` kerak emas); kalitlar `packaging/config.json -> update` da (build'ga qotirilgan, `/etc` dan o'zgartirib bo'lmaydi). Imzolash: `bash scripts/sign-update-pkg.sh dist/<fayl>` (kalit repoda emas: `OB_UPDATE_KEY_DIR`, standart `~/.ob-keys/linux-update-dev`). Tekshirish: `ob-companion update-verify FAYL`.
-- **O'rnatuvchi:** foydalanuvchi ilovasi paketni `/run/ob-companion/update-in` ga qo'yadi (sticky 1733); `ob-companion-update.path` root yordamchini (`ob-companion update-apply`) ishga tushiradi. U foydalanuvchiga ishonmaydi: manifest zanjiri, versiya, SHA-256, imzo va imzolovchini QAYTA tekshiradi, tekshirilgan baytlarni root-only faylga yozadi va `dpkg -i` / `rpm -U` ni toza muhitda ishga tushiradi. Natija `/run/ob-companion/update-status.json`.
-- **Cheklovlar:** KRL faqat foydalanuvchi tomonida tekshiriladi (yordamchi uni o'qimaydi); 1.0.9 va undan eski o'rnatilgan kompyuterlarda yangilovchi yo'q (1.0.10 ni bir marta qo'lda o'rnatish kerak); jonli serverda sinalmagan.
+- **O'rnatuvchi:** foydalanuvchi ilovasi paketni `/run/ob-companion/update-in` ga qo'yadi (sticky 1733); `ob-companion-update.path` root yordamchini (`ob-companion update-apply`) ishga tushiradi. U foydalanuvchiga ishonmaydi: manifest zanjiri, versiya, SHA-256, imzo va imzolovchini QAYTA tekshiradi (1.0.11: root saqlagan KRL bilan ham), tekshirilgan baytlarni root-only faylga yozadi, paket nomi/versiyasi va bog'liqliklarini tekshiradi va `dpkg -i` / `rpm -U` ni toza muhitda ishga tushiradi. Natija `/run/ob-companion/update-status/<id>.json` (1.0.11) va `/run/ob-companion/update-status.json`. Drop box qoidalari va KRL: "1.0.11" bo'limi.
+- **Cheklovlar:** bir ishga bitta o'rnatish; boshqa foydalanuvchining kutayotgan ishi keyingi ishga tushishda olinadi (path unit drop box o'zgarganda qayta ishga tushiradi); 1.0.9 va undan eski o'rnatilgan kompyuterlarda yangilovchi yo'q (1.0.10 ni bir marta qo'lda o'rnatish kerak); jonli serverda sinalmagan.

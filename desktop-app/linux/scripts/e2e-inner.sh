@@ -19,6 +19,8 @@
 #            (S) protected local state: encrypted state.bin, no log file, no diag in the release build, process
 #                hardening (NoNewPrivs, seccomp, core limit 0); edited state -> discarded -> re-sync from the server
 #            (R) PROTOCOL 2.4 band 6: bootstrap unreachable -> alt base; (R2/R3) S9: 502 without Retry-After rotates, with it not
+#            (W) 1.0.11 register/finish.tcg_log: a log that replays into the swtpm quote = ok (C, override file; G, the root
+#                helper's copy in /run/ob-companion), one that does not = mismatch (E), none = missing (F); tcg-log-sync as root
 # <bin-dir> = release feature set + `lan` (http base to the local mock; no log file, no diag); <dbg-dir> = + debug-log.
 set -u
 BIN="${1:-/cargo-cache/target/debug}"
@@ -143,10 +145,14 @@ DJ=$(app T 0 $NT $DBG/ob-companion diag --json)
 echo "$DJ" | grep -q '"integrity_fail"' && bad "T no manifest (dev build) must not flag" || ok "T no manifest (developer build) -> no integrity_fail"
 
 # ---------------- (C) full flow with a TEST server that trusts swtpm's CA (never in production)
+# (W) synthetic TCG logs: `clean` replays into swtpm's PCR 0-7 (all zero), `pcr0` does not
+$BIN/ob-mock-gw --tcg-fixture clean $T/tcg-clean.bin; $BIN/ob-mock-gw --tcg-fixture pcr0 $T/tcg-pcr0.bin
+tcg_verdict() { curl -s http://127.0.0.1:$1/mock/state | python3 -c 'import sys,json;e=json.load(sys.stdin)["data"]["events"];v=[x["detail"]["status"] for x in e if x["kind"]=="tcg_log"];print(v[-1] if v else "none")'; }
 $MOCKB --listen 127.0.0.1:9103 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 > $T/mockC.log 2>&1 & MC=$!
 mkcfg C 9103; sleep 0.5
-app C 9103 "$OB_TCTI" $BIN/ob-companion run > $T/appC.log 2>&1 & PC=$!
+app C 9103 "$OB_TCTI" env OB_TCG_LOG=$T/tcg-clean.bin $BIN/ob-companion run > $T/appC.log 2>&1 & PC=$!
 if wait_state C "$OB_TCTI" online 60; then ok "C registered without any window + WS presence (online)"; else bad "C register"; curl -s http://127.0.0.1:9103/mock/state; cat $T/C.json; fi
+[ "$(tcg_verdict 9103)" = ok ] && ok "W register/finish.tcg_log (gzip + base64url) replays into the verified quote: ok" || bad "W tcg_log C: $(tcg_verdict 9103)"
 status C "$OB_TCTI" | grep -q '"reg_number":"OB-' && ok "C reg number shown" || bad "C reg number"
 status C "$OB_TCTI" | grep -q '"dk":"DK-OK-0"' && ok "C online -> dk DK-OK-0 (no code in the tray line)" || bad "C dk online"
 status C "$OB_TCTI" | grep -q "\"version\":\"$($BIN/ob-companion --version | awk '{print $2}')\"" && ok "C status carries the version" || bad "C status version"
@@ -280,8 +286,9 @@ mkcfg E 9105; sleep 0.5
 # 1.0.6: both new flags must travel in hb AND intent: a debugging browser + a manifest that does not name this binary
 $T/chrome -c 'import time; time.sleep(300)' --remote-debugging-pipe & BE=$!
 mkdir -p /usr/lib/ob-companion; echo "$(printf 'cd%.0s' $(seq 1 32))  /usr/bin/ob-companion" > /usr/lib/ob-companion/binary.sha256; chmod 644 /usr/lib/ob-companion/binary.sha256
-app E 9105 "$OB_TCTI" env LD_PRELOAD=$T/libobtest.so SSH_CONNECTION="10.0.0.1 50000 10.0.0.2 22" $BIN/ob-companion run > $T/appE.log 2>&1 & PE=$!
+app E 9105 "$OB_TCTI" env OB_TCG_LOG=$T/tcg-pcr0.bin LD_PRELOAD=$T/libobtest.so SSH_CONNECTION="10.0.0.1 50000 10.0.0.2 22" $BIN/ob-companion run > $T/appE.log 2>&1 & PE=$!
 if wait_state E "$OB_TCTI" online 60; then ok "E registered with tamper signals (the app never blocks itself)"; else bad "E register"; fi
+[ "$(tcg_verdict 9105)" = mismatch ] && ok "W a log with a PCR 0 event the TPM never saw -> mismatch" || bad "W tcg_log E: $(tcg_verdict 9105)"
 sleep 5
 ST=$(curl -s http://127.0.0.1:9105/mock/state)
 echo "$ST" | grep -q '"flags":\["bin_location","browser_debug","integrity_fail","preload","remote_session"\],"mods":\["libobtest.so"\]' && ok "E hb.tamper flags + mods sent (sorted)" || { bad "E hb flags"; echo "$ST" | cut -c1-800; }
@@ -308,6 +315,9 @@ status F "$OB_TCTI" | grep -q '"state":"unregistered"' && ok "F waiting (unregis
 status F "$OB_TCTI" | grep -q '"hold_s":[1-9]' && ok "F status shows hold_s (seconds left of the wait)" || bad "F hold_s: $(status F "$OB_TCTI")"
 app F 0 "$OB_TCTI" $BIN/ob-companion status | grep -q 'hold_s=[1-9]' && ok "F plain status prints hold_s" || bad "F plain hold_s"
 if wait_state F "$OB_TCTI" online 40; then ok "F registered after the wait"; else bad "F never registered"; fi
+if [ ! -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then
+  [ "$(tcg_verdict 9107)" = missing ] && ok "W no log anywhere -> the field is omitted (missing)" || bad "W tcg_log F: $(tcg_verdict 9107)"
+fi
 D=$(curl -s http://127.0.0.1:9107/mock/state | python3 -c 'import sys,json;e=json.load(sys.stdin)["data"]["events"];a=[x["at"] for x in e if x["kind"]=="error" and isinstance(x["detail"],dict) and x["detail"].get("code")=="quote_replay"];b=[x["at"] for x in e if x["kind"]=="registered"];print(b[0]-a[0] if a and b else -1)')
 [ "${D:--1}" -ge 5800 ] && ok "F the next attempt came ${D} ms after the refusal (floor 6000 ms here, 300000 in production)" || bad "F interval ${D} ms"
 kp $PF $MF; wait $PF $MF 2>/dev/null
@@ -315,6 +325,8 @@ kp $PF $MF; wait $PF $MF 2>/dev/null
 # ---------------- (G) P-19 + P-07 + P-09
 $BIN/ob-mock-gw --listen 127.0.0.1:9108 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 --latest 9.9.9 --ws-down 502 > $T/mockG.log 2>&1 & MG=$!
 mkcfg G 9108; sleep 0.5
+# (W) the production source: the root helper's copy /run/ob-companion/tcg-log.bin (root 0644 in a root 0755 directory)
+mkdir -p /run/ob-companion; chmod 755 /run/ob-companion; cp $T/tcg-clean.bin /run/ob-companion/tcg-log.bin; chmod 644 /run/ob-companion/tcg-log.bin
 app G 9108 "$OB_TCTI" $BIN/ob-companion run > $T/appG.log 2>&1 & PG=$!
 for i in $(seq 1 60); do status G "$OB_TCTI" | grep -q '"last_error":"ws_unavailable"' && break; sleep 1; done
 SG=$(status G "$OB_TCTI")
@@ -324,12 +336,18 @@ echo "$SG" | grep -q '"latest":"9.9.9"' && ok "G latest 9.9.9 from the signed re
 app G 0 "$OB_TCTI" $BIN/ob-companion status | grep -q "dk=DK-SRV-2" && ok "G plain status prints the code" || bad "G plain status"
 curl -s -X POST http://127.0.0.1:9108/mock/ws-up > /dev/null
 if wait_state G "$OB_TCTI" online 100; then ok "G server back: the app reconnected by itself"; else bad "G no reconnect"; fi
+[ "$(tcg_verdict 9108)" = ok ] && ok "W the root helper's copy in /run/ob-companion is sent (ok)" || bad "W tcg_log G: $(tcg_verdict 9108)"
 SG=$(status G "$OB_TCTI")
 echo "$SG" | grep -q '"dk":"DK-OK-1"' && ok "G online + newer version -> DK-OK-1" || bad "G DK-OK-1: $SG"
 app G 0 "$OB_TCTI" $BIN/ob-companion status | grep -q "latest=9.9.9" && ok "G plain status shows latest" || bad "G plain latest"
 app G 0 "$OB_TCTI" $BIN/ob-companion lang ru | grep -q ru && sleep 0.5 && status G "$OB_TCTI" | grep -q '"lang":"ru"' && ok "G language choice applied at once" || bad "G lang"
 [ "$(cat $T/G/home/.local/state/ob-companion/lang)" = ru ] && ok "G language choice saved for the next start" || bad "G lang file"
 kp $PG $MG; wait $PG $MG 2>/dev/null
+# (W) root helper: without a kernel log it removes a stale copy and says so; never fails
+if [ ! -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then
+  $BIN/ob-companion tcg-log-sync | grep -q "no copy (no_log)" && [ ! -e /run/ob-companion/tcg-log.bin ] && ok "W tcg-log-sync (root): no kernel log -> stale copy removed" || bad "W tcg-log-sync"
+fi
+rm -f /run/ob-companion/tcg-log.bin
 
 # ---------------- (L) Windows 1.0.16: WS upgrade 429 with X-DK-Error + Retry-After (empty body): a server answer, waits >= Retry-After
 $BIN/ob-mock-gw --listen 127.0.0.1:9112 --trust-ca "$OB_SWTPM_CA" --allow-mfr IBM --allow-vm --hb 2 --ws-down 429 > $T/mockL.log 2>&1 & ML=$!
@@ -503,11 +521,11 @@ ROOT_PUB=lOC2GIT9q2UAXAHo58hUlKyKmPNY292CemVC4GIpyWg   # MKdev-root-2026 of the 
 updcfg() { mkcfgx $1 $2 ",\"update\":{\"enabled\":true,\"roots\":[{\"kid\":\"MKdev-root-2026\",\"pub\":\"$ROOT_PUB\"}],\"signers\":[\"$FPR_A\"],\"pgp_keys\":[\"$PUB_A\"]}"; }
 updcfg U0 9199
 vf() { app U0 0 "$OB_TCTI" $BIN/ob-companion update-verify "$1" 2>&1; }
-[ "$(vf $FX/good-1.0.11.deb)" = "signer=$FPR_A pinned=yes" ] && ok "U0 deb signed by gpg+ar (key A): the app's own OpenPGP reader accepts it" || { bad "U0 good deb: $(vf $FX/good-1.0.11.deb)"; }
-[ "$(vf $FX/good-1.0.11.rpm)" = "signer=$FPR_A pinned=yes" ] && ok "U0 rpm signed by rpmsign (key A): RSAHEADER accepted" || { bad "U0 good rpm: $(vf $FX/good-1.0.11.rpm)"; }
-vf $FX/other-1.0.11.deb | grep -q '^unsigned=signer_unknown' && ok "U0 deb signed by key B (not pinned) is refused" || bad "U0 other key: $(vf $FX/other-1.0.11.deb)"
-vf $FX/unsigned-1.0.11.deb | grep -q '^unsigned=' && ok "U0 unsigned deb is refused" || bad "U0 unsigned"
-cp $FX/good-1.0.11.deb $T/tampered.deb; printf 'X' | dd of=$T/tampered.deb bs=1 seek=220 conv=notrunc 2>/dev/null
+[ "$(vf $FX/good-$FIXV.deb)" = "signer=$FPR_A pinned=yes" ] && ok "U0 deb signed by gpg+ar (key A): the app's own OpenPGP reader accepts it" || { bad "U0 good deb: $(vf $FX/good-$FIXV.deb)"; }
+[ "$(vf $FX/good-$FIXV.rpm)" = "signer=$FPR_A pinned=yes" ] && ok "U0 rpm signed by rpmsign (key A): RSAHEADER accepted" || { bad "U0 good rpm: $(vf $FX/good-$FIXV.rpm)"; }
+vf $FX/other-$FIXV.deb | grep -q '^unsigned=signer_unknown' && ok "U0 deb signed by key B (not pinned) is refused" || bad "U0 other key: $(vf $FX/other-$FIXV.deb)"
+vf $FX/unsigned-$FIXV.deb | grep -q '^unsigned=' && ok "U0 unsigned deb is refused" || bad "U0 unsigned"
+cp $FX/good-$FIXV.deb $T/tampered.deb; printf 'X' | dd of=$T/tampered.deb bs=1 seek=220 conv=notrunc 2>/dev/null
 vf $T/tampered.deb | grep -q '^unsigned=' && ok "U0 a changed byte in the signed part is refused" || bad "U0 tampered: $(vf $T/tampered.deb)"
 mkdir -p /run/ob-companion/update-in; chmod 755 /run/ob-companion; chmod 1733 /run/ob-companion/update-in
 upd_run() { # name port mock-args... : mock + app online; leaves MU / PU set
@@ -526,15 +544,16 @@ upd_apply() { # name: ask for the update; wait until the app is done with it (ph
 state_has() { curl -s http://127.0.0.1:$1/mock/state | grep -q "$2"; }
 
 # U1 happy path
-dpkg -r ob-e2e-update >/dev/null 2>&1; rm -f /run/ob-companion/update-status.json
-upd_run U1 9120 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A && ok "U1 online" || bad "U1 not online"
+dpkg -r ob-companion-lan >/dev/null 2>&1; rm -rf /run/ob-companion/update-status.json /run/ob-companion/update-status
+upd_run U1 9120 --update-file $FX/good-$FIXV.deb --update-version $FIXV --update-signer $FPR_A && ok "U1 online" || bad "U1 not online"
 app U1 0 "$OB_TCTI" $BIN/ob-companion update apply | grep -q started && ok "U1 'update apply' accepted by the running app" || bad "U1 update apply"
 for i in $(seq 1 60); do ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && break; sleep 1; done
 ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && ok "U1 the app verified the package and dropped it for the root helper" || { bad "U1 nothing dropped"; status U1 "$OB_TCTI"; }
 state_has 9120 '"kind":"update_file"' && ok "U1 the one-time download URL was used" || bad "U1 no download"
 app U1 0 "$OB_TCTI" $BIN/ob-companion update-apply | grep -q "done" && ok "U1 root helper re-verified (manifest chain, sha, signature) and ran dpkg -i" || bad "U1 helper"
-[ "$(cat /usr/share/ob-e2e-update/marker 2>/dev/null)" = "1.0.11" ] && ok "U1 the package is installed (dpkg -i)" || bad "U1 marker missing"
+[ "$(cat /usr/share/ob-e2e-update/marker 2>/dev/null)" = "$FIXV" ] && ok "U1 the package is installed (dpkg -i)" || bad "U1 marker missing"
 grep -q '"result":"ok"' /run/ob-companion/update-status.json && ok "U1 helper status ok" || bad "U1 status: $(cat /run/ob-companion/update-status.json 2>/dev/null)"
+cat /run/ob-companion/update-status/*.json 2>/dev/null | grep -q '"result":"ok"' && ok "U1 per-job status file (1.0.11: jobs of two users never overwrite each other)" || bad "U1 per-job status"
 for i in $(seq 1 15); do [ "$(upd_phase U1)" = wait ] && break; sleep 1; done
 [ "$(upd_phase U1)" = wait ] && [ "$(upd_code U1)" = restart ] && ok "U1 the menu waits for the restart (wait / restart)" || { bad "U1 phase $(upd_phase U1)/$(upd_code U1)"; status U1 "$OB_TCTI"; }
 ls /run/ob-companion/update-in/ 2>/dev/null | grep -q . && bad "U1 drop box not emptied" || ok "U1 drop box emptied by the helper"
@@ -545,36 +564,52 @@ wait_state U1 "$OB_TCTI" online 120
 app U1 0 "$OB_TCTI" $BIN/ob-companion update check >/dev/null 2>&1; sleep 3
 state_has 9120 '"code":"upd_rollback"' && ok "U1 the restarted app reports the unfinished install (failed / upd_rollback)" || { bad "U1 pending report"; tail -3 $T/appU1b.log; }
 kp $PU $MU; wait $PU $MU 2>/dev/null
-dpkg -r ob-e2e-update >/dev/null 2>&1; rm -rf /usr/share/ob-e2e-update
+dpkg -r ob-companion-lan >/dev/null 2>&1; rm -rf /usr/share/ob-e2e-update
 
 # U2 package signed by a key the build does not pin -> E-UP-3, nothing dropped
-upd_run U2 9122 --update-file $FX/other-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A && upd_apply U2
+upd_run U2 9122 --update-file $FX/other-$FIXV.deb --update-version $FIXV --update-signer $FPR_A && upd_apply U2
 [ "$(upd_phase U2)" = failed ] && [ "$(upd_code U2)" = "E-UP-3" ] && ok "U2 package signed by an unpinned key -> failed E-UP-3" || { bad "U2 $(upd_phase U2)/$(upd_code U2)"; }
 state_has 9122 '"code":"E-UP-3"' && ok "U2 update/report rejected E-UP-3" || bad "U2 no report"
 ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && bad "U2 dropped" || ok "U2 nothing handed to the helper"
 kp $PU $MU; wait $PU $MU 2>/dev/null
 # U3 manifest names another SHA-256 -> E-UP-2
-upd_run U3 9123 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A --update-bad-sha && upd_apply U3
+upd_run U3 9123 --update-file $FX/good-$FIXV.deb --update-version $FIXV --update-signer $FPR_A --update-bad-sha && upd_apply U3
 [ "$(upd_code U3)" = "E-UP-2" ] && ok "U3 SHA-256 differs from the signed manifest -> E-UP-2" || bad "U3 $(upd_phase U3)/$(upd_code U3)"
 kp $PU $MU; wait $PU $MU 2>/dev/null
 # U4 the manifest does not list the package's signer -> E-UP-4
-upd_run U4 9124 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer 0000000000000000000000000000000000000000 && upd_apply U4
+upd_run U4 9124 --update-file $FX/good-$FIXV.deb --update-version $FIXV --update-signer 0000000000000000000000000000000000000000 && upd_apply U4
 [ "$(upd_code U4)" = "E-UP-4" ] && ok "U4 signer not in the manifest signers[] -> E-UP-4" || bad "U4 $(upd_phase U4)/$(upd_code U4)"
 kp $PU $MU; wait $PU $MU 2>/dev/null
 # U5 rollout halted -> wait, nothing downloaded
-upd_run U5 9125 --update-file $FX/good-1.0.11.deb --update-version 1.0.11 --update-signer $FPR_A --update-halted && upd_apply U5
+upd_run U5 9125 --update-file $FX/good-$FIXV.deb --update-version $FIXV --update-signer $FPR_A --update-halted && upd_apply U5
 [ "$(upd_phase U5)" = wait ] && [ "$(upd_code U5)" = halted ] && ok "U5 halted rollout -> wait / halted" || bad "U5 $(upd_phase U5)/$(upd_code U5)"
 state_has 9125 '"kind":"update_file"' && bad "U5 downloaded while halted" || ok "U5 nothing downloaded while halted"
 kp $PU $MU; wait $PU $MU 2>/dev/null
 # U6 no newer version on offer -> current
-upd_run U6 9126 --update-file $FX/good-1.0.11.deb --update-version 0.0.1 --update-signer $FPR_A && upd_apply U6
+upd_run U6 9126 --update-file $FX/good-$FIXV.deb --update-version 0.0.1 --update-signer $FPR_A && upd_apply U6
 [ "$(upd_phase U6)" = current ] && ok "U6 nothing newer -> 'current'" || bad "U6 $(upd_phase U6)"
 # U7 (d): update_required while the signed manifest says min_version <= ours -> NOT outdated, reconnects
 curl -s -X POST http://127.0.0.1:9126/mock/update-required >/dev/null; sleep 3
 status U6 "$OB_TCTI" | grep -q '"state":"update_required"' && bad "U7 marked outdated although min_version <= ours" || ok "U7 update_required with min_version <= ours: not outdated"
 wait_state U6 "$OB_TCTI" online 60 && ok "U7 back online after the hint" || { bad "U7 not online again"; status U6 "$OB_TCTI"; }
 kp $PU $MU; wait $PU $MU 2>/dev/null
-dpkg -r ob-e2e-update >/dev/null 2>&1
+# U8 / U9 (1.0.11, review M3 / L1): the helper reads the package's own control data before dpkg runs
+upd_helper_case() { # name port file expect-result expect-code
+  rm -f /usr/share/ob-e2e-update/marker
+  upd_run $1 $2 --update-file $3 --update-version $FIXV --update-signer $FPR_A || bad "$1 not online"
+  app $1 0 "$OB_TCTI" $BIN/ob-companion update apply >/dev/null 2>&1
+  for i in $(seq 1 60); do ls /run/ob-companion/update-in/*.json >/dev/null 2>&1 && break; sleep 1; done
+  app $1 0 "$OB_TCTI" $BIN/ob-companion update-apply >/dev/null 2>&1
+  grep -q "\"result\":\"$4\",\"code\":\"$5\"\|\"code\":\"$5\".*\"result\":\"$4\"" /run/ob-companion/update-status.json && ok "$1 helper: $4 / $5, dpkg not run" || bad "$1 status: $(cat /run/ob-companion/update-status.json 2>/dev/null)"
+  [ -e /usr/share/ob-e2e-update/marker ] && bad "$1 the package was installed" || ok "$1 nothing installed"
+  for i in $(seq 1 15); do state_has $2 "\"code\":\"$5\"" && break; sleep 1; done
+  state_has $2 "\"code\":\"$5\"" && ok "$1 the app reported $5 to the server" || bad "$1 no report of $5"
+  kp $PU $MU; wait $PU $MU 2>/dev/null
+}
+upd_helper_case U8 9127 $FX/deps-$FIXV.deb failed upd_deps
+upd_helper_case U9 9128 $FX/wrongname-$FIXV.deb rejected upd_pkg_mismatch
+dpkg -s ob-e2e-update >/dev/null 2>&1 && bad "U9 the wrongly named package got installed" || ok "U9 a package with another name is never installed"
+dpkg -r ob-companion-lan >/dev/null 2>&1
 else
 bad "U fixtures missing (scripts/update-fixtures.sh)"
 fi

@@ -84,7 +84,8 @@ SF=/home/tester/.local/state/ob-companion/state.bin
 [ -s $SF ] && ! grep -q 'device_id' $SF && [ "$(stat -c %a $SF)" = 600 ] && [ -z "$(find /home/tester -name '*.log')" ] && echo "ENCRYPTED ok (state.bin encrypted 0600, no log file)" || echo "ENCRYPTED FAIL"
 command -v systemd-analyze >/dev/null && { systemd-analyze verify /usr/lib/systemd/user/ob-companion.service 2>&1 | grep -v "^$" | head -3; echo "UNIT checked"; } || true
 # uninstall: instances stopped, files gone
-if [ $PM = apt ]; then apt-get purge -y -qq ob-companion >/dev/null 2>&1; else dnf -y -q remove ob-companion >/dev/null 2>&1; fi
+# 1.0.11 (review L1): the LAN package is named ob-companion-lan
+if [ $PM = apt ]; then apt-get purge -y -qq ob-companion-lan >/dev/null 2>&1; else dnf -y -q remove ob-companion-lan >/dev/null 2>&1; fi
 sleep 1
 pgrep -x ob-companion >/dev/null && echo "UNINSTALL FAIL (still running)" || echo "UNINSTALL ok (no running instance)"
 [ -e /usr/bin/ob-companion ] || [ -e /usr/lib/udev/rules.d/70-ob-companion-tpm.rules ] || [ -e /etc/ob-companion/config.json ] || [ -e /usr/lib/systemd/system/ob-companion-policy.path ] && echo "UNINSTALL FAIL (files left)" || echo "CLEAN ok (no files left)"

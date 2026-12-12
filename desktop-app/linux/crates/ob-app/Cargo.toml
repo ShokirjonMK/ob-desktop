@@ -31,6 +31,10 @@ async-trait.workspace = true
 tokio = { workspace = true, features = ["process", "signal"] }
 ksni = { version = "0.3", default-features = false, features = ["tokio"] }
 
+[build-dependencies]
+# build.rs release guard (src/prodguard.rs, review H1): reads packaging/config.json + spec-vectors/test-vectors
+serde_json.workspace = true
+
 [package.metadata.deb]
 name = "ob-companion"
 maintainer = "Open Budget <noreply@example.invalid>"
@@ -43,6 +47,9 @@ signing key), keeps the presence channel to the server, shows a tray icon (colou
 Reads hardware information only; serial numbers are hashed locally. Computers without TPM 2.0 cannot vote."""
 depends = "libc6 (>= 2.31), libtss2-esys-3.0.2-0 | libtss2-esys-3.0.2-0t64, libtss2-mu0 | libtss2-mu-4.0.1-0t64, libtss2-sys1 | libtss2-sys1t64, libtss2-tctildr0 | libtss2-tctildr0t64, libtss2-tcti-device0 | libtss2-tcti-device0t64"
 suggests = "gnome-shell-extension-appindicator"
+# 1.0.11 (review L1): the LAN / dev build is the package `ob-companion-lan`; the two replace each other (same files)
+conflicts = "ob-companion-lan"
+replaces = "ob-companion-lan"
 conf-files = ["/etc/ob-companion/config.json"]
 maintainer-scripts = "../../packaging/deb"
 assets = [
@@ -57,14 +64,18 @@ assets = [
   ["../../packaging/systemd/ob-companion-policy.path", "usr/lib/systemd/system/", "644"],
   ["../../packaging/systemd/ob-companion-update.service", "usr/lib/systemd/system/", "644"],
   ["../../packaging/systemd/ob-companion-update.path", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/systemd/ob-companion-tcglog.service", "usr/lib/systemd/system/", "644"],
   ["../../packaging/tmpfiles/ob-companion.conf", "usr/lib/tmpfiles.d/", "644"],
   ["../../packaging/icons/ob-companion.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
   ["../../README.md", "usr/share/doc/ob-companion/README.md", "644"],
 ]
 
-# LAN / dev package (scripts/package.sh: binary built with feature `lan`, config with the LAN base)
+# LAN / dev package (scripts/package.sh: binary built with feature `lan`, config with the LAN base). 1.0.11 (review L1): its own
+# package name, so the update helper of a LAN build never installs a production package and the other way round.
 [package.metadata.deb.variants.lan]
-name = "ob-companion"
+name = "ob-companion-lan"
+conflicts = "ob-companion"
+replaces = "ob-companion"
 assets = [
   ["target/release/ob-companion", "usr/bin/", "755"],
   ["../../packaging/generated/binary-lan.sha256", "usr/lib/ob-companion/binary.sha256", "644"],
@@ -77,6 +88,7 @@ assets = [
   ["../../packaging/systemd/ob-companion-policy.path", "usr/lib/systemd/system/", "644"],
   ["../../packaging/systemd/ob-companion-update.service", "usr/lib/systemd/system/", "644"],
   ["../../packaging/systemd/ob-companion-update.path", "usr/lib/systemd/system/", "644"],
+  ["../../packaging/systemd/ob-companion-tcglog.service", "usr/lib/systemd/system/", "644"],
   ["../../packaging/tmpfiles/ob-companion.conf", "usr/lib/tmpfiles.d/", "644"],
   ["../../packaging/icons/ob-companion.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
   ["../../README.md", "usr/share/doc/ob-companion/README.md", "644"],
@@ -87,11 +99,13 @@ name = "ob-companion"
 summary = "Open Budget desktop companion (TPM 2.0 attestation, tray, presence)"
 license = "Proprietary"
 auto-req = "no"
+# 1.0.11 (review L2): group tss exists before the files are unpacked (the binary is root:tss 2755 in the package itself)
+pre_install_script = "packaging/rpm/pre.sh"
 post_install_script = "packaging/rpm/post.sh"
 pre_uninstall_script = "packaging/rpm/preun.sh"
 post_uninstall_script = "packaging/rpm/postun.sh"
 assets = [
-  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "755" },
+  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "2755", user = "root", group = "tss" },
   { source = "packaging/generated/binary.sha256", dest = "/usr/lib/ob-companion/binary.sha256", mode = "644" },
   { source = "packaging/etc-config.json", dest = "/etc/ob-companion/config.json", mode = "644", config = "noreplace" },
   { source = "packaging/udev/70-ob-companion-tpm.rules", dest = "/usr/lib/udev/rules.d/70-ob-companion-tpm.rules", mode = "644" },
@@ -102,6 +116,7 @@ assets = [
   { source = "packaging/systemd/ob-companion-policy.path", dest = "/usr/lib/systemd/system/ob-companion-policy.path", mode = "644" },
   { source = "packaging/systemd/ob-companion-update.service", dest = "/usr/lib/systemd/system/ob-companion-update.service", mode = "644" },
   { source = "packaging/systemd/ob-companion-update.path", dest = "/usr/lib/systemd/system/ob-companion-update.path", mode = "644" },
+  { source = "packaging/systemd/ob-companion-tcglog.service", dest = "/usr/lib/systemd/system/ob-companion-tcglog.service", mode = "644" },
   { source = "packaging/tmpfiles/ob-companion.conf", dest = "/usr/lib/tmpfiles.d/ob-companion.conf", mode = "644" },
   { source = "packaging/icons/ob-companion.svg", dest = "/usr/share/icons/hicolor/scalable/apps/ob-companion.svg", mode = "644" },
   { source = "README.md", dest = "/usr/share/doc/ob-companion/README.md", mode = "644", doc = true },
@@ -113,8 +128,9 @@ glibc = ">= 2.31"
 procps-ng = "*"
 
 [package.metadata.generate-rpm.variants.lan]
+name = "ob-companion-lan"
 assets = [
-  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "755" },
+  { source = "target/release/ob-companion", dest = "/usr/bin/ob-companion", mode = "2755", user = "root", group = "tss" },
   { source = "packaging/generated/binary-lan.sha256", dest = "/usr/lib/ob-companion/binary.sha256", mode = "644" },
   { source = "packaging/config-lan.json", dest = "/etc/ob-companion/config.json", mode = "644", config = "noreplace" },
   { source = "packaging/udev/70-ob-companion-tpm.rules", dest = "/usr/lib/udev/rules.d/70-ob-companion-tpm.rules", mode = "644" },
@@ -125,7 +141,12 @@ assets = [
   { source = "packaging/systemd/ob-companion-policy.path", dest = "/usr/lib/systemd/system/ob-companion-policy.path", mode = "644" },
   { source = "packaging/systemd/ob-companion-update.service", dest = "/usr/lib/systemd/system/ob-companion-update.service", mode = "644" },
   { source = "packaging/systemd/ob-companion-update.path", dest = "/usr/lib/systemd/system/ob-companion-update.path", mode = "644" },
+  { source = "packaging/systemd/ob-companion-tcglog.service", dest = "/usr/lib/systemd/system/ob-companion-tcglog.service", mode = "644" },
   { source = "packaging/tmpfiles/ob-companion.conf", dest = "/usr/lib/tmpfiles.d/ob-companion.conf", mode = "644" },
   { source = "packaging/icons/ob-companion.svg", dest = "/usr/share/icons/hicolor/scalable/apps/ob-companion.svg", mode = "644" },
   { source = "README.md", dest = "/usr/share/doc/ob-companion/README.md", mode = "644", doc = true },
 ]
+
+# the LAN / dev rpm and the production rpm own the same files: rpm refuses one while the other is installed
+[package.metadata.generate-rpm.variants.lan.conflicts]
+ob-companion = "*"

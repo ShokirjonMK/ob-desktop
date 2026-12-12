@@ -1,11 +1,11 @@
 # audit L-02: /dev/tpmrm0 = root:tss 0660 (udev rule); /usr/bin/ob-companion = root:tss 2755 (setgid tss): only the companion
 # process gets TPM access, the desktop user is NOT added to group tss and no uaccess ACL is used (tpm2-tss normally creates tss).
+# 1.0.11 (review L2): the owner and mode come from the package itself (pre.sh creates tss first); nothing to change here. Only if
+# tss could not be created rpm unpacked the file as root:root, and a setgid-ROOT binary must never stay: setgid is dropped.
 # P-15: never fails the install.
-getent group tss >/dev/null 2>&1 || groupadd -r tss >/dev/null 2>&1 || true
-if getent group tss >/dev/null 2>&1; then
-  chown root:tss /usr/bin/ob-companion && chmod 2755 /usr/bin/ob-companion || true
-else
-  echo "Open Budget: 'tss' guruhi yaratilmadi: TPM'ga ruxsat yo'q (ovoz berib bo'lmaydi)."
+if [ "$(stat -c %G /usr/bin/ob-companion 2>/dev/null)" != tss ]; then
+  chmod g-s /usr/bin/ob-companion >/dev/null 2>&1 || true
+  echo "Open Budget: 'tss' guruhi yo'q: TPM'ga ruxsat yo'q (ovoz berib bo'lmaydi)."
 fi
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules >/dev/null 2>&1 || true
@@ -27,8 +27,11 @@ if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
   systemctl daemon-reload >/dev/null 2>&1 || true
   systemctl enable --now ob-companion-policy.path >/dev/null 2>&1 || true
   systemctl enable --now ob-companion-update.path >/dev/null 2>&1 || true
+  # 1.0.11: TPM boot log copy for register/finish.tcg_log (root oneshot at every boot)
+  systemctl enable ob-companion-tcglog.service >/dev/null 2>&1 || true
 fi
 [ -x /usr/bin/ob-companion ] && /usr/bin/ob-companion policy-sync >/dev/null 2>&1 || true
+[ -x /usr/bin/ob-companion ] && /usr/bin/ob-companion tcg-log-sync >/dev/null 2>&1 || true
 # P-14: running instances (old code) restart now, per logged-in user
 if [ -d /run/systemd/system ] && command -v loginctl >/dev/null 2>&1; then
   for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do

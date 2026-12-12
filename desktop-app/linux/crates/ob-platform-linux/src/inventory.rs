@@ -94,14 +94,63 @@ pub fn os_id_like(fs: &Fs) -> String {
     parse_id_like(&kv_get(&os_release_kv(fs), "ID_LIKE"))
 }
 
+/// Ubuntu release codename -> version (os-release `UBUNTU_CODENAME` of the derivatives). Only released versions: an unknown
+/// codename leaves the derivative's own `VERSION_ID` (the server then refuses it: fail-closed).
+pub fn ubuntu_codename_version(codename: &str) -> Option<&'static str> {
+    Some(match codename.trim().to_ascii_lowercase().as_str() {
+        "focal" => "20.04",
+        "jammy" => "22.04",
+        "kinetic" => "22.10",
+        "lunar" => "23.04",
+        "mantic" => "23.10",
+        "noble" => "24.04",
+        "oracular" => "24.10",
+        "plucky" => "25.04",
+        "questing" => "25.10",
+        "resolute" => "26.04",
+        _ => return None,
+    })
+}
+
+/// 1.0.11 (M1): the version the server's OS allowlist (`desktop.os.allowed`, `<distro>:<VERSION_ID prefix>`) is matched with.
+/// An Ubuntu DERIVATIVE (`ID` is not `ubuntu`, `ID_LIKE` names `ubuntu`: Linux Mint, Pop!_OS, Zorin, elementary, KDE neon)
+/// carries its own `VERSION_ID` (Mint 22.1, Zorin 17) while the server maps it to the `ubuntu` row through `ID_LIKE`: the
+/// Ubuntu BASE version is reported instead (`UBUNTU_VERSION_ID`, else `UBUNTU_CODENAME` mapped). Everything else (Ubuntu,
+/// Debian, Kali, RHEL and its rebuilds, Fedora) reports `VERSION_ID` unchanged. `os_version` always keeps `VERSION_ID`.
+pub fn allowlist_version(kv: &[(String, String)]) -> String {
+    let ver = kv_get(kv, "VERSION_ID");
+    let id = kv_get(kv, "ID").to_ascii_lowercase();
+    let like = parse_id_like(&kv_get(kv, "ID_LIKE"));
+    if id == "ubuntu" || !like.split(' ').any(|w| w == "ubuntu") {
+        return ver;
+    }
+    let base = kv_get(kv, "UBUNTU_VERSION_ID");
+    let base_ok = |v: &str| {
+        let (a, b) = v.split_once('.').unwrap_or(("", ""));
+        a.len() == 2 && b.len() == 2 && (a.bytes().chain(b.bytes())).all(|c| c.is_ascii_digit())
+    };
+    if base_ok(&base) {
+        return base;
+    }
+    ubuntu_codename_version(&kv_get(kv, "UBUNTU_CODENAME"))
+        .map(String::from)
+        .unwrap_or(ver)
+}
+
+/// [`allowlist_version`] of this system.
+pub fn os_allowlist_version(fs: &Fs) -> String {
+    allowlist_version(&os_release_kv(fs))
+}
+
 pub fn platform(fs: &Fs) -> Value {
     let (id, ver, pretty) = os_release(fs);
     let like = os_id_like(fs);
+    let base_ver = os_allowlist_version(fs);
     let kernel = fs.read("proc/sys/kernel/osrelease");
     json!({
         "os": "linux", "arch": crate::arch(), "os_name": if pretty.is_empty() { Value::Null } else { json!(pretty) },
         "os_version": if ver.is_empty() { Value::Null } else { json!(ver) }, "os_build": opt(kernel.clone()), "kernel": opt(kernel),
-        "distro_id": if id.is_empty() { Value::Null } else { json!(id) }, "distro_version": if ver.is_empty() { Value::Null } else { json!(ver) },
+        "distro_id": if id.is_empty() { Value::Null } else { json!(id) }, "distro_version": if base_ver.is_empty() { Value::Null } else { json!(base_ver) },
         "distro_id_like": if like.is_empty() { Value::Null } else { json!(like) },
     })
 }
@@ -1003,5 +1052,88 @@ mod tests {
         t.file("etc/os-release", "ID=debian\nVERSION_ID=\"12\"\n");
         assert_eq!(os_id_like(&t.fs()), "");
         assert!(platform(&t.fs())["distro_id_like"].is_null());
+    }
+
+    /// The server's `RegistrationService::osRuleMatches` for Linux (read-only copy for the test): id = `distro_id` when it is the
+    /// rule's name, else the first word of `distro_id_like` that is; version = `distro_version` equal or a `<ver>.` prefix.
+    fn server_rule_matches(rule: &str, p: &Value) -> bool {
+        let (name, ver) = rule.split_once(':').unwrap_or((rule, ""));
+        let mut id = p["distro_id"].as_str().unwrap_or("").to_ascii_lowercase();
+        if id == "kali-rolling" {
+            id = "kali".into();
+        }
+        if id != name {
+            let like = p["distro_id_like"].as_str().unwrap_or("");
+            id = if like.split_whitespace().any(|w| w == name) {
+                name.to_string()
+            } else {
+                String::new()
+            };
+        }
+        let v = p["distro_version"]
+            .as_str()
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        !id.is_empty()
+            && ((name == "kali" && ver == "rolling")
+                || v == ver
+                || v.starts_with(&format!("{ver}.")))
+    }
+
+    /// 1.0.11 (M1): Ubuntu derivatives report the Ubuntu base version; Fedora is NOT reported as RHEL.
+    #[test]
+    fn os_allowlist_mapping() {
+        // the server's standard desktop.os.allowed (PANEL-SETTINGS 2; owner 2026-12-11)
+        let allow = [
+            "ubuntu:22.04",
+            "ubuntu:24.04",
+            "ubuntu:26.04",
+            "debian:12",
+            "kali:rolling",
+            "rhel:9",
+        ];
+        let cases: [(&str, &str, &str, Option<&str>); 13] = [
+            // name, os-release, expected distro_version, allowlist row that must match (None = refused)
+            ("ubuntu", "ID=ubuntu\nID_LIKE=debian\nVERSION_ID=\"24.04\"\nUBUNTU_CODENAME=noble\n", "24.04", Some("ubuntu:24.04")),
+            ("ubuntu26", "ID=ubuntu\nID_LIKE=debian\nVERSION_ID=\"26.04\"\nUBUNTU_CODENAME=resolute\n", "26.04", Some("ubuntu:26.04")),
+            ("mint", "NAME=\"Linux Mint\"\nID=linuxmint\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"22.1\"\nVERSION_CODENAME=xia\nUBUNTU_CODENAME=noble\n", "24.04", Some("ubuntu:24.04")),
+            ("mint21", "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"21.3\"\nUBUNTU_CODENAME=jammy\n", "22.04", Some("ubuntu:22.04")),
+            ("pop", "ID=pop\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"22.04\"\nUBUNTU_CODENAME=jammy\n", "22.04", Some("ubuntu:22.04")),
+            ("zorin", "ID=zorin\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"17\"\nUBUNTU_CODENAME=jammy\n", "22.04", Some("ubuntu:22.04")),
+            ("elementary", "ID=elementary\nID_LIKE=ubuntu\nVERSION_ID=7.1\nUBUNTU_CODENAME=jammy\n", "22.04", Some("ubuntu:22.04")),
+            ("explicit", "ID=foo\nID_LIKE=ubuntu\nVERSION_ID=3\nUBUNTU_VERSION_ID=\"24.04\"\nUBUNTU_CODENAME=jammy\n", "24.04", Some("ubuntu:24.04")),
+            // unknown codename: the derivative's own version stays (refused: fail-closed)
+            ("unknown", "ID=foo\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"5\"\nUBUNTU_CODENAME=zesty2\n", "5", None),
+            ("debian", "ID=debian\nVERSION_ID=\"12\"\n", "12", Some("debian:12")),
+            ("kali", "ID=kali\nID_LIKE=debian\nVERSION_ID=\"2026.4\"\n", "2026.4", Some("kali:rolling")),
+            ("rocky", "ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\nVERSION_ID=\"9.4\"\n", "9.4", Some("rhel:9")),
+            // Fedora is not RHEL: its own id and version, no allowlist row (the panel may add `fedora:41`)
+            ("fedora", "NAME=\"Fedora Linux\"\nID=fedora\nVERSION_ID=41\n", "41", None),
+        ];
+        for (name, osr, want_ver, row) in cases {
+            let t = Tree::new(&format!("osallow-{name}"));
+            t.file("etc/os-release", osr);
+            let p = platform(&t.fs());
+            assert_eq!(p["distro_version"], want_ver, "{name}");
+            let matched: Vec<&str> = allow
+                .iter()
+                .copied()
+                .filter(|r| server_rule_matches(r, &p))
+                .collect();
+            assert_eq!(matched, row.into_iter().collect::<Vec<_>>(), "{name}");
+        }
+        // os_version keeps the derivative's own VERSION_ID (display); only distro_version is the base
+        let t = Tree::new("osallow-mint-os");
+        t.file(
+            "etc/os-release",
+            "ID=linuxmint\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"22.1\"\nUBUNTU_CODENAME=noble\n",
+        );
+        let p = platform(&t.fs());
+        assert_eq!(
+            (p["os_version"].as_str(), p["distro_id"].as_str()),
+            (Some("22.1"), Some("linuxmint"))
+        );
+        assert_eq!(ubuntu_codename_version("Noble"), Some("24.04"));
+        assert_eq!(ubuntu_codename_version(""), None);
     }
 }

@@ -1089,3 +1089,74 @@ fn v26_update_decisions() {
     }
     assert!(n >= 11);
 }
+
+/// V27 (`client-rules.json`, PROTOCOL 2.7): registration wait, `registration_paused`, Retry-After + jitter, read from the vector
+/// (1.0.11, review L3: the backoff tests used to hard-code these numbers).
+#[test]
+fn v27_client_rules_waits() {
+    use ob_core::backoff::*;
+    use std::time::Duration;
+    let v = vec("client-rules.json");
+    let c = &v["constants"];
+    assert_eq!(c["refusal_min_ms"], REGISTRATION_REFUSAL_MIN_MS);
+    assert_eq!(c["retry_after_cap_ms"], RETRY_AFTER_CAP_MS);
+    assert_eq!(c["paused_min_ms"], REGISTRATION_PAUSED_MIN_MS);
+    assert_eq!(c["paused_max_ms"], REGISTRATION_PAUSED_MAX_MS);
+    // jitter_max: the largest draw adds less than jitter_max of the wait, never more
+    let jm = c["jitter_max"].as_f64().unwrap();
+    let w = Duration::from_millis(1_000_000);
+    let top = jitter(w, 0.999_999_9);
+    assert!(top < w + w.mul_f64(jm) && top >= w + w.mul_f64(jm * 0.99));
+    let ms = |x: &Value, k: &str| x[k].as_u64().unwrap();
+    let ra = |x: &Value| match ms(x, "retry_after_s") {
+        0 => None,
+        s => Some(s * 1000),
+    };
+    let st = |x: &Value| match ms(x, "status") {
+        0 => None, // network error: no HTTP status
+        s => Some(s as u16),
+    };
+    let cases = v["registration_wait"].as_array().unwrap();
+    assert!(cases.len() >= 5);
+    for x in cases {
+        let i = &x["input"];
+        let base = Duration::from_millis(ms(i, "backoff_ms"));
+        let mut wait =
+            registration_wait(base, st(i), "refused", ra(i), REGISTRATION_REFUSAL_MIN_MS);
+        let hold = is_refusal(st(i));
+        if hold {
+            wait = jitter(wait, i["u"].as_f64().unwrap());
+        }
+        assert_eq!(
+            wait.as_millis() as u64,
+            ms(&x["expect"], "wait_ms"),
+            "{}",
+            x["name"]
+        );
+        assert_eq!(
+            hold,
+            x["expect"]["hold"].as_bool().unwrap(),
+            "{}",
+            x["name"]
+        );
+    }
+    let cases = v["registration_paused"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for x in cases {
+        let w = registration_wait(
+            Duration::from_millis(1_000),
+            Some(503),
+            "registration_paused",
+            ra(x),
+            REGISTRATION_REFUSAL_MIN_MS,
+        );
+        assert_eq!(w.as_millis() as u64, ms(x, "expect_ms"), "{x}");
+    }
+    let cases = v["retry_after_wait"].as_array().unwrap();
+    assert!(!cases.is_empty());
+    for x in cases {
+        let w = retry_after_floor(ms(x, "backoff_ms"), ra(x));
+        let w = jitter(Duration::from_millis(w), x["u"].as_f64().unwrap());
+        assert_eq!(w.as_millis() as u64, ms(x, "expect_ms"), "{x}");
+    }
+}

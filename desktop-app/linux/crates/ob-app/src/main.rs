@@ -6,6 +6,7 @@
 //! ob-companion --url [URL]      obvote:// handler (.desktop %u): starts the app if needed, hands the URL over; prints nothing
 //! ob-companion lang <uz|oz|ru|en|kp>  tray language of this user (saved)
 //! ob-companion policy-sync [--remove]  (root, package scripts / systemd) browser policy files, see `policy.rs`
+//! ob-companion tcg-log-sync     (root, ob-companion-tcglog.service at boot) copy the TPM boot log for the app (1.0.11)
 //! ob-companion diag [--json]    (developer builds with feature `debug-log` only) TPM / inventory / config self-check
 //! ob-companion reset [--unregister]  forget this user's state and TPM key blobs (optionally tell the server first)
 //! ob-companion --version | --help
@@ -17,6 +18,9 @@ mod i18n;
 mod lock;
 mod policy;
 mod prefs;
+// build.rs runs the release guard; the module is compiled into the binary only for its unit tests
+#[cfg(test)]
+mod prodguard;
 mod reason;
 mod store;
 mod strings;
@@ -227,6 +231,19 @@ fn main() -> ExitCode {
         }
         // root helper (package scripts, ob-companion-policy.service): browser policy files; never fails an install
         "policy-sync" => policy::run(&args[1..], &paths.config_file, PROD, BUILTIN_CONFIG),
+        // root helper (ob-companion-tcglog.service at boot, package scripts): the TPM measured-boot log, readable for the app
+        // (register/finish.tcg_log, 1.0.11). Never fails the unit / an install.
+        "tcg-log-sync" => {
+            if ob_platform_linux::paths::unsafe_free_uid() != 0 {
+                eprintln!("tcg-log: must run as root");
+            } else {
+                match ob_platform_linux::tcglog::sync() {
+                    Ok(n) => println!("tcg-log: {n} bytes copied"),
+                    Err(why) => println!("tcg-log: no copy ({why})"),
+                }
+            }
+            ExitCode::SUCCESS
+        }
         "lang" => match args.get(1).and_then(|c| Lang::from_code(c)) {
             Some(l) => {
                 let _ = std::fs::create_dir_all(&paths.state_dir);

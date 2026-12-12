@@ -259,12 +259,19 @@ impl App {
         };
         self.store
             .update(|s| s.upd_pending = Some(self.mark(&version, &id)));
+        // the held, verified KRL goes along: the root helper keeps the newest one it verified (review M2)
+        let krl: Option<Value> = self
+            .store
+            .load()
+            .krl_doc
+            .and_then(|t| serde_json::from_str(&t).ok());
         if let Err(c) = helper::drop_job(
             std::path::Path::new(helper::DROP_DIR),
             &id,
             &path,
             manifest,
             rel_kc,
+            krl.as_ref(),
         ) {
             self.store.update(|s| s.upd_pending = None);
             let _ = std::fs::remove_dir_all(&dir);
@@ -274,7 +281,7 @@ impl App {
         let t0 = Instant::now();
         while t0.elapsed() < HELPER_WAIT {
             tokio::time::sleep(Duration::from_secs(2)).await;
-            match helper::read_status(std::path::Path::new(helper::STATUS_FILE), &id) {
+            match helper::read_status(&id) {
                 Some((r, _)) if r == "ok" => {
                     // the package scripts restart this app (or the stale check does); the new process reports `installed`
                     // the package scripts restart this app (or the stale check does); until then the menu says so
@@ -328,7 +335,7 @@ impl App {
         let (result, code) = if ok {
             ("installed", None)
         } else {
-            let c = helper::read_status(std::path::Path::new(helper::STATUS_FILE), &p.id)
+            let c = helper::read_status(&p.id)
                 .map(|(_, c)| c)
                 .filter(|c| !c.is_empty())
                 .unwrap_or_else(|| "upd_rollback".into());
@@ -360,12 +367,15 @@ impl App {
         }
     }
 
-    /// KRL (CRYPTO-v2 3.3): ROOT-signed, `seq` never goes down; nothing or an invalid one = the held list stays.
+    /// KRL (CRYPTO-v2 3.3): ROOT-signed, `seq` never goes down; nothing or an invalid one = the held list stays (a server
+    /// without a KRL answers 404 `update_unavailable`: an error here, so the held list stays too). The verified document is
+    /// kept as well (1.0.11): every update job carries it to the root helper, which keeps its own highest-seq copy.
     async fn refresh_krl(&self) {
         let Ok(k) = self.api.krl().await else {
             return;
         };
-        let held = self.store.load().krl_seq;
+        let st = self.store.load();
+        let held = st.krl_seq;
         if check_krl(
             &k,
             self.cfg.update.key_channel(),
@@ -376,7 +386,7 @@ impl App {
             return;
         }
         let seq = k["seq"].as_i64().unwrap_or(held);
-        if seq == held {
+        if seq == held && st.krl_doc.is_some() {
             return;
         }
         let rev: Vec<String> = k["revoked"]
@@ -389,9 +399,11 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
+        let doc = ob_core::cj::canon(&k).ok();
         self.store.update(|s| {
             s.krl_seq = seq;
             s.krl_revoked = rev;
+            s.krl_doc = doc;
         });
     }
 }

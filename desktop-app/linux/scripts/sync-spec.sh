@@ -12,5 +12,11 @@ for d in test-vectors schemas; do
   fi
   rm -rf "$ROOT/spec-vectors/$d"; cp -r "$SPEC/$d" "$ROOT/spec-vectors/$d"
 done
-[ -f "$SPEC/README.md" ] && grep -m1 -E "^- 20" "$SPEC/README.md" > /dev/null && grep -E "^- 20" "$SPEC/README.md" | tail -1 > "$ROOT/spec-vectors/SPEC-VERSION.txt" || true
+# SPEC-VERSION.txt (1.0.11, review L4): the newest spec CHANGELOG heading, the last spec commit and the README summary line
+{
+  [ -f "$SPEC/CHANGELOG.md" ] && grep -m1 -E "^## 20" "$SPEC/CHANGELOG.md" | sed 's/^## /spec CHANGELOG: /'
+  git -C "$SPEC" log -1 --format="spec commit: %h %ad" --date=short -- . 2>/dev/null || true
+  [ -f "$SPEC/README.md" ] && grep -E "^- 20" "$SPEC/README.md" | tail -1 || true
+} > "$ROOT/spec-vectors/SPEC-VERSION.txt.new"
+if [ -s "$ROOT/spec-vectors/SPEC-VERSION.txt.new" ]; then mv "$ROOT/spec-vectors/SPEC-VERSION.txt.new" "$ROOT/spec-vectors/SPEC-VERSION.txt"; else rm -f "$ROOT/spec-vectors/SPEC-VERSION.txt.new"; fi
 [ $changed = 1 ] && echo "spec-vectors updated: run scripts/test.sh" || echo "spec-vectors up to date"

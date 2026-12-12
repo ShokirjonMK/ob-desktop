@@ -22,6 +22,7 @@ pub mod redact;
 pub mod regno;
 pub mod replay;
 pub mod tamper;
+pub mod tcglog;
 pub mod tpms;
 pub mod update;
 pub mod version;

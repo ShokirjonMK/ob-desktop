@@ -220,6 +220,38 @@ fn refusal(e: tokio_tungstenite::tungstenite::Error) -> Error {
     }
 }
 
+/// How a failed upgrade ends the session (V27 `ws_upgrade_reject`).
+pub fn connect_end(e: Error) -> End {
+    match e {
+        Error::Server { code, .. } if is_update_code(&code) => End::UpdateRequired(code),
+        // 4xx = the server answered: its code + Retry-After decide (not a network failure, no base fallback count)
+        Error::Server {
+            status,
+            code,
+            retry_after_ms,
+            ..
+        } if (400..500).contains(&status) && (!code.is_empty() || status == 429) => End::Refused {
+            code: if code.is_empty() {
+                "rate_limited".into()
+            } else {
+                code
+            },
+            retry_after_ms: retry_after_ms.unwrap_or(0),
+        },
+        Error::Server {
+            status,
+            code,
+            retry_after_ms,
+            ..
+        } if status >= 500 && code == "ws_unavailable" => End::Unavailable {
+            status,
+            retry_after_ms: retry_after_ms.unwrap_or(0),
+        },
+        // the cause is kept as a code (`ws_dns`, ...) for the tray's DK code; no connection was made
+        e => End::Lost(connect_error_code(&e)),
+    }
+}
+
 /// `last_error` code of a failed WS connect: `ws_<cause>` (`ws_dns`, `ws_timeout`, `ws_refused`, `ws_pin_mismatch`,
 /// `ws_proxy_auth`, `ws_blocked`, `ws_unavailable`, ...). Server codes (4xx bodies) stay as they are.
 pub fn connect_error_code(e: &Error) -> String {
@@ -337,38 +369,7 @@ pub async fn run(
     let t_send = crate::replay::now_ms();
     let mut ws = match connect(cfg, pins, arch).await {
         Ok(w) => w,
-        Err(Error::Server { code, .. }) if is_update_code(&code) => {
-            return End::UpdateRequired(code)
-        }
-        // 4xx = the server answered: its code + Retry-After decide (not a network failure, no base fallback count)
-        Err(Error::Server {
-            status,
-            code,
-            retry_after_ms,
-            ..
-        }) if (400..500).contains(&status) && (!code.is_empty() || status == 429) => {
-            return End::Refused {
-                code: if code.is_empty() {
-                    "rate_limited".into()
-                } else {
-                    code
-                },
-                retry_after_ms: retry_after_ms.unwrap_or(0),
-            }
-        }
-        Err(Error::Server {
-            status,
-            code,
-            retry_after_ms,
-            ..
-        }) if status >= 500 && code == "ws_unavailable" => {
-            return End::Unavailable {
-                status,
-                retry_after_ms: retry_after_ms.unwrap_or(0),
-            }
-        }
-        // the cause is kept as a code (`ws_dns`, ...) for the tray's DK code; no connection was made
-        Err(e) => return End::Lost(connect_error_code(&e)),
+        Err(e) => return connect_end(e),
     };
     // ---- authentication
     let hs: std::result::Result<(Ready, String), End> = async {
@@ -716,6 +717,55 @@ mod tests {
         assert_eq!(after(&r("rate_limited", 90_000)), After::Backoff(90_000));
         assert_eq!(after(&r("device_revoked", 0)), After::Stop("revoked"));
         assert_eq!(after(&r("device_unknown", 0)), After::Reregister);
+    }
+
+    /// V27 `ws_upgrade_reject` (client-rules.json): the failure code, the Retry-After taken and the app's action for a non-101
+    /// upgrade answer, read from the spec vector (the DK code is checked by the app crate's reason tests).
+    #[test]
+    fn v27_ws_upgrade_reject_vectors() {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../spec-vectors/test-vectors/client-rules.json");
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap();
+        let cases = v["ws_upgrade_reject"].as_array().unwrap();
+        assert!(cases.len() >= 10);
+        for x in cases {
+            let (i, want) = (&x["input"], &x["expect"]);
+            let mut h: Vec<(&str, &str)> = vec![];
+            if let Some(c) = i["x_dk_error"].as_str() {
+                h.push(("X-DK-Error", c));
+            }
+            if let Some(r) = i["retry_after"].as_str() {
+                h.push(("Retry-After", r));
+            }
+            let e = http_refusal(i["status"].as_u64().unwrap() as u16, &h, None);
+            let ra_s = match &e {
+                Error::Server { retry_after_ms, .. } => retry_after_ms.unwrap_or(0) / 1000,
+                _ => 0,
+            };
+            let end = connect_end(e);
+            let fail = match &end {
+                End::Refused { code, .. } | End::UpdateRequired(code) | End::Lost(code) => {
+                    code.clone()
+                }
+                End::Unavailable { .. } => "ws_unavailable".into(),
+                other => format!("{other:?}"),
+            };
+            // the daemon: Stop(..) waits 5 minutes in that state; Reconnect / Backoff are the backoff loop
+            let action = match after(&end) {
+                After::Reconnect => "backoff",
+                After::Backoff(_) => "backoff_retry_after",
+                After::Update => "update_required",
+                After::Reregister => "reregister",
+                After::Stop("revoked") => "revoked",
+                After::Stop("quarantined") => "quarantined",
+                After::Stop("disabled") => "wait_5min",
+                _ => "other",
+            };
+            let name = x["name"].as_str().unwrap_or("");
+            assert_eq!(fail, want["fail"].as_str().unwrap(), "{name}");
+            assert_eq!(ra_s, want["retry_after_s"].as_u64().unwrap(), "{name}");
+            assert_eq!(action, want["action"].as_str().unwrap(), "{name}");
+        }
     }
 
     #[test]

@@ -20,6 +20,8 @@ pub mod inventory;
 pub mod paths;
 /// `unsafe` only in its small `sys` part (prctl, access).
 pub mod tamper;
+/// TCG measured-boot log: kernel file / root helper copy (register/finish.tcg_log, 1.0.11)
+pub mod tcglog;
 pub mod virt;
 
 pub mod cpuid;

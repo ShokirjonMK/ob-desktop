@@ -90,6 +90,24 @@ pub fn config_refresh_due(expires_at: u64, now_ms: u64, ahead_ms: u64) -> bool {
     expires_at != 0 && expires_at.saturating_sub(now_ms) < ahead_ms
 }
 
+/// W6 / V27 `intent_retry`: the waits before the 2nd and 3rd send of the same intent.
+pub const INTENT_RETRY_DELAYS_MS: [u64; 2] = [300, 1000];
+
+/// V27 `intent_retry`: the wait before sending the same intent again, or None (stop): only after a network failure / 5xx
+/// (`retryable`), at most twice, while the offer is neither expired nor cancelled.
+pub fn intent_retry_delay(
+    retryable: bool,
+    retries_done: usize,
+    now_ms: u64,
+    offer_expires: u64,
+    cancelled: bool,
+) -> Option<u64> {
+    if !retryable || cancelled || now_ms >= offer_expires {
+        return None;
+    }
+    INTENT_RETRY_DELAYS_MS.get(retries_done).copied()
+}
+
 /// Windows W6: a vote intent is sent again (same body, the server answers a repeat with the earlier result) after a network
 /// failure or a 5xx; never after a server answer below 500.
 pub fn intent_retryable(e: &Error) -> bool {
@@ -588,13 +606,17 @@ impl App {
 
     // -------------------------------------------------------------------------------------------- version policy
 
-    /// os-release ID mapped to the panel distro rows (ubuntu/debian/kali/rhel), version id. An unknown ID falls back
-    /// to ID_LIKE (mint/astra -> debian, fedora/centos/rocky/alma -> rhel); nothing recognised -> "" (the distro
-    /// query parameter is then omitted and the server's `*` row applies).
+    /// os-release ID mapped to the panel distro rows (ubuntu/debian/kali/rhel) exactly as the server maps it
+    /// (`RegistrationService::linuxId`): a known ID as is, else the FIRST known word of ID_LIKE (Mint/Pop/Zorin -> ubuntu,
+    /// Rocky/Alma/CentOS -> rhel); Fedora and anything else unrecognised -> "" (the distro query parameter is then omitted
+    /// and the server's `*` row applies). The version is the allowlist version (Ubuntu derivatives: the Ubuntu base).
     fn distro(&self) -> (String, String) {
         let fs = Fs::default();
-        let (id, ver, _) = inventory::os_release(&fs);
-        (map_distro(&id, &inventory::os_id_like(&fs)), ver)
+        let (id, _, _) = inventory::os_release(&fs);
+        (
+            map_distro(&id, &inventory::os_id_like(&fs)),
+            inventory::os_allowlist_version(&fs),
+        )
     }
 
     /// Signed release manifest (release key family). Outdated when below min_version or listed in blocked_versions.
@@ -814,6 +836,19 @@ impl App {
             })
             .unwrap_or_else(|| (0..8).collect());
         let inv_digest = inv::wire_digest(&wire).map_err(fail)?;
+        // W4 / review H2 (1.0.11): the TCG measured-boot log goes with EVERY registration; the server replays it into the
+        // PCRs of the quote below. None readable / over the limits = the field is omitted (the server's policy decides).
+        let tcg_log = tokio::task::spawn_blocking(ob_platform_linux::tcglog::read)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|raw| match ob_core::tcglog::wire_block(&raw) {
+                Ok(b) => Some(b),
+                Err(why) => {
+                    log::warn!("tcg_log not sent: {why}");
+                    None
+                }
+            });
         let (t3, rs2, n2) = (tpm.clone(), rs.clone(), nonce.clone());
         let finish = blocking(Box::new(move || {
             let secret = t3.activate_credential(ob_core::tpms::un_tpm2b(&blob)?, ob_core::tpms::un_tpm2b(&secret_enc)?)?;
@@ -828,6 +863,10 @@ impl App {
             }))
         }))
         .await?;
+        let mut finish = finish;
+        if let Some(b) = tcg_log {
+            finish["tcg_log"] = b;
+        }
         let f = self.api.register_finish(finish).await.map_err(fail)?;
         let device_id = f["device_id"]
             .as_str()
@@ -939,12 +978,14 @@ impl App {
             let mut r = self.api.intent(url, body.clone()).await;
             // W6: a network failure / 5xx -> the SAME body is sent again twice while the offer is valid (a repeat is safe: the
             // server answers it with the earlier result)
-            for attempt in 0..2u64 {
-                match &r {
-                    Err(e) if intent_retryable(e) && self.now() < expires && !cancelled() => {}
-                    _ => break,
-                }
-                tokio::time::sleep(Duration::from_millis(if attempt == 0 { 300 } else { 1000 })).await;
+            for attempt in 0.. {
+                let retryable = matches!(&r, Err(e) if intent_retryable(e));
+                let Some(ms) =
+                    intent_retry_delay(retryable, attempt, self.now(), expires, cancelled())
+                else {
+                    break;
+                };
+                tokio::time::sleep(Duration::from_millis(ms)).await;
                 r = self.api.intent(url, body.clone()).await;
             }
             r.map_err(|e| (code_of(&e), details_of(&e)))
@@ -1202,7 +1243,7 @@ impl App {
                     f.retry_after_ms,
                     self.cfg.registration_refusal_min_ms(),
                 );
-                let refused = matches!(f.status, Some(400..=499));
+                let refused = ob_core::backoff::is_refusal(f.status);
                 if refused {
                     // 0..20% on top: computers that were refused together do not come back together (Windows 1.0.16)
                     wait = jitter_random(wait);
@@ -1670,6 +1711,68 @@ mod tests {
         assert!(!intent_retryable(&Error::Protocol("x".into())));
     }
 
+    fn client_rules() -> Value {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../spec-vectors/test-vectors/client-rules.json");
+        serde_json::from_str(&std::fs::read_to_string(&p).expect("spec vector V27")).unwrap()
+    }
+
+    /// V27 (`client-rules.json`): the config refresh and intent resend rules of this app, read from the spec vector.
+    #[test]
+    fn v27_config_refresh_and_intent_retry_vectors() {
+        let v = client_rules();
+        let c = &v["constants"];
+        assert_eq!(c["config_refresh_ahead_ms"], CONFIG_REFRESH_AHEAD_MS);
+        assert_eq!(
+            c["config_refresh_check_ms"],
+            CONFIG_REFRESH_CHECK.as_millis() as u64
+        );
+        assert_eq!(c["intent_retry_delays_ms"], json!(INTENT_RETRY_DELAYS_MS));
+        let cases = v["config_refresh"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for x in cases {
+            let (now, exp) = (
+                x["now"].as_u64().unwrap(),
+                x["expires_at"].as_u64().unwrap(),
+            );
+            assert_eq!(
+                config_refresh_due(exp, now, CONFIG_REFRESH_AHEAD_MS),
+                x["refresh"].as_bool().unwrap(),
+                "{x}"
+            );
+        }
+        let srv = |status| Error::Server {
+            status,
+            code: "x".into(),
+            message: String::new(),
+            retry_after_ms: None,
+            details: None,
+        };
+        let cases = v["intent_retry"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for x in cases {
+            let i = &x["input"];
+            let status = i["status"].as_u64().unwrap() as u16;
+            let e = if status == 0 {
+                Error::Net("timeout".into())
+            } else {
+                srv(status)
+            };
+            let got = intent_retry_delay(
+                intent_retryable(&e),
+                i["retries_done"].as_u64().unwrap() as usize,
+                i["now"].as_u64().unwrap(),
+                i["offer_expires"].as_u64().unwrap(),
+                i["cancelled"].as_bool().unwrap(),
+            );
+            let want = x["expect"]["retry"]
+                .as_bool()
+                .unwrap()
+                .then(|| x["expect"]["delay_ms"].as_u64().unwrap());
+            assert_eq!(got, want, "{}", x["name"]);
+        }
+    }
+
     /// S9 (2026-12-04): a REST error counts toward the base ring when no backend answered; `Retry-After` (header or
     /// body `error.retry_after`, both end up in `retry_after_ms`) on a 502/504 means "later" = not counted.
     #[test]
@@ -1698,25 +1801,27 @@ mod tests {
     }
 }
 
-/// Panel distro row for an os-release `ID` / `ID_LIKE` (lowercase); "" when unknown.
+/// The distro rows the server's policies know (`RegistrationService::distro`).
+const KNOWN_DISTROS: [&str; 4] = ["ubuntu", "debian", "kali", "rhel"];
+
+/// Panel distro row for an os-release `ID` / `ID_LIKE`, the server's rule (`RegistrationService::linuxId`, PROTOCOL 4.3):
+/// `ID` (`kali-rolling` = `kali`) when known, else the first known word of `ID_LIKE`; "" when none. 1.0.11 (M1): no own
+/// guesses any more (1.0.9 sent `debian` for Mint and `rhel` for Fedora; the server said `ubuntu` / nothing).
 pub(crate) fn map_distro(id: &str, id_like: &str) -> String {
     let id = id.trim().to_ascii_lowercase();
-    match id.as_str() {
-        "ubuntu" | "debian" | "kali" | "rhel" => return id,
-        "rocky" | "almalinux" | "alma" | "centos" | "fedora" | "ol" | "rhel-like" => {
-            return "rhel".into()
-        }
-        _ => {}
-    }
-    let words: Vec<&str> = id_like.split_whitespace().collect();
-    let has = |w: &str| words.iter().any(|x| x.eq_ignore_ascii_case(w));
-    if has("debian") || has("ubuntu") {
-        "debian".into()
-    } else if has("rhel") || has("fedora") || has("centos") {
-        "rhel".into()
+    let id = if id == "kali-rolling" {
+        "kali".into()
     } else {
-        String::new()
+        id
+    };
+    if KNOWN_DISTROS.contains(&id.as_str()) {
+        return id;
     }
+    id_like
+        .split_whitespace()
+        .map(str::to_ascii_lowercase)
+        .find(|w| KNOWN_DISTROS.contains(&w.as_str()))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -1726,10 +1831,18 @@ mod distro_map_tests {
     fn maps() {
         assert_eq!(map_distro("ubuntu", "debian"), "ubuntu");
         assert_eq!(map_distro("kali", "debian"), "kali");
-        assert_eq!(map_distro("linuxmint", "ubuntu debian"), "debian");
+        assert_eq!(map_distro("kali-rolling", "debian"), "kali");
+        // Ubuntu derivatives: the first known ID_LIKE word, as the server maps them
+        assert_eq!(map_distro("linuxmint", "ubuntu debian"), "ubuntu");
+        assert_eq!(map_distro("pop", "ubuntu debian"), "ubuntu");
+        assert_eq!(map_distro("zorin", "ubuntu debian"), "ubuntu");
         assert_eq!(map_distro("astra", "debian"), "debian");
-        assert_eq!(map_distro("fedora", ""), "rhel");
+        // Fedora is not RHEL (review M1, 1.0.11; no allowlist row): nothing; Oracle Linux says ID_LIKE=fedora: nothing too
+        assert_eq!(map_distro("fedora", ""), "");
+        assert_eq!(map_distro("ol", "fedora"), "");
         assert_eq!(map_distro("rocky", "rhel centos fedora"), "rhel");
+        assert_eq!(map_distro("almalinux", "rhel centos fedora"), "rhel");
+        assert_eq!(map_distro("centos", "rhel fedora"), "rhel");
         assert_eq!(map_distro("opensuse", "suse"), "");
         assert_eq!(map_distro("", ""), "");
     }

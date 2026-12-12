@@ -35,8 +35,10 @@ R[tpm_manuf]="$(cat /sys/class/tpm/tpm0/device/description 2>/dev/null | head -c
 say "TPM tavsifi (sysfs)" "${R[tpm_manuf]}"
 
 # 3) paket
-if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Version}' ob-companion >/dev/null 2>&1; then R[pkg]="deb $(dpkg-query -W -f='${Version}' ob-companion)"
-elif command -v rpm >/dev/null 2>&1 && rpm -q ob-companion >/dev/null 2>&1; then R[pkg]="rpm $(rpm -q --qf '%{VERSION}-%{RELEASE}' ob-companion)"
+# the production package is ob-companion, the LAN / dev one ob-companion-lan (1.0.11)
+PKGN=ob-companion; { dpkg-query -W ob-companion-lan >/dev/null 2>&1 || rpm -q ob-companion-lan >/dev/null 2>&1; } && PKGN=ob-companion-lan
+if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Version}' $PKGN >/dev/null 2>&1; then R[pkg]="deb $PKGN $(dpkg-query -W -f='${Version}' $PKGN)"
+elif command -v rpm >/dev/null 2>&1 && rpm -q $PKGN >/dev/null 2>&1; then R[pkg]="rpm $PKGN $(rpm -q --qf '%{VERSION}-%{RELEASE}' $PKGN)"
 else R[pkg]=none; fi
 say "Paket o'rnatilgan" "${R[pkg]}"
 [ -x /usr/bin/ob-companion ] && R[bin]="$(stat -c %s /usr/bin/ob-companion 2>/dev/null)" || R[bin]=0

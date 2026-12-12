@@ -48,6 +48,8 @@ pub struct Store {
     /// the held key revocation list (CRYPTO-v2 3.3): seq and revoked kids
     pub krl_seq: i64,
     pub krl_revoked: Vec<String>,
+    /// the verified KRL document itself (canonical JSON, 1.0.11): handed to the root update helper with every job
+    pub krl_doc: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
