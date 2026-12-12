@@ -4,6 +4,12 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+## 2026-12-12 (1.1.12 tayyorgarlik: v2 yangilanish yadrosi)
+- `ObCore/ReleaseV2.swift`: CRYPTO-v2 §3.4 kcert zanjiri (E-KC-1..5), KRL (E-KC-6), `kch`, `dk-release-2` / `dk-rollout-2` qarori (E-UP-1..5, `wait`: halted/rollout_invalid), §12.2.6 kanal. Windows `ReleaseV2.cs` bilan bir xil tartib.
+- Testlar `ReleaseV2Tests`: v2-kcert.json (18 kcert + 5 KRL) va v2-release.json update (11 holat) vektorlari o'tadi; manifest `kch` bog'lanishi; kanal mos kelmasa E-UP-1.
+- Bootstrap: prodda `channel` majburiy (bo'sh bo'lsa yaroqsiz).
+- Hali ulanmagan (keyingi qadam): Engine `update/check` + `update/file` + `update/report`, bootstrap ROOT pinlari (`root_keys`, kalit marosimidan keyin), KRL keshi, Developer ID o'rnatish oqimiga ulash. Ilova hozircha v1 `/version` bilan ishlaydi.
+
 ## 2026-12-12 (1.1.11 build 13: sertifikat kelguncha tayyorgarlik)
 - `scripts/release-all.sh`: preflight/devid/mas/testflight/all; sertifikat, profil, notarytool tekshiruvi, Developer ID build-notarize-staple, MAS arxiv; yuklash faqat `OB_CONFIRM_UPLOAD=yes` bilan. Maxfiy qiymat yo'q.
 - CRYPTO-v2 §3.5.7: `check-release.py` prod bootstrap kalit BAYTLARINI test-vectors bilan solishtiradi (kid nomidan qat'i nazar), mos kelsa build to'xtaydi.
