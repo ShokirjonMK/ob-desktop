@@ -6,6 +6,7 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 - Server config'ni o'sha `seq` bilan qayta imzolaganda ilova endi qabul qiladi (avval rad etib, 24 soatdan keyin eskirgan config bilan qolardi).
 - Yangilanish: sertifikat bekor qilinganligi tekshiriladi; boshqa kanal (pilot/stable) buildi o'rnatilmaydi.
 - Prod build test kalitlarini va pinlanmagan imzolovchi sertifikatni rad etadi.
+- **Boot jurnali endi haqiqatan yuboriladi (2026-12-12):** 1.0.28 dan beri ro'yxatda TCG boot jurnali yuborilishi kerak edi, lekin ilovaning TPM qatlami (`RawAttestorAdapter`) jurnal manbai sifatida ulanmagan edi va jurnal hech qachon ketmagan (demo: 12-07 dagi Intel/AMD qayta ro'yxatlari `tcg_missing`). Testlar soxta TPM bilan o'tgani uchun sezilmagan. Tuzatildi, regressiya testi qo'shildi (`TcgLogSourceTests`). Shu reliz chiqmaguncha serverdagi VM boot-jurnal tekshiruvi Windows'da ishlamaydi; `desktop.vm.tcg_log=require` ni yoqmang.
 
 ### 1.0.34 — 2026-12-09 (demo; commit bilan)
 - **Yangilanish hisoboti:** yangi o'rnatilgan versiya natijani (update/report installed) 5 soniyada yuboradi va jurnalga yozadi (yuborildi / server javobi). Avvalgi versiyada hisobot serverga yetmagan edi.

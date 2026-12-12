@@ -95,7 +95,8 @@ namespace ObCompanion.App
             return new RawAttestorAdapter(
                 () => TbsTransport.OpenAttestor(() => { var c = pcp.GetEkCertificates(out var s); return (c, s); }),
                 pcp.Probe,
-                new FileKeyStore(AppPaths.KeysDir));
+                new FileKeyStore(AppPaths.KeysDir),
+                pcp.GetTcgLog);
         }
 
         public static CompanionEngine Create(ILog log, RawAttestorAdapter attestor)
