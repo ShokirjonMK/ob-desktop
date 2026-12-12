@@ -199,6 +199,11 @@ const ACL_MACOS_FULL = Buffer.from('MEAMAjExMDowCQwCb2uhAwEB/zAJDAJvYaEDAQH/MAsM
 const ACL_REDUCED = seq(utf8str('11'), seq(seq(utf8str('ok'), ctx(1, bool(true))), seq(utf8str('oa'), ctx(1, bool(true))), seq(utf8str('odel'), ctx(1, bool(true)))));
 const AAGUID_PROD = cat(utf8('appattest'), Buffer.alloc(7));
 const AAGUID_DEV = utf8('appattestdevelop');
+// the App Attest SANDBOX (Apple "Preparing to use the App Attest service" -> Test your implementation: a development-signed app without the
+// production appattest-environment entitlement). A development environment accepts it next to appattestdevelop; production never (2026-12-12,
+// an Apple Development build of ObOvoz on macOS 27.2.1 was refused with reason aaguid)
+const AAGUID_SANDBOX = utf8('appattestsandbox');
+const AAGUID_UNKNOWN = utf8('appattestfuture0');
 
 const TEAM = 'OBTEST0001';
 const APP = 'uz.openbudget.desktop';
@@ -304,8 +309,12 @@ const noKcsInterDer = cert({ serial: 3, subject: name('OB TEST App Attestation C
   exts: [ext('2.5.29.19', true, seq(bool(true), int(0n))), ext('2.5.29.15', true, tlv(0x03, Buffer.from([7, 0x80])))] });
 addNeg('issuer_without_keycertsign', { signer: noKcsInter, interDer: noKcsInterDer }, {}, 'chain');
 addNeg('leaf_is_ca', { leafCA: true }, {}, 'chain');
+// 2026-12-12: the sandbox AAGUID passes only in development; an unknown 16-byte value never passes
+addNeg('aaguid_sandbox_in_production', { aaguid: AAGUID_SANDBOX, category: 6 }, {}, 'aaguid');
+addNeg('aaguid_unknown_in_development', { aaguid: AAGUID_UNKNOWN, category: 3 }, { config: { environment: 'development', validation_categories: [3, 6] } }, 'aaguid');
 // development environment: accepted with the development config
 const devAtt = attestation({ cred, clientDataHash, aaguid: AAGUID_DEV, category: 3, serial: 2 });
+const sandboxAtt = attestation({ cred, clientDataHash, aaguid: AAGUID_SANDBOX, category: 3, serial: 2 });
 
 // Mac App Store registration (APPLE.md 4.7): no serial / UUID; identity = the attested key; the DeviceCheck token hash is in the clientData;
 // launch validation category 4 (App Store). Its own credential so its key id / reg source differ from the Developer ID flow.
@@ -410,7 +419,7 @@ const file = {
   description: 'macOS App Attest (apple_se) vectors: strict CBOR, serial/UUID identity, test CA, full registration (attestation + Secure Enclave DSK binding), negative attestations, assertions, Apple sample. TEST MATERIAL ONLY: the root below is NOT Apple\'s.',
   generated_by: 'desktop-app/spec/tools/gen_apple_vectors.mjs (deterministic, RFC 6979)',
   constants: {
-    oid_nonce: OID_NONCE, oid_acl_blob: OID_ACL, acl_macos_full_b64: b64(ACL_MACOS_FULL), aaguid_production_hex: hex(AAGUID_PROD), aaguid_development_hex: hex(AAGUID_DEV),
+    oid_nonce: OID_NONCE, oid_acl_blob: OID_ACL, acl_macos_full_b64: b64(ACL_MACOS_FULL), aaguid_production_hex: hex(AAGUID_PROD), aaguid_development_hex: hex(AAGUID_DEV), aaguid_sandbox_hex: hex(AAGUID_SANDBOX),
     labels: { attest: 'ob.dk.apple.attest.v1', dsk: 'ob.dk.apple.dsk.v1' }, validation_categories: { platform: 1, testflight: 2, development: 3, app_store: 4, enterprise: 5, developer_id: 6, local_signing: 7, rosetta: 8, oopjit: 9, none: 10 },
   },
   cbor: { limits: { max_depth: 8, max_items: 256, max_total_items: 4096, max_bytes: 65536 }, cases: cborCases },
@@ -427,6 +436,7 @@ const file = {
     expect: { key_id_hex: hex(good.keyId), public_key_pem: credPem, counter: 0, environment: 'production', validation_category: 6, bundle_version: '1.0.0', acl_ok: true, reg_source: id0.reg_source,
       dsk_spki_sha256: hex(sha256(dsk.spki)) },
     development: { attestation_b64: b64u(devAtt.object), config: { environment: 'development', validation_categories: [3, 6] }, expect: { environment: 'development', validation_category: 3 } },
+    sandbox: { attestation_b64: b64u(sandboxAtt.object), config: { environment: 'development', validation_categories: [3, 6] }, expect: { environment: 'development', validation_category: 3 } },
   },
   registration_store: {
     description: 'Mac App Store build (APPLE.md 4.7): begin apple_se.channel = store, finish without serial/uuid hashes, clientData label ob.dk.apple.attest.store.v1 with dc = hex SHA-256(DeviceCheck token bytes); reg_source = hex(SHA-256("reg1|desktop|mac-store|" + hex(key_id))); validation category 4 (desktop.apple.store_categories)',

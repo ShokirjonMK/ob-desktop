@@ -330,7 +330,7 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 | 8 | authData: 32+1+4, AT bayrog'i, aaguid, credentialId uzunligi 32, COSE kalit, ixtiyoriy kengaytmalar xaritasi (qolgan baytlar aynan bitta CBOR map; ED bit'iga ishonilmaydi, chunki Apple namunasida ED yo'q, kengaytma bor) | `auth_data` | [F] + Apple namunasi |
 | 9 | `rpIdHash = SHA-256(TeamID + "." + imzo_identifikatori)` (macOS'da bundle ID o'rnida **signing identifier**) | `rp_id` | [F] |
 | 10 | `counter = 0` | `counter` | [F] |
-| 11 | `aaguid`: production = `"appattest"` + 7 x `0x00`, development = `"appattestdevelop"` (`desktop.apple.environment`); aralashtirilmaydi | `aaguid` | [F] |
+| 11 | `aaguid`: production = `"appattest"` + 7 x `0x00`, development = `"appattestdevelop"` yoki sandbox `"appattestsandbox"` (Apple "Preparing to use the App Attest service": production entitlement'isiz Apple Development yig'masi; 2026-12-12) (`desktop.apple.environment`); aralashtirilmaydi: production faqat birinchisini qabul qiladi, noma'lum qiymat rad. Rad javobida `details.aaguid` (kelgan muhit nomi: production / development / sandbox / unknown) va `details.expected` | `aaguid` | [F] |
 | 12 | `credentialId = keyId` | `credential_id` | [F] |
 | 13 | COSE kaliti EC2/ES256/P-256 va credCert kaliti bilan bir xil nuqta (WebAuthn izchilligi; Apple ro'yxatida yo'q, qo'shimcha) | `cose_key` | WebAuthn |
 | 14 | `apple_validation_category_01` ruxsat ro'yxatida (`desktop.apple.validation_categories`, standart `[6]` = Developer ID). Qiymat: CBOR uint **yoki** 4 baytli little-endian bayt satri (Apple namunasi: `01 00 00 00`) | `category` | [F] + namuna |

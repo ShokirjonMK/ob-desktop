@@ -122,7 +122,7 @@ img{max-width:100%}
 <tr>
 <td><code>desktop.os.allowed</code></td>
 <td>list <code>string_list</code></td>
-<td><code>windows-10:19045</code>, <code>windows-11:22631</code>, <code>ubuntu:22.04</code>, <code>ubuntu:24.04</code>, <code>debian:12</code>, <code>kali:rolling</code>, <code>rhel:9</code></td>
+<td><code>windows-10:19045</code>, <code>windows-11:22631</code>, <code>ubuntu:22.04</code>, <code>ubuntu:24.04</code>, <code>ubuntu:26.04</code> (egasi qarori 2026-12-11), <code>debian:12</code>, <code>kali:rolling</code>, <code>rhel:9</code></td>
 <td>&lt;= 50</td>
 <td>grow</td>
 <td>-</td>
@@ -1169,6 +1169,15 @@ Limit::group('Desktop: attestation', 'limits_desktop', [
 <td>yangilanishni to'xtatish</td>
 </tr>
 <tr>
+<td><code>desktop.update.krl</code> (2026-12-12)</td>
+<td>string (dk-krl-2 JSON)</td>
+<td><strong>bo'sh</strong> (= e'lon qilinmaydi)</td>
+<td>&lt;= 16384, <code>server-docs#krl</code>, <code>iss</code> = ROOT; prodda <code>MKdev-</code> = e'lon qilinmaydi + preflight FAIL</td>
+<td>- (kritik)</td>
+<td><code>GET /api/desktop/v2/krl</code></td>
+<td>ROOT bilan oflayn imzolangan bekor qilingan kalitlar ro'yxati (ochiq ma'lumot); server imzoni tekshirmaydi, ilovalar tekshiradi (E-KC-1/2/6)</td>
+</tr>
+<tr>
 <td><code>desktop.rate.update_check_device_hour</code></td>
 <td>int</td>
 <td><strong>12</strong></td>
@@ -1327,7 +1336,7 @@ Limit::group('Desktop: attestation', 'limits_desktop', [
 <td><code>production</code>, <code>development</code></td>
 <td>order</td>
 <td>-</td>
-<td>AAGUID <code>appattest</code> / <code>appattestdevelop</code>; prodda <code>development</code> = preflight FAIL</td>
+<td>AAGUID <code>appattest</code> / <code>appattestdevelop</code> + sandbox <code>appattestsandbox</code> (2026-12-12); prodda <code>development</code> = preflight FAIL</td>
 </tr>
 <tr>
 <td><code>desktop.apple.team_id</code></td>

@@ -244,7 +244,7 @@ Preflight (prod, server ishi, 04 P0-5): samarali `desktop.protocol.min_version <
 
 | Kalit | Tur | Standart | Qiymatlar | Yumshatish | Ilovaga | Ma'nosi |
 |---|---|---|---|---|---|---|
-| `desktop.apple.environment` | enum | **`production`** | `production`, `development` | order | - | AAGUID `appattest` / `appattestdevelop`; prodda `development` = preflight FAIL |
+| `desktop.apple.environment` | enum | **`production`** | `production`, `development` | order | - | AAGUID `appattest` / `appattestdevelop` + sandbox `appattestsandbox` (2026-12-12); prodda `development` = preflight FAIL |
 | `desktop.apple.team_id` | string(10) | `""` | `[A-Z0-9]{10}` | - | - | bo'sh = macOS yopiq |
 | `desktop.apple.bundle_id` | string | `""` | imzo identifikatori | - | - | RP ID = `<team_id>.<bundle_id>` |
 | `desktop.apple.root_pem` | string | `src/Modules/Desktop/resources/apple-roots/Apple_App_Attestation_Root_CA.pem` | .pem yo'li yoki PEM matni | - | - | o'qilmasa macOS yopiq (`not_configured`) |

@@ -476,7 +476,7 @@ reg_fp      = hex(HMAC-SHA256(pepper, reg_input))   ; 09 §2.2 dagi shakl (alohi
 </tr>
 <tr>
 <td>11</td>
-<td><code>aaguid</code>: production = <code>"appattest"</code> + 7 x <code>0x00</code>, development = <code>"appattestdevelop"</code> (<code>desktop.apple.environment</code>); aralashtirilmaydi</td>
+<td><code>aaguid</code>: production = <code>"appattest"</code> + 7 x <code>0x00</code>, development = <code>"appattestdevelop"</code> yoki sandbox <code>"appattestsandbox"</code> (Apple "Preparing to use the App Attest service": production entitlement'isiz Apple Development yig'masi; 2026-12-12) (<code>desktop.apple.environment</code>); aralashtirilmaydi: production faqat birinchisini qabul qiladi, noma'lum qiymat rad. Rad javobida <code>details.aaguid</code> (kelgan muhit nomi: production / development / sandbox / unknown) va <code>details.expected</code></td>
 <td><code>aaguid</code></td>
 <td>[F]</td>
 </tr>
