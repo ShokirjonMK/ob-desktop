@@ -163,7 +163,10 @@ def dev_kids(root, rel):
         d = json.loads(read(root, rel))
     except (OSError, ValueError):
         return []
-    return sorted(k for sec in ("srv_keys", "rel_keys") for k in (d.get(sec) or {}) if str(k).endswith("-dev"))
+    kids = [k for sec in ("srv_keys", "rel_keys") for k in (d.get(sec) or {}) if str(k).endswith("-dev")]
+    # CRYPTO-v2 3.5.7: `update.roots` da MKdev-* (dev ROOT) prod/Store final build'da rad
+    kids += [r.get("kid") for r in ((d.get("update") or {}).get("roots") or []) if isinstance(r, dict) and str(r.get("kid", "")).startswith("MKdev-")]
+    return sorted(str(k) for k in kids)
 
 
 def _key32(v):
@@ -215,7 +218,9 @@ def test_key_pins(root, rel):
         d = json.loads(read(root, rel))
     except (OSError, ValueError):
         return []
-    return sorted(k for sec in ("srv_keys", "rel_keys") for k, v in (d.get(sec) or {}).items() if _key32(v) in vk)
+    hit = [k for sec in ("srv_keys", "rel_keys") for k, v in (d.get(sec) or {}).items() if _key32(v) in vk]
+    hit += [str(r.get("kid")) for r in ((d.get("update") or {}).get("roots") or []) if isinstance(r, dict) and _key32(r.get("pub")) in vk]
+    return sorted(hit)
 
 
 def check_no_test_keys(root, rel, tag, errs):

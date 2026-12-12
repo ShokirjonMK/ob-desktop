@@ -200,6 +200,24 @@ class T(unittest.TestCase):
         shutil.rmtree(os.path.join(d, "spec/test-vectors"))
         r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("fail-closed", r.stderr)
 
+    def test_final_rejects_dev_and_test_update_roots(self):
+        """CRYPTO-v2 3.5.7: prod/Store final bootstrap'da update.roots MKdev-* yoki test-vectors ROOT kaliti baytlari bo'lsa build to'xtaydi."""
+        cr = os.path.join(HERE, "check-release.py")
+        def run(d, *a): return subprocess.run([sys.executable, "-I", cr, "--root", d, *a], capture_output=True, text=True)
+        d = self.tree()
+        with open(os.path.join(d, "spec/test-vectors/v2-kcert.json")) as f: kc = json.load(f)
+        test_pub = kc["roots"]["prod"][0]["pub"]
+        prod = {"profile": "prod", "base_url": "https://openbudget.uz", "pins": ["x"], "srv_keys": {"dk-srv-1": "a" * 43}, "rel_keys": {"dk-rel-1": "b" * 43},
+                "local_origins": ["https://openbudget.uz"], "channel": "stable",
+                "update": {"enabled": True, "roots": [{"kid": "MKdev-root-2026", "pub": "c" * 43}], "signers": ["V845339WXU"]}}
+        def put(): 
+            with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(prod, f)
+        put(); r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("MKdev-root-2026", r.stderr)
+        prod["update"]["roots"] = [{"kid": "ShokirjonMK-root-2026", "pub": test_pub}]; put()
+        r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("3.5.7", r.stderr); self.assertNotIn(test_pub, r.stderr)
+        prod["update"]["roots"] = [{"kid": "ShokirjonMK-root-2026", "pub": "d" * 43}]; put()
+        self.assertEqual(run(d, "AppStore", "--final").returncode, 0, run(d, "AppStore", "--final").stderr)
+
     def test_final_store_rejects_dev_kids(self):
         """Store'ga yuborish (--final): demo bootstrap (-dev kalit) rad; prod bootstrap -dev'siz bo'lsa o'tadi. Release'da ham -dev kalit rad."""
         cr = os.path.join(HERE, "check-release.py")

@@ -35,6 +35,12 @@ public struct BuildConfig {
                                defaultOrigins: j["local_origins"]?.array?.compactMap { $0.string } ?? [],
                                extendedTamperFlags: j["extended_tamper_flags"]?.bool ?? false)
         cfg.bootstrapAltBases = list.alt
+        // CRYPTO-v2 §12 (1.1.12): `update` bo'limi; noto'g'ri = bootstrap yaroqsiz (Windows kabi), bo'sh/yoqilmagan = v2 o'chiq (v1 /version qoladi)
+        switch UpdateConfig.parse(j["update"]) {
+        case .invalid: return nil
+        case .enabled(let u): cfg.update = u
+        case .disabled: break
+        }
         let team = bundle.object(forInfoDictionaryKey: "OBTeamID") as? String
         return BuildConfig(engine: cfg, teamID: team?.hasPrefix("$(") == true ? nil : team, dev: dev)
     }

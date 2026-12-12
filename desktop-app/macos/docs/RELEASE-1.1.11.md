@@ -36,7 +36,7 @@ Hisobot: hamma qadam uchun PASS/FAIL + xato kodi + vaqt; ildiz sabab bo'lmasa xo
 ## 3. CRYPTO-v2 majburiy qoidalar (2026-12-11) ilovada
 - **§3.5.7 (test kalitlari prodga tushmaydi):** `scripts/check-release.py` Release va `AppStore --final` da `Resources/bootstrap.prod.json` dagi `srv_keys`/`rel_keys` KALIT BAYTLARINI `spec/test-vectors/*.json` dagi barcha 32 baytli qiymatlar (ochiq kalit va seed, hex va base64url) bilan solishtiradi, kid nomidan qat'i nazar; mos kelsa yoki `spec/test-vectors` yo'q bo'lsa build to'xtaydi (fail-closed). `-dev` kid qoidasi ham saqlanadi. Test: `test_final_rejects_test_vector_keys_by_bytes`. ROOT kalitlari bu ilovada pinlanmaydi (v2 ROOT zanjiri hali ilovada yo'q).
 - **§12.2.6 (kanal):** `ReleaseRules.evaluate(... channel:)` hujjatda `channel` bo'lib ilova kanaliga teng bo'lmasa (yoki satr bo'lmasa) `E-UP-1` bilan rad etadi; Engine uch joyda `cfg.app.channel` beradi. Hujjatda kanal yo'q (v1 `dk-release-1`) = tekshirilmaydi. Test: `ReleaseChannelTests`.
-- **Ochiq qoldi:** ilova hali v1 `/version` (`dk-release-1`) bilan ishlaydi; v2 `update/check`, `dk-release-2` manifesti, `dk-rollout-2`, `update/report` va `signers[]` pini yozilmagan. Bu alohida katta ish (server tayyor bo'lgach).
+- **v2 yangilanish (1.1.12 tayyorgarlik):** `ObCore/ReleaseV2.swift` (kcert, KRL, `dk-release-2`/`dk-rollout-2` qarori; spec vektorlari o'tadi), `EngineUpdate.swift` (update/check, update/file, update/report, KRL), bootstrap `update` bo'limi. Qarang CHANGELOG 2026-12-12. Ilova bootstrap `update` yoqilmagan bo'lsa v1 `/version` bilan ishlaydi.
 
 ## 4. App Store Connect: 1.1.10 -> 1.1.11 moslashuvi (RO'YXAT, o'zgartirilmagan)
 1. **Versiya/build:** 1.1.11 (build 13) yangi versiya yaratish; build 13 yuklangach tanlanadi.

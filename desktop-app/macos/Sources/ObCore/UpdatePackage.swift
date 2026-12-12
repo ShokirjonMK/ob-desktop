@@ -53,15 +53,24 @@ public enum UpdatePackage {
         return exitStatus == 0 && low.contains("accepted") && low.contains("source=notarized developer id") ? nil : .signature
     }
 
-    /// `pkgutil --check-signature` chiqishi: imzolangan va zanjir Apple'ga ("signed by a developer certificate issued by Apple"),
-    /// sertifikat nomida `(TEAMID)` aynan bizniki. Boshqa jamoa, imzosiz, yoki "revoked/expired" = rad.
-    public static func checkSignature(output: String, expectedTeam: String = teamID) -> Reject? {
+    /// `pkgutil --check-signature`: imzolangan, zanjir Apple'ga, bekor qilinmagan va muddati o'tmagan.
+    public static func signatureStatusOK(_ output: String) -> Bool {
         let low = output.lowercased()
-        guard low.contains("status: signed by a developer certificate issued by apple"), !low.contains("revoked"), !low.contains("expired") else { return .signature }
-        let teams = output.split(whereSeparator: \.isNewline).compactMap { line -> String? in
+        return low.contains("status: signed by a developer certificate issued by apple") && !low.contains("revoked") && !low.contains("expired")
+    }
+
+    /// Sertifikat nomidagi `Developer ID Installer: ... (TEAMID)` dan Team ID (v2 `signers[]` / build pini bilan solishtiriladi). Yo'q = nil.
+    public static func installerTeams(output: String) -> [String] {
+        output.split(whereSeparator: \.isNewline).compactMap { line -> String? in
             guard line.contains("Developer ID Installer:"), let open = line.lastIndex(of: "("), let close = line.lastIndex(of: ")"), open < close else { return nil }
             return String(line[line.index(after: open)..<close])
         }
-        return teams.contains(expectedTeam) ? nil : .signer
+    }
+
+    /// `pkgutil --check-signature` chiqishi: imzolangan va zanjir Apple'ga ("signed by a developer certificate issued by Apple"),
+    /// sertifikat nomida `(TEAMID)` aynan bizniki. Boshqa jamoa, imzosiz, yoki "revoked/expired" = rad.
+    public static func checkSignature(output: String, expectedTeam: String = teamID) -> Reject? {
+        guard signatureStatusOK(output) else { return .signature }
+        return installerTeams(output: output).contains(expectedTeam) ? nil : .signer
     }
 }

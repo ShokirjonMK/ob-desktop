@@ -4,11 +4,15 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
-## 2026-12-12 (1.1.12 tayyorgarlik: v2 yangilanish yadrosi)
+## 2026-12-12 (1.1.12 tayyorgarlik: v2 yangilanish)
 - `ObCore/ReleaseV2.swift`: CRYPTO-v2 §3.4 kcert zanjiri (E-KC-1..5), KRL (E-KC-6), `kch`, `dk-release-2` / `dk-rollout-2` qarori (E-UP-1..5, `wait`: halted/rollout_invalid), §12.2.6 kanal. Windows `ReleaseV2.cs` bilan bir xil tartib.
 - Testlar `ReleaseV2Tests`: v2-kcert.json (18 kcert + 5 KRL) va v2-release.json update (11 holat) vektorlari o'tadi; manifest `kch` bog'lanishi; kanal mos kelmasa E-UP-1.
 - Bootstrap: prodda `channel` majburiy (bo'sh bo'lsa yaroqsiz).
-- Hali ulanmagan (keyingi qadam): Engine `update/check` + `update/file` + `update/report`, bootstrap ROOT pinlari (`root_keys`, kalit marosimidan keyin), KRL keshi, Developer ID o'rnatish oqimiga ulash. Ilova hozircha v1 `/version` bilan ishlaydi.
+- 2-bosqich: `Engine.updateOfferV2` (POST `update/check`, DSK imzoli), `fetchUpdateFile` (DSK imzoli GET `update/file/<token>`), `finishUpdate` (SHA-256/hajm E-UP-2, OS imzosi E-UP-3, imzolovchi pini E-UP-4), `reportUpdate` (`update/report`), KRL (`GET /api/desktop/v2/krl`, `krlSeq`/`krlRevoked` holatda saqlanadi, kichik seq rad).
+- Bootstrap `update` bo'limi (Windows/Linux bilan bir xil): `{enabled, roots[{kid,pub}], signers[Team ID]}`; `UpdateConfig.parse`: rol root, bitta kanal, noto'g'ri = bootstrap yaroqsiz, bo'sh = v2 o'chiq (v1 `/version` qoladi). Demo bootstrap'da dev ROOT `MKdev-root-2026` va signer `V845339WXU`; prod ROOT kalit marosimidan keyin.
+- `UpdateInstaller.downloadAndVerifyV2`: pkgutil + spctl natijasi (Team ID) `UpdatePolicy`ga beriladi; `install` bo'lmasa fayl o'chiriladi. Menyu: bootstrap `update` yoqilgan bo'lsa v2, aks holda v1. Store build yangilamaydi (o'zgarmagan).
+- `check-release.py` va `check-bootstrap.py`: `update.roots` da MKdev-* yoki test-vectors kalit baytlari prod/Store final'da rad (§3.5.7); prod profilda MKdev ROOT yo'q.
+- Ochiq: o'rnatish natijasi (`installed`) serverga hali yuborilmaydi (Installer ochilgani o'rnatilgani emas; keyingi ishga tushishda yuborish alohida); jonli test demo serverga qarshi imzolangan build bilan.
 
 ## 2026-12-12 (1.1.11 build 13: sertifikat kelguncha tayyorgarlik)
 - `scripts/release-all.sh`: preflight/devid/mas/testflight/all; sertifikat, profil, notarytool tekshiruvi, Developer ID build-notarize-staple, MAS arxiv; yuklash faqat `OB_CONFIRM_UPLOAD=yes` bilan. Maxfiy qiymat yo'q.

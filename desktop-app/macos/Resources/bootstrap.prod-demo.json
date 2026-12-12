@@ -12,5 +12,6 @@
   "rel_keys": { "dk-rel-1-dev": "avzHdu72GEpPboU6Y83CnnI9ah5P6_M9IkJMLkJQOeY" },
   "local_origins": ["https://demo.openbudget.uz"],
   "channel": "stable",
-  "extended_tamper_flags": false
+  "extended_tamper_flags": false,
+  "update": { "enabled": true, "roots": [{ "kid": "MKdev-root-2026", "pub": "kOBcYvd438qSkEojyOcwIat_JLQ8vtqxmj3Xgi-TB88" }], "signers": ["V845339WXU"] }
 }

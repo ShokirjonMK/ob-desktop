@@ -58,6 +58,32 @@ def valid_pins(lst):
     return out
 
 
+def check_update(u, profile):
+    """CRYPTO-v2 12: `update` = {enabled, roots[{kid,pub}], signers[Team ID]}. ObCore.UpdateConfig.parse bilan bir xil: rol root, bitta kanal,
+    pub 32 bayt (b64url), Team ID ^[A-Z0-9]{10}$. profile == "prod" (Store/Release): faqat ShokirjonMK-root-* (MKdev-* dev ROOT rad)."""
+    if u is None:
+        return []
+    if not isinstance(u, dict):
+        return ["bootstrap: update obyekt emas"]
+    errs, envs = [], set()
+    for i, r in enumerate(u.get("roots") or []):
+        kid = r.get("kid") if isinstance(r, dict) else None
+        if not (isinstance(kid, str) and re.fullmatch(r"(ShokirjonMK|MKdev)-root-[0-9]{4}([0-9]{4})?[a-z]?", kid)):
+            errs.append("update.roots[%d]: kid yaroqsiz (rol root bo'lishi shart)" % i); continue
+        envs.add("prod" if kid.startswith("ShokirjonMK-") else "dev")
+        pub = r.get("pub")
+        if not (isinstance(pub, str) and re.fullmatch(r"[A-Za-z0-9_-]{43}", pub)):
+            errs.append("update.roots[%d]: pub 32 bayt (base64url) emas" % i)
+    if len(envs) > 1:
+        errs.append("update.roots: prod va dev ROOT aralash")
+    if profile == "prod" and "dev" in envs:
+        errs.append("update.roots: prod profilda MKdev-* ROOT yo'q")
+    for i, t in enumerate(u.get("signers") or []):
+        if not (isinstance(t, str) and re.fullmatch(r"[A-Z0-9]{10}", t)):
+            errs.append("update.signers[%d]: Team ID emas" % i)
+    return errs
+
+
 def check(j, prod):
     """(errors, warnings). Xabarlarda qiymatlar yo'q."""
     errs, warns = [], []
@@ -67,6 +93,7 @@ def check(j, prod):
     ch = j.get("channel")   # CRYPTO-v2 12.2.6: kanal bo'sh bo'lsa ilova kanal tekshiruvi ma'nosiz (prodda matn va bo'sh emas)
     if prod and not (isinstance(ch, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", ch)):
         errs.append("bootstrap: channel (masalan stable) bo'sh yoki yaroqsiz")
+    errs += check_update(j.get("update"), j.get("profile"))
     base = j.get("base_url")
     if not isinstance(base, str):
         return ["bootstrap: base_url (matn) yo'q"], warns

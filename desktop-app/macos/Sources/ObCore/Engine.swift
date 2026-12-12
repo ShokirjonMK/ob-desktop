@@ -14,6 +14,8 @@ public struct EngineConfig: Sendable {
     public var extendedTamperFlags: Bool // SPEC-QOSHIMCHA §5 nomlari (server katalogi yangilangach true)
     /// APPLE.md §4.7: Mac App Store yig'masi (identifikatorsiz inventar, DeviceCheck, apple_se.channel = "store")
     public var storeChannel = false
+    /// CRYPTO-v2 §12 (1.1.12): bootstrap `update` (ROOT pinlari + imzolovchi Team ID). nil = v2 yangilanish o'chiq (v1 /version qoladi).
+    public var update: UpdateConfig?
     public var linkPerMinute = 6
     /// P-17: ro'yxatdan o'tishda server 4xx rad etgach keyingi urinishgacha eng kam kutish (kodda; Windows `RegistrationRefusalMinMs`).
     public var registrationRefusalMinMs: Int64 = RegistrationRefusal.minMs

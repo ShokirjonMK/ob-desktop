@@ -48,6 +48,13 @@ public final class MockGateway: @unchecked Sendable {
     public var appleSEAccepted = true
     public var killSwitch = false
     public var minVersion = "1.0.0"
+    /// 1.1.12 (CRYPTO-v2 §12): POST update/check javobi `data` (nil = 404 update_unavailable); update/report va v2 KRL qayd/javobi
+    public var updateCheckData: JSON?
+    public var krlDoc: JSON?
+    public private(set) var updateReports: [JSON] = []
+    public func setUpdateCheck(_ d: JSON?) { lock.withLock { updateCheckData = d } }
+    public func setKRL(_ d: JSON?) { lock.withLock { krlDoc = d } }
+    public func reports() -> [JSON] { lock.withLock { updateReports } }
     public var origins = ["https://openbudget.test"]
     public var linkURLScheme = true
     // audit 2026-11-28: server WsSession xulqi — hb `seq % hbSignEvery == 0` imzolangan, assertion `seq % assertEvery == 0` da SHART
@@ -253,6 +260,15 @@ public final class MockGateway: @unchecked Sendable {
                                                    "latest": .string(minVersion), "min_version": .string(minVersion), "force": false,
                                                    "url": "https://download.example.invalid/ObOvoz-1.0.0.pkg", "sha256": .string(String(repeating: "0", count: 64)),
                                                    "size": 1, "published_at": .int(n), "expires_at": .int(n + 3_600_000)], key: relKey))
+        case "/api/desktop/v1/update/check":
+            guard let d = lock.withLock({ updateCheckData }) else { return fail(404, "update_unavailable") }
+            return ok(d)
+        case "/api/desktop/v1/update/report":
+            if let j { lock.withLock { updateReports.append(j) } }
+            return ok(["ok": true])
+        case "/api/desktop/v2/krl":
+            guard let d = lock.withLock({ krlDoc }) else { return fail(404, "not_found") }
+            return ok(d)
         case "/api/desktop/v1/consent":
             let (cm, cv) = lock.withLock { consentFetches += 1; return (consentMode ?? "app_full", consentVersion) }
             return ok(["mode": .string(cm), "version": .string(cv), "lang": "uz", "short": "Kompyuter ma'lumotlari ovozni tekshirish uchun yuboriladi.",

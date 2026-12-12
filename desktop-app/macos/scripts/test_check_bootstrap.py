@@ -24,6 +24,18 @@ def alt(url="https://pub.example.com", pins=(C,)):
 
 
 class T(unittest.TestCase):
+    def test_update_section_rules(self):
+        """CRYPTO-v2 12: update.roots (rol root, bitta kanal, 32 bayt), signers (Team ID); prod profilda MKdev ROOT yo'q."""
+        pub = "k" * 43
+        good = {"enabled": True, "roots": [{"kid": "MKdev-root-2026", "pub": pub}], "signers": ["V845339WXU"]}
+        self.assertEqual(cb.check(boot(update=good), True)[0], [])
+        self.assertEqual(cb.check(boot(update=dict(good, roots=[{"kid": "ShokirjonMK-root-2026", "pub": pub}]), profile="prod"), True)[0], [])
+        bads = [dict(good, roots=[{"kid": "MKdev-rel-2026", "pub": pub}]), dict(good, roots=[{"kid": "MKdev-root-2026", "pub": "short"}]),
+                dict(good, roots=[{"kid": "MKdev-root-2026", "pub": pub}, {"kid": "ShokirjonMK-root-2026", "pub": pub}]), dict(good, signers=["v845339wxu"]), "x"]
+        for b in bads:
+            self.assertTrue(any("update" in e for e in cb.check(boot(update=b), True)[0]), b)
+        self.assertTrue(any("MKdev" in e for e in cb.check(boot(update=good, profile="prod"), True)[0]))
+
     def test_channel_required_in_prod(self):
         """CRYPTO-v2 12.2.6: prod bootstrap'da channel bo'sh/yo'q bo'lsa yaroqsiz (ilova kanal tekshiruvi ma'nosiz bo'lib qolmasin)."""
         for v in ("", None, 5, "Stable!"):

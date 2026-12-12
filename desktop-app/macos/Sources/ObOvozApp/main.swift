@@ -273,8 +273,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func tick() {
             guard let e = engine, !updating else { return }
             Task { @MainActor in
-                if let o = try? await e.updateOffer() { self.menu?.setUpdate(version: o.version, errorCode: self.menu?.updateErrorCode) }
-                else { self.menu?.setUpdate(version: nil, errorCode: self.menu?.updateErrorCode) }
+                // 1.1.12: bootstrap `update` yoqilgan bo'lsa v2 (dk-release-2 + rollout), aks holda v1 /version
+                let v: String? = await e.updateV2Enabled ? (try? await e.updateOfferV2())?.version : (try? await e.updateOffer())?.version
+                self.menu?.setUpdate(version: v, errorCode: self.menu?.updateErrorCode)
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
@@ -297,6 +298,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Task { @MainActor in
             defer { self.updating = false }
+            if await e.updateV2Enabled {
+                let o2: UpdateOfferV2?
+                do { o2 = try await e.updateOfferV2() } catch let r as UpdateRejection {
+                    self.menu?.setUpdate(version: nil, errorCode: r.code); _ = alert(t("update_rejected", r.code)); return
+                } catch { _ = alert(t("update_check_failed")); return }
+                guard let o2 else { _ = alert(t("update_none")); return }
+                guard alert(t("update_found", o2.version), ok: t("update_download"), cancel: t("update_cancel")) else { return }
+                switch await UpdateInstaller.downloadAndVerifyV2(engine: e, offer: o2) {
+                case .success(let file):
+                    self.menu?.setUpdate(version: o2.version, errorCode: nil)
+                    NSWorkspace.shared.open(file)
+                    _ = alert(t("update_installer_opened"))
+                case .failure(let r): self.menu?.setUpdate(version: o2.version, errorCode: r.code); _ = alert(t("update_rejected", r.code))
+                }
+                return
+            }
             let offer: UpdateOffer?
             do { offer = try await e.updateOffer() } catch { _ = alert(t("update_check_failed")); return }
             guard let offer else { _ = alert(t("update_none")); return }
