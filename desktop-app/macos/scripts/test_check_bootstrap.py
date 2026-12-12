@@ -14,7 +14,7 @@ C = "sha256/" + "C-_" + "c" * 40
 
 
 def boot(**kw):
-    d = {"base_url": "https://ob.example.com", "pins": [A, B], "srv_keys": {"k": "x"}, "rel_keys": {"k": "x"}}
+    d = {"base_url": "https://ob.example.com", "pins": [A, B], "srv_keys": {"k": "x"}, "rel_keys": {"k": "x"}, "channel": "stable"}
     d.update(kw)
     return d
 
@@ -24,6 +24,15 @@ def alt(url="https://pub.example.com", pins=(C,)):
 
 
 class T(unittest.TestCase):
+    def test_channel_required_in_prod(self):
+        """CRYPTO-v2 12.2.6: prod bootstrap'da channel bo'sh/yo'q bo'lsa yaroqsiz (ilova kanal tekshiruvi ma'nosiz bo'lib qolmasin)."""
+        for v in ("", None, 5, "Stable!"):
+            j = boot(); j["channel"] = v
+            self.assertTrue(any("channel" in e for e in cb.check(j, True)[0]), v)
+        j = boot(); del j["channel"]
+        self.assertTrue(any("channel" in e for e in cb.check(j, True)[0]))
+        self.assertEqual(cb.check(boot(channel="pilot"), True)[0], [])
+
     def ok(self, j, prod=True):
         e, w = cb.check(j, prod); self.assertEqual(e, [], e); return w
 

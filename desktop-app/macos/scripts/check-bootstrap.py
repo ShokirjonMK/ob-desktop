@@ -64,6 +64,9 @@ def check(j, prod):
     if not isinstance(j, dict):
         return ["bootstrap: JSON obyekt emas"], warns
     allow_http = not prod
+    ch = j.get("channel")   # CRYPTO-v2 12.2.6: kanal bo'sh bo'lsa ilova kanal tekshiruvi ma'nosiz (prodda matn va bo'sh emas)
+    if prod and not (isinstance(ch, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", ch)):
+        errs.append("bootstrap: channel (masalan stable) bo'sh yoki yaroqsiz")
     base = j.get("base_url")
     if not isinstance(base, str):
         return ["bootstrap: base_url (matn) yo'q"], warns
