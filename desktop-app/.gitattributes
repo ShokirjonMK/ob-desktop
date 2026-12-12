@@ -1,0 +1,2 @@
+# ish jurnali (ob-desktop GitHub sessiyalari): append-only, ikki tomon ham saqlanadi
+ish-jurnali/*.md merge=union
