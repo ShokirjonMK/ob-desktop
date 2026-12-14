@@ -101,6 +101,8 @@ public final class MockGateway: @unchecked Sendable {
     public var protoWarnSunset: Int64?
     /// ready'gacha shuncha WS ulanishini 4400 bilan yopadi (backoff testi)
     public var rejectHelloTimes = 0
+    /// hello assertion'i rad: server `error apple_assertion_invalid` yuboradi va 4401 bilan yopadi (haqiqiy server kabi)
+    public var assertionInvalid = false
     /// barcha /api so'rovlariga 400 proto_unsupported (server v1 ni o'chirgan: desktop.protocol.min_version = 2)
     public var protoUnsupported = false
     public private(set) var wsConnects = 0
@@ -564,6 +566,7 @@ public final class MockGateway: @unchecked Sendable {
                 let helloAssert = verifyAssertion(raw: j["assertion"]?.string, label: Labels.hello, doc: hb, dev: d)
                 check("ws_hello_assertion", helloAssert)
                 if !okHello || !helloAssert { p.close(4401); break loop }
+                if lock.withLock({ assertionInvalid }) { p.send(["t": "error", "code": "apple_assertion_invalid"]); p.close(4401); break loop }
                 if reject { p.send(["t": "error", "code": "bad_schema"]); p.close(4400); break loop }
                 authed = true; dev = d
                 p.deviceId = id

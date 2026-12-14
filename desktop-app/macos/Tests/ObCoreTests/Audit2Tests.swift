@@ -434,6 +434,24 @@ final class Audit2E2ETests: XCTestCase {
         await e2.shutdown()
     }
 
+    // 1.1.11: apple_assertion_invalid (WS 4401) da qayta-ro'yxat YO'Q: kalit va deviceId saqlanadi, kunlik ro'yxat limiti sarflanmaydi
+    func testAssertionInvalidDoesNotReregister() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        gw.assertionInvalid = true
+        let store = MemoryStore()
+        let e = engine(gw, store: store) { $0.assertionInvalidHoldMs = 600_000; $0.pauseSliceMs = 50 }
+        await e.start()
+        await waitUntil(30, "hold") { await e.stats["assertion_invalid_hold"] ?? 0 >= 1 }
+        let id = try XCTUnwrap(store.load()?.deviceId)
+        XCTAssertNotNil(store.load()?.keyId)
+        let wiped = await e.stats["reregister_4401"]
+        XCTAssertNil(wiped)
+        XCTAssertEqual(gw.registerFinishCalls, 1, "faqat birinchi ro'yxat")
+        XCTAssertEqual(store.load()?.deviceId, id)
+        await e.shutdown()
+    }
+
     func testThreeConsecutiveBadSignaturesWipeRegistration() async throws {
         let gw = try MockGateway()
         defer { gw.stop() }

@@ -46,6 +46,8 @@ public struct EngineConfig: Sendable {
     public var backoffBaseMs: Double = 1000
     /// 1.1.0: kutish siklida bayroq/taymaut tekshiruvi oralig'i (ms). Avval 250 ms (4 uyg'onish/s) — idle CPU; wake kechikishi shuncha.
     public var pauseSliceMs: Int64 = 1000
+    /// `apple_assertion_invalid` (WS 4401) dan keyingi kutish: qayta-ro'yxat YO'Q, saqlangan kalit bilan (standart 15 daqiqa)
+    public var assertionInvalidHoldMs: Int64 = 15 * 60_000
     public init(app: AppInfo, bootstrap: BaseTarget, prod: Bool, allowHTTP: Bool, allowHTTPOrigins: Bool, srvKeys: [String: String],
                 relKeys: [String: String], defaultOrigins: [String], extendedTamperFlags: Bool) {
         self.app = app; self.bootstrap = bootstrap; self.prod = prod; self.allowHTTP = allowHTTP; self.allowHTTPOrigins = allowHTTPOrigins
@@ -774,9 +776,16 @@ public actor Engine {
                     case .reconnectOnceAfter(let ms): try await pause(ms)
                     case .resyncTime:
                         // 4401 (imzo/nonce/assertion): GET /time va qayta ulanish; ketma-ket 3 marta = qayta ro'yxat (yangi App Attest kaliti)
+                        // 1.1.11 (egasi qarori 2026-12-14): `apple_assertion_invalid` da yangi kalit YO'Q. Server tekshiruvi/kalit mosligi xatosini yangi kalit tuzatmaydi,
+                        // faqat kunlik ro'yxat limitini (desktop.rate.register_ek_day) tugatadi. Saqlangan kalit bilan uzoq kutish; "Qayta ulash" bitta WS urinishi.
+                        if srvErr == "apple_assertion_invalid" {
+                            bump("assertion_invalid_hold"); slog("ws.assertion_invalid", "session")
+                            try await pause(cfg.assertionInvalidHoldMs)
+                        } else {
                         consecutive4401 += 1
                         if consecutive4401 >= 3 { consecutive4401 = 0; st.deviceId = nil; st.keyId = nil; save(); bump("reregister_4401") }
                         else { try? await syncTime(); try await pause(Backoff.delayMs(attempt: max(consecutive4401, reconnectAttempt))) }
+                        }
                     case .reregister: st.deviceId = nil; st.keyId = nil; save() // 4404: attestatsiyalangan kalitni qayta attest qilib bo'lmaydi
                     case .stop(let s): throw Stop.state(s)
                     case .pollConfig:

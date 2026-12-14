@@ -4,6 +4,9 @@ Doimiy qoida (egasi talabi, 2026-12-01): har versiya o'zgarishi shu yerga yozila
 Holat belgilari: **Linux testlari** = `scripts/test-core-linux.sh` (ObCore + mock gateway, Docker). **Mac'da** = haqiqiy Mac'da kompilyatsiya/imzo/notarizatsiya/jonli sinov. 2026-12-02 kungi dastlabki Mac kompilyatsiyasi va sinovlari quyida keltirilgan.
 Hashlar `git log -- desktop-app/macos` dan. 1.0.0..1.0.1 oralig'idagi bir nechta commit (audit, paritet) versiya o'zgartirmagan: ular 1.0.0 qatorida.
 
+## 2026-12-14 (1.1.11: apple_assertion_invalid da qayta-ro'yxat yo'q)
+- WS `4401` + `error apple_assertion_invalid`: ilova yangi App Attest kaliti yaratib qayta ro'yxatdan o'tmaydi (kalit/deviceId saqlanadi), `assertionInvalidHoldMs` (15 daqiqa) kutadi. Sabab: 10:55–10:56 UTC da sikl `desktop.rate.register_ek_day` (5/kun) ni tugatdi. Boshqa 4401 sabablarida (3 ketma-ket) eski xatti-harakat. Test: `testAssertionInvalidDoesNotReregister`.
+
 ## 2026-12-12 (1.1.12 tayyorgarlik: v2 yangilanish)
 - `ObCore/ReleaseV2.swift`: CRYPTO-v2 §3.4 kcert zanjiri (E-KC-1..5), KRL (E-KC-6), `kch`, `dk-release-2` / `dk-rollout-2` qarori (E-UP-1..5, `wait`: halted/rollout_invalid), §12.2.6 kanal. Windows `ReleaseV2.cs` bilan bir xil tartib.
 - Testlar `ReleaseV2Tests`: v2-kcert.json (18 kcert + 5 KRL) va v2-release.json update (11 holat) vektorlari o'tadi; manifest `kch` bog'lanishi; kanal mos kelmasa E-UP-1.
