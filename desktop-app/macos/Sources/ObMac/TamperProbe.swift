@@ -150,9 +150,20 @@ public final class TamperProbe: @unchecked Sendable {
         for i in 0..<n {
             var comm = procs[i].kp_proc.p_comm
             let name = withUnsafeBytes(of: &comm) { raw in String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self) }
-            out.insert(name.lowercased())
+            let low = name.lowercased()
+            // Apple'ning o'z `parsecd` (CoreParsec: Spotlight/Siri, har bir Mac'da) Parsec masofaviy ish stoli emas: yo'li /System/ yoki CoreSimulator ostida bo'lsa o'tkazib yuboriladi.
+            // Yo'lni aniqlab bo'lmasa (ruxsat yo'q) nom bo'yicha qoladi (fail-closed).
+            if low == "parsecd", Self.isApplePath(pid: procs[i].kp_proc.p_pid) { continue }
+            out.insert(low)
         }
         return out
+    }
+
+    static func isApplePath(pid: pid_t) -> Bool {
+        var buf = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 else { return false }
+        let path = String(cString: buf)
+        return path.hasPrefix("/System/") || path.hasPrefix("/Library/Developer/CoreSimulator/")
     }
 
     func matches(_ names: Set<String>, _ list: Set<String>) -> Bool {
