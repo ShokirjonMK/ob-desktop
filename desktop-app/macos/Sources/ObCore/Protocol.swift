@@ -232,7 +232,11 @@ public enum AppleStore {
     /// Inventardan har bir `*_h` maydon (identifikator xeshi) olib tashlanadi (§4.7 band 5; "yo'q yoki null"). Qolgan matnli maydonlar o'zgarmaydi.
     public static func stripIdentifiers(_ j: JSON) -> JSON {
         switch j {
-        case .object(let o): return .object(o.filter { !$0.key.hasSuffix("_h") }.mapValues(stripIdentifiers))
+        case .object(let o):
+            let fields = o.filter { !$0.key.hasSuffix("_h") }
+            // OB-CJ1 forbids {}. An identifier-only section keeps its field names with null values (APPLE §4.7).
+            if fields.isEmpty, !o.isEmpty { return .object(o.mapValues { _ in .null }) }
+            return .object(fields.mapValues(stripIdentifiers))
         case .array(let a): return .array(a.map(stripIdentifiers))
         default: return j
         }

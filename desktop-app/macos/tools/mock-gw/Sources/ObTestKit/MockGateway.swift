@@ -12,7 +12,7 @@ import Crypto
 public final class MockGateway: @unchecked Sendable {
     public struct Check: Sendable { public let name: String; public let ok: Bool; public let extra: String }
 
-    struct Session { let nonce: String; let wire: JSON; let keySPKI: Data; let hwModel: String; let os: String; let fpAll: String }
+    struct Session { let store: Bool; let nonce: String; let wire: JSON; let keySPKI: Data; let hwModel: String; let os: String; let fpAll: String }
     final class Peer: @unchecked Sendable {
         let fd: Int32; let lock = NSLock(); var deviceId = ""; var challenge = ""; var nNext = ""; var seq: Int64 = 0
         var localPort: Int?; var hbArrivals: [Int64] = []; var signedCount: Int64 = 0
@@ -45,6 +45,7 @@ public final class MockGateway: @unchecked Sendable {
     var offers: [String: PendingOffer] = [:]
     var cfgSeq: Int64 = 1
     public var hbS = 1
+    public var expectedStoreToken: Data?
     public var appleSEAccepted = true
     public var killSwitch = false
     public var minVersion = "1.0.0"
@@ -348,7 +349,13 @@ public final class MockGateway: @unchecked Sendable {
         guard let j, j["proto"] == 1, let a = j["attestation"], a["kind"] == "apple_se", let ase = a["apple_se"],
               let spkiS = ase["dsk_spki"]?.string, let spki = B64U.decode(spkiS), let hw = ase["hw_model"]?.string, let os = ase["os"]?.string,
               let w = j["inventory"], let fpAll = j["fp"]?["all"]?.string else { check("register_begin_schema", false); return fail(422, "bad_schema") }
-        check("register_begin_schema", ase.object?.keys.sorted() == ["arch", "dsk_spki", "hw_model", "os", "posture"], "\(ase.object?.keys.sorted() ?? [])")
+        let store = ase["channel"]?.string == AppleStore.channel
+        if store {
+            guard expectedStoreToken != nil else { return fail(Fault(403, "attestation_kind_unsupported", details: ["reason": "store_not_configured"])) }
+            guard AppleStore.firstIdentifierPath(w) == nil else { return fail(422, "inventory_invalid") }
+        }
+        let beginKeys = store ? ["arch", "channel", "dsk_spki", "hw_model", "os", "posture"] : ["arch", "dsk_spki", "hw_model", "os", "posture"]
+        check("register_begin_schema", ase.object?.keys.sorted() == beginKeys, "\(ase.object?.keys.sorted() ?? [])")
         check("app_platform", j["app"]?["platform"] == "macos" && j["app"]?["arch"] == "arm64" && ase["arch"] == "arm64")
         check("dsk_p256_spki", spki.count == 91, "len=\(spki.count)")
         check("posture", ase["posture"]?["sip"] != nil && ase["posture"]?["vmm"]?.bool != nil && ase["posture"]?["translated"]?.bool != nil)
@@ -369,7 +376,7 @@ public final class MockGateway: @unchecked Sendable {
         }
         if !appleSEAccepted { return fail(403, "attestation_kind_unsupported") }
         let rs = SecureRandom.nonce16(), nonce = SecureRandom.nonce32()
-        lock.withLock { sessions[rs] = Session(nonce: nonce, wire: w, keySPKI: spki, hwModel: hw, os: os, fpAll: fpAll) }
+        lock.withLock { sessions[rs] = Session(store: store, nonce: nonce, wire: w, keySPKI: spki, hwModel: hw, os: os, fpAll: fpAll) }
         return ok(["kind": "apple_se", "reg_session": .string(rs), "nonce": .string(nonce), "expires_in": 120, "server_time": .int(now())])
     }
 
@@ -379,14 +386,31 @@ public final class MockGateway: @unchecked Sendable {
         guard let j, let rs = j["reg_session"]?.string else { return fail(422, "bad_schema") }
         guard let s = lock.withLock({ sessions.removeValue(forKey: rs) }) else { return fail(410, "reg_session_gone") }
         guard let ase = j["apple_se"], let att = ase["attestation_b64"]?.string.flatMap(B64U.decode), let a = try? OBCJ1.parse(att),
-              let kid = ase["key_id_b64"]?.string, let sh = ase["serial_hash"]?.string, let uh = ase["uuid_hash"]?.string,
+              let kid = ase["key_id_b64"]?.string,
               let dskSig = ase["dsk_sig"]?.string.flatMap(B64U.decode) else { check("register_finish_schema", false); return fail(422, "bad_schema") }
-        let ident = AppleBinding.identity(wire: s.wire)
-        check("identity_matches_inventory", ident?.serial == sh && ident?.uuid == uh)
         check("finish_hw_os", ase["hw_model"]?.string == s.hwModel && ase["os"]?.string == s.os)
-        guard let doc = try? AppleBinding.clientDoc(dskSPKI: s.keySPKI, hwModel: s.hwModel, wire: s.wire, keyIdB64U: kid, nonce: s.nonce, os: s.os,
-                                                    regSession: rs, serialHash: sh, uuidHash: uh),
-              let cdh = try? AppleBinding.clientDataHash(label: Labels.appleAttest, doc: doc) else { return fail(500, "internal_error") }
+        let doc: JSON?, label: String, regSource: String, macID: String
+        if s.store {
+            guard ase["channel"]?.string == AppleStore.channel, ase["serial_hash"] == nil, ase["uuid_hash"] == nil,
+                  let expectedStoreToken, !expectedStoreToken.isEmpty,
+                  ase["devicecheck_token"]?.string.flatMap(B64U.decode) == expectedStoreToken,
+                  let raw = B64U.decode(kid), raw.count == 32 else { return fail(403, "apple_attest_invalid") }
+            doc = try? AppleStore.clientDoc(dskSPKI: s.keySPKI, hwModel: s.hwModel, wire: s.wire, keyIdB64U: kid,
+                                            nonce: s.nonce, os: s.os, regSession: rs, deviceCheckToken: expectedStoreToken)
+            label = Labels.appleAttestStore
+            regSource = AppleStore.regSource(keyId: raw)
+            macID = regSource
+        } else {
+            guard let sh = ase["serial_hash"]?.string, let uh = ase["uuid_hash"]?.string,
+                  let ident = AppleBinding.identity(wire: s.wire), ident.serial == sh, ident.uuid == uh else { return fail(403, "attestation_invalid") }
+            check("identity_matches_inventory", true)
+            doc = try? AppleBinding.clientDoc(dskSPKI: s.keySPKI, hwModel: s.hwModel, wire: s.wire, keyIdB64U: kid,
+                                              nonce: s.nonce, os: s.os, regSession: rs, serialHash: sh, uuidHash: uh)
+            label = Labels.appleAttest
+            regSource = AppleBinding.regInput(serialHash: sh, uuidHash: uh)
+            macID = sh
+        }
+        guard let doc, let cdh = try? AppleBinding.clientDataHash(label: label, doc: doc) else { return fail(500, "internal_error") }
         // soxta App Attest (haqiqiyda: CBOR apple-appattest, x5c -> Apple Root CA, nonce, aclBlob, RP ID, kategoriya — server)
         let pub = a["pub"]?.string.flatMap(B64U.decode) ?? Data()
         var m = Data("att".utf8); m.append(cdh)
@@ -396,14 +420,14 @@ public final class MockGateway: @unchecked Sendable {
         let dskMsg = (try? domainMessage(Labels.appleDSK, AppleBinding.dskDoc(keyIdB64U: kid, nonce: s.nonce, regSession: rs))) ?? Data()
         let dskOK = ES256.verify(spkiDER: s.keySPKI, message: dskMsg, signature: dskSig) && dskSig.count == 64
         check("dsk_sig", dskOK)
-        guard attOK, dskOK, ident?.serial == sh, ident?.uuid == uh else { return fail(403, "attestation_invalid") }
-        let deviceId = RegNumber.deviceId(kDevice: kDevice, idHash: AppleBinding.regInput(serialHash: sh, uuidHash: uh))
+        guard attOK, dskOK else { return fail(403, "attestation_invalid") }
+        let deviceId = RegNumber.deviceId(kDevice: kDevice, idHash: regSource)
         let created: Bool = lock.withLock {
             if let d = devices[deviceId] {
                 d.keySPKI = s.keySPKI; d.attestPub = pub; d.counter = 0; d.fpAll = s.fpAll; d.keyIdB64U = kid; d.created += 1
                 return false
             }
-            devices[deviceId] = Device(keySPKI: s.keySPKI, attestPub: pub, fpAll: s.fpAll, keyIdB64U: kid, macID: sh)
+            devices[deviceId] = Device(keySPKI: s.keySPKI, attestPub: pub, fpAll: s.fpAll, keyIdB64U: kid, macID: macID)
             return true
         }
         return ok(["device_id": .string(deviceId), "reg_number": .string(RegNumber.compute(kDevice: kDevice, deviceId: deviceId)), "trust_level": "apple_se",
@@ -474,21 +498,25 @@ public final class MockGateway: @unchecked Sendable {
         guard let dev = lock.withLock({ devices[deviceId] }), let s = B64U.decode(sig) else { return false }
         let fresh: Bool = lock.withLock { if linkChallenges[ch] == false { linkChallenges[ch] = true; return true }; return false }
         let msg = (try? domainMessage(Labels.link, Frames.linkDoc(deviceId: deviceId, challenge: ch, ts: ts))) ?? Data()
-        let ok = fresh && LocalRules.skewOK(ts: ts, now: now(), skewS: 30) && ES256.verify(spkiDER: dev.keySPKI, message: msg, signature: s)
-        if ok { lock.withLock { linked.append(deviceId) } }
-        return ok
+        return fresh && LocalRules.skewOK(ts: ts, now: now(), skewS: 30) && ES256.verify(spkiDER: dev.keySPKI, message: msg, signature: s)
     }
 
     func siteLinkFinish(_ j: JSON?) -> (Int, JSON) {
         guard let j, let ch = j["challenge"]?.string, let d = j["device_id"]?.string, let ts = j["ts"]?.int, let sig = j["sig"]?.string else { return fail(422, "bad_schema") }
-        var ok = verifyLink(deviceId: d, ch: ch, ts: ts, sig: sig)
-        if let dev = lock.withLock({ devices[d] }) {
-            let aOK = verifyAssertion(raw: j["assertion"]?.string, label: Labels.link, doc: Frames.linkDoc(deviceId: d, challenge: ch, ts: ts), dev: dev)
-            check("site_link_assertion", aOK)
-            ok = ok && aOK
+        guard verifyLink(deviceId: d, ch: ch, ts: ts, sig: sig), let dev = lock.withLock({ devices[d] }) else {
+            check("site_link_finish", false)
+            return fail(401, "bad_signature")
         }
-        check("site_link_finish", ok)
-        return ok ? self.ok(["state": "linked"]) : fail(401, "bad_signature")
+        let assertion = j["assertion"]?.string
+        let valid = verifyAssertion(raw: assertion, label: Labels.link, doc: Frames.linkDoc(deviceId: d, challenge: ch, ts: ts), dev: dev)
+        check("site_link_assertion", valid)
+        check("site_link_finish", valid)
+        guard valid else {
+            let details: JSON? = assertion == nil ? ["reason": "missing"] : nil
+            return fail(Fault(401, "apple_assertion_invalid", details: details))
+        }
+        lock.withLock { linked.append(d) }
+        return ok(["state": "linked"])
     }
 
     // MARK: WS

@@ -115,7 +115,7 @@ final class UnitTests: XCTestCase {
         XCTAssertEqual(run(["{\"proto\":2,\"t\":\"hello\"}"]).first?["code"], "proto_unsupported")
         XCTAssertEqual(run(["{\"t\":\"link\",\"challenge\":\"\(ch)\"}"]).first?["code"], "bad_message") // hello'siz
         XCTAssertEqual(run(["{\"proto\":1,\"t\":\"hello\"}", "{\"t\":\"link\",\"challenge\":\"\(ch)\"}"]).last?["code"], "not_ready")
-        XCTAssertEqual(run(["{\"proto\":1,\"t\":\"hello\"}", "{\"t\":\"link\",\"challenge\":\"\(ch)\"}"], link: { _ in .noAttestation }).last?["code"], "no_tpm")
+        XCTAssertEqual(run(["{\"proto\":1,\"t\":\"hello\"}", "{\"t\":\"link\",\"challenge\":\"\(ch)\"}"], link: { _ in .noAttestation }).last?["code"], "not_ready")
         XCTAssertEqual(run(["{\"proto\":1,\"t\":\"hello\"}", "{\"t\":\"link\",\"challenge\":\"short\"}"]).last?["code"], "bad_message")
         XCTAssertEqual(run(["{\"proto\":1,\"t\":\"hello\"}", "{\"t\":\"vote\"}"]).last?["code"], "bad_message")
         XCTAssertEqual(run(["not json"]).first?["code"], "bad_message")

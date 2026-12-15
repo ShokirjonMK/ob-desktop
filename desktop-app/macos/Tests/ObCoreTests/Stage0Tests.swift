@@ -135,6 +135,16 @@ final class ServerErrorUITests: XCTestCase {
     }
 
     /// apple_attest_invalid (MAC-JAVOBLAR-2 §4): BARCHA sabablar (spec §6.1 + server `key_reused`, `binding`, `identity`, `dsk`, `not_configured`) terminal;
+    func testAAGUIDRefusalKeepsOnlyReportedEnvironmentNames() {
+        func state(_ reported: String, _ expected: String) -> AppState? {
+            ServerRefusal.permanentState(code: "apple_attest_invalid",
+                                         details: ["reason": "aaguid", "aaguid": .string(reported), "expected": .string(expected)])
+        }
+        XCTAssertEqual(state("production", "development"), .unsupported("apple_attest_invalid:aaguid:production:development"))
+        XCTAssertEqual(state("sandbox", "unexpected text"), .unsupported("apple_attest_invalid:aaguid:sandbox:unknown"))
+        XCTAssertEqual(state("unexpected text", "development"), .unsupported("apple_attest_invalid:aaguid"))
+    }
+
     /// `bundle_version` = "Yangilash kerak" (DK-VER-1, app_outdated UX), qolgani xato holati (DK-MAC-1, `acl` = DK-MAC-2). Qayta urinish sikli yo'q.
     func testAttestInvalidReasonsClassified() throws {
         let v = try Vectors.load("apple.json")
@@ -255,6 +265,27 @@ final class Stage0E2ETests: XCTestCase {
             await e.shutdown()
             gw.stop()
         }
+    }
+
+    func testManualReconnectRestoresBrowserLinkAfterAttestationRejection() async throws {
+        let gateway = try MockGateway()
+        defer { gateway.stop() }
+        gateway.finishFault = .init(403, "apple_attest_invalid", details: ["reason": "aaguid"])
+        let engine = makeEngine(gateway)
+        await engine.start()
+        await waitUntil(10, "first registration rejected") {
+            await engine.state == .unsupported("apple_attest_invalid:aaguid")
+        }
+        XCTAssertFalse(engine.linkBox.enabled)
+        let outcome = await engine.localLink(SecureRandom.nonce32())
+        guard case .notReady = outcome else {
+            await engine.shutdown()
+            return XCTFail("A server refusal must not be reported as missing hardware")
+        }
+        await engine.reconnect()
+        await waitUntil(10, "second registration accepted and socket online") { await engine.state == .online }
+        XCTAssertTrue(engine.linkBox.enabled, "A recovered registration must restore the configured browser link")
+        await engine.shutdown()
     }
 
     /// rate_limited (Retry-After) va registry_unavailable: holat `registering`, DK-SRV-2; 4xx = kutish (Retry-After va 5 daqiqalik pol), 5xx = backoff.

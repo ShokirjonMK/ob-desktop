@@ -3,7 +3,7 @@
 > **QORALAMA, internetga joylanmagan (2026-12-04), yurist tekshiruvidan o'tmagan.** App Store Connect "Privacy Policy URL" uchun.
 > Matn haqiqiy kod oqimiga asoslangan (docs/APP-STORE.md §4, `Resources/PrivacyInfo.xcprivacy`).
 >
-> **Muhim farq.** Hozirgi App Store yig'masi fail-closed: serverga hech narsa yubormaydi (docs/APP-STORE.md §2). Quyidagi matn Developer ID kanalining hozirgi oqimini tasvirlaydi. Store kanali server bilan kelishilgan fingerprintsiz kontraktga (§3) o'tsa, "Qurilma ma'lumotlari" bandi yangilanadi: apparat seriyasi va UUID xeshlari Store'da **yuborilmaydi**.
+> Store kanalida server qurilma ro‘yxatini App Attest va DeviceCheck orqali tekshiradi. Developer ID kanalida server qurilma identifikatorlarining xeshlaridan ham foydalanadi.
 >
 > Ochiq savollar:
 > - **P-1** ma'lumot nazoratchisi (operator, yuridik shaxs nomi va manzili);
@@ -27,7 +27,7 @@
 1. **Qurilma ma'lumotlari** (ro'yxatdan o'tishda va keyin davriy):
    - Mac modeli, chip, yadrolar soni, operativ xotira hajmi, macOS versiyasi, displey o'lchami, tarmoq adapteri turi;
    - xavfsizlik holati: tizim himoyasi (SIP), virtual mashina belgilari;
-   - apparat identifikatorlarining bir tomonlama xeshlari (Mac seriya raqami, platforma UUID, disk, tarmoq va USB qurilmalari seriyalari) — xom qiymat yuborilmaydi;
+   - App Store kanalida Apple DeviceCheck tokeni, Developer ID kanalida apparat identifikatorlarining bir tomonlama xeshlari (Mac seriya raqami, platforma UUID, disk, tarmoq va USB qurilmalari seriyalari) — xom qiymat yuborilmaydi;
    - Apple'ning qurilma tasdig'i (App Attest) va Mac'ning himoyalangan chipida (Secure Enclave) yaratilgan kalitning ochiq qismi. Maxfiy kalit qurilmadan chiqmaydi.
 2. **Ilova yaxlitligi:** ilova fayli xeshi va imzo holati (ilova o'zgartirilmaganini tekshirish uchun).
 3. **Ovoz tasdig'i:** saytda ovoz berganingizda tashabbus va mavsum identifikatorlari, tasdiq yoki rad javobi, imzo.
@@ -38,7 +38,7 @@
 - qurilma raqami va kalitlar — macOS Keychain'da;
 - til va "kompyuter yoqilganda ishga tushirish" tanlovi — ilova sozlamalarida.
 
-Ilova fayllaringiz, kamera, mikrofon, joylashuv, kontaktlar yoki brauzer tarixiga kirmaydi. Brauzer bilan aloqa faqat shu kompyuter ichida bo'ladi: sayt ilova holatini `127.0.0.1` orqali so'raydi.
+Ilova fayllaringiz, kamera, mikrofon, joylashuv, kontaktlar yoki brauzer tarixiga kirmaydi. App Store versiyasi bog‘lash so‘rovini obvote:// orqali ochadi va Open Budget serveriga ulanadi. Developer ID versiyasi 127.0.0.1 orqali ham ulana oladi.
 
 **Nima uchun:** faqat xizmatni ishlatish uchun — qurilmani tanish, firibgarlikka qarshi kurash va xavfsizlik. Reklama, kuzatuv (tracking) va profil yaratish **yo'q**. Uchinchi tomon analitika yoki reklama SDK'lari **yo'q**. Ma'lumot sotilmaydi.
 
@@ -65,7 +65,7 @@ Ilova fayllaringiz, kamera, mikrofon, joylashuv, kontaktlar yoki brauzer tarixig
 1. **Device information** (at registration and periodically):
    - Mac model, chip, core count, memory size, macOS version, display size, network adapter type;
    - security state: System Integrity Protection, virtual-machine indicators;
-   - one-way hashes of hardware identifiers (Mac serial number, platform UUID, disk, network and USB device serials) — raw values are not sent;
+   - an Apple DeviceCheck token for the App Store channel, or one-way hashes of hardware identifiers for the Developer ID channel (Mac serial number, platform UUID, disk, network and USB device serials) — raw values are not sent;
    - Apple device attestation (App Attest) and the public part of a key created in the Mac's Secure Enclave. The private key never leaves the device.
 2. **App integrity:** the app file hash and signature state (to check the app has not been modified).
 3. **Vote confirmation:** when you vote on the website, the initiative and season identifiers, approve/decline, and a signature.
@@ -76,7 +76,7 @@ Ilova fayllaringiz, kamera, mikrofon, joylashuv, kontaktlar yoki brauzer tarixig
 - device number and keys — in the macOS Keychain;
 - language and "Open at login" choice — in the app's preferences.
 
-The app does not access your files, camera, microphone, location, contacts or browsing history. Communication with the browser stays on this computer: the website asks the app's status via `127.0.0.1`.
+The app does not access your files, camera, microphone, location, contacts or browsing history. The App Store version opens linking requests through `obvote://` and communicates with the Open Budget server. The Developer ID version can also use a local connection on `127.0.0.1`.
 
 **Why:** only to provide the service — recognizing the device, preventing fraud, and security. **No** advertising, tracking or profiling. **No** third-party analytics or advertising SDKs. Data is not sold.
 

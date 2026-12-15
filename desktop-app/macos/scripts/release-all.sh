@@ -2,7 +2,7 @@
 # 1.1.11: sertifikat kelgach BITTA buyruq: oldindan tekshiruv -> Developer ID build (imzo, notarizatsiya, staple) va/yoki MAS arxiv -> (ixtiyoriy) TestFlight.
 # Hech qanday maxfiy qiymat skriptda/faylda YO'Q: sertifikatlar, notarytool profili va ASC paroli Mac keychain'ida; bu yerda faqat NOMLAR.
 #
-#   bash scripts/release-all.sh preflight        # tarmoqsiz, hech narsa yig'maydi: nima yetishmasligini aniq ro'yxat qiladi (standart)
+#   bash scripts/release-all.sh preflight        # notarytool history orqali hisob tekshiriladi, hech narsa yig'maydi: nima yetishmasligini aniq ro'yxat qiladi (standart)
 #   bash scripts/release-all.sh devid            # preflight + build-mac.sh (OB_CONFIG=Release, notarizatsiya MAJBURIY) + spctl/stapler tekshiruvi
 #   bash scripts/release-all.sh mas              # preflight + build-appstore.sh (standart TestFlight/demo; OB_STORE_FINAL=1 = Store'ga yuborish)
 #   bash scripts/release-all.sh testflight       # mas + ASC'ga YUKLASH (faqat OB_CONFIRM_UPLOAD=yes bilan; egasining aniq buyrug'isiz ishga tushirilmaydi)
@@ -20,31 +20,44 @@ cd "$ROOT"
 MODE="${1:-preflight}"
 case "$MODE" in preflight|devid|mas|testflight|all) ;; *) echo "foydalanish: release-all.sh preflight|devid|mas|testflight|all"; exit 2 ;; esac
 : "${OB_TEAM_ID:=V845339WXU}"; : "${OB_NOTARY_PROFILE:=ob-notary}"
+export OB_PROFILE="${OB_PROFILE:-ObOvoz Developer ID}"
+export OB_PROFILE_MAS="${OB_PROFILE_MAS:-ObOvoz Mac App Store}"
+export OB_TEAM_ID OB_NOTARY_PROFILE
 BUNDLE=uz.openbudget.desktop; ASC_APPLE_ID=6842790469   # ochiq identifikatorlar (docs/APP-STORE.md)
 need_devid=0; need_mas=0
 case "$MODE" in devid) need_devid=1 ;; mas|testflight) need_mas=1 ;; all) need_devid=1; need_mas=1 ;; preflight) need_devid=1; need_mas=1 ;; esac
 FAIL=0; bad() { echo "  YETISHMAYDI: $1"; FAIL=1; }; ok() { echo "  ok: $1"; }
 
-has_cert() { security find-certificate -c "$1" >/dev/null 2>&1; }
-profile_ok() { # $1 = profil nomi, $2 = "devid"|"mas"; ~/Library/MobileDevice/Provisioning Profiles va Xcode papkasi
-  local d f tmp name exp app plat
-  for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
-    [ -d "$d" ] || continue
-    for f in "$d"/*.provisionprofile "$d"/*.mobileprovision; do
-      [ -f "$f" ] || continue
-      tmp="$(security cms -D -i "$f" 2>/dev/null)" || continue
-      name="$(printf '%s' "$tmp" | plutil -extract Name raw - 2>/dev/null)" || continue
-      [ "$name" = "$1" ] || continue
-      app="$(printf '%s' "$tmp" | plutil -extract Entitlements.com.apple.application-identifier raw - 2>/dev/null || printf '%s' "$tmp" | plutil -extract Entitlements.application-identifier raw - 2>/dev/null || true)"
-      [ "$app" = "$OB_TEAM_ID.$BUNDLE" ] || { echo "  profil '$1': App ID mos emas"; return 1; }
-      printf '%s' "$tmp" | plutil -extract Platform json - 2>/dev/null | grep -qi "OSX\|macOS" || { echo "  profil '$1': macOS profili emas"; return 1; }
-      exp="$(printf '%s' "$tmp" | plutil -extract ExpirationDate raw - 2>/dev/null || true)"
-      printf '%s' "$tmp" | plutil -extract Entitlements.com.apple.developer.devicecheck.appattest-environment raw - >/dev/null 2>&1 || { echo "  profil '$1': App Attest entitlement yo'q"; return 1; }
-      echo "  profil '$1': App ID, macOS, App Attest mos; muddat: ${exp:-nomalum}"; return 0
-    done
-  done
-  return 1
+has_cert() {
+  security find-identity -v | awk -F '"' -v prefix="$1: " -v team="($OB_TEAM_ID)" '
+    index($2, prefix) == 1 && substr($2, length($2)-length(team)+1) == team { found=1 }
+    END { exit !found }'
 }
+# Keep signing profiles local to this invocation when they are not installed.
+unset OB_XCODE_PROFILE_HOME
+profile_ok() {
+  /usr/bin/python3 -I scripts/verify_signed_app.py --preflight-profile --identity "$2" --env production --profile "$1"
+}
+prepare_profile() {
+  local name="$1" identity="$2" file="$3"
+  /usr/bin/python3 -I scripts/verify_signed_app.py --stage-profile-home "$profile_home" \
+    --profile-file "$file" --profile "$name" --identity "$identity" --env production
+}
+if { [ "$need_devid" = 1 ] && [ -n "${OB_PROFILE_FILE:-}" ]; } ||
+   { [ "$need_mas" = 1 ] && [ -n "${OB_PROFILE_MAS_FILE:-}" ]; } ||
+   { [ "$need_devid" = 1 ] && ! profile_ok "$OB_PROFILE" developer-id >/dev/null 2>&1; } ||
+   { [ "$need_mas" = 1 ] && ! profile_ok "$OB_PROFILE_MAS" app-store >/dev/null 2>&1; }; then
+  profile_home="$(mktemp -d "${TMPDIR:-/tmp}/ob-xcode-profiles.XXXXXXXX")"
+  trap 'rm -rf -- "$profile_home"' EXIT
+  if [ "$need_devid" = 1 ]; then
+    prepare_profile "$OB_PROFILE" developer-id "${OB_PROFILE_FILE:-}" || bad "Developer ID profil fayli"
+  fi
+  if [ "$need_mas" = 1 ]; then
+    prepare_profile "$OB_PROFILE_MAS" app-store "${OB_PROFILE_MAS_FILE:-}" || bad "Store profil fayli"
+  fi
+  export OB_XCODE_PROFILE_HOME="$profile_home"
+  echo "  Xcode uchun vaqtinchalik profil papkasi ishlatilmoqda"
+fi
 
 echo "== 0) Oldindan tekshiruv ($MODE)"
 [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ] && ok "Apple Silicon macOS" || bad "Apple Silicon Mac kerak"
@@ -54,15 +67,18 @@ command -v xcodegen >/dev/null && ok xcodegen || bad "xcodegen (brew install xco
 if [ "$need_devid" = 1 ]; then
   has_cert "Developer ID Application" && ok "Developer ID Application" || bad "Developer ID Application sertifikati (keychain)"
   has_cert "Developer ID Installer" && ok "Developer ID Installer" || bad "Developer ID Installer sertifikati (keychain)"
-  [ -n "${OB_PROFILE:-}" ] && { profile_ok "$OB_PROFILE" devid || bad "OB_PROFILE '$OB_PROFILE' profili topilmadi/mos emas"; } || bad "OB_PROFILE o'rnatilmagan"
-  security find-generic-password -s "com.apple.gke.notary.tool.saved-creds.$OB_NOTARY_PROFILE" >/dev/null 2>&1 && ok "notarytool profili '$OB_NOTARY_PROFILE'" \
-    || bad "notarytool profili '$OB_NOTARY_PROFILE' (xcrun notarytool store-credentials $OB_NOTARY_PROFILE)"
-  [ "$MODE" != preflight ] || [ -f Resources/bootstrap.prod.json ] || echo "  eslatma: Release build uchun Resources/bootstrap.prod.json (kalit marosimidan keyin) kerak"
+  profile_ok "$OB_PROFILE" developer-id && ok "OB_PROFILE = $OB_PROFILE" || bad "OB_PROFILE '$OB_PROFILE' profili topilmadi/mos emas"
+  if xcrun notarytool history --keychain-profile "$OB_NOTARY_PROFILE" --output-format json >/dev/null 2>&1; then
+    ok "notarytool history ($OB_NOTARY_PROFILE)"
+  else
+    bad "notarytool history ($OB_NOTARY_PROFILE) shu sessiyada tasdiqlanmadi (kod $?). Avval egasining Terminalida tekshiring. Parolni qayta saqlamang."
+  fi
+  [ -f Resources/bootstrap.prod.json ] || bad "Release uchun Resources/bootstrap.prod.json yo‘q"
 fi
 if [ "$need_mas" = 1 ]; then
   has_cert "Apple Distribution" && ok "Apple Distribution" || bad "Apple Distribution sertifikati"
   { has_cert "3rd Party Mac Developer Installer" || has_cert "Mac Installer Distribution"; } && ok "Mac Installer Distribution" || bad "Mac Installer Distribution sertifikati"
-  [ -n "${OB_PROFILE_MAS:-}" ] && { profile_ok "$OB_PROFILE_MAS" mas || bad "OB_PROFILE_MAS '$OB_PROFILE_MAS' profili topilmadi/mos emas"; } || bad "OB_PROFILE_MAS o'rnatilmagan"
+  profile_ok "$OB_PROFILE_MAS" app-store && ok "OB_PROFILE_MAS = $OB_PROFILE_MAS" || bad "OB_PROFILE_MAS '$OB_PROFILE_MAS' profili topilmadi/mos emas"
 fi
 if [ "$MODE" = testflight ]; then
   [ "${OB_CONFIRM_UPLOAD:-}" = "yes" ] && ok "yuklash ruxsati belgisi" || bad "OB_CONFIRM_UPLOAD=yes (egasining aniq buyrug'i bilan)"

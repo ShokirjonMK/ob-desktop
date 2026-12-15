@@ -137,7 +137,7 @@
       }
     },
     "link_result": {
-      "description": "app -> site: sig = RS256(DSK) over M(\"ob.dk.link.v1\", {device_id, ch: challenge, ts}) (v1) or, with v = 2, over M(L/link, {device_id, ch, ts, conn, origin}) (v2); the site hands it to POST /api/desktop/v1/site/link/finish",
+      "description": "app -> site: sig = RS256 or ES256 (macOS with App Attest assertion) over M(\"ob.dk.link.v1\", {device_id, ch: challenge, ts}) (v1) or, with v = 2, over M(L/link, {device_id, ch, ts, conn, origin}) (v2); the site hands it to POST /api/desktop/v1/site/link/finish",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -145,6 +145,20 @@
         "device_id",
         "ts",
         "sig"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "sig": { "$ref": "common.json#/$defs/sig_rs256" },
+            "assertion": false
+          }
+        },
+        {
+          "required": ["assertion"],
+          "properties": {
+            "sig": { "$ref": "common.json#/$defs/sig_es256" }
+          }
+        }
       ],
       "properties": {
         "t": {
@@ -157,7 +171,11 @@
           "$ref": "common.json#/$defs/ts_ms"
         },
         "sig": {
-          "$ref": "common.json#/$defs/sig_rs256"
+          "$ref": "common.json#/$defs/sig_dsk"
+        },
+        "assertion": {
+          "description": "macOS App Attest assertion. Forward unchanged to site/link/finish (APPLE.md §7).",
+          "$ref": "common.json#/$defs/apple_assertion"
         },
         "v": {
           "description": "optional (2026-11-27 (5), LOCAL-PORT.md 5): 2 = the app runs a v2 WS session and signed M(L/link, {device_id, ch, ts, conn, origin}) (conn = its live v2 connection, origin = the Origin of this local connection); absent = the v1 signature above",

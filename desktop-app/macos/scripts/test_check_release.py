@@ -74,15 +74,15 @@ class T(unittest.TestCase):
             ("project.yml", "PRODUCT_BUNDLE_IDENTIFIER: uz.openbudget.desktop   # qat'iy", "PRODUCT_BUNDLE_IDENTIFIER: uz.openbudget.desktop.mas   # qat'iy", "PRODUCT_BUNDLE_IDENTIFIER"),
             ("project.yml", 'MACOSX_DEPLOYMENT_TARGET: "27.0"', 'MACOSX_DEPLOYMENT_TARGET: "14.0"', "MACOSX_DEPLOYMENT_TARGET = 27.0"),
             ("project.yml", "    archive:\n      config: AppStore", "    archive:\n      config: Release", "Organizer Release'ni tanlamasin"),
-            ("Resources/ObOvoz-AppStore.entitlements", "<key>com.apple.security.network.server</key><true/>",
-             "<key>com.apple.security.network.server</key><true/>\n\t<key>com.apple.security.files.user-selected.read-write</key><true/>", "minimal to'plam"),
+            ("Resources/ObOvoz-AppStore.entitlements", "<key>com.apple.security.network.client</key><true/>",
+             "<key>com.apple.security.network.client</key><true/>\n\t<key>com.apple.security.files.user-selected.read-write</key><true/>", "minimal to'plam"),
             ("Resources/ObOvoz-AppStore.entitlements", "<string>production</string>", "<string>development</string>", "minimal to'plam"),
             ("Sources/ObCore/AppStoreChannel.swift", "identityContractConfirmed = true", "identityContractConfirmed = false", "§4.7"),
             ("Sources/ObCore/AppStoreChannel.swift", 'appID = "6842790469"', 'appID = "1"', "6842790469"),
             ("Sources/ObOvozApp/main.swift", "storeChannel: obMasBuild", "storeChannel: false", "updatePage = Store"),
             ("scripts/build-appstore.sh", "<key>destination</key><string>export</string>", "<key>destination</key><string>upload</string>", "yuklash"),
             ("Sources/ObOvozApp/main.swift", "#if !OB_MAS\n// `ObOvoz --uninstall`", "// `ObOvoz --uninstall`", "#if !OB_MAS"),
-            ("scripts/build-appstore.sh", '--identity app-store --env production', '--identity developer-id --env production', "verify_signed_app app-store"),
+            ("scripts/build-appstore.sh", '"$APP" --identity app-store --env production', '"$APP" --identity developer-id --env production', "verify_signed_app app-store"),
         ]
         for rel, old, new, frag in cases:
             d = self.tree()

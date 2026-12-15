@@ -48,6 +48,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let power = PowerActivity()
     var tamperProbe: TamperProbe?
     var keychainRetries = 0
+    private var startup: StartupRecovery = .checking {
+        didSet {
+            menu?.setReconnectAvailable(startup.canReconnect)
+            if !startup.acceptsLink { pendingURLs.removeAll() }
+        }
+    }
+
+    private func reconnect() {
+        switch startup {
+        case .running:
+            Task { await engine?.reconnect() }
+        case .retry:
+            guard let menu else { return }
+            keychainRetries = 0
+            startChecks(bcOpt: BuildConfig.load(dev: obDevBuild), menu: menu)
+        case .checking, .blocked: break
+        }
+    }
+
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         // obvote:// erta keladi (ilova URL orqali ishga tushganda): kAEGetURL (LOCAL-PORT §8.3 / APPLE.md). Bu handler NSApplication'ning
@@ -107,7 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let bcOpt = BuildConfig.load(dev: obDevBuild)
         let m = StatusMenu(appVersion: bcOpt?.engine.app.version ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""),
                            siteHost: bcOpt.flatMap { URL(string: $0.engine.bootstrap.url)?.host },
-                           onReconnect: { [weak self] in Task { await self?.engine?.reconnect() } },
+                           onReconnect: { [weak self] in self?.reconnect() },
                            onQuit: { [weak self] in self?.quit() },
                            holdRemainingMs: { [weak self] in self?.engine?.linkBox.holdRemainingMs() ?? 0 },
                            onDiagnostics: { [weak self] in self?.sendDiagnostics() },
@@ -127,24 +146,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            onCheckUpdate: { [weak self] in self?.checkForUpdate() })
         menu = m
         LoginItem.applyOnLaunch() // 1.1.10: faqat rozilik bilan (menyu bandi); rozilik yo'q = o'chiriladi
+        if let bc = bcOpt {
+            startUpdateWatch()
+            if !obMasBuild { startStaleWatch(version: bc.engine.app.version) }
+        }
+        startChecks(bcOpt: bcOpt, menu: m)
+    }
+
+    private func startChecks(bcOpt: BuildConfig?, menu m: StatusMenu) {
+        guard engine == nil else { return }
+        startup = .checking
+        bootTracker.start(.check, nowMs: Int64(Date().timeIntervalSince1970 * 1000))
+        m.update(.starting, dk: ReasonCode.dk(.starting), reg: nil)
         // App Store yig'masi darvozasi (ObCore.AppStoreChannel): bundle ID noto'g'ri bo'lsa (yoki identityContractConfirmed qaytarib false qilinsa)
         // dvigatel, Secure Enclave kaliti, App Attest, inventar va ro'yxat YO'Q. APPLE.md §4.7 kontrakti tasdiqlangan (true): darvoza ochiq.
         if obMasBuild, let r = AppStoreChannel.gate(bundleID: Bundle.main.bundleIdentifier) {
+            startup = .blocked
             let st = AppState.unsupported(r)
             m.update(st, dk: ReasonCode.dk(st), reg: nil)
             return
         }
-        guard let bc = bcOpt else { m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
-        startUpdateWatch()
-        if !obMasBuild { startStaleWatch(version: bc.engine.app.version) } // App Store: yangilashni Store qiladi, /bin/sh + open sandbox'da yo'q
+        guard let bc = bcOpt else { startup = .blocked; m.update(.unsupported("bootstrap"), dk: "DK-CFG-1", reg: nil); return }
         // macOS < Preflight.minimumVotingOSMajor (15) yoki App Attest yo'q: Secure Enclave kaliti yaratilmaydi, ro'yxat so'rovi YUBORILMAYDI (APPLE.md §4.1 band 1).
         // 1.1.9: isSupported vaqtincha false bo'lsa qisqa qayta urinish (Preflight.gateWithRetry), keyin ham false = unsupported.
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         Task { @MainActor [weak self] in
             let reason = await Preflight.gateWithRetry(osMajor: osMajor, attestSupported: { AppAttestService().isSupported },
                                                        sleep: { try? await Task.sleep(nanoseconds: UInt64($0) * 1_000_000) })
-            guard let self else { return }
+            guard let self, self.startup == .checking else { return }
             if let reason {
+                self.startup = .failure(reason)
                 let state = AppState.unsupported(reason)
                 let dk = ReasonCode.dk(state)
                 self.bootTracker.fail(.check, dk: dk)
@@ -158,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Dvigatelni ishga tushiradi. Keychain vaqtincha yopiq bo'lsa (yangilashdan/qayta yuklashdan keyin) 15 s da qayta uriniladi (8 marta):
     /// YANGI Secure Enclave kaliti yaratilmaydi (eski DSK va ro'yxat saqlanadi).
     func bootEngine(bc: BuildConfig, menu m: StatusMenu) {
+        guard startup == .checking, engine == nil else { return }
         let store = KeychainStore()
         let signer: DeviceSigner
         bootTracker.start(.check, nowMs: Int64(Date().timeIntervalSince1970 * 1000))
@@ -170,13 +202,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 store.save(st)
             }
         } catch {
-            if case AttestError.other("keychain_unavailable") = error, keychainRetries < 8 {
+            let retryable: Bool
+            switch error {
+            case AttestError.other("keychain_unavailable"), AttestError.other("keychain_write"): retryable = true
+            default: retryable = false
+            }
+            if retryable, keychainRetries < 8 {
                 keychainRetries += 1
                 DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in self?.bootEngine(bc: bc, menu: m) }
                 m.update(.starting, dk: ReasonCode.dk(.starting), reg: nil)
                 return
             }
-            let u = AppState.unsupported("secure_enclave")
+            startup = retryable ? .retry : .blocked
+            let u = AppState.unsupported(retryable ? "keychain_unavailable" : "secure_enclave")
             bootTracker.fail(.check, dk: ReasonCode.dk(u))
             m.update(u, dk: ReasonCode.dk(u), reg: nil)
             return
@@ -203,11 +241,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                            }
                        }, boot: bootTracker, guardian: guardian, secureLog: secureLog)
         engine = e
+        startup = .running
         boxRef.box = e.linkBox
         e.linkBox.uiLang = m.language
         let ev = SystemEvents(engine: e)
         ev.start()
         events = ev
+        #if OB_MAS
+        Task { await e.start() }
+        #else
         let l = LocalListener(engine: e, appVersion: bc.engine.app.version)
         local = l
         let started = OnceFlag()
@@ -218,6 +260,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 else if port != nil { await e.reconnect(manual: false) } // M10: tinglovchi qayta ishga tushdi, port o'zgardi: hello'dagi local_port yangilanadi
             }
         }
+        #endif
         let urls = pendingURLs
         pendingURLs = []
         for u in urls { Task { await e.handleURL(u) } }
@@ -234,7 +277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func route(_ s: String) {
         // oyna ochilmaydi, fokus olinmaydi (LSUIElement), brauzerga hech narsa qaytmaydi; uzunlik/format ObCore.URLScheme da (<= 256)
-        guard s.utf8.count <= 256 else { return }
+        guard startup.acceptsLink, s.utf8.count <= 256 else { return }
         if let e = engine { Task { await e.handleURL(s) } } else if pendingURLs.count < 1 { pendingURLs = [s] } else { pendingURLs[0] = s }
     }
 
@@ -281,7 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
             tick()
-            let t = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in tick() }
+            let t = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in Task { @MainActor in tick() } }
             t.tolerance = 60
             self?.updateTimer = t
         }
@@ -340,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func quit() {
+        startup = .blocked
         secureLog.clear()
         let e = engine
         local?.stop()

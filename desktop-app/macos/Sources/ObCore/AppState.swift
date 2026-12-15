@@ -4,7 +4,7 @@ import Foundation
 
 public enum AppState: Equatable, Sendable {
     case starting
-    /// App Attest yo'q (Intel, macOS < 15, VM, sandbox) yoki server doimiy rad etdi. Mahalliy port `no_tpm` javob beradi.
+    /// App Attest yo'q (Intel, macOS < 15, VM, sandbox) yoki server doimiy rad etdi. Mahalliy port `not_ready` va DK sabab kodini qaytaradi.
     case unsupported(String)
     case registering
     case offline
@@ -69,7 +69,7 @@ public enum ReasonCode {
             // docs/14 (2026-11-28): macOS kodlari
             // aclBlob = "SIP + Full Security" kalit siyosati (APPLE.md §6.1 #6): docs/14 DK-MAC-2
             if r == "apple_sip_off" || r == "apple_attest_invalid:acl" { return "DK-MAC-2" }
-            if r == "intel" || r == "app_attest" || r == "secure_enclave" || r == "apple_unsupported_hw"
+            if r == "intel" || r == "app_attest" || r == "secure_enclave" || r == "keychain_unavailable" || r == "apple_unsupported_hw"
                 || r == "attestation_kind_unsupported" || r.hasPrefix("apple_attest_invalid") { return "DK-MAC-1" }
             return "DK-TPM-3"
         case .registering, .offline:

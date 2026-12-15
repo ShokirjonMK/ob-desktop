@@ -9,7 +9,9 @@
 Tekshiruvlar (har biri aniq sabab bilan; bittasi o'tmasa chiqish 1):
   imzo:        codesign --verify --strict; Identifier = uz.openbudget.desktop; TeamIdentifier = V845339WXU; birinchi Authority =
                "Apple Development: ..." yoki "Developer ID Application: ..."; CodeDirectory flags'da runtime (0x10000) biti.
-  entitlement: appattest-environment AYNAN kutilgan satr; keychain-access-groups AYNAN ["V845339WXU.uz.openbudget.desktop"] (bitta element,
+  entitlement: appattest-environment kutilgan satr. macOS distribution profil va imzosida
+               ikkalasida ham yo'q bo'lsa haqiqiy muhit ro'yxatdan o'tishda tekshiriladi.
+               keychain-access-groups AYNAN ["V845339WXU.uz.openbudget.desktop"] (bitta element,
                qo'shimcha guruh yoki shu satrni o'z ichiga olgan boshqa qiymat O'TMAYDI); application-identifier = TEAM.BUNDLE;
                team-identifier = TEAM; faqat ruxsat etilgan kalitlar (get-task-allow faqat Apple Development'da, bool).
                app-store: yuqoridagilar MAJBURIY + app-sandbox, network.client, network.server AYNAN true (boshqa sandbox kaliti yo'q).
@@ -21,12 +23,15 @@ Chop etilmaydi: qurilma UDID, sertifikat tarkibi, kalitlar. Profil nomi va mudda
 import datetime
 import fnmatch
 import glob
+import hashlib
 import os
 import plistlib
 import re
 import subprocess
 import sys
 import tempfile
+import uuid
+from pathlib import Path
 
 BUNDLE = "uz.openbudget.desktop"
 TEAM = "V845339WXU"
@@ -75,13 +80,30 @@ def check_signature(info, identity):
     return errs
 
 
-def check_entitlements(ent, identity, env):
+def implicit_mac_environment(profile, identity, env, ent=None):
+    """Only native distribution can defer a missing environment to registration.
+    A profile-only preflight cannot attest the app. The final check always compares both.
+    """
+    if identity not in ("developer-id", "app-store") or env != "production" or not isinstance(profile, dict):
+        return False
+    pe = profile.get("Entitlements")
+    return (profile.get("Platform") == ["OSX"] and profile.get("TeamIdentifier") == [TEAM]
+            and not profile.get("ProvisionedDevices") and bool(profile.get("DeveloperCertificates"))
+            and profile.get("ProvisionsAllDevices", False) is (identity == "developer-id")
+            and isinstance(pe, dict) and pe.get(APP_ID) == f"{TEAM}.{BUNDLE}" and pe.get(TEAM_ID) == TEAM
+            and not pe.get(GET_TASK) and APPATTEST not in pe
+            and (ent is None or isinstance(ent, dict) and APPATTEST not in ent))
+
+
+def check_entitlements(ent, identity, env, *, implicit=False):
     if not isinstance(ent, dict):
         return ["imzolangan entitlement'lar o'qilmadi (plist dict emas)"]
     errs = []
     v = ent.get(APPATTEST)
-    if not isinstance(v, str) or v != env:
-        errs.append(f"{APPATTEST} = {v!r}, kutilgan '{env}'")
+    if APPATTEST not in ent and not implicit:
+        errs.append(f"Ilova imzosida {APPATTEST} yo‘q. Kutilgan muhit '{env}'. Xcode yaratgan .xcent faylini tekshiring.")
+    elif APPATTEST in ent and (not isinstance(v, str) or v != env):
+        errs.append(f"Ilova imzosida {APPATTEST} = {v!r}, kutilgan '{env}'")
     want_group = f"{TEAM}.{BUNDLE}"
     g = ent.get(KEYCHAIN)
     if not (isinstance(g, list) and len(g) == 1 and isinstance(g[0], str) and g[0] == want_group):
@@ -103,7 +125,7 @@ def check_entitlements(ent, identity, env):
     return errs
 
 
-def check_profile(profile, identity, env, ent=None, leaf_der=None, device_udid=None, now=None):
+def check_profile(profile, identity, env, ent=None, leaf_der=None, device_udid=None, now=None, *, implicit=False):
     """Provisioning profile (dict, `security cms -D` natijasi). ent: imzolangan entitlement'lar (bo'lsa keychain guruhi solishtiriladi)."""
     if not isinstance(profile, dict):
         return ["provisioning profile yo'q yoki o'qilmadi (Contents/embedded.provisionprofile)"]
@@ -127,8 +149,12 @@ def check_profile(profile, identity, env, ent=None, leaf_der=None, device_udid=N
         errs.append(f"profil '{name}': macOS (OSX) platformasi uchun emas ({profile.get('Platform')})")
     penv = pent.get(APPATTEST)
     envs = penv if isinstance(penv, list) else [penv]
-    if env not in envs:
-        errs.append(f"profil '{name}': App Attest capability '{env}' bilan yo'q ({penv!r}); portalda App ID'ga App Attest yoqilib profil yangilansin")
+    if APPATTEST not in pent and not implicit:
+        errs.append(f"Profil '{name}' ichida {APPATTEST} yo‘q. Kutilgan muhit '{env}'. "
+                    "Bu tekshiruv portaldagi App ID holatini aniqlamaydi.")
+    elif APPATTEST in pent and env not in envs:
+        errs.append(f"profil '{name}': App Attest muhiti uchun kutilgan qiymat '{env}', profildagi qiymat {penv!r}. "
+                    "Bu tekshiruv portaldagi App ID holatini aniqlamaydi. Mavjud profil va imzo ruxsatlarini solishtiring.")
     if ent is not None:
         pats = pent.get(KEYCHAIN) or []
         for grp in ent.get(KEYCHAIN) or []:
@@ -153,6 +179,21 @@ def check_profile(profile, identity, env, ent=None, leaf_der=None, device_udid=N
     return errs
 
 
+def check_preflight_profile(profile, identity, env):
+    implicit = implicit_mac_environment(profile, identity, env)
+    return check_profile(profile, identity, env, ent={KEYCHAIN: [f"{TEAM}.{BUNDLE}"]}, implicit=implicit)
+
+
+def check_signed_pair(profile, ent, identity, env, leaf, udid=None):
+    implicit = implicit_mac_environment(profile, identity, env, ent)
+    errs = check_entitlements(ent, identity, env, implicit=implicit)
+    if not leaf:
+        errs.append("imzolovchi sertifikat ajratib olinmadi (codesign --extract-certificates)")
+    errs += check_profile(profile, identity, env, ent=ent if isinstance(ent, dict) else None,
+                          leaf_der=leaf, device_udid=udid, implicit=implicit)
+    return errs
+
+
 def find_profile(profiles, name):
     """[(path, dict)] ichidan nomi aynan `name` bo'lgan va muddati eng uzog'i."""
     hits = [(p, d) for p, d in profiles if isinstance(d, dict) and d.get("Name") == name]
@@ -167,8 +208,33 @@ def run(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, **kw)
 
 
+def verified_mac_profile(path):
+    """Read a Mac profile without importing certificates into the login keychain."""
+    with tempfile.TemporaryDirectory() as d:
+        ca, signer = os.path.join(d, "apple.pem"), os.path.join(d, "signer.pem")
+        roots = run(["/usr/bin/security", "find-certificate", "-a", "-c", "Apple Root", "-p",
+                     "/System/Library/Keychains/SystemRootCertificates.keychain"])
+        if roots.returncode or not roots.stdout:
+            raise ValueError("Apple Root topilmadi")
+        with open(ca, "wb") as f:
+            f.write(roots.stdout)
+        cms = run(["/usr/bin/openssl", "smime", "-verify", "-inform", "DER", "-in", path,
+                   "-purpose", "any", "-CAfile", ca, "-signer", signer])
+        if cms.returncode:
+            raise ValueError("Profil CMS imzosi tasdiqlanmadi")
+        subject = run(["/usr/bin/openssl", "x509", "-in", signer, "-noout", "-subject", "-nameopt", "RFC2253"])
+        if subject.returncode or not re.fullmatch(rb"subject= *C=US,O=Apple Inc\.,CN=Mac OS X Provisioning Profile Signing", subject.stdout.strip()):
+            raise ValueError("macOS profilini imzolovchi Apple sertifikati tasdiqlanmadi")
+        return plistlib.loads(cms.stdout)
+
+
 def decode_profile(path):
     r = run(["security", "cms", "-D", "-i", path])
+    if r.returncode and b"cert import failed: UNIX[Operation not permitted]" in r.stderr:
+        try:
+            return verified_mac_profile(path)
+        except (OSError, ValueError, plistlib.InvalidFileException):
+            return None
     if r.returncode != 0 or not r.stdout:
         return None
     try:
@@ -217,15 +283,14 @@ def verify_app(app, identity, env):
     info = parse_codesign_info(run(["codesign", "-dvv", app]).stderr.decode("utf-8", "replace"))
     errs += check_signature(info, identity)
     ent = signed_entitlements(app)
-    errs += check_entitlements(ent, identity, env)
     prof = decode_profile(os.path.join(app, "Contents", "embedded.provisionprofile"))
     udid = provisioning_udid() if identity == "apple-development" else None
     if identity == "apple-development" and not udid:
         print("OGOHLANTIRISH: shu Mac'ning provisioning UDID'i o'qilmadi, qurilma ro'yxati tekshirilmadi", file=sys.stderr)
     leaf = leaf_certificate(app)
-    if leaf is None:
-        errs.append("imzolovchi sertifikat ajratib olinmadi (codesign --extract-certificates)")
-    errs += check_profile(prof, identity, env, ent=ent if isinstance(ent, dict) else None, leaf_der=leaf, device_udid=udid)
+    errs += check_signed_pair(prof, ent, identity, env, leaf, udid)
+    if not errs and APPATTEST not in ent:
+        env = f"{env} talab qilinadi (imzoda muhit yo‘q, ro‘yxatdan o‘tishda tekshiriladi)"
     if not errs and isinstance(prof, dict):
         print(f"imzo OK: {BUNDLE}, {TEAM}, {AUTHORITY[identity].rstrip(': ')}, App Attest {env}, hardened runtime; "
               f"profil '{prof.get('Name')}' ({prof.get('ExpirationDate')} gacha)")
@@ -235,9 +300,50 @@ def verify_app(app, identity, env):
 def installed_profiles():
     out = []
     for d in PROFILE_DIRS:
-        for p in glob.glob(os.path.join(os.path.expanduser(d), "*.provisionprofile")):
-            out.append((p, decode_profile(p)))
+        if os.environ.get("OB_XCODE_PROFILE_HOME"):
+            d = os.path.join(os.environ["OB_XCODE_PROFILE_HOME"], d[2:])
+        for pattern in ("*.provisionprofile", "*.mobileprovision"):
+            for p in glob.glob(os.path.join(os.path.expanduser(d), pattern)):
+                out.append((p, decode_profile(p)))
     return out
+
+
+def stage_profile(home, identity, name, source):
+    """Use a private, per-run Xcode home. Never modify the user's installed profiles."""
+    if not source:
+        hit = find_profile(installed_profiles(), name)
+        if hit and not check_preflight_profile(hit[1], identity, "production"):
+            source = hit[0]
+        else:
+            filename = {"developer-id": "ObOvoz_Developer_ID (1).provisionprofile",
+                        "app-store": "ObOvoz_Mac_App_Store.provisionprofile"}[identity]
+            source = Path.home() / "Downloads" / filename
+    raw = Path(source).read_bytes()
+    with tempfile.TemporaryDirectory() as work:
+        snapshot = Path(work) / "profile.provisionprofile"
+        snapshot.write_bytes(raw)
+        profile = verified_mac_profile(snapshot)
+    if profile.get("Name") != name:
+        raise ValueError("Profil ichki nomi mos kelmadi")
+    errors = check_preflight_profile(profile, identity, "production")
+    if errors:
+        raise ValueError(" ".join(errors))
+    public_ids = run(["security", "find-identity", "-v", "-p", "codesigning"])
+    prefix = AUTHORITY[identity]
+    # Keychain's identity references are SHA-1 fingerprints of the DER certificates.
+    hashes = {hashlib.sha1(cert).hexdigest().upper() for cert in profile.get("DeveloperCertificates", [])}
+    if public_ids.returncode or not any(
+        m and m[1].upper() in hashes and m[2].startswith(prefix) and m[2].endswith(f"({TEAM})")
+        for m in (re.search(r'([0-9A-Fa-f]{40}) "([^"]+)"', line)
+                  for line in public_ids.stdout.decode(errors="replace").splitlines())
+    ):
+        raise ValueError("Profil uchun mos imzolash kaliti topilmadi")
+    filename = str(uuid.UUID(profile["UUID"])) + ".provisionprofile"
+    for rel in PROFILE_DIRS:
+        directory = Path(home) / rel[2:]
+        directory.mkdir(parents=True, exist_ok=True)
+        with (directory / filename).open("xb") as output:
+            output.write(raw)
 
 
 def preflight_release(profile_name, env, app_cert, pkg_cert):
@@ -253,7 +359,7 @@ def preflight_release(profile_name, env, app_cert, pkg_cert):
     if not hit:
         errs.append(f"'{profile_name}' nomli provisioning profile o'rnatilmagan (portalda Developer ID profili, App Attest bilan; yuklab ikki marta bosing)")
     else:
-        errs += check_profile(hit[1], "developer-id", env)
+        errs += check_preflight_profile(hit[1], "developer-id", env)
     return errs
 
 
@@ -263,12 +369,30 @@ def main(argv):
     ap.add_argument("app", nargs="?")
     ap.add_argument("--identity", choices=sorted(AUTHORITY))
     ap.add_argument("--env", choices=["development", "production"], required=True)
-    ap.add_argument("--preflight-release", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--stage-profile-home")
+    ap.add_argument("--profile-file")
+    mode.add_argument("--preflight-release", action="store_true")
+    mode.add_argument("--preflight-profile", action="store_true")
     ap.add_argument("--profile")
     ap.add_argument("--app-cert", default="Developer ID Application")
     ap.add_argument("--pkg-cert", default="Developer ID Installer")
     a = ap.parse_args(argv[1:])
-    if a.preflight_release:
+    if a.stage_profile_home:
+        if not a.profile or a.env != "production" or a.identity not in ("developer-id", "app-store"):
+            ap.error("Tarqatish profili uchun nom, production muhiti va imzo turi kerak")
+        try:
+            stage_profile(a.stage_profile_home, a.identity, a.profile, a.profile_file)
+        except (ValueError, KeyError, OSError, plistlib.InvalidFileException) as error:
+            print("XATO:", error, file=sys.stderr)
+            return 1
+        return 0
+    if a.preflight_profile:
+        if not a.profile or not a.identity:
+            ap.error("--preflight-profile uchun --profile va --identity kerak")
+        hit = find_profile(installed_profiles(), a.profile)
+        errs = check_preflight_profile(hit[1], a.identity, a.env) if hit else [f"'{a.profile}' profili topilmadi"]
+    elif a.preflight_release:
         if not a.profile:
             ap.error("--preflight-release uchun --profile kerak")
         errs = preflight_release(a.profile, a.env, a.app_cert, a.pkg_cert)

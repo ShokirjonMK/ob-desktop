@@ -39,29 +39,21 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 
 <section id="en" lang="en">
 <h1>Privacy Policy</h1>
-<p class="meta">Open Budjet Vote for Mac · Effective 5 December 2026 · Publisher: Davron Bazarov (App Store Connect)</p>
+<p class="meta">Open Budjet Vote for Mac · Effective 12 December 2026 · Publisher: Davron Bazarov (App Store Connect)</p>
 
 <div class="note">
 <strong>In short.</strong> The app exists only to confirm that a vote on the Open Budget website was made from a genuine Mac. There is <strong>no tracking</strong>, no advertising, no third-party analytics or advertising SDKs, and data is not sold.
 </div>
 
 <h2>1. Current build and test configuration</h2>
-<p>This policy describes build <strong>1.1.10 (12)</strong>, a release candidate for the Mac App Store that has not been released yet. Its active configuration:</p>
+<p>This policy describes build <strong>1.1.11 (13)</strong>, a release candidate for the Mac App Store that has not been released yet. Its active configuration:</p>
 <ul>
   <li>server: <code>https://demo.openbudget.uz</code> (testing stage), HTTPS with certificate pinning only;</li>
   <li>browser origin allowed: <code>https://demo.openbudget.uz</code> only;</li>
   <li>no other servers, no local network or tunnel addresses.</li>
 </ul>
-<p>In this build, device confirmation is <strong>turned off</strong>:</p>
-<ul>
-  <li>the app sends nothing to the Open Budget server;</li>
-  <li>it does not register the device, does not create keys and does not use Apple App Attest;</li>
-  <li>it does not write to the macOS Keychain and does not accept requests from the browser.</li>
-</ul>
-<p>The menu shows "Not supported (DK-CFG-1)". On your Mac the app keeps only two settings in its own preferences: the language and your "Open at login" choice.</p>
-<p>Device confirmation stays off until the Open Budget server accepts a registration method that is compatible with the App Store. Section 2 explains how it works and what it uses. If the data flow of a build changes, this page is updated with a new date.</p>
-
-<h2>2. How device confirmation works (off in this build)</h2>
+<p>On a supported Mac, the app contacts the demo server and can start device registration. Registration requires a signed build with App Attest and a server configured to verify Apple DeviceCheck tokens. The server can decline registration.</p>
+<h2>2. How device confirmation works</h2>
 <ul>
   <li><strong>Device ID.</strong>
     <ul>
@@ -69,14 +61,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <li>The public part of a key created in the Mac's Secure Enclave. The private key never leaves the device.</li>
       <li>An Apple App Attest attestation, which lets the server check that the request comes from the genuine, unmodified app. Apple services take part in that check.</li>
     </ul>
-    The App Store version is designed not to send hardware serial numbers, the platform UUID or network adapter (MAC) addresses, nor hashes of them. Device confirmation stays off until the server accepts this.</li>
+    The App Store version is designed not to send hardware serial numbers, the platform UUID or network adapter (MAC) addresses, nor hashes of them. During registration the app also sends an Apple DeviceCheck token.</li>
   <li><strong>Technical information</strong> needed for compatibility and security: Mac model and chip, macOS and app version, signature state of the app.</li>
   <li><strong>Vote confirmation.</strong> When you vote on the website, the app confirms it: initiative and season identifiers, your confirmation, and a signature made with the device key.</li>
   <li><strong>Account linking.</strong> Only when you approve it in the app menu: your website account is linked to this Mac. The menu may show the last digits of the account so that you can recognise it.</li>
   <li><strong>Diagnostics (optional).</strong> Sent only if you click "Send diagnostics" in the menu; the item appears only when the service supports it. The app log and counters are encrypted before sending and contain no passwords or keys.</li>
   <li><strong>Connection data.</strong> As with any internet service, the server sees the network address your connection comes from.</li>
 </ul>
-<p>Communication with the browser stays on this Mac: the official Open Budget website asks the app for its status through <code>127.0.0.1</code>.</p>
+<p>The App Store version opens linking requests through <code>obvote://</code> and communicates with the Open Budget server. The Developer ID version can also use a local connection on <code>127.0.0.1</code>.</p>
 <p>On your Mac:</p>
 <ul>
   <li>the device number and keys are kept in the macOS Keychain (the Secure Enclave key cannot be exported);</li>
@@ -106,7 +98,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
     <ul>
       <li>Quit the app from its menu and move it to the Trash.</li>
       <li>Preferences may remain in your Library folder.</li>
-      <li>If a device entry was ever created in the macOS Keychain (build 1.1.10 (12) creates none), it is not removed automatically. You can delete it in Keychain Access.</li>
+      <li>If a device entry was ever created in the macOS Keychain (build 1.1.11 (13) creates none), it is not removed automatically. You can delete it in Keychain Access.</li>
       <li>"Open at login" can be turned off in the menu or in System Settings &gt; General &gt; Login Items.</li>
     </ul>
   </li>
@@ -132,29 +124,21 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 
 <section id="uz" lang="uz">
 <h1>Maxfiylik siyosati</h1>
-<p class="meta">Open Budjet Vote (Mac) · Kuchga kirish sanasi: 2026-yil 5-dekabr · Nashriyotchi: Davron Bazarov (App Store Connect)</p>
+<p class="meta">Open Budjet Vote (Mac) · Kuchga kirish sanasi: 2026-yil 12-dekabr · Nashriyotchi: Davron Bazarov (App Store Connect)</p>
 
 <div class="note">
 <strong>Qisqacha.</strong> Ilova faqat bitta vazifa uchun bor: Open Budget saytida berilgan ovoz haqiqiy Mac kompyuterdan berilganini tasdiqlash. <strong>Kuzatuv (tracking) yoʻq</strong>, reklama yoʻq, uchinchi tomon analitika yoki reklama SDKʼlari yoʻq, maʼlumot sotilmaydi.
 </div>
 
 <h2>1. Joriy yigʻma va sinov konfiguratsiyasi</h2>
-<p>Bu siyosat <strong>1.1.10 (12)</strong> yigʻmasini tasvirlaydi. Bu Mac App Store uchun release candidate, doʻkonga hali chiqmagan. Uning faol konfiguratsiyasi:</p>
+<p>Bu siyosat <strong>1.1.11 (13)</strong> yigʻmasini tasvirlaydi. Bu Mac App Store uchun release candidate, doʻkonga hali chiqmagan. Uning faol konfiguratsiyasi:</p>
 <ul>
   <li>server: <code>https://demo.openbudget.uz</code> (sinov bosqichi), faqat sertifikat pinlari bilan HTTPS;</li>
   <li>ruxsat etilgan brauzer manbasi (origin): faqat <code>https://demo.openbudget.uz</code>;</li>
   <li>boshqa server, mahalliy tarmoq yoki tunnel manzili yoʻq.</li>
 </ul>
-<p>Bu yigʻmada qurilmani tasdiqlash <strong>oʻchiq</strong>:</p>
-<ul>
-  <li>ilova Open Budget serveriga hech narsa yubormaydi;</li>
-  <li>qurilmani roʻyxatdan oʻtkazmaydi, kalit yaratmaydi va Apple App Attestʼdan foydalanmaydi;</li>
-  <li>macOS Keychainʼga yozmaydi va brauzerdan soʻrov qabul qilmaydi.</li>
-</ul>
-<p>Menyuda "Not supported (DK-CFG-1)" yozuvi chiqadi. Kompyuterda ilova oʻz sozlamalarida faqat ikki narsani saqlaydi: tilni va "Kompyuter yoqilganda ishga tushirish" tanlovingizni.</p>
-<p>Open Budget serveri App Store bilan mos roʻyxat usulini qabul qilmaguncha qurilmani tasdiqlash oʻchiq qoladi. U qanday ishlashi va nimadan foydalanishi 2-boʻlimda yozilgan. Yigʻmaning maʼlumot oqimi oʻzgarsa, bu sahifa yangi sana bilan yangilanadi.</p>
-
-<h2>2. Qurilmani tasdiqlash qanday ishlaydi (bu yigʻmada oʻchiq)</h2>
+<p>Mos Mac’da ilova demo serverga ulanib, qurilmani roʻyxatdan oʻtkazishni boshlashi mumkin. Buning uchun App Attest ruxsati bilan imzolangan ilova va Apple DeviceCheck tokenini tekshiradigan server kerak. Server roʻyxatga olishni rad etishi mumkin.</p>
+<h2>2. Qurilmani tasdiqlash qanday ishlaydi</h2>
 <ul>
   <li><strong>Qurilma identifikatori.</strong>
     <ul>
@@ -162,14 +146,14 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
       <li>Macʼning himoyalangan chipida (Secure Enclave) yaratilgan kalitning ochiq qismi. Maxfiy kalit qurilmadan chiqmaydi.</li>
       <li>Apple App Attest tasdigʻi: u server soʻrov haqiqiy, oʻzgartirilmagan ilovadan kelganini tekshirishiga imkon beradi. Bu tekshiruvda Apple xizmatlari qatnashadi.</li>
     </ul>
-    App Store versiyasi apparat seriya raqamlari, platforma UUID va tarmoq adapteri (MAC) manzillarini ham, ularning xeshlarini ham yubormaydigan qilib ishlab chiqilgan. Server buni qabul qilmaguncha qurilmani tasdiqlash oʻchiq turadi.</li>
+    App Store versiyasi apparat seriya raqamlari, platforma UUID va tarmoq adapteri (MAC) manzillarini ham, ularning xeshlarini ham yubormaydigan qilib ishlab chiqilgan. Roʻyxatdan oʻtishda ilova Apple DeviceCheck tokenini ham yuboradi.</li>
   <li><strong>Texnik maʼlumot</strong> (moslik va xavfsizlik uchun): Mac modeli va chipi, macOS va ilova versiyasi, ilova imzosi holati.</li>
   <li><strong>Ovoz tasdigʻi.</strong> Saytda ovoz berganingizda ilova uni tasdiqlaydi: tashabbus va mavsum identifikatorlari, tasdigʻingiz va qurilma kaliti bilan qoʻyilgan imzo.</li>
   <li><strong>Hisobni ulash.</strong> Faqat ilova menyusida tasdiqlasangiz: saytdagi hisobingiz shu Macʼga ulanadi. Hisobni tanib olishingiz uchun menyuda uning oxirgi raqamlari koʻrsatilishi mumkin.</li>
   <li><strong>Diagnostika (ixtiyoriy).</strong> Faqat menyuda "Diagnostikani yuborish"ni bossangiz yuboriladi; bu band xizmat uni qoʻllaganda chiqadi. Ilova jurnali va hisoblagichlar yuborishdan oldin shifrlanadi, ularda parol yoki kalit yoʻq.</li>
   <li><strong>Ulanish maʼlumoti.</strong> Har qanday internet xizmatidagidek, server ulanish kelgan tarmoq manzilini koʻradi.</li>
 </ul>
-<p>Brauzer bilan aloqa shu Mac ichida qoladi: rasmiy Open Budget sayti ilova holatini <code>127.0.0.1</code> orqali soʻraydi.</p>
+<p>App Store versiyasi bog‘lash so‘rovini obvote:// orqali ochadi va Open Budget serveriga ulanadi. Developer ID versiyasi 127.0.0.1 orqali ham ulana oladi.</p>
 <p>Kompyuterda:</p>
 <ul>
   <li>qurilma raqami va kalitlar macOS Keychainʼda saqlanadi (Secure Enclave kalitini chiqarib boʻlmaydi);</li>
@@ -199,7 +183,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
     <ul>
       <li>Ilovani menyudan yoping va Savatga oʻtkazing.</li>
       <li>Sozlamalar Library papkasida qolishi mumkin.</li>
-      <li>macOS Keychainʼda qurilma yozuvi yaratilgan boʻlsa (1.1.10 (12) yigʻmasi yaratmaydi), u oʻzi oʻchmaydi. Uni Keychain Access ilovasida oʻchirish mumkin.</li>
+      <li>macOS Keychainʼda qurilma yozuvi yaratilgan boʻlsa (1.1.11 (13) yigʻmasi yaratmaydi), u oʻzi oʻchmaydi. Uni Keychain Access ilovasida oʻchirish mumkin.</li>
       <li>"Kompyuter yoqilganda ishga tushirish"ni menyuda yoki System Settings &gt; General &gt; Login Items boʻlimida oʻchirasiz.</li>
     </ul>
   </li>
@@ -223,7 +207,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 <p>Siyosatdagi har qanday oʻzgarish shu sahifada yangi sana bilan eʼlon qilinadi.</p>
 </section>
 
-<footer>Open Budjet Vote for Mac · 2026-12-05</footer>
+<footer>Open Budjet Vote for Mac · 2026-12-12</footer>
 </main>
 </body>
 </html>

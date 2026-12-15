@@ -8,6 +8,38 @@ final class VectorTests: XCTestCase {
     func arr(_ j: JSON?) -> [JSON] { j?.array ?? [] }
     func str(_ j: JSON?) -> String? { j?.string }
 
+    func testMacDistributionAttestation() throws {
+        let rp = Hash.sha256(Data("V845339WXU.uz.openbudget.desktop".utf8))
+        func parse(_ value: [UInt8], aaguid: Data = AppAttest.aaguidProduction,
+                   wrongApp: Bool = false) throws -> AppAttest.AuthData {
+            let field = Data("apple_validation_category_01".utf8)
+            var ad = wrongApp ? Data(count: 32) : rp
+            ad.append(contentsOf: [0x40, 0, 0, 0, 0])
+            ad.append(aaguid)
+            ad.append(contentsOf: [0, 0, 0xa0, 0xa1, 0x78, UInt8(field.count)])
+            ad.append(field)
+            ad.append(contentsOf: value)
+            return try AppAttest.parseAuthData(ad)
+        }
+        for cat: [UInt8] in [[6], [0x44, 6, 0, 0, 0]] {
+            let auth = try parse(cat)
+            XCTAssertNil(AppAttest.distributionError(auth, store: false))
+            XCTAssertEqual(AppAttest.distributionError(auth, store: true), "category")
+        }
+        for cat: UInt8 in [2, 4] {
+            let auth = try parse([cat])
+            XCTAssertNil(AppAttest.distributionError(auth, store: true))
+            XCTAssertEqual(AppAttest.distributionError(auth, store: false), "category")
+        }
+        for bad: [UInt8] in [[3], [0x20], [0x41, 6], [0x1b, 0, 0, 0, 1, 0, 0, 0, 6]] {
+            XCTAssertEqual(AppAttest.distributionError(try parse(bad), store: false), "category")
+        }
+        for env in [AppAttest.aaguidDevelopment, AppAttest.aaguidSandbox, Data(count: 16)] {
+            XCTAssertEqual(AppAttest.distributionError(try parse([6], aaguid: env), store: false), "aaguid")
+        }
+        XCTAssertEqual(AppAttest.distributionError(try parse([6], wrongApp: true), store: false), "rp_id")
+    }
+
     // V01
     func testCanonical() throws {
         let v = try Vectors.load("canonical.json")
@@ -450,6 +482,11 @@ final class VectorTests: XCTestCase {
         let dev = try AppAttest.parseAttestation(B64U.decode(r["development"]!["attestation_b64"]!.string!)!)
         XCTAssertEqual(dev.authData.environment, "development")
         XCTAssertEqual(dev.authData.validationCategory, 3)
+        for (marker, expected) in [("appattestsandbox", "development"), ("unrecognizedGUID", "unknown")] {
+            var data = dev.rawAuthData
+            data.replaceSubrange(37..<53, with: marker.utf8)
+            XCTAssertEqual(try AppAttest.parseAuthData(data).environment, expected)
+        }
         // salbiy attestatsiyalar: ilova o'z-tekshiruvi qamraydigan sabablar (qolganlari — zanjir, RP ID, kategoriya, muddat — server)
         let clientSide: Set<String> = ["nonce", "acl", "counter", "key_id", "credential_id", "cose_key", "fmt", "cbor"]
         for n in arr(v["attestation_negative"]) {
@@ -463,6 +500,15 @@ final class VectorTests: XCTestCase {
     }
 
     /// APPLE.md §4.7: Mac App Store yig'masi (test-vectors/apple.json `registration_store`).
+    func testAppleCredentialIdentifierLength() {
+        for count in [0, 1, 31, 33, 64] {
+            XCTAssertNil(AppAttest.wireKeyID(Data(repeating: 1, count: count).base64EncodedString()))
+        }
+        let raw = Data(repeating: 255, count: 32)
+        XCTAssertEqual(AppAttest.wireKeyID(raw.base64EncodedString()), B64U.encode(raw))
+        XCTAssertNil(AppAttest.wireKeyID("invalid"))
+    }
+
     func testAppleStoreRegistration() throws {
         let r = try Vectors.load("apple.json")["registration_store"]!
         let begin = r["begin_apple_se"]!
@@ -523,6 +569,14 @@ final class VectorTests: XCTestCase {
     }
 
     /// APPLE.md §4.7 band 5: inventardan har bir `*_h` olib tashlanadi, qolgan matnli maydonlar o'zgarmaydi; fp shundan hisoblanadi.
+    func testIdentifierOnlyStoreInventoryIsCanonical() throws {
+        let wire: JSON = ["firmware": ["smbios_uuid_h": "redacted"], "usb": [["serial_h": "redacted"]]]
+        let stripped = AppleStore.stripIdentifiers(wire)
+        XCTAssertNil(AppleStore.firstIdentifierPath(stripped))
+        XCTAssertEqual(stripped["firmware"]?["smbios_uuid_h"], .null)
+        XCTAssertEqual(try OBCJ1.parse(OBCJ1.bytes(stripped)), stripped)
+    }
+
     func testAppleStoreStripsIdentifiers() throws {
         let raw: JSON = ["collected_at": 1795651200000, "system": ["manufacturer": "Apple Inc.", "product": "Mac15,12", "serial": "C02XXXXXXXXX", "chassis": "laptop"],
                          "firmware": ["vendor": "Apple Inc.", "smbios_uuid": "11111111-2222-3333-4444-555555555555"],

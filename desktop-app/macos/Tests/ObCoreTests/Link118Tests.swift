@@ -14,7 +14,9 @@ struct MiniSchema {
     static func load() throws -> MiniSchema {
         let dir = Vectors.root.deletingLastPathComponent().appendingPathComponent("schemas")
         var m: [String: JSON] = [:]
-        for n in ["ws-frames.json", "common.json"] { m[n] = try OBCJ1.parse(try Data(contentsOf: dir.appendingPathComponent(n))) }
+        for n in ["ws-frames.json", "common.json", "local-port.json", "site-and-device.json"] {
+            m[n] = try OBCJ1.parse(try Data(contentsOf: dir.appendingPathComponent(n)))
+        }
         return MiniSchema(files: m)
     }
 

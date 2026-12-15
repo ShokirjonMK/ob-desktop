@@ -32,10 +32,11 @@ public struct SecureEnclaveSigner: DeviceSigner {
     /// eski ro'yxatni (device_id, App Attest keyId) tashlashi kerak, aks holda server eski DSK bilan `bad_signature` (4401 x3) beradi.
     public static func loadOrCreate(store: KeychainStore) throws -> (signer: SecureEnclaveSigner, created: Bool) {
         guard SecureEnclave.isAvailable else { throw AttestError.unsupported }
-        if let s = load(store: store) { return (s, false) }
+
         // Qaror ObCore.DSKKeyPolicy: Keychain vaqtincha yopiq bo'lsa YANGI kalit yaratmaymiz (eski DSK yo'qolib, qayta ro'yxat kerak bo'lardi);
         // blob yo'q yoki SE uni ocholmadi (buzilgan/ko'chirilgan) bo'lsa yangi kalit.
         let r = store.readStatus(account: keychainAccount)
+        if let blob = r.data, let signer = try? SecureEnclaveSigner(blob: blob) { return (signer, false) }
         if DSKKeyPolicy.decide(loaded: false, keychainStatus: r.status) == .keychainUnavailable { throw AttestError.other("keychain_unavailable") }
         var err: Unmanaged<CFError>?
         guard let ac = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, .privateKeyUsage, &err) else {

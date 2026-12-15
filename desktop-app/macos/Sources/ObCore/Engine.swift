@@ -356,7 +356,11 @@ public actor Engine {
         linkBox.online = (s == .online || s == .offerShown)
         linkBox.deviceId = st.deviceId
         linkBox.offset = clock.offsetMs
-        if case .unsupported = s { linkBox.supported = false }
+        switch s {
+        case .unsupported: linkBox.supported = false
+        case .online: linkBox.supported = true
+        default: break
+        }
         linkBox.lock.unlock()
         log("state \(s.code)")
         slog("state." + String(s.code.split(separator: ":").first ?? ""), "boot")
@@ -674,7 +678,9 @@ public actor Engine {
 
     /// Mahalliy port (LOCAL-PORT §5): challenge'ni DSK (Secure Enclave) bilan imzolaydi + App Attest assertion (APPLE.md §7). Oyna yo'q.
     public func localLink(_ challenge: String) async -> LinkOutcome {
-        if case .unsupported = state { return .noAttestation }
+        if case .unsupported(let reason) = state, ["intel", "app_attest", "secure_enclave"].contains(reason) {
+            return .noAttestation
+        }
         guard state == .online || state == .offerShown, let id = st.deviceId else { return .notReady }
         // ichki cheklov (avval e'lon qilingan, lekin ishlatilmagan edi): daqiqada `linkPerMinute` ta imzo + assertion
         guard linkRate.allow(now: localNow()) else { bump("local_link_rate"); return .rateLimited }
@@ -802,6 +808,9 @@ public actor Engine {
                 var stop: AppState?
                 if case Stop.state(let s) = error { stop = s } else if let api = error as? ApiError { stop = mapPermanent(api) }
                 if let s = stop {
+                    if case .unsupported = s, let stage = boot.snapshot(nowMs: localNow()).current {
+                        boot.fail(stage, dk: ReasonCode.dk(s))
+                    }
                     set(s)
                     switch s {
                     case .revoked: st.revoked = true; save(); return
@@ -1144,15 +1153,24 @@ public actor Engine {
         let consentBlock = try await ensureConsentForRegistration()
         var regenerated = false
         while true {
-            if st.keyId == nil {
-                // Apple xizmati qotib qolsa abadiy kutmaslik: javob kelmasa 30 s dan keyin "vaqtincha mavjud emas" (qayta uriniladi)
+            let keyStd: String
+            let keyB64U: String
+            if let stored = st.keyId, let wire = AppAttest.wireKeyID(stored) {
+                keyStd = stored
+                keyB64U = wire
+            } else {
+                if st.keyId != nil { st.keyId = nil; save() }
                 let a = attester
-                do { st.keyId = try await firstOf(timeoutMs: 30_000) { try await a.generateKey() } } catch is TimeoutError {
+                do { keyStd = try await firstOf(timeoutMs: 30_000) { try await a.generateKey() } } catch is TimeoutError {
                     throw ApiError(status: 503, code: "app_attest_unavailable", retryAfter: 30, details: nil)
                 }
+                guard let wire = AppAttest.wireKeyID(keyStd) else {
+                    throw ApiError(status: 503, code: "app_attest_unavailable", retryAfter: 30, details: nil)
+                }
+                keyB64U = wire
+                st.keyId = keyStd
                 save()
             }
-            guard let keyStd = st.keyId, let keyB64U = B64U.fromStandard(keyStd) else { st.keyId = nil; continue }
             var begin: JSON = ["proto": 1, "install_id": .string(st.installId), "app": cfg.app.json,
                                "attestation": ["kind": "apple_se", "apple_se": block], "inventory": w, "fp": f.wire]
             if let cb = consentBlock { begin = begin.setting("consent", cb) }
@@ -1196,9 +1214,16 @@ public actor Engine {
                 // boshqa xato: kalitni tashlab yangisini yaratish (Apple tavsiyasi)
                 regenerated = true; st.keyId = nil; save(); bump("attest_key_regenerated"); continue
             }
+            // Native Mac signatures may omit appattest-environment. Check the
+            // actual attestation before finish, outside the key regeneration loop's catch.
             if let parsed = try? AppAttest.parseAttestation(att), let kidRaw = B64U.decode(keyB64U) {
-                // o'z-tekshiruv: rad etish emas (qaror serverda), faqat hisoblagich (masalan aclBlob != full: SIP/xavfsizlik pasaygan)
-                for r in AppAttest.selfCheck(parsed, keyId: kidRaw, clientDataHash: cdh) { bump("attest_selfcheck_" + r) }
+                let issues = AppAttest.selfCheck(parsed, keyId: kidRaw, clientDataHash: cdh)
+                for r in issues { bump("attest_selfcheck_" + r) }
+                if cfg.prod, let reason = issues.first ?? AppAttest.distributionError(parsed.authData, store: isStore) {
+                    throw Stop.state(.unsupported("apple_attest_invalid:" + reason))
+                }
+            } else if cfg.prod {
+                throw Stop.state(.unsupported("apple_attest_invalid:cbor"))
             }
             let dskSig = try signer.signDoc(Labels.appleDSK, AppleBinding.dskDoc(keyIdB64U: keyB64U, nonce: nonce, regSession: rs))
             let finishBlock: JSON

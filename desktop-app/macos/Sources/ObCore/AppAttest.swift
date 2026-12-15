@@ -202,12 +202,19 @@ enum DER {
 }
 
 public enum AppAttest {
+    /// Apple supplies the SHA-256 credential identifier in standard Base64.
+    public static func wireKeyID(_ standard: String) -> String? {
+        guard let raw = Data(base64Encoded: standard), raw.count == 32 else { return nil }
+        return B64U.encode(raw)
+    }
+
     public static let oidNonce = "1.2.840.113635.100.8.2"
     public static let oidACL = "1.2.840.113635.100.8.6"
     /// macOS 27+ App Attest kalit siyosati: SIP + Full Security (apple.json constants.acl_macos_full_b64)
     public static let aclMacOSFull = Data(base64Encoded: "MEAMAjExMDowCQwCb2uhAwEB/zAJDAJvYaEDAQH/MAsMBG9kZWyhAwEB/zAVDARvc2duoAYMBHJzZWMwBaYDAgEB")!
     public static let aaguidProduction = Data("appattest".utf8) + Data(count: 7)
     public static let aaguidDevelopment = Data("appattestdevelop".utf8)
+    public static let aaguidSandbox = Data("appattestsandbox".utf8)
 
     public struct AuthData: Sendable {
         public let rpIdHash: Data
@@ -220,7 +227,11 @@ public enum AppAttest {
         public let validationCategory: UInt32?
         public var environment: String? {
             guard let a = aaguid else { return nil }
-            return a == AppAttest.aaguidProduction ? "production" : a == AppAttest.aaguidDevelopment ? "development" : "unknown"
+            switch a {
+            case AppAttest.aaguidProduction: return "production"
+            case AppAttest.aaguidDevelopment, AppAttest.aaguidSandbox: return "development"
+            default: return "unknown"
+            }
         }
     }
 
@@ -246,9 +257,22 @@ public enum AppAttest {
             bundle = ext["apple_bundle_version_01"]?.text
             if let c = ext["apple_validation_category_01"]?.bytes, c.count == 4 {
                 cat = UInt32(c[c.startIndex]) | UInt32(c[c.startIndex + 1]) << 8 | UInt32(c[c.startIndex + 2]) << 16 | UInt32(c[c.startIndex + 3]) << 24
+            } else if case .int(let n)? = ext["apple_validation_category_01"] {
+                cat = UInt32(exactly: n)
             }
         }
         return AuthData(rpIdHash: rp, flags: flags, counter: counter, aaguid: aaguid, credentialId: credId, publicPoint: point, bundleVersion: bundle, validationCategory: cat)
+    }
+
+    /// Local consistency only. The server verifies Apple's chain and decides
+    /// which Store categories (including TestFlight) are currently allowed.
+    static func distributionError(_ auth: AuthData, store: Bool) -> String? {
+        guard auth.aaguid == aaguidProduction else { return "aaguid" }
+        let appID = UpdatePackage.teamID + ".uz.openbudget.desktop"
+        guard auth.rpIdHash == Hash.sha256(Data(appID.utf8)) else { return "rp_id" }
+        guard let category = auth.validationCategory,
+              store ? (category == 4 || category == 2) : category == 6 else { return "category" }
+        return nil
     }
 
     public struct Attestation: Sendable {

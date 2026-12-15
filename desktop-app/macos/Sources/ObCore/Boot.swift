@@ -192,6 +192,9 @@ public enum Preflight {
 /// Ro'yxat/so'rov javobidagi DOIMIY server kodlari -> terminal holat (PROTOCOL §7.1, APPLE.md §8). nil = vaqtinchalik (backoff, kutish).
 public enum ServerRefusal {
     public static func permanentState(code: String, details: JSON?) -> AppState? {
+        if code == "attestation_kind_unsupported", details?["reason"]?.string == "store_not_configured" {
+            return .unsupported("store_not_configured")
+        }
         switch code {
         case "attestation_kind_unsupported", "vm_detected", "os_unsupported", "tpm_untrusted", "tpm_required",
              "apple_unsupported_hw", "apple_vm", "apple_sip_off":
@@ -199,6 +202,12 @@ public enum ServerRefusal {
         case "apple_attest_invalid":
             // MAC-JAVOBLAR-2 §4: bundle_version = "Yangilash kerak" (app_outdated UX); boshqa sabablar = xato holati. Ikkalasida avtomatik qayta urinish YO'Q.
             let reason = details?["reason"]?.string.flatMap(ServerReject.sanitizeCode) ?? "unknown"
+            if reason == "aaguid", let reported = details?["aaguid"]?.string,
+               ["production", "development", "sandbox", "unknown"].contains(reported) {
+                let expected = details?["expected"]?.string ?? ""
+                let policy = ["production", "development"].contains(expected) ? expected : "unknown"
+                return .unsupported("apple_attest_invalid:aaguid:" + reported + ":" + policy)
+            }
             if reason == "devicecheck" { return nil } // APPLE.md §4.7: Apple tokenni rad etdi: yangi token bilan qayta boshlanadi (terminal emas)
             return reason == "bundle_version" ? .outdated("bundle_version") : .unsupported("apple_attest_invalid:" + reason)
         case "apple_os_too_old":
@@ -315,8 +324,13 @@ public struct MenuModel: Equatable, Sendable {
         // yangilash emas; `store_identity_pending` (DK-CFG-1) = Store orqali ulash hali yo'q (AppStoreChannel). Boshqa `store_*` (masalan
         // `store_bundle_id`) o'z DK tavsiyasida qoladi: Store yig'masida "App Store orqali qayta o'rnating" (yuqorida)
         if case .unsupported(let r) = state {
+            if r == "keychain_unavailable" { next = StatusText.text("next_keychain", lang: lang) }
+            if r == "app_attest" { next = StatusText.text("next_app_attest", lang: lang) }
+            if dk == "DK-MAC-1", r == "attestation_kind_unsupported" || r == "apple_unsupported_hw" || r.hasPrefix("apple_attest_invalid:") {
+                next = StatusText.text("next_registration_refused", lang: lang) + " (" + ReasonCopy.sanitize(r) + ")"
+            }
             if r == "os_unsupported" { next = StatusText.text("next_channel_off", lang: lang) }
-            if r == "store_identity_pending" { next = StatusText.text("next_store_pending", lang: lang) }
+            if r == "store_identity_pending" || r == "store_not_configured" { next = StatusText.text("next_store_pending", lang: lang) }
         }
         let osReq = Preflight.requiredOS(state)
         if let v = osReq {
@@ -392,4 +406,16 @@ public enum PowerPolicy {
     public static func wantsActivity(_ s: AppState) -> Bool {
         switch s { case .online, .offerShown: return true; default: return false }
     }
+}
+
+public enum StartupRecovery: Equatable, Sendable {
+    case checking, retry, blocked, running
+    public static func failure(_ reason: String) -> Self {
+        switch reason {
+        case "macos_old", "app_attest", "keychain_unavailable": return .retry
+        default: return .blocked
+        }
+    }
+    public var canReconnect: Bool { self == .running || self == .retry }
+    public var acceptsLink: Bool { self == .checking || self == .running }
 }

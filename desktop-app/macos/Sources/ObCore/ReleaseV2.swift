@@ -44,12 +44,16 @@ public enum KeyCerts {
 
     /// KRL: kanal (E-KC-2) -> ROOT imzosi (E-KC-1) -> seq >= saqlangan (E-KC-6).
     public static func checkKRL(_ krl: JSON, channel: String, roots: [RootKey], heldSeq: Int64) -> String {
-        guard krl["typ"]?.string == "dk-krl-2", let iss = krl["iss"]?.string, isKid(iss) else { return "bad_schema" }
+        guard krl["typ"]?.string == "dk-krl-2", let iss = krl["iss"]?.string, roleOfKid(iss) == "root" else { return "bad_schema" }
         guard envOfKid(iss) == channel else { return "E-KC-2" }
         guard let root = roots.first(where: { $0.kid == iss }), let sigS = krl["sig"]?.string, let sig = B64U.decode(sigS), sig.count == 64,
               let msg = try? domainMessage(label(channel, "krl"), krl.removing("sig")),
               Ed25519.verify(publicRaw: root.pub, message: msg, signature: sig) else { return "E-KC-1" }
-        guard let seq = krl["seq"]?.int else { return "bad_schema" }
+        guard krl.object?.count == 6,
+              let seq = krl["seq"]?.int, seq >= 1,
+              let issued = krl["iat"]?.int, (1_600_000_000_000...4_102_444_800_000).contains(issued),
+              let revoked = krl["revoked"]?.array, revoked.count <= 500,
+              revoked.allSatisfy({ $0.string.map(isKid) == true }) else { return "bad_schema" }
         return seq < heldSeq ? "E-KC-6" : "ok"
     }
 

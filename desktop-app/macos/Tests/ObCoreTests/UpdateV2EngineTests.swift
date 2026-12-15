@@ -112,6 +112,22 @@ final class UpdateV2EngineTests: XCTestCase {
         await f.engine.shutdown()
     }
 
+    func testSignedMalformedKRLIsRejectedBeforeCacheUpdate() throws {
+        let roots = [RootKey(kid: rootKid, pub: root.publicKey.rawRepresentation)]
+        let document: [String: JSON] = ["typ": "dk-krl-2", "iss": .string(rootKid), "seq": 7,
+                                        "iat": 1_800_000_000_000, "revoked": [.string(relKid)]]
+        let changes: [(String, JSON?)] = [("revoked", nil), ("revoked", .string(relKid)),
+                                          ("revoked", [.string(relKid), .int(1)]), ("revoked", ["unknown"]),
+                                          ("revoked", .array(Array(repeating: .string(relKid), count: 501))),
+                                          ("iat", 0), ("seq", 0), ("extra", true)]
+        for (field, value) in changes {
+            var altered = document
+            altered[field] = value
+            let signed = try sign(altered, KeyCerts.label("dev", "krl"), root)
+            XCTAssertEqual(KeyCerts.checkKRL(signed, channel: "dev", roots: roots, heldSeq: 5), "bad_schema", field)
+        }
+    }
+
     func testKRLRevokesReleaseKeyAndOlderSeqIgnored() async throws {
         let f = try await fixture()
         defer { f.gw.stop() }

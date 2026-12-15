@@ -8,6 +8,31 @@ final class MenuReasonTests: XCTestCase {
         MenuModel.build(state: s, dk: ReasonCode.dk(s), reg: nil, lang: lang, boot: BootProgress(), holdRemainingMs: 0, nowMs: 0, storeChannel: store)
     }
 
+    func testReconnectAfterTemporaryStartupFailure() {
+        for reason in ["keychain_unavailable", "app_attest"] {
+            let recovery = StartupRecovery.failure(reason)
+            XCTAssertTrue(recovery.canReconnect)
+            XCTAssertFalse(recovery.acceptsLink)
+        }
+        XCTAssertFalse(StartupRecovery.checking.canReconnect)
+        XCTAssertFalse(StartupRecovery.failure("store_bundle_id").canReconnect)
+        XCTAssertTrue(StartupRecovery.running.acceptsLink)
+        for lang in StatusText.languages {
+            XCTAssertEqual(model(.unsupported("keychain_unavailable"), lang: lang).nextStep,
+                           StatusText.text("next_keychain", lang: lang))
+        }
+    }
+
+    func testStoreDisabledByServerShowsChannelStatus() {
+        let state = ServerRefusal.permanentState(code: "attestation_kind_unsupported", details: ["reason": "store_not_configured"])
+        XCTAssertEqual(state, .unsupported("store_not_configured"))
+        if let state {
+            for lang in StatusText.languages {
+                XCTAssertEqual(model(state, store: true, lang: lang).nextStep, StatusText.text("next_store_pending", lang: lang))
+            }
+        }
+    }
+
     func testOsUnsupportedIsChannelNotMacOSUpdate() {
         for l in StatusText.languages {
             let m = model(.unsupported("os_unsupported"), lang: l)
@@ -18,6 +43,27 @@ final class MenuReasonTests: XCTestCase {
             XCTAssertTrue(m.statusLine.contains("DK-OS-1"))
         }
         XCTAssertTrue(model(.unsupported("os_unsupported")).nextStep!.contains("yordam"))
+    }
+
+    func testRegistrationRefusalShowsServerReason() {
+        for lang in StatusText.languages {
+            for reason in ["attestation_kind_unsupported", "apple_unsupported_hw", "apple_attest_invalid:aaguid"] {
+                let menu = model(.unsupported(reason), lang: lang)
+                XCTAssertEqual(menu.nextStep, StatusText.text("next_registration_refused", lang: lang) + " (" + reason + ")")
+            }
+            XCTAssertEqual(model(.unsupported("apple_attest_invalid:acl"), lang: lang).nextStep, StatusText.text("next_sip", lang: lang))
+        }
+    }
+
+    func testAppAttestUnavailableExplainsVotingRequirement() {
+        for lang in StatusText.languages {
+            for store in [false, true] {
+                let menu = model(.unsupported("app_attest"), store: store, lang: lang)
+                XCTAssertEqual(menu.nextStep, StatusText.text("next_app_attest", lang: lang))
+                XCTAssertTrue(menu.nextStep?.contains("App Attest") == true)
+                XCTAssertFalse(menu.osUpdate)
+            }
+        }
     }
 
     func testMacOSOldAndTooOldUnchanged() {
@@ -82,7 +128,7 @@ final class MenuReasonTests: XCTestCase {
     }
 
     func testNewTextsInAllLanguages() {
-        for key in ["next_channel_off", "next_store_pending", "next_store_reinstall"] {
+        for key in ["next_channel_off", "next_store_pending", "next_store_reinstall", "next_registration_refused"] {
             var seen = Set<String>()
             for l in StatusText.languages {
                 let t = StatusText.text(key, lang: l)

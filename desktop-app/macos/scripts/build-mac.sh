@@ -75,7 +75,7 @@ echo "== 1) Xcode loyihasi"
 xcodegen generate --spec project.yml
 
 echo "== 2) Archive ($OB_CONFIG, arm64, hardened runtime)"
-if ! xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz -configuration "$OB_CONFIG" -destination 'generic/platform=macOS' \
+if ! ob_xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz -configuration "$OB_CONFIG" -destination 'generic/platform=macOS' \
   -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT" \
   PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-archive.log"; exit 1
@@ -93,7 +93,7 @@ cat > "$BUILD/export.plist" <<EOF
 </dict></plist>
 EOF
 echo "== 3) Export (Developer ID)"
-if ! xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist" \
+if ! ob_xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist" \
   2>&1 | tee "$BUILD/xcodebuild-export.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-export.log"; exit 1
 fi
@@ -102,12 +102,6 @@ APP="$BUILD/export/ObOvoz.app"
 echo "== 4) Imzo tekshiruvi"
 codesign --verify --strict --deep --verbose=2 "$APP"
 # (pipefail + `grep -q` SIGPIPE xatosidan qochish uchun natija avval faylga/o'zgaruvchiga olinadi)
-codesign -d --entitlements :- "$APP" > "$BUILD/entitlements.plist" 2>/dev/null
-ENVV="$(plutil -extract com.apple.developer.devicecheck.appattest-environment raw -o - "$BUILD/entitlements.plist" 2>/dev/null || true)"
-[ "$ENVV" = "$EXPECT_ENV" ] || { echo "appattest-environment = '$ENVV', kutilgan '$EXPECT_ENV' ($OB_CONFIG)"; exit 1; }
-# entitlement'lar minimal: faqat ruxsat etilganlari (hardened runtime istisnolari, sandbox, get-task-allow va h.k. YO'Q)
-EXTRA="$(plutil -convert json -o - "$BUILD/entitlements.plist" | /usr/bin/python3 -c 'import json,sys; ok={"com.apple.developer.devicecheck.appattest-environment","keychain-access-groups","com.apple.application-identifier","com.apple.developer.team-identifier"}; print(" ".join(sorted(set(json.load(sys.stdin))-ok)))')"
-[ -z "$EXTRA" ] || { echo "kutilmagan entitlement(lar): $EXTRA"; exit 1; }
 SIGINFO="$(codesign -dvv "$APP" 2>&1)"
 # 1.1.7 (M2): Release .app Info.plist'ida ATS istisnosi bo'lmasligi shart (http/ws faqat Dev)
 if [ "$OB_CONFIG" = "Release" ]; then

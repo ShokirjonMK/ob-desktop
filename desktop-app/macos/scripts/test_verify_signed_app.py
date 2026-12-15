@@ -6,6 +6,10 @@ import os
 import plistlib
 import sys
 import unittest
+from unittest.mock import patch
+from pathlib import Path
+import tempfile
+import hashlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import verify_signed_app as v  # noqa: E402
@@ -153,6 +157,41 @@ class AppStore(unittest.TestCase):
         self.assertIn('verify_signed_app.py "$APP" --identity app-store --env production', s)
 
 class Profile(unittest.TestCase):
+    def test_native_distribution_pair_may_defer_environment(self):
+        signed = {v.APP_ID: GROUP, v.TEAM_ID: v.TEAM, v.KEYCHAIN: [GROUP]}
+        for identity in ("developer-id", "app-store"):
+            p = profile(ProvisionedDevices=None, ProvisionsAllDevices=True if identity == "developer-id" else None,
+                        Entitlements=signed, ExpirationDate=datetime.datetime(2099, 1, 1))
+            e = {**signed, **({k: True for k in v.MAS_SANDBOX} if identity == "app-store" else {})}
+            def errors(prof=p, ent=e, env="production", leaf=LEAF):
+                return v.check_signed_pair(prof, ent, identity, env, leaf)
+            self.assertEqual(v.check_preflight_profile(p, identity, "production"), [])
+            self.assertEqual(errors(), [])
+            self.assertTrue(errors(env="development"))
+            self.assertTrue(errors(leaf=None))
+            self.assertTrue(errors(leaf=b"other"))
+            self.assertTrue(errors(ent={**e, v.KEYCHAIN: [GROUP + ".other"]}))
+            for value in ("production", "development", None):
+                self.assertTrue(errors(ent={**e, v.APPATTEST: value}))
+                self.assertTrue(errors(prof={**p, "Entitlements": {**signed, v.APPATTEST: value}}))
+            for bad in ({"TeamIdentifier": ["other"]}, {"Platform": ["iOS"]}, {"ProvisionedDevices": [UDID]},
+                        {"Entitlements": {**signed, v.GET_TASK: True}}, {"ExpirationDate": datetime.datetime(2000, 1, 1)}):
+                self.assertTrue(errors(prof={**p, **bad}), bad)
+            self.assertTrue(v.check_signed_pair(p, e, "apple-development", "production", LEAF))
+
+    def test_developer_id_missing_attest_in_profile_and_signature(self):
+        signed = {v.APP_ID: GROUP, v.TEAM_ID: v.TEAM, v.KEYCHAIN: [GROUP]}
+        p = profile(ProvisionedDevices=None, ProvisionsAllDevices=True,
+                    Entitlements={**signed, v.KEYCHAIN: [v.TEAM + ".*"]})
+        for place, errors in [
+            ("Profil", v.check_profile(p, "developer-id", "production", ent=signed, leaf_der=LEAF, now=NOW)),
+            ("Ilova imzosida", v.check_entitlements(signed, "developer-id", "production")),
+        ]:
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn(place, errors[0])
+            self.assertIn(v.APPATTEST, errors[0])
+            self.assertIn("production", errors[0])
+
     def check(self, p, **kw):
         return v.check_profile(p, kw.pop("identity", "apple-development"), kw.pop("env", "development"), ent=ent(), leaf_der=LEAF,
                                device_udid=kw.pop("udid", UDID), now=NOW)
@@ -191,6 +230,46 @@ class Profile(unittest.TestCase):
         b = ("b", profile(Name="ObOvoz Developer ID", ExpirationDate=datetime.datetime(2028, 1, 1)))
         self.assertEqual(v.find_profile([a, b, ("c", None)], "ObOvoz Developer ID")[0], "b")
         self.assertIsNone(v.find_profile([a], "boshqa"))
+
+
+class StagedProfile(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.src = self.home / "test.provisionprofile"
+        self.src.write_bytes(b"verified-snapshot")
+        self.p = profile(ProvisionedDevices=None, ProvisionsAllDevices=True, Name="ObOvoz Developer ID",
+                         UUID="11111111-2222-3333-4444-555555555555", ExpirationDate=datetime.datetime(2099, 1, 1),
+                         Entitlements={v.APP_ID: GROUP, v.TEAM_ID: v.TEAM, v.KEYCHAIN: [GROUP]})
+        self.identity = '1) ' + hashlib.sha1(LEAF).hexdigest().upper() + ' "Developer ID Application: Test (' + v.TEAM + ')"'
+
+    def stage(self, source=None):
+        with patch.object(v, "verified_mac_profile", return_value=self.p), patch.object(v, "run") as run:
+            run.return_value.stdout = self.identity.encode()
+            run.return_value.returncode = 0
+            v.stage_profile(self.home, "developer-id", "ObOvoz Developer ID", source)
+
+    def test_staging_prefers_correct_installed_profile(self):
+        with patch.object(v, "installed_profiles", return_value=[(str(self.src), self.p)]):
+            self.stage()
+        for rel in v.PROFILE_DIRS:
+            copy = self.home / rel[2:] / (self.p["UUID"] + ".provisionprofile")
+            self.assertEqual(copy.read_bytes(), self.src.read_bytes())
+
+    def test_wrong_certificate_or_team_stops_staging(self):
+        for bad in (self.identity.replace(v.TEAM, "0000000000"),
+                    self.identity.replace("Developer ID Application", "Apple Distribution"),
+                    self.identity.replace(hashlib.sha1(LEAF).hexdigest().upper(), "0" * 40)):
+            with patch.object(self, "identity", bad), self.assertRaises(ValueError):
+                self.stage(self.src)
+        self.assertFalse((self.home / "Library").exists())
+
+    def test_invalid_profile_or_uuid_never_copied(self):
+        for overrides in ({"Name": "Different"}, {"UUID": "../other"}, {"Platform": ["iOS"]}):
+            with patch.dict(self.p, overrides), self.assertRaises(ValueError):
+                self.stage(self.src)
+        self.assertFalse((self.home / "Library").exists())
 
 
 class Wiring(unittest.TestCase):

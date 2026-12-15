@@ -23,12 +23,72 @@ final class E2ETests: XCTestCase {
     }
 
     func makeEngine(_ gw: MockGateway, attester: FakeAttester = FakeAttester(), probe: FakeProbe = FakeProbe(), store: MemoryStore = MemoryStore(),
-                    signer: SoftwareSigner = SoftwareSigner(), log: StateLog = StateLog()) -> Engine {
-        let cfg = EngineConfig(app: AppInfo(version: "1.0.0", build: "e2e"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
+                    signer: SoftwareSigner = SoftwareSigner(), log: StateLog = StateLog(), deviceCheck: DeviceCheckTokens? = nil) -> Engine {
+        var cfg = EngineConfig(app: AppInfo(version: "1.0.0", build: "e2e"), bootstrap: gw.base, prod: false, allowHTTP: true, allowHTTPOrigins: false,
                                srvKeys: [gw.srvKid: gw.srvPublic], relKeys: [gw.relKid: gw.relPublic], defaultOrigins: ["https://openbudget.test"],
                                extendedTamperFlags: false)
-        return Engine(config: cfg, http: PosixHTTP(), ws: PosixWSConnector(), attester: attester, probe: probe, store: store, signer: signer,
+        cfg.storeChannel = deviceCheck != nil
+        return Engine(config: cfg, http: PosixHTTP(), ws: PosixWSConnector(), attester: attester, deviceCheck: deviceCheck, probe: probe, store: store, signer: signer,
                       onState: { log.add($0) })
+    }
+
+    func testStoreRegistrationRestartAndVoteIntent() async throws {
+        struct TestTokens: DeviceCheckTokens {
+            let isSupported = true
+            let token = SecureRandom.bytes(32)
+            func generateToken() async throws -> Data { token }
+        }
+        let gateway = try MockGateway()
+        defer { gateway.stop() }
+        let tokens = TestTokens(), store = MemoryStore()
+        let signer = SoftwareSigner(), attester = FakeAttester()
+        gateway.expectedStoreToken = tokens.token
+        let first = makeEngine(gateway, attester: attester, store: store, signer: signer, deviceCheck: tokens)
+        await first.start()
+        await waitUntil(12, "Store online") { await first.state == .online }
+        if await first.state != .online {
+            let state = await first.state
+            XCTFail("Store: "+state.code+"; begin=\(gateway.registerBeginCalls), finish=\(gateway.registerFinishCalls), checks=\(gateway.failures.map { $0.name }), stats=\(await first.stats)")
+        }
+        await first.shutdown()
+        let id = try XCTUnwrap(store.load()?.deviceId)
+        let second = makeEngine(gateway, attester: attester, store: store, signer: signer, deviceCheck: tokens)
+        await second.start()
+        await waitUntil(12, "Store restored") { await second.state == .online }
+        XCTAssertEqual(gateway.registerFinishCalls, 1)
+        XCTAssertNil(gateway.peerLocalPort(id))
+        let link = gateway.linkBeginURLScheme()
+        await second.handleURL(link.url)
+        XCTAssertNil(gateway.claims[link.linkId])
+        await approveReady(second)
+        await waitUntil(10, "Store link acknowledged") { await second.lastLinkResult == "linked" }
+        gateway.sendOffer(deviceId: id)
+        await waitUntil(10, "Store test intent accepted") { await second.stats["intent_accepted"] == 1 }
+        XCTAssertEqual(gateway.intents.count, 1)
+        XCTAssertTrue(gateway.passed("intent_sig") && gateway.passed("intent_assertion"))
+        await second.shutdown()
+    }
+
+    func testSiteDroppingMacAssertionDoesNotLinkDevice() async throws {
+        let gateway = try MockGateway()
+        defer { gateway.stop() }
+        let engine = makeEngine(gateway)
+        await engine.start()
+        await waitUntil(20, "online") { await engine.state == .online }
+        let challenge = gateway.linkBegin()
+        let result = await engine.localLink(challenge)
+        await engine.shutdown()
+        guard case let .result(id, ts, sig, assertion) = result else {
+            return XCTFail("Expected signed link_result")
+        }
+        XCTAssertNotNil(assertion)
+        let (status, body) = gateway.siteLinkFinish([
+            "challenge": .string(challenge), "device_id": .string(id), "ts": .int(ts), "sig": .string(sig)
+        ])
+        XCTAssertEqual(status, 401)
+        XCTAssertEqual(body["error"]?["code"], "apple_assertion_invalid")
+        XCTAssertEqual(body["error"]?["details"]?["reason"], "missing")
+        XCTAssertFalse(gateway.linked.contains(id))
     }
 
     func testFullFlow() async throws {
@@ -63,11 +123,15 @@ final class E2ETests: XCTestCase {
         XCTAssertEqual(lr["t"], "link_result")
         c.close()
         XCTAssertNotNil(lr["assertion"]?.string, "APPLE.md §7: ulash javobida assertion")
+        let schema = try MiniSchema.load()
+        XCTAssertTrue(schema.valid(lr, def: "link_result", in: "local-port.json"))
         let fin: JSON = ["challenge": .string(ch), "device_id": lr["device_id"]!, "ts": lr["ts"]!, "sig": lr["sig"]!, "assertion": lr["assertion"]!]
+        XCTAssertTrue(schema.valid(fin, def: "link_finish_request", in: "site-and-device.json"))
         let resp = try await PosixHTTP().send(HTTPRequest(method: "POST", path: "/api/desktop/v1/site/link/finish", headers: ["X-DK-Proto": "1", "X-DK-App": "macos/arm64/site"],
                                                           body: try OBCJ1.bytes(fin)), base: gw.base)
         XCTAssertEqual(resp.status, 200)
         XCTAssertTrue(gw.passed("site_link_finish"))
+        XCTAssertTrue(gw.linked.contains(id))
         // begona Origin / Host -> 403 (E15, E33)
         XCTAssertEqual(try SiteClient(port: local.port, origin: "https://evil.example").status, 403)
         XCTAssertEqual(try SiteClient(port: local.port, origin: "https://openbudget.test", host: "evil.com:\(local.port)").status, 403)
@@ -151,6 +215,7 @@ final class E2ETests: XCTestCase {
         let engine = makeEngine(gw)
         await engine.start()
         await waitUntil(10, "unsupported by server") { await engine.state == .unsupported("attestation_kind_unsupported") }
+        XCTAssertEqual(engine.boot.snapshot(nowMs: 0).status(.register), .failed(dk: "DK-MAC-1"))
     }
 
     func testReinstallKeepsDeviceAndInvalidKeyRegenerates() async throws {

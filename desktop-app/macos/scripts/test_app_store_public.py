@@ -2,7 +2,7 @@
 """1.1.10: App Store uchun ommaviy statik sahifalar (docs/app-store/public/{privacy,support}/index.html), oflayn tekshiruv.
 
 Mustaqil EN/UZ bo'limlar, mobil viewport, tashqi resurs yo'q, ochiq kontaktlar, shaxsiy kontakt yo'q, joy ushlagich yo'q,
-saqlash muddatlari spec/PANEL-SETTINGS.md §11 bilan bir xil, joriy yig'ma 1.1.10 (12) va demo konfiguratsiya, va'da/chiqib bo'lgan gaplar yo'q.
+saqlash muddatlari spec/PANEL-SETTINGS.md §11 bilan bir xil, joriy yig'ma 1.1.11 (13) va demo konfiguratsiya, va'da/chiqib bo'lgan gaplar yo'q.
 """
 import os
 import plistlib
@@ -48,11 +48,11 @@ class PublicPages(unittest.TestCase):
                 self.assertIn(CONTACT_URL, body, (rel, lang))
                 self.assertIn("tel:+998712035050", body, (rel, lang))
                 self.assertIn("+998 (71) 203-50-50", body, (rel, lang))
-                for ext in ("01116", "01117", "Davron Bazarov", "1.1.10 (12)", "https://demo.openbudget.uz"):
+                for ext in ("01116", "01117", "Davron Bazarov", "1.1.11 (13)", "https://demo.openbudget.uz"):
                     self.assertIn(ext, body, (rel, lang, ext))
-            self.assertIn("2026-12-05", h, rel)
-            self.assertIn("5 December 2026", sec["en"], rel)
-            self.assertIn("2026-yil 5-dekabr", sec["uz"], rel)
+            self.assertIn("2026-12-12", h, rel)
+            self.assertIn("12 December 2026", sec["en"], rel)
+            self.assertIn("2026-yil 12-dekabr", sec["uz"], rel)
 
     def test_no_external_resources(self):
         for rel in PAGES:
@@ -71,7 +71,7 @@ class PublicPages(unittest.TestCase):
                 self.assertNotIn(bad, h, (rel, bad))
 
     def test_no_released_or_promised_wording(self):
-        """1.1.10 (12) release candidate, do'konga chiqmagan: 'App Store'dagi versiya' va keyingi yangilanish va'dasi yo'q."""
+        """1.1.11 (13) release candidate, do'konga chiqmagan: 'App Store'dagi versiya' va keyingi yangilanish va'dasi yo'q."""
         for rel in PAGES:
             h = read(rel)
             for bad in ("from the Mac App Store</strong>", "later App Store update", "will be turned on", "will be enabled",
@@ -98,10 +98,10 @@ class PublicPages(unittest.TestCase):
                                  "NSPrivacyCollectedDataTypeOtherDataTypes"})
         sec = sections(read(PAGES[0]))
         for needle in ("no tracking", "Device ID", "Diagnostics (optional)", "Vote confirmation", "Account linking", "App Attest",
-                       "Keychain", "127.0.0.1", "sends nothing", "DK-CFG-1"):
+                       "Keychain", "127.0.0.1", "DeviceCheck", "obvote://"):
             self.assertIn(needle, sec["en"], needle)
         for needle in ("Kuzatuv (tracking) yoʻq", "Qurilma identifikatori", "Diagnostika (ixtiyoriy)", "Ovoz tasdigʻi", "Hisobni ulash",
-                       "App Attest", "Keychain", "127.0.0.1", "hech narsa yubormaydi", "DK-CFG-1"):
+                       "App Attest", "Keychain", "127.0.0.1", "DeviceCheck", "obvote://"):
             self.assertIn(needle, sec["uz"], needle)
         # Store yig'masi fail-closed (gate dvigatel, Keychain va lokal portdan oldin): sahifa shuni aytadi
         main = read("Sources/ObOvozApp/main.swift")

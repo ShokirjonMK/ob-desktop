@@ -6,7 +6,7 @@ public enum LinkOutcome: Sendable {
     /// `assertion` = App Attest assertion (APPLE.md §7: ulash javobi SHART), b64u CBOR
     case result(deviceId: String, ts: Int64, sig: String, assertion: String?)
     case notReady
-    case noAttestation // spec kodi `no_tpm`: bu kompyuterdan ovoz berib bo'lmaydi
+    case noAttestation // Apple App Attest yoki Secure Enclave mavjud emas.
     case rateLimited   // ilova ichki cheklovi (daqiqada `linkPerMinute` imzo): spec kodi `rate_limited`
 }
 
@@ -69,8 +69,8 @@ public final class LocalPortSession: @unchecked Sendable {
             var j: JSON = ["t": "link_result", "device_id": .string(d), "ts": .int(ts), "sig": .string(sig)]
             if let assertion { j = j.setting("assertion", .string(assertion)) }
             sendJSON(j, &o)
-        case .notReady: errorAndClose("not_ready", &o, dk: cfg.status().dk)
-        case .noAttestation: errorAndClose("no_tpm", &o, dk: cfg.status().dk)
+        case .notReady, .noAttestation:
+            errorAndClose("not_ready", &o, dk: cfg.status().dk)
         case .rateLimited: errorAndClose("rate_limited", &o)
         }
         return o

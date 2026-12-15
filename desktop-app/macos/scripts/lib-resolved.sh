@@ -22,3 +22,12 @@ ob_resolved_restore() {
   fi
   rm -f "$OB_RESOLVED_SNAP"
 }
+
+# Only Xcode should see the temporary profiles. Keep Keychain and notarytool in the real session.
+ob_xcodebuild() {
+  if [ -n "${OB_XCODE_PROFILE_HOME:-}" ]; then
+    CFFIXED_USER_HOME="$OB_XCODE_PROFILE_HOME" xcodebuild "$@"
+  else
+    xcodebuild "$@"
+  fi
+}

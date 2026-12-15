@@ -12,7 +12,7 @@ App Store Connect holati (egasi xabari, 2026-12-04): 1.1.10 versiyasi saqlangan.
 | Scheme (Archive) | `ObOvoz-AppStore` (hamma amal AppStore) | `ObOvoz` (Archive = Release) | `ObOvoz` |
 | Imzo | Apple Distribution + Mac App Store profili | Developer ID Application | Developer ID / ad-hoc lokal |
 | Sandbox | **ha** | yo'q | yo'q |
-| Entitlements | `ObOvoz-AppStore.entitlements`: sandbox, `network.client`, `network.server` (127.0.0.1), App Attest `production`, keychain group | `ObOvoz.entitlements` | `ObOvoz-Dev.entitlements` |
+| Entitlements | `ObOvoz-AppStore.entitlements`: sandbox, `network.client`, App Attest `production`, keychain group | `ObOvoz.entitlements` | `ObOvoz-Dev.entitlements` |
 | Bundle ID | `uz.openbudget.desktop` (qat'iy, `AppStoreChannel.bundleID`) | shu | shu |
 | Minimal macOS / arch | **27.0** (App Attest faqat 27+), arm64 | 14.0, arm64 (eski Mac'da "Mos emas" diagnostikasi) | 14.0, arm64 |
 | Kompilyatsiya sharti | `OB_MAS` | yo'q | `OB_DEV` |
@@ -92,7 +92,7 @@ Eski tartib (kontrakt tasdiqlanguncha): `identityContractConfirmed = false` -> `
 | App Attest validation category | **Server sozlamasi kerak** | Store = 4, TestFlight = 2. Server `desktop.apple.validation_categories` standarti `[6]` (Developer ID), APPLE.md §6.1 #14. |
 | App Attest sandbox ichida | **[T] tekshirish kerak** | 09 M8 da sandbox'li ilovada `isSupported=false` kuzatilgan (profilsiz sinov). M4'da Mac App Store profili bilan imzolangan arxivda yoki TestFlight'da tekshiriladi. |
 | Secure Enclave (CryptoKit) va data-protection Keychain | Mos | Sandbox to'xtatmaydi. Keychain group `$(AppIdentifierPrefix)uz.openbudget.desktop`. |
-| 127.0.0.1 tinglovchi | Mos | `network.server` entitlement. |
+| Brauzerda bog‘lash | `obvote://` | Store ilovasi server bilan chiquvchi ulanish orqali ishlaydi. |
 | Qurilma identifikatsiyasi | **MOS EMAS (joriy kontrakt)** | APPLE.md §4: `serial_hash = H(IOPlatformSerialNumber)`, `uuid_hash = H(IOPlatformUUID)`, `reg_input`. Inventarda disk, MAC, USB, displey seriyalari xeshi bor. Bular kalitsiz domen ajratilgan SHA-256: baribir doimiy apparat identifikatori. App Store qoidalari (5.1.1, 5.1.2) va privacy talablariga zid bo'lishi xavfi yuqori. |
 | Qayta o'rnatishdan keyin `revoked/blocked` saqlanishi | Joriy usul seriya xeshiga tayanadi | Fingerprintsiz muqobili quyida. |
 
@@ -129,7 +129,7 @@ Hozir Store kanalida bu oqimlarning hech biri ishlamaydi (§2).
 | `POST /api/desktop/v1/diag` | shifrlangan diagnostika (jurnal, hisoblagichlar) | faqat menyudan bosilganda | `Engine.sendDiagnostics` |
 | Mahalliy: Keychain | `device_id`, Secure Enclave kalit blobi, App Attest `keyId` | doim | `KeychainStore` |
 | Mahalliy: UserDefaults | til tanlovi (`lang`), login item roziligi (`login_item`) | foydalanuvchi tanlaganda | `StatusMenu`, `LoginItem` |
-| Brauzer → 127.0.0.1 | sayt ilova holatini so'raydi (LOCAL-PORT) | sayt ochiq bo'lganda | `LocalListener` |
+| Brauzer → obvote:// | sayt bog‘lash so‘rovini ilovaga uzatadi | foydalanuvchi saytda bog‘lashni tanlaganda | URL handler |
 
 Inventar guruhlari:
 - **xeshlangan identifikatorlar:** apparat seriyasi, platforma UUID, disk seriyasi va WWN, tarmoq MAC, USB va displey seriyalari;

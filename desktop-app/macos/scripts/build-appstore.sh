@@ -37,11 +37,12 @@ command -v xcodegen >/dev/null || { echo "xcodegen kerak: brew install xcodegen"
 OB_APP_CERT_MAS="${OB_APP_CERT_MAS:-Apple Distribution}"
 OB_PKG_CERT_MAS="${OB_PKG_CERT_MAS:-3rd Party Mac Developer Installer}"
 export OB_TEAM_ID OB_PROFILE_MAS
+/usr/bin/python3 -I scripts/verify_signed_app.py --preflight-profile --identity app-store --env production --profile "$OB_PROFILE_MAS"
 BUILD="$ROOT/build/appstore"; rm -rf "$BUILD"; mkdir -p "$BUILD"
 xcodegen generate --spec project.yml
 
 echo "== 2) Archive (scheme ObOvoz-AppStore, konfiguratsiya AppStore)"
-if ! xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz-AppStore -configuration AppStore -destination 'generic/platform=macOS' \
+if ! ob_xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz-AppStore -configuration AppStore -destination 'generic/platform=macOS' \
   -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT_MAS" \
   PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE_MAS" OB_BOOTSTRAP_FILE="$(basename "$BOOT")" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-archive.log"; exit 1
@@ -55,7 +56,7 @@ fi
 echo "== 3) Arxiv tekshiruvi (imzo, sandbox, entitlements, OS/arch, ikonka, privacy manifest)"
 # imzo + entitlements + profil: mavjud strukturaviy tekshiruv (verify_signed_app.py). Majburiy va AYNAN: Identifier, TeamIdentifier,
 # Apple Distribution, keychain-access-groups = [TEAM.BUNDLE], application-identifier = TEAM.BUNDLE, team-identifier = TEAM,
-# app-sandbox/network.client/network.server = true, App Attest production; boshqa kalit yo'q; Mac App Store profili.
+# app-sandbox/network.client = true, App Attest production; boshqa kalit yo'q; Mac App Store profili.
 /usr/bin/python3 -I scripts/verify_signed_app.py "$APP" --identity app-store --env production
 PL="$APP/Contents/Info.plist"
 [ "$(plutil -extract CFBundleIdentifier raw -o - "$PL")" = "$BUNDLE_ID" ] || { echo "CFBundleIdentifier $BUNDLE_ID emas"; exit 1; }
@@ -83,7 +84,7 @@ cat > "$BUILD/export.plist" <<EOF
   <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$OB_PROFILE_MAS</string></dict>
 </dict></plist>
 EOF
-if ! xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist" \
+if ! ob_xcodebuild -exportArchive -archivePath "$BUILD/ObOvoz.xcarchive" -exportPath "$BUILD/export" -exportOptionsPlist "$BUILD/export.plist" \
   2>&1 | tee "$BUILD/xcodebuild-export.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-export.log"; exit 1
 fi

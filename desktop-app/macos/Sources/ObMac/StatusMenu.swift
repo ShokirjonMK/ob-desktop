@@ -206,6 +206,11 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         update(.starting, dk: ReasonCode.dk(.starting), reg: nil)
     }
 
+    public func setReconnectAvailable(_ available: Bool) {
+        reconnectItem.action = available ? #selector(reconnect) : nil
+        reconnectItem.isEnabled = available
+    }
+
     @objc func reconnect() { onReconnect() }
     @objc func toggleLoginItem() {
         loginFailedUntil = LoginItem.toggle() ? .distantPast : Date().addingTimeInterval(8)
@@ -358,6 +363,16 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
 
     /// Qisqa holat so'zi + sabab kodi (onlayn holatda kodsiz) + reg_number (ma'lum bo'lsa) + versiya qatori. Boshqa matn yo'q.
     public func update(_ s: AppState, dk: String, reg: String?, latest: String? = nil, updatePage: String? = nil) {
+        #if OB_DEV
+        if CommandLine.arguments.contains("--connection-check") {
+            let state = ReasonCode.localState(s)
+            var reason = "-"
+            if case .unsupported(let value) = s { reason = ReasonCopy.sanitize(value) }
+            let registered = reg != nil
+            let line = "OB_CONNECTION \(state) \(ReasonCopy.sanitize(dk)) \(registered) \(reason)\n"
+            FileHandle.standardOutput.write(Data(line.utf8))
+        }
+        #endif
         last = (s, dk, reg)
         self.latest = latest
         self.updatePage = AppStoreChannel.updatePage(store: storeChannel, serverPage: updatePage)
