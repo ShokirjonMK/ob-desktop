@@ -99,7 +99,11 @@ def check_config(root, cfg, errs):
     blk = yaml_block(yml, ["targets", "ObOvoz", "settings", "configs", cfg])
     tag = cfg
     if cfg == "Release" and dev_kids(root, "Resources/bootstrap.prod.json"):
-        errs.append("Release: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
+        if demo_only_bootstrap(root, "Resources/bootstrap.prod.json"):
+            # egasi qarori 2026-12-16: AYNAN demo domen uchun ochiq istisno (boshqa domen = rad). Paket prod uchun emas.
+            print("OGOHLANTIRISH: DEMO Release: -dev kalitlar (%s), prod uchun emas" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")), file=sys.stderr)
+        else:
+            errs.append("Release: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
     if cfg == "Release" and os.path.isfile(os.path.join(root, "Resources/bootstrap.prod.json")):
         check_no_test_keys(root, "Resources/bootstrap.prod.json", "Release", errs)
     if blk is None:
@@ -167,6 +171,15 @@ def dev_kids(root, rel):
     # CRYPTO-v2 3.5.7: `update.roots` da MKdev-* (dev ROOT) prod/Store final build'da rad
     kids += [r.get("kid") for r in ((d.get("update") or {}).get("roots") or []) if isinstance(r, dict) and str(r.get("kid", "")).startswith("MKdev-")]
     return sorted(str(k) for k in kids)
+
+
+def demo_only_bootstrap(root, rel):
+    """Demo istisnosi: base_url AYNAN DEMO_BASE, local_origins faqat [DEMO_BASE], alt_bases yo'q. Boshqasi = False (qat'iy)."""
+    try:
+        d = json.loads(read(root, rel))
+    except (OSError, ValueError):
+        return False
+    return d.get("base_url") == DEMO_BASE and d.get("local_origins") == [DEMO_BASE] and not d.get("alt_bases")
 
 
 def _key32(v):

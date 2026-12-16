@@ -235,6 +235,32 @@ class T(unittest.TestCase):
         r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
         self.assertEqual(subprocess.run([sys.executable, "-I", cr, "--root", ROOT, "Release", "--final"], capture_output=True).returncode, 2)
 
+    def test_demo_release_exception(self):
+        """Demo istisnosi (egasi qarori 2026-12-16): Release'da -dev kalit FAQAT base_url=demo, local_origins=[demo], alt_bases yo'q bo'lsa ogohlantirish bilan o'tadi.
+        Boshqa domen/origin/alt_bases = rad. AppStore --final istisnosiz qat'iy; spec TEST kalitlari (3.5.7) har doim rad."""
+        cr = os.path.join(HERE, "check-release.py")
+        def run(d, *a): return subprocess.run([sys.executable, "-I", cr, "--root", d, *a], capture_output=True, text=True)
+        demo = "https://demo.openbudget.uz"
+        d = self.tree()
+        def put(**over):
+            b = {"profile": "prod-demo", "base_url": demo, "pins": ["x"], "srv_keys": {"dk-srv-1-dev": "a" * 43}, "rel_keys": {"dk-rel-1-dev": "b" * 43},
+                 "local_origins": [demo], "channel": "stable",
+                 "update": {"enabled": True, "roots": [{"kid": "MKdev-root-2026", "pub": "c" * 43}], "signers": ["V845339WXU"]}}
+            b.update(over)
+            with open(os.path.join(d, "Resources/bootstrap.prod.json"), "w") as f: json.dump(b, f)
+        put(); r = run(d, "Release")
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertIn("DEMO Release: -dev kalitlar", r.stderr)
+        put(base_url="https://openbudget.uz", local_origins=["https://openbudget.uz"])
+        r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        put(alt_bases=[{"base_url": "https://x.example", "tls_pins": ["y"]}])
+        r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        put(local_origins=[demo, "https://openbudget.uz"])
+        r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        put(); r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("-dev", r.stderr)
+        with open(os.path.join(d, "spec/test-vectors/v2-kcert.json")) as f: test_pub = json.load(f)["roots"]["prod"][0]["pub"]
+        put(update={"enabled": True, "roots": [{"kid": "ShokirjonMK-root-2026", "pub": test_pub}], "signers": ["V845339WXU"]})
+        r = run(d, "Release"); self.assertEqual(r.returncode, 1); self.assertIn("3.5.7", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
