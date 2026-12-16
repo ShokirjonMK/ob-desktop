@@ -452,6 +452,26 @@ final class Audit2E2ETests: XCTestCase {
         await e.shutdown()
     }
 
+    // 1.1.11: saqlangan App Attest kaliti yaroqsiz (muhit o'zgargan) => hello yuborilmasdan yopilish sikli emas, yangi kalit bilan qayta ro'yxat
+    func testInvalidAssertionKeyReregisters() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        let store = MemoryStore()
+        let e1 = engine(gw, store: store, attester: FakeAttester())
+        await e1.start()
+        await waitUntil(20, "online") { await e1.state == .online }
+        await e1.shutdown()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let oldKey = try XCTUnwrap(store.load()?.keyId)
+        let e2 = engine(gw, store: store, attester: FakeAttester()) { $0.registrationRefusalMinMs = 0 }
+        await e2.start()
+        await waitUntil(40, "reregister") { await e2.stats["reregister_assert_key"] == 1 }
+        await waitUntil(20, "online again") { await e2.state == .online }
+        XCTAssertNotEqual(store.load()?.keyId, oldKey, "yangi App Attest kaliti")
+        XCTAssertEqual(gw.registerFinishCalls, 2)
+        await e2.shutdown()
+    }
+
     func testThreeConsecutiveBadSignaturesWipeRegistration() async throws {
         let gw = try MockGateway()
         defer { gw.stop() }
