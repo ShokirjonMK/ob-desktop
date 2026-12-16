@@ -458,6 +458,8 @@ public final class MockGateway: @unchecked Sendable {
         let token = String(path.split(separator: "/").last ?? "")
         guard let o = lock.withLock({ offers.removeValue(forKey: token) }), o.deviceId == deviceId else { return fail(410, "offer_gone") }
         guard let j, let it = j["intent"], let sig = it["sig"]?.string.flatMap(B64U.decode) else { return fail(422, "bad_schema") }
+        // vote-intent.json: request = {intent, assertion}; intent_doc additionalProperties:false => intent ichida assertion = 422 (serverga mos)
+        if it["assertion"] != nil || Set(j.object?.keys.map { $0 } ?? []).subtracting(["intent", "assertion", "quote"]).isEmpty == false { return fail(422, "bad_schema") }
         if let vb = lock.withLock({ voteBlockDoc }) {
             check("intent_blocked_by_tamper", true)
             return (403, ["error": ["code": "tamper_blocked", "message": "tamper_blocked",
@@ -471,7 +473,7 @@ public final class MockGateway: @unchecked Sendable {
         check("intent_fields", fieldsOK, "fp=\(it["fp_all"]?.string ?? "-") dev=\(dev.fpAll)")
         let msg = (try? domainMessage(Labels.vote, bare)) ?? Data()
         check("intent_sig", ES256.verify(spkiDER: dev.keySPKI, message: msg, signature: sig) && sig.count == 64)
-        let asOK = verifyAssertion(raw: it["assertion"]?.string, label: Labels.vote, doc: bare, dev: dev)
+        let asOK = verifyAssertion(raw: j["assertion"]?.string, label: Labels.vote, doc: bare, dev: dev)
         check("intent_assertion", asOK)
         lock.withLock { intents.append(it); lastTamper = it["tamper"] }
         check("intent_tamper", it["tamper"].map(TamperReport.schemaOK) ?? false)

@@ -1740,11 +1740,12 @@ public actor Engine {
         defer { if currentOffer == offer.offerId { currentOffer = nil }; if state == .offerShown { set(.online) } }
         do {
             let intent = Frames.intentDoc(offer: offer, ts: now, approve: true, fpAll: fp?.fpAll ?? "", appVersion: cfg.app.version, tamper: tamperJSON())
-            // APPLE.md §7: intent'da `sig` (ES256 DSK) + `assertion` (TPM quote o'rnida), ikkalasi M("ob.dk.vote.v1", intent - sig - assertion) ustida
+            // APPLE.md §7: intent'da `sig` (ES256 DSK), so'rovda yuqori darajada `assertion` (TPM quote o'rnida), ikkalasi M("ob.dk.vote.v1", intent - sig - assertion) ustida
             let (a, tk) = try await assertion(label: Labels.vote, doc: intent, holdMs: 15_000)
             let r: JSON
             do {
-                let body: JSON = ["intent": try Frames.signed(intent, label: Labels.vote, signer: signer, assertion: a)]
+                // vote-intent.json#/$defs/request = {intent, assertion}: assertion YUQORI darajada; intent_doc additionalProperties:false (server 422 bad_schema)
+                let body: JSON = ["intent": try Frames.signed(intent, label: Labels.vote, signer: signer), "assertion": .string(a)]
                 r = try await sendIntent(offer, body)
             } catch { releaseAssert(tk); throw error }
             releaseAssert(tk)
