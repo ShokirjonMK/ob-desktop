@@ -178,7 +178,7 @@ final class Audit2E2ETests: XCTestCase {
     }
 
     func engine(_ gw: MockGateway, http: HTTPTransport? = nil, ws: WSConnector? = nil, store: MemoryStore = MemoryStore(), bootstrap: BaseTarget? = nil,
-                attester: FakeAttester = FakeAttester(), signer: SoftwareSigner = SoftwareSigner(), _ tweak: (inout EngineConfig) -> Void = { _ in }) -> Engine {
+                attester: any AppAttester = FakeAttester(), signer: SoftwareSigner = SoftwareSigner(), _ tweak: (inout EngineConfig) -> Void = { _ in }) -> Engine {
         Engine(config: config(gw, bootstrap: bootstrap, tweak), http: http ?? PosixHTTP(), ws: ws ?? PosixWSConnector(), attester: attester,
                probe: FakeProbe(), store: store, signer: signer)
     }
@@ -469,6 +469,40 @@ final class Audit2E2ETests: XCTestCase {
         await waitUntil(20, "online again") { await e2.state == .online }
         XCTAssertNotEqual(store.load()?.keyId, oldKey, "yangi App Attest kaliti")
         XCTAssertEqual(gw.registerFinishCalls, 2)
+        await e2.shutdown()
+    }
+
+    /// Eski keyId'lar uchun assertion `dc_0` (unknownSystemFailure) beradi; yangi kalitlar ishlaydi (FakeAttester ustida).
+    final class DCFailAttester: AppAttester, @unchecked Sendable {
+        let inner = FakeAttester()
+        let bad: Set<String>
+        init(bad: Set<String>) { self.bad = bad }
+        var isSupported: Bool { inner.isSupported }
+        func generateKey() async throws -> String { try await inner.generateKey() }
+        func attestKey(_ k: String, clientDataHash: Data) async throws -> Data { try await inner.attestKey(k, clientDataHash: clientDataHash) }
+        func generateAssertion(_ k: String, clientDataHash: Data) async throws -> Data {
+            if bad.contains(k) { throw AttestError.other("dc_0") }
+            return try await inner.generateAssertion(k, clientDataHash: clientDataHash)
+        }
+    }
+
+    // 1.1.11: invalidKey emas, boshqa DCError (dc_0) ketma-ket 3 marta => qayta ro'yxat; xato menyuga/diagnostikaga "attest_dc_0" bo'lib chiqadi
+    func testRepeatedDCErrorOnAssertionReregisters() async throws {
+        let gw = try MockGateway()
+        defer { gw.stop() }
+        let store = MemoryStore()
+        let e1 = engine(gw, store: store, attester: FakeAttester())
+        await e1.start()
+        await waitUntil(20, "online") { await e1.state == .online }
+        await e1.shutdown()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let oldKey = try XCTUnwrap(store.load()?.keyId)
+        let att = DCFailAttester(bad: [oldKey])
+        let e2 = engine(gw, store: store, attester: att) { $0.registrationRefusalMinMs = 0; $0.backoffBaseMs = 20; $0.backoffCapMs = 50 }
+        await e2.start()
+        await waitUntil(60, "reregister") { await e2.stats["reregister_assert_key"] == 1 }
+        await waitUntil(20, "online again") { await e2.state == .online }
+        XCTAssertNotEqual(store.load()?.keyId, oldKey)
         await e2.shutdown()
     }
 

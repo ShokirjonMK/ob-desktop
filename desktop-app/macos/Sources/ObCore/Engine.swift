@@ -50,6 +50,8 @@ public struct EngineConfig: Sendable {
     public var assertionInvalidHoldMs: Int64 = 15 * 60_000
     /// Yaroqsiz App Attest kaliti (assertion `invalidKey`) tufayli qayta-ro'yxat: bir jarayonda eng ko'pi
     public var assertionKeyResetMax = 2
+    /// Boshqa DCError (`dc_*`) ketma-ket shuncha marta bo'lsa kalit ishlamaydi deb hisoblanadi
+    public var assertionKeyFailStreak = 3
     public init(app: AppInfo, bootstrap: BaseTarget, prod: Bool, allowHTTP: Bool, allowHTTPOrigins: Bool, srvKeys: [String: String],
                 relKeys: [String: String], defaultOrigins: [String], extendedTamperFlags: Bool) {
         self.app = app; self.bootstrap = bootstrap; self.prod = prod; self.allowHTTP = allowHTTP; self.allowHTTPOrigins = allowHTTPOrigins
@@ -299,6 +301,7 @@ public actor Engine {
     var signedHb: Int64 = 0
     var consecutive4401 = 0
     var assertKeyResets = 0
+    var assertKeyFailStreak = 0
 
     public init(config: EngineConfig, http: HTTPTransport, ws: WSConnector, attester: AppAttester, deviceCheck: DeviceCheckTokens? = nil, probe: PlatformProbe, store: StateStore,
                 signer: DeviceSigner, localNow: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
@@ -823,15 +826,26 @@ public actor Engine {
                     default: return // unsupported, outdated
                     }
                 }
-                // 1.1.11: saqlangan App Attest kaliti yaroqsiz (muhit o'zgargan: Dev -> Developer ID, qayta o'rnatish, tiklash): assertion yaratilmaydi,
+                // 1.1.11: saqlangan App Attest kaliti ishlamaydi (muhit o'zgargan: Dev -> Developer ID, qayta o'rnatish, tiklash): assertion yaratilmaydi,
                 // WS hello yuborilmasdan yopiladi va 4401 yo'li hech qachon ishlamaydi. Yangi kalit bilan qayta ro'yxat (yangi attestatsiya).
-                // Chegara: bir jarayonda 2 marta (har ro'yxat server kvotasini yeydi); keyin odatiy backoff.
-                if let ae = error as? AttestError, ae == .invalidKey, st.deviceId != nil, st.keyId != nil, assertKeyResets < cfg.assertionKeyResetMax {
-                    assertKeyResets += 1
-                    st.deviceId = nil; st.keyId = nil; save()
-                    bump("reregister_assert_key"); slog("assert.key_invalid", "session")
-                    set(.registering)
-                    continue
+                // `invalidKey` darhol; boshqa DCError (`dc_*`, masalan unknownSystemFailure) ketma-ket `assertionKeyFailStreak` marta. Apple xizmati vaqtincha
+                // (`serverUnavailable`) hech qachon. Chegara: bir jarayonda `assertionKeyResetMax` marta (har ro'yxat server kvotasini yeydi).
+                if let ae = error as? AttestError {
+                    var unusable = false
+                    switch ae {
+                    case .invalidKey: noteError("attest_invalid_key"); unusable = true
+                    case .other(let c) where c.hasPrefix("dc_"):
+                        noteError("attest_" + c); assertKeyFailStreak += 1; unusable = assertKeyFailStreak >= cfg.assertionKeyFailStreak
+                    case .serverUnavailable: noteError("attest_unavailable")
+                    default: noteError("attest_other")
+                    }
+                    if unusable, st.deviceId != nil, st.keyId != nil, assertKeyResets < cfg.assertionKeyResetMax {
+                        assertKeyResets += 1; assertKeyFailStreak = 0
+                        st.deviceId = nil; st.keyId = nil; save()
+                        bump("reregister_assert_key"); slog("assert.key_invalid", "session")
+                        set(.registering)
+                        continue
+                    }
                 }
                 reconnectAttempt += 1
                 bump("failure")
@@ -1458,6 +1472,7 @@ public actor Engine {
         linkBox.setRetryAt(0)
         noteAnswered()
         reachedReady = true
+        assertKeyFailStreak = 0
         reconnectAttempt = 0
         boot.complete(.connect)
         set(.online)
