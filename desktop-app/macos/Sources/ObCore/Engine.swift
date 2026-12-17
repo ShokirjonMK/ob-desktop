@@ -104,7 +104,19 @@ public final class LinkBox: @unchecked Sendable {
     /// 1.1.8 (W5 2-bosqich): so'rov bosqichi va server bergan hisob oxiri (BAYT massivi: o'chirishda nollanadi). Hech qayerga yozilmaydi/chop etilmaydi.
     var linkReqPhase: LinkAskPhase = .ask
     var linkReqHint: [UInt8] = []
+    /// 1.1.11 b15: mahalliy portda oxirgi chaqiruvchi rad sababi (`caller_*`, LOCAL-PORT §3.1-6) — faqat diagnostika; PID/yo'l/imzo YO'Q.
+    var callerRejectCode = ""
+    var callerRejectAtMs: Int64 = 0
+    var callerRejectCount = 0
     public init() {}
+    public func noteCallerReject(_ code: String, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
+        guard LogFilter.isSafe(code), code.hasPrefix("caller_") else { return }
+        lock.lock(); callerRejectCode = code; callerRejectAtMs = nowMs; callerRejectCount += 1; lock.unlock()
+    }
+    public func lastCallerReject() -> (code: String, atMs: Int64, count: Int)? {
+        lock.lock(); defer { lock.unlock() }
+        return callerRejectCode.isEmpty ? nil : (callerRejectCode, callerRejectAtMs, callerRejectCount)
+    }
     /// 1.1.6: so'nggi rad etilgan obvote havolasi kodi (DK-LINK-1/2) `LinkReject.showMs` davomida; yo'q = nil. URL/qiymat saqlanmaydi.
     public func linkReject(nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> String? {
         lock.lock(); defer { lock.unlock() }
@@ -1662,6 +1674,10 @@ public actor Engine {
                                  "base_is_bootstrap": .bool(held.url == cfg.bootstrap.url), "generated_unix_s": .int(t / 1000)]
         if !errs.isEmpty { d["last_errors"] = .array(errs) }
         if !counters.isEmpty { d["counters"] = .object(counters) }
+        if let cr = linkBox.lastCallerReject() {
+            let ageS = max(0, (Int64(Date().timeIntervalSince1970 * 1000) - cr.atMs) / 1000)
+            d["last_caller_reject"] = .object(["code": .string(cr.code), "age_s": .int(ageS), "count": .int(Int64(cr.count))])
+        }
         return (try? OBCJ1.encode(.object(d))) ?? "{}"
     }
 

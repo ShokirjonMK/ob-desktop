@@ -94,6 +94,7 @@ public final class LocalListener: @unchecked Sendable {
                 let d = CallerPolicy.decide(verifier.identify(clientPort: cp, serverPort: port), ownUID: getuid())
                 reason = d.ok ? nil : d.reason
             }
+            if let reason { self?.engine.linkBox.noteCallerReject(reason) }
             self?.queue.async { self?.serve(c, port: port, callerRejection: reason) }
         }
     }

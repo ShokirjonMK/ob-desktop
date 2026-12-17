@@ -11,7 +11,9 @@
 //   Opera          com.operasoftware.Opera    A2P9LX4JPN   https://appcatalog.cloud/apps/opera
 //   Vivaldi        com.vivaldi.Vivaldi        4XF3XNRN6Y   https://appcatalog.cloud/apps/vivaldi
 //   Arc            company.thebrowser.Browser S6N382Y83G   https://appcatalog.cloud/apps/arc
-// Safari: Apple platforma binary'si (`anchor apple`), Team ID yo'q. Yandex Browser: Team ID ISBOTLANMAGAN — ro'yxatda YO'Q (rad bo'ladi).
+//   Yandex Browser ru.yandex.desktop.yandex-browser 477EAT77S3  real paket (2026-12-17): browser.yandex.com rasmiy DMG 26.11.3.958,
+//                  `codesign -dv --verbose=4` + `spctl`: "Developer ID Application: Yandex, LLC (477EAT77S3)", Notarized; yordamchilar `.helper`, `.helper.renderer`
+// Safari: Apple platforma binary'si (`anchor apple`), Team ID yo'q.
 // DIQQAT: hammasi real Mac'da `codesign -dv --verbose=4 <ilova>` bilan qayta tasdiqlanishi SHART (ob-docs/hisobot/2026-11-30-desktop-macos-paritet.md).
 import Foundation
 
@@ -66,6 +68,7 @@ public enum CallerPolicy {
         Browser(name: "Opera", teamID: "A2P9LX4JPN", identifierPrefixes: ["com.operasoftware.Opera"]),
         Browser(name: "Vivaldi", teamID: "4XF3XNRN6Y", identifierPrefixes: ["com.vivaldi.Vivaldi"]),
         Browser(name: "Arc", teamID: "S6N382Y83G", identifierPrefixes: ["company.thebrowser.Browser"]),
+        Browser(name: "Yandex Browser", teamID: "477EAT77S3", identifierPrefixes: ["ru.yandex.desktop.yandex-browser"]),
     ]
 
     /// Apple platforma binary identifikatorlari: FAQAT Safari. `com.apple.WebKit.Networking` / `.WebContent` (audit2 M7, 2026-11-30) OLIB TASHLANDI:

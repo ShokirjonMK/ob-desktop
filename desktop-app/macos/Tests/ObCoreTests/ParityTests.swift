@@ -229,8 +229,22 @@ final class CallerPolicyTests: XCTestCase {
             ("43AQ936H96", "org.mozilla.firefox"), ("UBF8T346G9", "com.microsoft.edgemac"), ("UBF8T346G9", "com.microsoft.edgemac.helper"),
             ("KL8N8XSYF4", "com.brave.Browser"), ("KL8N8XSYF4", "com.brave.Browser.helper"), ("A2P9LX4JPN", "com.operasoftware.Opera"),
             ("4XF3XNRN6Y", "com.vivaldi.Vivaldi.helper"), ("S6N382Y83G", "company.thebrowser.Browser"),
+            ("477EAT77S3", "ru.yandex.desktop.yandex-browser"), ("477EAT77S3", "ru.yandex.desktop.yandex-browser.helper"),
+            ("477EAT77S3", "ru.yandex.desktop.yandex-browser.helper.renderer"),
         ]
         for (t, i) in ok { XCTAssertEqual(CallerPolicy.decide(caller(team: t, id: i), ownUID: me), .allow, "\(t) \(i)") }
+    }
+
+    func testCallerRejectDiagnostics() {
+        let b = LinkBox()
+        XCTAssertNil(b.lastCallerReject())
+        b.noteCallerReject("not_caller", nowMs: 1)
+        b.noteCallerReject("caller_/tmp/x", nowMs: 1)
+        XCTAssertNil(b.lastCallerReject(), "faqat xavfsiz caller_* kodi")
+        b.noteCallerReject("caller_signer", nowMs: 5)
+        b.noteCallerReject("caller_identifier", nowMs: 9)
+        let r = b.lastCallerReject()
+        XCTAssertEqual(r?.code, "caller_identifier"); XCTAssertEqual(r?.atMs, 9); XCTAssertEqual(r?.count, 2)
     }
 
     func testSafariApplePlatform() {
@@ -258,6 +272,8 @@ final class CallerPolicyTests: XCTestCase {
         XCTAssertEqual(r(caller(team: "ZZZZZZZZZZ", id: "com.google.Chrome")), "caller_signer", "begona Team ID, brauzer nomini taqlid")
         XCTAssertEqual(r(caller(team: "EQHXZ8M8AV", id: "com.google.GoogleDrive")), "caller_identifier", "bir xil Team ID dagi boshqa ilova")
         XCTAssertEqual(r(caller(team: "EQHXZ8M8AV", id: "com.google.Chromekit")), "caller_identifier", "prefiks chegarasi nuqta bilan")
+        XCTAssertEqual(r(caller(team: "477EAT77S3", id: "ru.yandex.disk")), "caller_identifier", "Yandex'ning boshqa ilovasi")
+        XCTAssertEqual(r(caller(team: "ZZZZZZZZZZ", id: "ru.yandex.desktop.yandex-browser")), "caller_signer", "Yandex nomini taqlid")
         XCTAssertEqual(r(caller(team: "EQHXZ8M8AV", id: nil)), "caller_identifier")
         XCTAssertEqual(r(caller(team: "43AQ936H96", id: "com.google.Chrome")), "caller_identifier", "Team ID boshqa brauzerniki")
     }
