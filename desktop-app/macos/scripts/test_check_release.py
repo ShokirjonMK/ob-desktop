@@ -89,6 +89,12 @@ class T(unittest.TestCase):
             self.edit(d, rel, old, new)
             self.bad(d, frag, "AppStore")
 
+    def test_store_rejects_server_entitlement(self):
+        d = self.tree()
+        self.edit(d, "Resources/ObOvoz-AppStore.entitlements", "</dict>",
+                  "<key>com.apple.security.network.server</key><true/></dict>")
+        self.bad(d, "minimal to'plam", "AppStore")
+
     def test_appstore_does_not_touch_release_dev(self):
         d = self.tree()
         self.edit(d, "project.yml", 'CODE_SIGN_IDENTITY: "Apple Distribution"', 'CODE_SIGN_IDENTITY: "Developer ID Application"')
@@ -217,6 +223,23 @@ class T(unittest.TestCase):
         r = run(d, "AppStore", "--final"); self.assertEqual(r.returncode, 1); self.assertIn("3.5.7", r.stderr); self.assertNotIn(test_pub, r.stderr)
         prod["update"]["roots"] = [{"kid": "ShokirjonMK-root-2026", "pub": "d" * 43}]; put()
         self.assertEqual(run(d, "AppStore", "--final").returncode, 0, run(d, "AppStore", "--final").stderr)
+
+    def test_final_blocks_renamed_demo_material(self):
+        d = self.tree()
+        with open(os.path.join(d, "Resources/bootstrap.prod-demo.json")) as f:
+            demo = json.load(f)
+        doc = dict(demo, profile="prod",
+                   srv_keys={"dk-srv-1": next(iter(demo["srv_keys"].values()))},
+                   rel_keys={"dk-rel-1": next(iter(demo["rel_keys"].values()))},
+                   update={"roots": [{"kid": "ShokirjonMK-root-2026", "pub": demo["update"]["roots"][0]["pub"]}]})
+        path = os.path.join(d, "Resources/bootstrap.prod.json")
+        with open(path, "w") as f:
+            json.dump(doc, f)
+        self.assertTrue(any("demo kaliti" in e for e in cr.run(d, "AppStore", final=True)))
+        doc["profile"] = "prod-demo"
+        with open(path, "w") as f:
+            json.dump(doc, f)
+        self.assertTrue(any("profile=prod" in e for e in cr.run(d, "AppStore", final=True)))
 
     def test_final_store_rejects_dev_kids(self):
         """Store'ga yuborish (--final): demo bootstrap (-dev kalit) rad; prod bootstrap -dev'siz bo'lsa o'tadi. Release'da ham -dev kalit rad."""

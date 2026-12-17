@@ -17,7 +17,7 @@ Release qoidalari (server preflight: App Attest `development` muhiti prodda rad 
   5. build-mac.sh: Release'da notarizatsiya MAJBURIY (OB_ALLOW_UNNOTARIZED Release'da ishlamaydi), hardened runtime/Developer ID/Team/entitlement muhiti tekshiruvi,
      bu skriptni chaqirishi.
 Dev: appattest-environment = development (server dev muhiti), Developer ID + hardened runtime + notarizatsiya (Dev ham notarizatsiyalanadi).
-AppStore (1.1.10, docs/APP-STORE.md): Apple Distribution, ObOvoz-AppStore.entitlements (AYNAN sandbox + network.client/server + production
+AppStore (1.1.10, docs/APP-STORE.md): Apple Distribution, ObOvoz-AppStore.entitlements (AYNAN sandbox + network.client + production
   App Attest + keychain), ENABLE_APP_SANDBOX YES, OB_MAS (OB_DEV/DEBUG yo'q), bundle ID uz.openbudget.desktop, macOS 27.0, arm64, alohida
   scheme ObOvoz-AppStore (archive = AppStore), Store kanali fail-closed (AppStoreChannel), build-appstore.sh yuklamaydi.
 Hamma konfiguratsiya: login item faqat rozilik bilan (register faqat LoginItem.toggle ichida, xato yutilmaydi), AppIcon, PrivacyInfo.xcprivacy.
@@ -154,7 +154,7 @@ def check_config(root, cfg, errs):
         check_entitlements(root, "Resources/ObOvoz-Dev.entitlements", "development", tag, errs)
 
 
-MAS_ENT = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True, "com.apple.security.network.server": True,
+MAS_ENT = {"com.apple.security.app-sandbox": True, "com.apple.security.network.client": True,
            APPATTEST: "production", "keychain-access-groups": ["TEAMID.uz.openbudget.desktop"]}
 
 
@@ -221,6 +221,27 @@ def vector_keys(root):
     return out
 
 
+def check_store_key_sources(root, errs):
+    """A renamed key must not turn a demo installation into a production build."""
+    def collect(doc):
+        keys = [v for role in ("srv_keys", "rel_keys") for v in doc[role].values()]
+        keys.extend(item["pub"] for item in doc.get("update", {}).get("roots", []))
+        return {_key32(value) for value in keys} - {None}
+
+    try:
+        prod = json.loads(read(root, "Resources/bootstrap.prod.json"))
+        if prod.get("profile") != "prod":
+            errs.append("AppStore --final: bootstrap profile=prod bo‘lishi kerak")
+        demo = json.loads(read(root, "Resources/bootstrap.prod-demo.json"))
+        known = collect(demo)
+        if not known:
+            errs.append("AppStore --final: demo kalitlarini solishtirib bo‘lmadi")
+        if collect(prod) & known:
+            errs.append("AppStore --final: demo kaliti qayta ishlatilgan (kid o‘zgarsa ham rad)")
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        errs.append("AppStore --final: bootstrap kalit manbalarini tekshirib bo‘lmadi")
+
+
 def test_key_pins(root, rel):
     """bootstrap faylidagi srv_keys/rel_keys (kalit BAYTLARI bo'yicha, kid nomidan qat'i nazar) test-vectors kalitlariga teng bo'lsa: kid ro'yxati.
     None = tekshirib bo'lmadi (spec/test-vectors yo'q): chaqiruvchi fail-closed."""
@@ -271,6 +292,7 @@ def check_appstore(root, errs, final=False):
             errs.append("AppStore --final: bootstrap.prod.json da -dev kalit ID'lari: %s" % ", ".join(dev_kids(root, "Resources/bootstrap.prod.json")))
         else:
             check_no_test_keys(root, "Resources/bootstrap.prod.json", "AppStore --final", errs)
+            check_store_key_sources(root, errs)
     conds = eff.get("SWIFT_ACTIVE_COMPILATION_CONDITIONS", "").split()
     if conds != ["OB_MAS"]:
         errs.append("AppStore: SWIFT_ACTIVE_COMPILATION_CONDITIONS aynan OB_MAS (OB_DEV/DEBUG yo'q)")
@@ -285,7 +307,7 @@ def check_appstore(root, errs, final=False):
         errs.append("AppStore: asosiy ObOvoz scheme archive = Release qolishi shart (Developer ID yo'li)")
     d = ents(root, "Resources/ObOvoz-AppStore.entitlements")
     if d != MAS_ENT:
-        errs.append("AppStore: ObOvoz-AppStore.entitlements aynan minimal to'plam bo'lishi shart (sandbox, network.client/server, production App Attest, keychain)")
+        errs.append("AppStore: ObOvoz-AppStore.entitlements aynan minimal to'plam bo'lishi shart (sandbox, network.client, production App Attest, keychain)")
     # demo bosqichi (TestFlight/demo): Store bootstrap = repodagi prod-demo (prod qoidasi: https + pin), backend va brauzer Origin faqat demo domen
     if not final:
         try:

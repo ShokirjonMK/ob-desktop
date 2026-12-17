@@ -129,6 +129,11 @@ class AppStore(unittest.TestCase):
         for over in cases:
             self.assertTrue(v.check_entitlements(self.mas(**over), "app-store", "production"), over)
 
+    def test_store_rejects_incoming_network(self):
+        key = "com.apple.security.network.server"
+        self.assertNotIn(key, v.MAS_SANDBOX)
+        self.assertTrue(v.check_entitlements(self.mas(**{key: True}), "app-store", "production"))
+
     def test_sandbox_exact(self):
         for k in v.MAS_SANDBOX:
             self.assertTrue(v.check_entitlements(self.mas(**{k: None}), "app-store", "production"), "yo'q: " + k)

@@ -14,7 +14,7 @@ Tekshiruvlar (har biri aniq sabab bilan; bittasi o'tmasa chiqish 1):
                keychain-access-groups AYNAN ["V845339WXU.uz.openbudget.desktop"] (bitta element,
                qo'shimcha guruh yoki shu satrni o'z ichiga olgan boshqa qiymat O'TMAYDI); application-identifier = TEAM.BUNDLE;
                team-identifier = TEAM; faqat ruxsat etilgan kalitlar (get-task-allow faqat Apple Development'da, bool).
-               app-store: yuqoridagilar MAJBURIY + app-sandbox, network.client, network.server AYNAN true (boshqa sandbox kaliti yo'q).
+               app-store: yuqoridagilar MAJBURIY + app-sandbox, network.client AYNAN true (boshqa sandbox kaliti yo'q).
   profil:      Contents/embedded.provisionprofile (CMS) — jamoa, aniq App ID (wildcard emas), muddati, macOS platformasi, App Attest muhiti,
                keychain guruhi profil ruxsatiga mos, imzolovchi sertifikat profil sertifikatlari ichida, turi (development: qurilmalar ro'yxati
                va shu Mac ichida; Developer ID: ProvisionsAllDevices).
@@ -43,7 +43,7 @@ GET_TASK = "com.apple.security.get-task-allow"
 ALLOWED = {APPATTEST, KEYCHAIN, APP_ID, TEAM_ID}
 AUTHORITY = {"apple-development": "Apple Development: ", "developer-id": "Developer ID Application: ", "app-store": "Apple Distribution: "}
 # 1.1.10: Mac App Store yig'masi (ObOvoz-AppStore.entitlements bilan bir xil minimal sandbox to'plami)
-MAS_SANDBOX = ("com.apple.security.app-sandbox", "com.apple.security.network.client", "com.apple.security.network.server")
+MAS_SANDBOX = ("com.apple.security.app-sandbox", "com.apple.security.network.client")
 RUNTIME_FLAG = 0x10000
 PROFILE_DIRS = ("~/Library/Developer/Xcode/UserData/Provisioning Profiles", "~/Library/MobileDevice/Provisioning Profiles")
 

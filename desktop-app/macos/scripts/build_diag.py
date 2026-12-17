@@ -17,6 +17,12 @@ MIN_SDK = 26  # 2026-12-07: ilova macOS 15 da ham ishlaydi (egasi qarori), Xcode
 
 # (regex, sabab, yechim) — birinchi mosi emas, HAMMA moslari ko'rsatiladi (bir nechta sabab bo'lishi mumkin)
 RULES = [
+    (r"(?s)^(?=.*(?:Could not resolve package dependencies|Invalid manifest|Package\.swift: error:))(?=.*sandbox-exec: sandbox_apply: Operation not permitted)",
+     "SwiftPM loyiha paketini shu sessiyada ocha olmadi",
+     "Mac App Store uchun OB_STORE_NATIVE=1 bilan scripts/release-all.sh mas ni ishga tushiring."),
+    (r"A timestamp was expected but was not found|timestamp service is not available",
+     "Apple imzo uchun vaqt tamg‘asini qaytarmadi",
+     "Mac Terminalida tarmoq va tizim vaqtini tekshiring. --timestamp talabini saqlang."),
     (r"No Accounts", "Xcode'da Apple hisobi yo'q",
      "Xcode > Settings > Accounts > '+' > Apple ID (Team V845339WXU). Parolni egasi kiritadi"),
     (r"No Account for Team", "Xcode hisobida Team V845339WXU yo'q",

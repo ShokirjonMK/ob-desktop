@@ -38,7 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var engine: Engine?
     var menu: StatusMenu?
     var consentWindow: ConsentWindow?
+    #if !OB_MAS
     var local: LocalListener?
+    #endif
     var events: SystemEvents?
     var pendingURLs: [String] = []
     /// 1.1.0: himoya (release: enforced; OB_DEV/Debug: o'chirilgan), xotiradagi MAC-zanjirli jurnal (diskka yozilmaydi), bosqichlar, App Nap
@@ -386,7 +388,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startup = .blocked
         secureLog.clear()
         let e = engine
+        #if !OB_MAS
         local?.stop()
+        #endif
         events?.stop()
         Task {
             await e?.shutdown()

@@ -39,16 +39,23 @@ OB_PKG_CERT_MAS="${OB_PKG_CERT_MAS:-3rd Party Mac Developer Installer}"
 export OB_TEAM_ID OB_PROFILE_MAS
 /usr/bin/python3 -I scripts/verify_signed_app.py --preflight-profile --identity app-store --env production --profile "$OB_PROFILE_MAS"
 BUILD="$ROOT/build/appstore"; rm -rf "$BUILD"; mkdir -p "$BUILD"
-xcodegen generate --spec project.yml
+# SwiftPM may not be able to open a nested sandbox on managed build hosts.
+case "${OB_STORE_NATIVE:-0}" in
+  0) xcodegen generate --spec project.yml ;;
+  1) /usr/bin/python3 -I -B scripts/store_native.py > "$BUILD/native.yml"
+     xcodegen generate --spec "$BUILD/native.yml" --project "$ROOT" --project-root "$ROOT" ;;
+  *) echo "OB_STORE_NATIVE 0 yoki 1 bo‘lishi kerak"; exit 1 ;;
+esac
 
 echo "== 2) Archive (scheme ObOvoz-AppStore, konfiguratsiya AppStore)"
 if ! ob_xcodebuild -project ObOvoz.xcodeproj -scheme ObOvoz-AppStore -configuration AppStore -destination 'generic/platform=macOS' \
-  -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT_MAS" \
+  -derivedDataPath "$BUILD/DerivedData" -archivePath "$BUILD/ObOvoz.xcarchive" DEVELOPMENT_TEAM="$OB_TEAM_ID" CODE_SIGN_IDENTITY="$OB_APP_CERT_MAS" \
   PROVISIONING_PROFILE_SPECIFIER="$OB_PROFILE_MAS" OB_BOOTSTRAP_FILE="$(basename "$BOOT")" archive 2>&1 | tee "$BUILD/xcodebuild-archive.log"; then
   /usr/bin/python3 -I scripts/build_diag.py explain "$BUILD/xcodebuild-archive.log"; exit 1
 fi
 APP="$BUILD/ObOvoz.xcarchive/Products/Applications/ObOvoz.app"
 [ -d "$APP" ] || { echo "arxivda ObOvoz.app yo'q"; exit 1; }
+cmp -s "$BOOT" "$APP/Contents/Resources/bootstrap.json" || { echo "Arxivdagi bootstrap tanlangan faylga mos kelmadi"; exit 1; }
 if [ "$FINAL" = "1" ] && /usr/bin/grep -q -- '-dev"' "$APP/Contents/Resources/bootstrap.json"; then
   echo "arxivdagi bootstrap.json da -dev kalit ID bor: Store uchun yaroqsiz"; exit 1
 fi
@@ -93,4 +100,8 @@ PKG="$(find "$BUILD/export" -maxdepth 1 -name '*.pkg' | head -1)"
 pkgutil --check-signature "$PKG"
 echo "ARXIV: $BUILD/ObOvoz.xcarchive"
 echo "PKG (yuklanmagan): $PKG  sha256=$(shasum -a 256 "$PKG" | cut -d' ' -f1)"
-echo "ESLATMA: Store yig'masi fail-closed (store_identity_pending, DK-CFG-1): server kontrakti kelishilmaguncha review'ga topshirilmaydi."
+if [ "$FINAL" = "1" ]; then
+  echo "Store arxivi tayyor. Apple’ga yuklanmadi."
+else
+  echo "TestFlight uchun demo arxiv. App Review uchun production konfiguratsiyasi bilan qayta yig‘ing."
+fi
