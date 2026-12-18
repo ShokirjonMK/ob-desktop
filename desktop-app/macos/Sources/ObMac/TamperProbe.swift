@@ -31,7 +31,7 @@ public final class TamperProbe: @unchecked Sendable {
     /// false faqat Debug (Apple Development imzosi) uchun.
     let developerIDOnly: Bool
     /// 1.1.10: Mac App Store yig'masi (OB_MAS). Store'dagi ilovani Apple qayta imzolaydi: Developer ID talabi o'rniga Apple Mac App Store
-    /// leaf OID'i (1.2.840.113635.100.6.1.9) + imzo identifikatori. Developer ID / Dev yo'llarida false (o'zgarmagan).
+    /// leaf OID'i (1.2.840.113635.100.6.1.9) yoki TestFlight leaf OID'i (1.2.840.113635.100.6.1.25.1) + imzo identifikatori. Developer ID / Dev yo'llarida false (o'zgarmagan).
     let appStore: Bool
 
     public init(teamID: String?, developerIDOnly: Bool = true, appStore: Bool = false) {
@@ -46,7 +46,10 @@ public final class TamperProbe: @unchecked Sendable {
     /// `subject.OU = Team ID` qo'shilmaydi [T: Store'dan o'rnatilgan nusxada `codesign -d -r-` bilan M4'da tasdiqlanadi, docs/APP-STORE.md].
     static func requirement(teamID: String?, developerIDOnly: Bool, appStore: Bool = false, identifier: String? = nil) -> String {
         if appStore {
-            var r = "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists"
+            // 1.1.11 (16): TestFlight nusxasini Apple "TestFlight Beta Distribution" leaf (OID 1.2.840.113635.100.6.1.25.1) bilan imzolaydi.
+            // Faqat 6.1.9 talab qilinsa TestFlight = untrusted_root -> integrity_fail -> block_vote (build 15, 2026-12-18). Kanal toifasi serverda.
+            var r = "anchor apple generic and (certificate leaf[field.1.2.840.113635.100.6.1.9] exists"
+                + " or certificate leaf[field.1.2.840.113635.100.6.1.25.1] exists)"
             if let id = identifier, id.range(of: "^[A-Za-z0-9.-]{1,155}$", options: .regularExpression) != nil { r += " and identifier \"\(id)\"" }
             return r
         }

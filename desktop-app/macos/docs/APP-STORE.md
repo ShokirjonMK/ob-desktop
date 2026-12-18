@@ -79,7 +79,8 @@ Eski tartib (kontrakt tasdiqlanguncha): `identityContractConfirmed = false` -> `
 - Prodga o'tish: alohida o'zgarish (bootstrap + server kalitlari + test).
 
 **Imzo talabi (TamperProbe, `OB_MAS`).**
-- Talab: `anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists and identifier "uz.openbudget.desktop"` (Apple Store qayta imzosi).
+- Talab: `anchor apple generic and (certificate leaf[field.1.2.840.113635.100.6.1.9] exists or certificate leaf[field.1.2.840.113635.100.6.1.25.1] exists) and identifier "uz.openbudget.desktop"`. 6.1.9 = Apple Store qayta imzosi, 6.1.25.1 = TestFlight Beta Distribution (build 16 dan).
+- TestFlight build 15 (2026-12-18): faqat 6.1.9 talab qilingani uchun `code_sig = untrusted_root` -> `integrity_fail` -> serverda `block_vote`. O'rnatilgan TestFlight nusxasida `codesign -d -r-` = `certificate leaf[field.1.2.840.113635.100.6.1.25.1]`; yangi talab `codesign --verify -R` bilan TestFlight'da o'tdi, Developer ID nusxada rad etildi.
 - Pre-review Apple Distribution imzosi bu talabga mos kelmaydi, shuning uchun `code_sig = untrusted_root` bo'ladi. Bu fail-closed.
 - [T] Store'dan o'rnatilgan nusxada `codesign -d -r-` bilan M4'da tasdiqlanadi.
 - Developer ID va Dev talablari o'zgarmagan.
